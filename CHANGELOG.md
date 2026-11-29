@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026.11.15
+
+Same Base UI release and commit as 2026.11.14.
+
+### Fixed
+
+- A popup no longer logs "ResizeObserver loop completed with undelivered notifications." in each frame while its anchor moves or changes size. This happened to a `Combobox` or `Autocomplete` in a `Dialog` that still animates, and to a `Menu`, `Select`, `Popover` or `Tooltip`, when the popup was as high as the space under its anchor (`max-height: var(--available-height)`). It also happened when the anchor resized and another `ResizeObserver` watched an element of the popup that took its size from a size variable, for example a `ScrollArea` in a multiple `Combobox` whose chips wrap. The popup still moves in the frame of the change. After a resize of the anchor, `--anchor-width`, `--anchor-height`, `--available-width` and `--available-height` can follow one frame later. ([#904](https://github.com/vase-ui/vase-ui/pull/904))
+
+### Size
+
+The sums of the sizes of the public entries, each built with Vue as an external module:
+
+| Measure | 2026.11.14 (B) | 2026.11.15 (B) |
+| ------- | -------------: | -------------: |
+| Raw     |      2,317,641 |      2,324,535 |
+| gzip    |        762,035 |        764,579 |
+| Brotli  |        665,067 |        667,260 |
+
 ## 2026.11.14
 
 Same Base UI release and commit as 2026.11.13.
