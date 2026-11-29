@@ -365,30 +365,51 @@ export function usePlacement(
         layoutShift: tracks,
       });
       if (!tracks) return stopMoves;
-      // The resize observer of Floating UI gives a first notice in the frame after the open, with
-      // the rectangles of the first place. A notice places the popup only when a rectangle that a
-      // place reads changed. A lock of the page after the first place can make `<body>` the
-      // containing block of the positioner, and the rectangle of the anchor in it then changes.
+      let closed = false;
+      // The first notice comes in the frame after the open, with the rectangles of the first place.
+      // A notice places the popup only when a rectangle that a place reads changed. A lock of the
+      // page after the first place can make `<body>` the containing block of the positioner, and
+      // the rectangle of the anchor in it then changes.
+      // A place writes `--available-height` and the other size variables, and these can resize the
+      // positioner. That resize in the delivery of a notice is a resize loop error. So the observer
+      // leaves the positioner at each place and observes it again in the next frame, as `autoUpdate`
+      // does for a notice of the anchor. A place in the next frame would show the popup one frame
+      // late (test/measurements/popup.test.ts, "a ResizeObserver callback that changes the size of
+      // its target").
       const placeIfChanged = async () => {
         const rects = await platform.getElementRects({
           reference: anchor,
           floating: element,
           strategy: props.positionMethod,
         });
-        if (rectsKey(rects) !== placedRects) place();
+        if (rectsKey(rects) === placedRects) return;
+        resizeObserver.unobserve(element);
+        requestAnimationFrame(() => {
+          if (!closed) resizeObserver.observe(element);
+        });
+        place();
       };
-      // `autoUpdate` calls its function once at its start, and `stopMoves` placed the popup then.
-      let started = false;
-      const stopResizes = autoUpdate(
-        anchor,
-        element,
-        () => {
-          if (started) void placeIfChanged();
-        },
-        { ancestorScroll: false, ancestorResize: false, layoutShift: false },
-      );
-      started = true;
-      return mergeCleanups(stopMoves, stopResizes);
+      // The first notice of an observation has the size also when it did not change. A notice with
+      // the sizes of the last notice places nothing. Without this, a card at a line of a link would
+      // place in each frame: the rectangles of its place are never the rectangles that
+      // `getElementRects` measures at the link.
+      const sizes = new Map<Element, string>();
+      const resizeObserver = new ResizeObserver((entries) => {
+        let isResized = false;
+        for (const { target, contentRect } of entries) {
+          const size = `${contentRect.width} ${contentRect.height}`;
+          if (sizes.get(target) !== size) isResized = true;
+          sizes.set(target, size);
+        }
+        if (isResized) void placeIfChanged();
+      });
+      const anchorElement = 'nodeType' in anchor ? anchor : anchor.contextElement;
+      if (anchorElement) resizeObserver.observe(anchorElement);
+      resizeObserver.observe(element);
+      return mergeCleanups(stopMoves, () => {
+        closed = true;
+        resizeObserver.disconnect();
+      });
     },
   });
 
