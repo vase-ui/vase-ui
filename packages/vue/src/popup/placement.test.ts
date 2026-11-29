@@ -346,7 +346,6 @@ describe('a resize notice', () => {
   const frames = async (count: number) => {
     for (let frame = 0; frame < count; frame += 1) await nextFrame();
   };
-  /** Collects the messages of the errors that the page reports, such as a resize loop error. */
   const collectErrors = () => {
     const errors: string[] = [];
     const onError = (event: ErrorEvent) => errors.push(event.message);
@@ -355,8 +354,8 @@ describe('a resize notice', () => {
     return errors;
   };
   /**
-   * An element ten elements under `<body>`. An anchor in it is deeper than the content of a popup
-   * in a portal, as a field in a dialog is.
+   * An anchor in the container is deeper than the content of a popup in a portal, as a field in a
+   * dialog is.
    */
   const deepContainer = () => {
     const outer = document.body.appendChild(document.createElement('div'));
@@ -469,7 +468,6 @@ describe('a resize notice', () => {
         move.currentTime = pixel * 1000;
         await nextFrame();
       }
-      // The popup follows the anchor, and it has the room under the anchor.
       const positioner = document.querySelector<HTMLElement>(popupSelector)!.parentElement!;
       const below = () => document.querySelector(anchorSelector)!.getBoundingClientRect().bottom;
       await waitFor(() => expect(positioner.getBoundingClientRect().top).toBeCloseTo(below(), 0));
@@ -505,7 +503,6 @@ describe('a resize notice', () => {
     }
     const below = () => chips.getBoundingClientRect().bottom;
     expect(chips.getBoundingClientRect().height).toBeGreaterThan(startHeight * 2);
-    // The popup follows the chips, and its list has the room under them.
     await waitFor(() =>
       expect(byTestId('positioner').getBoundingClientRect().top).toBeCloseTo(below(), 0),
     );
@@ -656,19 +653,11 @@ describe('a resize notice', () => {
   });
 
   interface ObserverRecord {
-    /** The elements that the observer observes now. */
     targets: Set<Element>;
-    /** Each element that the observer observed. */
     observed: Set<Element>;
-    /** The calls of the callback. */
     calls: number;
   }
 
-  /**
-   * Records each `ResizeObserver` that the page makes. Gives a function that returns the records of
-   * the observers that observed an element, such as the observer of the placement for the
-   * positioner.
-   */
   function spyOnObservers() {
     const Observer = window.ResizeObserver;
     const records: ObserverRecord[] = [];
@@ -733,7 +722,6 @@ describe('a resize notice', () => {
     await frames(2);
     const calls = callsOf(placement);
     await frames(6);
-    // The observer observes neither the trigger nor the positioner.
     expect(placement[0]!.targets).toEqual(new Set());
     expect(callsOf(placement)).toBe(calls);
   });

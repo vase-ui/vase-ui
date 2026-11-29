@@ -5,8 +5,6 @@ import { ScrollArea } from '../../src/scroll-area';
 
 type Props = Record<string, unknown>;
 
-// A multiple combobox with a chip for each value. The chips wrap in a box 220 px wide. The list is
-// in a ScrollArea as high as the room under the chips, and the popup is as wide as the chips.
 defineProps({
   root: Object as PropType<Props>,
   items: { type: Array as PropType<string[]>, required: true },

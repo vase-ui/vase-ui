@@ -1263,12 +1263,9 @@ describe('a ResizeObserver callback that changes the size of its target', () => 
     'in a microtask' | 'in a microtask, with the observation stopped' | 'in the next frame';
 
   /**
-   * Observes a box. The callback of its first notice makes the box higher, as a place resizes a
-   * positioner. It does this in a microtask, as the render of Vue does. Or it does this in a
-   * microtask and stops the observation of the box until the next frame. Or it does this in the
-   * next frame. The result says whether the page logged a loop error. It also gives the height of
-   * the box before the first frame and at the start of each next frame. The box starts in the step
-   * of the frame that runs the callbacks of `requestAnimationFrame`. So each reaction starts in the
+   * The callback of the first notice of the box makes the box higher, as a place resizes a
+   * positioner. The render of Vue makes such a change in a microtask. The box starts in the step of
+   * the frame that runs the callbacks of `requestAnimationFrame`. So each reaction starts in the
    * same place of a frame.
    */
   async function heighten(reaction: Reaction) {
@@ -1330,12 +1327,9 @@ describe('a ResizeObserver callback that changes the size of its target', () => 
 
 describe('a ResizeObserver callback that resizes an element that another observer watches', () => {
   /**
-   * A second observer watches a box in a holder near `<body>`. The first observer watches an
-   * element deeper than the box, and also the holder when `withHolder` is set. In one frame, these
-   * elements get wider. The callback of the first observer then makes the box higher in a
+   * The callback of the observer of the element deeper than the box makes the box higher in a
    * microtask, as a place writes a size variable in the content of a positioner. The holder has a
-   * fixed height, so the box does not resize it. The result says whether the page logged a loop
-   * error.
+   * fixed height, so the box does not resize it.
    */
   async function heightenWatchedBox(withHolder: boolean) {
     html(`<div id="holder" style="height: 50px"><div id="box" style="width: 20px; height: 20px"></div></div>

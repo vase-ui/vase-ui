@@ -131,7 +131,6 @@ export interface PlacementProps {
   disableAnchorTracking?: boolean | undefined;
 }
 
-/** A width and a height, as CSS values. */
 type CssSize = { width: string; height: string };
 
 function isVirtualElement(value: object): value is VirtualElement {
@@ -207,8 +206,6 @@ export function usePlacement(
   // (test/measurements/popup.test.ts).
   const available = shallowRef<CssSize>({ width: '100vw', height: '100vh' });
   const anchorSize = shallowRef<CssSize>();
-  // While `sizesFrame` is pending, a place keeps its size variables in `sizesInFrame`. The frame
-  // writes the variables of the last place (see the resize observer of `whileElementsMounted`).
   let sizesFrame = 0;
   let sizesInFrame: { available: CssSize; anchor: CssSize } | undefined;
   const writeSizesInNextFrame = () => {
@@ -413,10 +410,9 @@ export function usePlacement(
         observeFrame = requestAnimationFrame(() => resizeObserver.observe(element));
         place();
       };
-      // The first notice after each `observe()` has the size, also when no size changed. A notice
-      // with the sizes of the last notice places nothing. Without this rule, a card at a line of a
-      // link places in each frame. The rectangles of its place are never the rectangles that
-      // `getElementRects` measures at the link.
+      // The first notice after each `observe()` has the size, also when no size changed. Without a
+      // check of the sizes, a card at a line of a link places in each frame. The rectangles of its
+      // place are never the rectangles that `getElementRects` measures at the link.
       // In one frame, the browser delivers the notices in steps. After a step, it delivers only the
       // notices of elements deeper than the shallowest element of that step. It logs a loop error
       // for the others. A notice with no entry of the positioner holds only the anchor, which can
