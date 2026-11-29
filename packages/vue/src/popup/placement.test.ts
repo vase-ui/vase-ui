@@ -778,12 +778,16 @@ describe('a place in a frame callback', () => {
     await waitFor(() => expect(places).toHaveBeenCalled());
   });
 
-  it('places a popup again at a resize of the window', async () => {
+  it.each([
+    { name: 'a popup', disableAnchorTracking: false },
+    { name: 'a popup that does not track its anchor', disableAnchorTracking: true },
+  ])('places $name again at a resize of the window', async ({ disableAnchorTracking }) => {
     const view = { width: innerWidth, height: innerHeight };
     onTestFinished(() => page.viewport(view.width, view.height));
     mount(PopoverParts, {
       root: { defaultOpen: true },
       triggers: [{ key: 't', attrs: { style: 'position: fixed; top: 100px; left: 100px' } }],
+      positioner: { disableAnchorTracking },
       popup: { style: availableHeightStyle },
     });
     await waitFor(() => expect(byTestId('popup')).toBeVisible());
