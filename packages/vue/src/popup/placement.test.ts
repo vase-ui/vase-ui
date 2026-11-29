@@ -1,25 +1,33 @@
-import { expect, vi, describe, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { hide as nativeHide } from '@floating-ui/vue';
 import type { MiddlewareState, Rect, SideObject } from '@floating-ui/vue';
-import { nextTick } from 'vue';
+import { nextTick, reactive } from 'vue';
 import { Menu } from '@vase-ui/vue/menu';
 import { Popover } from '@vase-ui/vue/popover';
 import { PreviewCard } from '@vase-ui/vue/preview-card';
 import { Tooltip } from '@vase-ui/vue/tooltip';
 import { addReducedMotionRule, nextEvent } from '../../test/animation';
+import AutocompleteParts from '../../test/fixtures/AutocompleteParts.vue';
+import ComboboxChipsScrollArea from '../../test/fixtures/ComboboxChipsScrollArea.vue';
 import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
 import MenuParts from '../../test/fixtures/MenuParts.vue';
 import PopoverParts from '../../test/fixtures/PopoverParts.vue';
 import PopoverPlaceWithFocus from '../../test/fixtures/PopoverPlaceWithFocus.vue';
 import PopupFirstPlace from '../../test/fixtures/PopupFirstPlace.vue';
+import PreviewCardLinks from '../../test/fixtures/PreviewCardLinks.vue';
 import type { PopupContentReading } from '../../test/fixtures/popupContent';
 import SelectParts from '../../test/fixtures/SelectParts.vue';
+import TooltipParts from '../../test/fixtures/TooltipParts.vue';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { linesOf } from '../preview-card/line';
 import { hide } from './placement';
 
 const floatingRect: Rect = { x: 0, y: 0, width: 5, height: 5 };
+
+const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 function createState(reference: Rect, overflow: SideObject): MiddlewareState {
   const referenceElement = document.createElement('button');
@@ -91,7 +99,6 @@ describe('hide', () => {
 });
 
 describe('the first place of an open', () => {
-  const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
   const translateY = (element: Element) => new DOMMatrix(getComputedStyle(element).transform).f;
 
   it.each([
@@ -164,7 +171,6 @@ describe('the first place of an open', () => {
     });
   });
 
-  const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
   const centerX = (element: Element) => {
     const rect = element.getBoundingClientRect();
     return rect.left + rect.width / 2;
@@ -333,5 +339,406 @@ describe('the first place of an open', () => {
       }),
     );
     expect(firstFrame).toEqual({ side: 'top', transitions: 0 });
+  });
+});
+
+describe('a resize notice', () => {
+  const frames = async (count: number) => {
+    for (let frame = 0; frame < count; frame += 1) await nextFrame();
+  };
+  const collectErrors = () => {
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent) => errors.push(event.message);
+    window.addEventListener('error', onError);
+    onTestFinished(() => window.removeEventListener('error', onError));
+    return errors;
+  };
+  /**
+   * An anchor in the container is deeper than the content of a popup in a portal, as a field in a
+   * dialog is.
+   */
+  const deepContainer = () => {
+    const outer = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => outer.remove());
+    let container = outer;
+    for (let depth = 1; depth < 10; depth += 1) {
+      container = container.appendChild(document.createElement('div'));
+    }
+    return container;
+  };
+
+  // A popup with this style is as high as the room under its anchor, so each place that follows a
+  // moving anchor resizes the positioner.
+  const availableHeightStyle = 'max-height: var(--available-height); overflow: auto';
+  const twoHundred = <Item>(make: (index: number) => Item) =>
+    Array.from({ length: 200 }, (_, index) => make(index));
+  const collisionPadding = 5;
+
+  it.each([
+    {
+      family: 'Combobox',
+      fixture: ComboboxStatic,
+      props: {
+        root: { defaultOpen: true },
+        items: twoHundred((index) => `Item ${index}`),
+        popup: { style: availableHeightStyle },
+      },
+      anchorSelector: '[data-testid="input"]',
+      popupSelector: '[data-testid="popup"]',
+    },
+    {
+      family: 'Autocomplete',
+      fixture: AutocompleteParts,
+      props: {
+        root: { defaultOpen: true },
+        items: twoHundred((index) => `Item ${index}`),
+        list: { style: availableHeightStyle },
+      },
+      anchorSelector: '[data-testid="input"]',
+      popupSelector: '[data-testid="popup"]',
+    },
+    {
+      family: 'Menu',
+      fixture: MenuParts,
+      props: {
+        root: { defaultOpen: true },
+        items: twoHundred((index) => ({ key: `item-${index}` })),
+        popup: { style: availableHeightStyle },
+      },
+      anchorSelector: '[data-testid="trigger"]',
+      popupSelector: '[data-testid="popup"]',
+    },
+    {
+      family: 'Select',
+      fixture: SelectParts,
+      props: {
+        root: { defaultOpen: true },
+        items: twoHundred((index) => ({ value: `item-${index}`, text: `Item ${index}` })),
+        popup: { style: availableHeightStyle },
+      },
+      anchorSelector: '[data-testid="trigger"]',
+      popupSelector: '[data-testid="popup"]',
+    },
+    {
+      family: 'Popover',
+      fixture: PopoverParts,
+      props: {
+        root: { defaultOpen: true },
+        positioner: { side: 'bottom', collisionAvoidance: { side: 'none' } },
+        popup: { style: `height: 3000px; ${availableHeightStyle}` },
+      },
+      anchorSelector: '[data-key="t"]',
+      popupSelector: '[data-testid="popup"]',
+    },
+    {
+      family: 'Tooltip',
+      fixture: TooltipParts,
+      props: {
+        tooltips: [
+          {
+            name: 't',
+            root: { defaultOpen: true },
+            positioner: { side: 'bottom', collisionAvoidance: { side: 'none' } },
+            popup: { style: `height: 3000px; ${availableHeightStyle}` },
+          },
+        ],
+      },
+      anchorSelector: '[data-key="t"]',
+      popupSelector: '[data-testid="popup-t"]',
+    },
+  ])(
+    '$family: a popup as high as the room gives no resize loop error while its anchor moves',
+    async ({ fixture, props, anchorSelector, popupSelector }) => {
+      const errors = collectErrors();
+      const { root } = mount(fixture, props);
+      root.style.cssText = 'position: fixed; top: 100px; left: 20px';
+      await nextTick();
+      await waitFor(() => expect(document.querySelector(popupSelector)).toBeVisible());
+      await nextFrame();
+      // The anchor moves one pixel in each frame, as the content of a Dialog moves while it opens.
+      // The test sets the time of a paused animation, so the moves do not depend on the speed of
+      // the machine.
+      const move = root.animate(
+        [{ transform: 'translateY(0)' }, { transform: 'translateY(100px)' }],
+        { duration: 100_000, fill: 'forwards' },
+      );
+      move.pause();
+      onTestFinished(() => move.cancel());
+      for (let pixel = 1; pixel <= 20; pixel += 1) {
+        move.currentTime = pixel * 1000;
+        await nextFrame();
+      }
+      const positioner = document.querySelector<HTMLElement>(popupSelector)!.parentElement!;
+      const below = () => document.querySelector(anchorSelector)!.getBoundingClientRect().bottom;
+      await waitFor(() => expect(positioner.getBoundingClientRect().top).toBeCloseTo(below(), 0));
+      await waitFor(() =>
+        expect(positioner.getBoundingClientRect().height).toBeCloseTo(
+          innerHeight - collisionPadding - below(),
+          0,
+        ),
+      );
+      await frames(2);
+      expect(errors).toEqual([]);
+    },
+  );
+
+  it('a multiple Combobox whose chips wrap gives no resize loop error to a ScrollArea in its popup', async () => {
+    const errors = collectErrors();
+    const items = twoHundred((index) => `Item ${index}`);
+    const root = reactive({ defaultOpen: true, modelValue: [] as string[] });
+    mount(ComboboxChipsScrollArea, { root, items }, deepContainer());
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    await frames(3);
+    const chips = byTestId('chips');
+    const startHeight = chips.getBoundingClientRect().height;
+    // A chip in each third frame, as a user picks items. The chips wrap twice.
+    for (const item of items.slice(0, 8)) {
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => {
+          root.modelValue = [...root.modelValue, item];
+          resolve();
+        }),
+      );
+      await frames(2);
+    }
+    const below = () => chips.getBoundingClientRect().bottom;
+    expect(chips.getBoundingClientRect().height).toBeGreaterThan(startHeight * 2);
+    await waitFor(() =>
+      expect(byTestId('positioner').getBoundingClientRect().top).toBeCloseTo(below(), 0),
+    );
+    await waitFor(() =>
+      expect(byTestId('viewport').getBoundingClientRect().height).toBeCloseTo(
+        innerHeight - collisionPadding - below(),
+        0,
+      ),
+    );
+    await frames(2);
+    expect(errors).toEqual([]);
+  });
+
+  it('a popup as wide as an anchor that gets wider in each frame follows it in the frame of each change after the first, with no resize loop error for an observer of an element in the popup', async () => {
+    const errors = collectErrors();
+    const anchor = deepContainer().appendChild(document.createElement('div'));
+    anchor.style.cssText = 'position: fixed; top: 100px; left: 100px; width: 150px; height: 20px';
+    mount(PopoverParts, {
+      root: { defaultOpen: true },
+      positioner: { anchor, collisionAvoidance: { side: 'none' } },
+      popup: { style: 'width: var(--anchor-width)' },
+    });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    // An observer of the page, as a ScrollArea or a virtual list has.
+    const button = byTestId('first');
+    button.style.width = '100%';
+    const observer = new ResizeObserver(() => {});
+    observer.observe(button);
+    onTestFinished(() => observer.disconnect());
+    // An observer that the test makes after the one of the placement runs after it, after its
+    // microtasks, so it reads the layout that the frame paints.
+    const lags: number[] = [];
+    const reader = new ResizeObserver(() =>
+      lags.push(
+        anchor.getBoundingClientRect().width - byTestId('popup').getBoundingClientRect().width,
+      ),
+    );
+    reader.observe(anchor);
+    onTestFinished(() => reader.disconnect());
+    await frames(3);
+    lags.length = 0;
+    for (let width = 151; width <= 170; width += 1) {
+      anchor.style.width = `${width}px`;
+      await nextFrame();
+    }
+    await frames(2);
+    // The first notice has no entry of the positioner, so the next frame writes its size
+    // variables. Each later notice has an entry of the positioner.
+    expect(lags).toHaveLength(20);
+    expect(lags.slice(1)).toEqual(Array.from({ length: 19 }, () => 0));
+    expect(byTestId('popup').getBoundingClientRect().width).toBe(170);
+    expect(errors).toEqual([]);
+  });
+
+  it('a popup on the bottom side stays at its distance from an anchor that gets higher, in the frame of the change', async () => {
+    const anchor = deepContainer().appendChild(document.createElement('div'));
+    anchor.style.cssText = 'position: fixed; top: 100px; left: 100px; width: 150px; height: 20px';
+    mount(PopoverParts, {
+      root: { defaultOpen: true },
+      positioner: { anchor, sideOffset: 8, collisionAvoidance: { side: 'none' } },
+      popup: { style: 'width: 40px' },
+    });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    const gap = () =>
+      byTestId('popup').getBoundingClientRect().top - anchor.getBoundingClientRect().bottom;
+    // An observer that the test makes after the one of the placement runs after it, after its
+    // microtasks, so it reads the layout that the frame paints. In the next frame, the place of the
+    // layout shift observer between the frames would hide a late place.
+    const painted: number[] = [];
+    const reader = new ResizeObserver(() => painted.push(gap()));
+    reader.observe(anchor);
+    onTestFinished(() => reader.disconnect());
+    await frames(3);
+    painted.length = 0;
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => {
+        anchor.style.height = '50px';
+        resolve();
+      }),
+    );
+    await frames(2);
+    expect(painted).toHaveLength(1);
+    expect(painted[0]).toBeCloseTo(8, 0);
+  });
+
+  it('a popup on the top side stays at its distance from the trigger in the frame of each growth', async () => {
+    mount(PopoverParts, {
+      root: { defaultOpen: true },
+      triggers: [{ key: 't', attrs: { style: 'position: fixed; top: 300px; left: 100px' } }],
+      positioner: { side: 'top', sideOffset: 8, collisionAvoidance: { side: 'none' } },
+      popup: { style: 'width: 200px' },
+    });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    await frames(3);
+    const popup = byTestId('popup');
+    const read = () => ({
+      height: popup.getBoundingClientRect().height,
+      gap:
+        document.querySelector('[data-key="t"]')!.getBoundingClientRect().top -
+        popup.getBoundingClientRect().bottom,
+    });
+    // The frame after the change shows what the browser painted in the frame of the change, which
+    // includes the place that the notice of the change gave.
+    const grow = (paddingBottom: string) =>
+      new Promise<ReturnType<typeof read>>((resolve) =>
+        requestAnimationFrame(() => {
+          popup.style.paddingBottom = paddingBottom;
+          requestAnimationFrame(() => resolve(read()));
+        }),
+      );
+    const before = read();
+    const first = await grow('40px');
+    await frames(3);
+    const second = await grow('80px');
+    expect(first.height - before.height).toBeCloseTo(40, 0);
+    expect(second.height - first.height).toBeCloseTo(40, 0);
+    expect(first.gap).toBeCloseTo(before.gap, 0);
+    expect(second.gap).toBeCloseTo(before.gap, 0);
+  });
+
+  it.each([
+    { kind: 'an element', virtual: false },
+    { kind: 'a virtual element with a context element', virtual: true },
+  ])('centers the popup on $kind that gets narrower', async ({ virtual }) => {
+    const anchor = document.body.appendChild(document.createElement('div'));
+    anchor.style.cssText = 'position: fixed; top: 300px; left: 100px; width: 150px; height: 20px';
+    onTestFinished(() => anchor.remove());
+    mount(PopoverParts, {
+      root: { defaultOpen: true },
+      positioner: {
+        anchor: virtual
+          ? { contextElement: anchor, getBoundingClientRect: () => anchor.getBoundingClientRect() }
+          : anchor,
+      },
+      popup: { style: 'width: 40px' },
+    });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    const center = () => {
+      const rect = byTestId('positioner').getBoundingClientRect();
+      return Math.round(rect.left + rect.width / 2);
+    };
+    expect(center()).toBe(175);
+    // The first frames place the popup for other causes. The change comes after them, so only the
+    // resize observer can see it.
+    await frames(5);
+    anchor.style.width = '50px';
+    await waitFor(() => expect(center()).toBe(125));
+  });
+
+  interface ObserverRecord {
+    targets: Set<Element>;
+    observed: Set<Element>;
+    calls: number;
+  }
+
+  function spyOnObservers() {
+    const Observer = window.ResizeObserver;
+    const records: ObserverRecord[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class extends Observer {
+        readonly record: ObserverRecord;
+        constructor(callback: ResizeObserverCallback) {
+          const record: ObserverRecord = { targets: new Set(), observed: new Set(), calls: 0 };
+          super((entries, observer) => {
+            record.calls += 1;
+            callback(entries, observer);
+          });
+          this.record = record;
+          records.push(record);
+        }
+        override observe(target: Element, options?: ResizeObserverOptions) {
+          this.record.targets.add(target);
+          this.record.observed.add(target);
+          super.observe(target, options);
+        }
+        override unobserve(target: Element) {
+          this.record.targets.delete(target);
+          super.unobserve(target);
+        }
+        override disconnect() {
+          this.record.targets.clear();
+          super.disconnect();
+        }
+      },
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    return (element: Element) => records.filter((record) => record.observed.has(element));
+  }
+
+  const callsOf = (records: ObserverRecord[]) =>
+    records.reduce((sum, record) => sum + record.calls, 0);
+
+  it('observes nothing after a close in the frame after a place', async () => {
+    const observersOf = spyOnObservers();
+    const root = reactive({ open: true });
+    mount(PopoverParts, { root, popup: { style: 'width: 200px' } });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    const placement = observersOf(byTestId('positioner'));
+    expect(placement).toHaveLength(1);
+    await frames(3);
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => {
+        // The notice of this change comes in this frame, and its place stops the observation of
+        // the positioner.
+        byTestId('popup').style.paddingBottom = '40px';
+        // In the next frame, this callback runs before the callback that observes the positioner
+        // again.
+        requestAnimationFrame(() => {
+          root.open = false;
+          resolve();
+        });
+      }),
+    );
+    await frames(2);
+    const calls = callsOf(placement);
+    await frames(6);
+    expect(placement[0]!.targets).toEqual(new Set());
+    expect(callsOf(placement)).toBe(calls);
+  });
+
+  it('gives no notice in each frame to a card at the line of a wrapped link', async () => {
+    const observersOf = spyOnObservers();
+    mount(PreviewCardLinks, { trigger: { delay: 0 }, positioner: { side: 'top' } });
+    const line = linesOf(document.getElementById('overlap')!)[1]!;
+    await userEvent.pointer({
+      coords: { x: (line.left + line.right) / 2, y: (line.top + line.bottom) / 2 },
+    });
+    await waitFor(() => expect(byTestId('positioner').style.opacity).toBe(''));
+    const placement = observersOf(byTestId('positioner'));
+    expect(placement).toHaveLength(1);
+    await frames(6);
+    const calls = callsOf(placement);
+    await frames(10);
+    expect(callsOf(placement)).toBe(calls);
   });
 });

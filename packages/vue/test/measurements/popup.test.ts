@@ -16,6 +16,7 @@ import MeasureTransitionShow from '../fixtures/MeasureTransitionShow.vue';
 import { createScrollDocument } from '../fixtures/scrollDocument';
 import { nextEvent } from '../animation';
 import { holdPress, stopFling, touchDrag } from '../pointer';
+import { takeReportedMessages } from '../reportedMessages';
 import { mount } from '../render';
 import { waitFor } from '../waitFor';
 import { tabbables } from '../../src/common/tabbable';
@@ -1254,6 +1255,125 @@ describe('the variables of a positioner', () => {
   test('an unset variable makes a rule with `var()` invalid: the popup has no `max-height`', () => {
     html(`<div id="popup" style="max-height: min(200px, var(--available-height))">Popup</div>`);
     expect(getComputedStyle(element('popup')).maxHeight).toBe('none');
+  });
+});
+
+describe('a ResizeObserver callback that changes the size of its target', () => {
+  type Reaction =
+    'in a microtask' | 'in a microtask, with the observation stopped' | 'in the next frame';
+
+  /**
+   * The callback of the first notice of the box makes the box higher, as a place resizes a
+   * positioner. The render of Vue makes such a change in a microtask. The box starts in the step of
+   * the frame that runs the callbacks of `requestAnimationFrame`. So each reaction starts in the
+   * same place of a frame.
+   */
+  async function heighten(reaction: Reaction) {
+    await nextFrame();
+    const box = html('<div style="height: 20px"></div>').firstElementChild as HTMLElement;
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.message);
+      event.preventDefault();
+    };
+    window.addEventListener('error', onError);
+    let notices = 0;
+    const observer = new ResizeObserver(() => {
+      notices += 1;
+      if (notices > 1) return;
+      const makeHigher = () => {
+        box.style.height = '40px';
+      };
+      if (reaction === 'in the next frame') requestAnimationFrame(makeHigher);
+      else queueMicrotask(makeHigher);
+      if (reaction === 'in a microtask, with the observation stopped') {
+        observer.unobserve(box);
+        requestAnimationFrame(() => observer.observe(box));
+      }
+    });
+    observer.observe(box);
+    const heights = [box.offsetHeight];
+    for (let frame = 0; frame < 3; frame += 1) {
+      await nextFrame();
+      heights.push(box.offsetHeight);
+    }
+    observer.disconnect();
+    window.removeEventListener('error', onError);
+    root!.remove();
+    return { loopError: errors.length > 0, heights };
+  }
+
+  test('a change in a microtask is in the frame of the notice, and it gives a loop error unless the observation of the target stopped; a change in the next frame comes one frame later', async () => {
+    expect(await heighten('in a microtask')).toEqual({
+      loopError: true,
+      heights: [20, 40, 40, 40],
+    });
+    expect(await heighten('in a microtask, with the observation stopped')).toEqual({
+      loopError: false,
+      heights: [20, 40, 40, 40],
+    });
+    expect(await heighten('in the next frame')).toEqual({
+      loopError: false,
+      heights: [20, 20, 40, 40],
+    });
+    // The test runner also writes each loop error to the console.
+    expect(new Set(takeReportedMessages())).toEqual(
+      new Set([
+        'console.error: Error: ResizeObserver loop completed with undelivered notifications.',
+      ]),
+    );
+  });
+});
+
+describe('a ResizeObserver callback that resizes an element that another observer watches', () => {
+  /**
+   * The callback of the observer of the element deeper than the box makes the box higher in a
+   * microtask, as a place writes a size variable in the content of a positioner. The holder has a
+   * fixed height, so the box does not resize it.
+   */
+  async function heightenWatchedBox(withHolder: boolean) {
+    html(`<div id="holder" style="height: 50px"><div id="box" style="width: 20px; height: 20px"></div></div>
+      <div><div><div><div><div><div id="deep" style="width: 20px; height: 20px"></div></div></div></div></div></div>`);
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.message);
+      event.preventDefault();
+    };
+    window.addEventListener('error', onError);
+    const watcher = new ResizeObserver(() => {});
+    watcher.observe(element('box'));
+    let changed = false;
+    const observer = new ResizeObserver(() => {
+      if (!changed) return;
+      changed = false;
+      queueMicrotask(() => {
+        element('box').style.height = '40px';
+      });
+    });
+    observer.observe(element('deep'));
+    if (withHolder) observer.observe(element('holder'));
+    await nextFrame();
+    await nextFrame();
+    changed = true;
+    element('deep').style.width = '30px';
+    if (withHolder) element('holder').style.width = '50%';
+    for (let frame = 0; frame < 3; frame += 1) await nextFrame();
+    observer.disconnect();
+    watcher.disconnect();
+    window.removeEventListener('error', onError);
+    root!.remove();
+    return errors.length > 0;
+  }
+
+  test('a change in the delivery of a notice of a deeper element alone gives a loop error, and a notice of an ancestor of the element gives none', async () => {
+    expect(await heightenWatchedBox(false)).toBe(true);
+    expect(await heightenWatchedBox(true)).toBe(false);
+    // The test runner also writes each loop error to the console.
+    expect(new Set(takeReportedMessages())).toEqual(
+      new Set([
+        'console.error: Error: ResizeObserver loop completed with undelivered notifications.',
+      ]),
+    );
   });
 });
 
