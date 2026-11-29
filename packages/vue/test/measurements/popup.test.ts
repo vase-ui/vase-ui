@@ -4,6 +4,7 @@
 // an element that leaves in a `<Transition>`: see `tabs.test.ts`.
 import { afterEach, describe, expect, inject, onTestFinished, test, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
+import { autoUpdate } from '@floating-ui/vue';
 import { nextTick, reactive } from 'vue';
 import MeasureFirstFrame from '../fixtures/MeasureFirstFrame.vue';
 import MeasureFirstPlace from '../fixtures/MeasureFirstPlace.vue';
@@ -1258,17 +1259,16 @@ describe('the variables of a positioner', () => {
   });
 });
 
-describe('a ResizeObserver callback that changes the size of its target', () => {
-  type Reaction =
-    'in a microtask' | 'in a microtask, with the observation stopped' | 'in the next frame';
+describe('a callback that changes the size of an observed element', () => {
+  type Caller = 'a ResizeObserver callback' | 'a frame callback';
 
   /**
-   * The callback of the first notice of the box makes the box higher, as a place resizes a
-   * positioner. The render of Vue makes such a change in a microtask. The box starts in the step of
-   * the frame that runs the callbacks of `requestAnimationFrame`. So each reaction starts in the
-   * same place of a frame.
+   * The callback makes the box higher in a microtask, as the render of Vue does after a place. An
+   * observer watches the box, as an observer of a positioner does. The box starts in the step of
+   * the frame that runs the callbacks of `requestAnimationFrame`, so each caller starts in the same
+   * place of a frame.
    */
-  async function heighten(reaction: Reaction) {
+  async function heighten(caller: Caller) {
     await nextFrame();
     const box = html('<div style="height: 20px"></div>').firstElementChild as HTMLElement;
     const errors: string[] = [];
@@ -1277,22 +1277,15 @@ describe('a ResizeObserver callback that changes the size of its target', () => 
       event.preventDefault();
     };
     window.addEventListener('error', onError);
-    let notices = 0;
+    const makeHigher = () => queueMicrotask(() => (box.style.height = '40px'));
+    const notices: number[] = [];
     const observer = new ResizeObserver(() => {
-      notices += 1;
-      if (notices > 1) return;
-      const makeHigher = () => {
-        box.style.height = '40px';
-      };
-      if (reaction === 'in the next frame') requestAnimationFrame(makeHigher);
-      else queueMicrotask(makeHigher);
-      if (reaction === 'in a microtask, with the observation stopped') {
-        observer.unobserve(box);
-        requestAnimationFrame(() => observer.observe(box));
-      }
+      notices.push(box.offsetHeight);
+      if (caller === 'a ResizeObserver callback' && notices.length === 1) makeHigher();
     });
     observer.observe(box);
     const heights = [box.offsetHeight];
+    if (caller === 'a frame callback') makeHigher();
     for (let frame = 0; frame < 3; frame += 1) {
       await nextFrame();
       heights.push(box.offsetHeight);
@@ -1300,21 +1293,19 @@ describe('a ResizeObserver callback that changes the size of its target', () => 
     observer.disconnect();
     window.removeEventListener('error', onError);
     root!.remove();
-    return { loopError: errors.length > 0, heights };
+    return { loopError: errors.length > 0, heights, notices };
   }
 
-  test('a change in a microtask is in the frame of the notice, and it gives a loop error unless the observation of the target stopped; a change in the next frame comes one frame later', async () => {
-    expect(await heighten('in a microtask')).toEqual({
+  test('a change in a microtask of a ResizeObserver callback gives a loop error, and one of a frame callback gives none, with the notice in the frame of the change', async () => {
+    expect(await heighten('a ResizeObserver callback')).toEqual({
       loopError: true,
       heights: [20, 40, 40, 40],
+      notices: [20, 40],
     });
-    expect(await heighten('in a microtask, with the observation stopped')).toEqual({
+    expect(await heighten('a frame callback')).toEqual({
       loopError: false,
       heights: [20, 40, 40, 40],
-    });
-    expect(await heighten('in the next frame')).toEqual({
-      loopError: false,
-      heights: [20, 20, 40, 40],
+      notices: [40],
     });
     // The test runner also writes each loop error to the console.
     expect(new Set(takeReportedMessages())).toEqual(
@@ -1325,55 +1316,55 @@ describe('a ResizeObserver callback that changes the size of its target', () => 
   });
 });
 
-describe('a ResizeObserver callback that resizes an element that another observer watches', () => {
-  /**
-   * The callback of the observer of the element deeper than the box makes the box higher in a
-   * microtask, as a place writes a size variable in the content of a positioner. The holder has a
-   * fixed height, so the box does not resize it.
-   */
-  async function heightenWatchedBox(withHolder: boolean) {
-    html(`<div id="holder" style="height: 50px"><div id="box" style="width: 20px; height: 20px"></div></div>
-      <div><div><div><div><div><div id="deep" style="width: 20px; height: 20px"></div></div></div></div></div></div>`);
-    const errors: string[] = [];
-    const onError = (event: ErrorEvent) => {
-      errors.push(event.message);
-      event.preventDefault();
-    };
-    window.addEventListener('error', onError);
-    const watcher = new ResizeObserver(() => {});
-    watcher.observe(element('box'));
-    let changed = false;
-    const observer = new ResizeObserver(() => {
-      if (!changed) return;
-      changed = false;
-      queueMicrotask(() => {
-        element('box').style.height = '40px';
+describe('the order of the frame callbacks', () => {
+  test('a callback that a timer requests after a frame runs in the next frame after the callbacks that the frame requested', async () => {
+    await nextFrame();
+    const order: string[] = [];
+    const times = new Set<number>();
+    const request = (name: string) =>
+      requestAnimationFrame((time) => {
+        order.push(name);
+        times.add(time);
       });
+    // This code runs in a callback of the frame. The first notice of an observer comes after the
+    // callbacks of the frame, and a timer comes after the frame.
+    request('callback of the frame');
+    const observer = new ResizeObserver(() => {
+      observer.disconnect();
+      request('notice');
     });
-    observer.observe(element('deep'));
-    if (withHolder) observer.observe(element('holder'));
-    await nextFrame();
-    await nextFrame();
-    changed = true;
-    element('deep').style.width = '30px';
-    if (withHolder) element('holder').style.width = '50%';
-    for (let frame = 0; frame < 3; frame += 1) await nextFrame();
-    observer.disconnect();
-    watcher.disconnect();
-    window.removeEventListener('error', onError);
-    root!.remove();
-    return errors.length > 0;
-  }
+    observer.observe(html('<div style="height: 20px"></div>').firstElementChild!);
+    setTimeout(() => request('timer'));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(order).toEqual(['callback of the frame', 'notice', 'timer']);
+    expect(times.size).toBe(1);
+  });
+});
 
-  test('a change in the delivery of a notice of a deeper element alone gives a loop error, and a notice of an ancestor of the element gives none', async () => {
-    expect(await heightenWatchedBox(false)).toBe(true);
-    expect(await heightenWatchedBox(true)).toBe(false);
-    // The test runner also writes each loop error to the console.
-    expect(new Set(takeReportedMessages())).toEqual(
-      new Set([
-        'console.error: Error: ResizeObserver loop completed with undelivered notifications.',
-      ]),
-    );
+describe('an ancestor that clips an anchor with no move of the anchor', () => {
+  test('`autoUpdate` of Floating UI gives an update in Chromium and WebKit, and none in Firefox', async () => {
+    html(`<div id="box" style="position: fixed; top: 100px; left: 20px; width: 300px; height: 60px; overflow: hidden">
+      <button id="anchor" style="position: absolute; left: 200px; top: 10px; width: 80px; height: 24px"></button>
+    </div><div id="floating"></div>`);
+    await nextFrame();
+    let updates = 0;
+    const stop = autoUpdate(element('anchor'), element('floating'), () => (updates += 1), {
+      ancestorScroll: false,
+      ancestorResize: false,
+      elementResize: false,
+    });
+    await nextFrame();
+    await nextFrame();
+    const atStart = updates;
+    element('box').style.width = '150px';
+    if (server.browser === 'firefox') {
+      for (let frame = 0; frame < 10; frame += 1) await nextFrame();
+      expect(updates - atStart).toBe(0);
+    } else {
+      await waitFor(() => expect(updates - atStart).toBeGreaterThan(0));
+      expect(updates - atStart).toBe(1);
+    }
+    stop();
   });
 });
 

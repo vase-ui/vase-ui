@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
-import { hide as nativeHide } from '@floating-ui/vue';
+import { page, server, userEvent } from 'vitest/browser';
+import { hide as nativeHide, platform } from '@floating-ui/vue';
 import type { MiddlewareState, Rect, SideObject } from '@floating-ui/vue';
 import { nextTick, reactive } from 'vue';
 import { Menu } from '@vase-ui/vue/menu';
@@ -14,6 +14,7 @@ import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
 import MenuParts from '../../test/fixtures/MenuParts.vue';
 import PopoverParts from '../../test/fixtures/PopoverParts.vue';
 import PopoverPlaceWithFocus from '../../test/fixtures/PopoverPlaceWithFocus.vue';
+import PopoverViewportParts from '../../test/fixtures/PopoverViewportParts.vue';
 import PopupFirstPlace from '../../test/fixtures/PopupFirstPlace.vue';
 import PreviewCardLinks from '../../test/fixtures/PreviewCardLinks.vue';
 import type { PopupContentReading } from '../../test/fixtures/popupContent';
@@ -342,7 +343,7 @@ describe('the first place of an open', () => {
   });
 });
 
-describe('a resize notice', () => {
+describe('a place in a frame callback', () => {
   const frames = async (count: number) => {
     for (let frame = 0; frame < count; frame += 1) await nextFrame();
   };
@@ -646,99 +647,199 @@ describe('a resize notice', () => {
     };
     expect(center()).toBe(175);
     // The first frames place the popup for other causes. The change comes after them, so only the
-    // resize observer can see it.
+    // check of a frame can see it.
     await frames(5);
     anchor.style.width = '50px';
     await waitFor(() => expect(center()).toBe(125));
   });
 
-  interface ObserverRecord {
-    targets: Set<Element>;
-    observed: Set<Element>;
-    calls: number;
-  }
-
-  function spyOnObservers() {
-    const Observer = window.ResizeObserver;
-    const records: ObserverRecord[] = [];
-    vi.stubGlobal(
-      'ResizeObserver',
-      class extends Observer {
-        readonly record: ObserverRecord;
-        constructor(callback: ResizeObserverCallback) {
-          const record: ObserverRecord = { targets: new Set(), observed: new Set(), calls: 0 };
-          super((entries, observer) => {
-            record.calls += 1;
-            callback(entries, observer);
-          });
-          this.record = record;
-          records.push(record);
-        }
-        override observe(target: Element, options?: ResizeObserverOptions) {
-          this.record.targets.add(target);
-          this.record.observed.add(target);
-          super.observe(target, options);
-        }
-        override unobserve(target: Element) {
-          this.record.targets.delete(target);
-          super.unobserve(target);
-        }
-        override disconnect() {
-          this.record.targets.clear();
-          super.disconnect();
-        }
-      },
-    );
+  // A place calls `getClippingRect` of the platform. The check of a frame calls only
+  // `getElementRects`, which a place also calls.
+  function watchPlatform() {
+    const places = vi.spyOn(platform, 'getClippingRect');
+    const reads = vi.spyOn(platform, 'getElementRects');
     onTestFinished(() => {
-      vi.unstubAllGlobals();
+      places.mockRestore();
+      reads.mockRestore();
     });
-    return (element: Element) => records.filter((record) => record.observed.has(element));
+    return { places, reads };
   }
 
-  const callsOf = (records: ObserverRecord[]) =>
-    records.reduce((sum, record) => sum + record.calls, 0);
-
-  it('observes nothing after a close in the frame after a place', async () => {
-    const observersOf = spyOnObservers();
-    const root = reactive({ open: true });
-    mount(PopoverParts, { root, popup: { style: 'width: 200px' } });
+  it('reads the rectangles in each frame and places the popup only when they changed', async () => {
+    const { places, reads } = watchPlatform();
+    const anchor = deepContainer().appendChild(document.createElement('div'));
+    anchor.style.cssText = 'position: fixed; top: 100px; left: 100px; width: 150px; height: 20px';
+    mount(PopoverParts, {
+      root: { defaultOpen: true },
+      positioner: { anchor, sideOffset: 8, collisionAvoidance: { side: 'none' } },
+      popup: { style: 'width: 40px' },
+    });
     await waitFor(() => expect(byTestId('popup')).toBeVisible());
-    const placement = observersOf(byTestId('positioner'));
-    expect(placement).toHaveLength(1);
+    await frames(8);
+    places.mockClear();
+    reads.mockClear();
+    await frames(10);
+    expect(reads).toHaveBeenCalled();
+    expect(places).not.toHaveBeenCalled();
+    const gap = () =>
+      byTestId('popup').getBoundingClientRect().top - anchor.getBoundingClientRect().bottom;
+    // The frame after the change shows what the browser painted in the frame of the change.
+    const move = (top: number) =>
+      new Promise<number>((resolve) =>
+        requestAnimationFrame(() => {
+          anchor.style.top = `${top}px`;
+          requestAnimationFrame(() => resolve(gap()));
+        }),
+      );
+    expect(await move(140)).toBeCloseTo(8, 0);
+    expect(places).toHaveBeenCalled();
     await frames(3);
+    expect(await move(60)).toBeCloseTo(8, 0);
+  });
+
+  it('places a popup in the frame that a viewport gives its positioner a new width', async () => {
+    const anchor = document.body.appendChild(document.createElement('button'));
+    anchor.style.cssText = 'position: fixed; top: 200px; left: 150px; width: 60px; height: 24px';
+    onTestFinished(() => anchor.remove());
+    mount(PopoverViewportParts, {
+      positioner: {
+        anchor,
+        side: 'bottom',
+        collisionAvoidance: { side: 'none' },
+        style: { width: 'var(--positioner-width)', height: 'var(--positioner-height)' },
+      },
+      popup: { style: { width: 'var(--popup-width, auto)', height: 'var(--popup-height, auto)' } },
+    });
+    await nextTick();
+    await userEvent.click(document.getElementById('one')!);
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    const center = (element: Element) => {
+      const rect = element.getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    };
+    // An observer that the test makes after the observers of the library gives its notices after
+    // theirs, in the delivery of the frame. It reads the layout that the frame paints.
+    const off: number[] = [];
+    const reader = new ResizeObserver(() => {
+      off.push(center(byTestId('positioner')) - center(anchor));
+    });
+    reader.observe(byTestId('positioner'));
+    onTestFinished(() => reader.disconnect());
+    await frames(6);
+    off.length = 0;
+    // The popup gets wider. The viewport measures it in the next frame and gives the positioner the
+    // new width, which moves its center off the anchor until a place.
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => {
-        // The notice of this change comes in this frame, and its place stops the observation of
-        // the positioner.
-        byTestId('popup').style.paddingBottom = '40px';
-        // In the next frame, this callback runs before the callback that observes the positioner
-        // again.
-        requestAnimationFrame(() => {
-          root.open = false;
-          resolve();
-        });
+        byTestId('popup').style.minWidth = '260px';
+        resolve();
+      }),
+    );
+    await frames(4);
+    expect(byTestId('positioner').getBoundingClientRect().width).toBe(260);
+    expect(off).toHaveLength(1);
+    expect(Math.abs(off[0]!)).toBeLessThanOrEqual(0.5);
+  });
+
+  // Firefox gives `autoUpdate` no update for a clip with no move of the anchor
+  // (test/measurements/popup.test.ts, "an ancestor that clips an anchor with no move of the anchor").
+  it.skipIf(server.browser === 'firefox')(
+    'places a popup again when an ancestor clips its anchor with no move of the anchor',
+    async () => {
+      const { places } = watchPlatform();
+      const box = document.body.appendChild(document.createElement('div'));
+      box.style.cssText =
+        'position: fixed; top: 100px; left: 20px; width: 300px; height: 60px; overflow: hidden';
+      onTestFinished(() => box.remove());
+      mount(
+        PopoverParts,
+        {
+          root: { defaultOpen: true },
+          triggers: [{ key: 't', attrs: { style: 'position: absolute; left: 200px; top: 10px' } }],
+          popup: { style: 'width: 40px' },
+        },
+        box,
+      );
+      await waitFor(() => expect(byTestId('popup')).toBeVisible());
+      await frames(6);
+      places.mockClear();
+      box.style.width = '150px';
+      await waitFor(() => expect(places).toHaveBeenCalled());
+    },
+  );
+
+  it('places a popup again at a scroll event of the page', async () => {
+    const { places } = watchPlatform();
+    mount(PopoverParts, { root: { defaultOpen: true }, popup: { style: 'width: 100px' } });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    await frames(8);
+    places.mockClear();
+    window.dispatchEvent(new Event('scroll'));
+    await waitFor(() => expect(places).toHaveBeenCalled());
+  });
+
+  it('places a popup again at a resize of the window', async () => {
+    const view = { width: innerWidth, height: innerHeight };
+    onTestFinished(() => page.viewport(view.width, view.height));
+    mount(PopoverParts, {
+      root: { defaultOpen: true },
+      triggers: [{ key: 't', attrs: { style: 'position: fixed; top: 100px; left: 100px' } }],
+      popup: { style: availableHeightStyle },
+    });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    const room = () =>
+      Number.parseFloat(byTestId('positioner').style.getPropertyValue('--available-height'));
+    const before = room();
+    await page.viewport(view.width, view.height - 200);
+    await waitFor(() => expect(room()).toBeCloseTo(before - 200, 0));
+  });
+
+  it.each([
+    { when: 'a close before the check of the frame', end: 'close' },
+    { when: 'a close after the check of the frame', end: 'close in a notice' },
+    { when: 'an unmount before the check of the frame', end: 'unmount' },
+  ] as const)('reads no rectangle after $when', async ({ end }) => {
+    const { reads } = watchPlatform();
+    const root = reactive({ open: true });
+    const { unmount } = mount(PopoverParts, { root, popup: { style: 'width: 200px' } });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    await frames(3);
+    const probe = document.body.appendChild(document.createElement('div'));
+    probe.style.cssText = 'position: fixed; width: 1px; height: 1px';
+    onTestFinished(() => probe.remove());
+    const observer = new ResizeObserver(() => {
+      if (end === 'close in a notice' && probe.offsetWidth === 2) root.open = false;
+    });
+    observer.observe(probe);
+    onTestFinished(() => observer.disconnect());
+    await frames(2);
+    // The callback of the test runs before the check of its frame. The delivery of the notice
+    // comes after the check, and the next check is waiting for a timer.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => {
+        if (end === 'close') root.open = false;
+        else if (end === 'unmount') unmount();
+        else probe.style.width = '2px';
+        resolve();
       }),
     );
     await frames(2);
-    const calls = callsOf(placement);
-    await frames(6);
-    expect(placement[0]!.targets).toEqual(new Set());
-    expect(callsOf(placement)).toBe(calls);
+    reads.mockClear();
+    await frames(8);
+    expect(reads).not.toHaveBeenCalled();
   });
 
-  it('gives no notice in each frame to a card at the line of a wrapped link', async () => {
-    const observersOf = spyOnObservers();
+  it('places a card at the line of a wrapped link only when a rectangle changed', async () => {
+    const { places } = watchPlatform();
     mount(PreviewCardLinks, { trigger: { delay: 0 }, positioner: { side: 'top' } });
     const line = linesOf(document.getElementById('overlap')!)[1]!;
     await userEvent.pointer({
       coords: { x: (line.left + line.right) / 2, y: (line.top + line.bottom) / 2 },
     });
     await waitFor(() => expect(byTestId('positioner').style.opacity).toBe(''));
-    const placement = observersOf(byTestId('positioner'));
-    expect(placement).toHaveLength(1);
-    await frames(6);
-    const calls = callsOf(placement);
+    await frames(8);
+    places.mockClear();
     await frames(10);
-    expect(callsOf(placement)).toBe(calls);
+    expect(places).not.toHaveBeenCalled();
   });
 });
