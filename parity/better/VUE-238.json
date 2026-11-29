@@ -1,0 +1,24 @@
+{
+  "id": "VUE-238",
+  "evidence": [
+    "https://github.com/floating-ui/floating-ui/blob/%40floating-ui/dom%401.8.0/packages/dom/src/autoUpdate.ts#L203-L219",
+    "https://github.com/floating-ui/floating-ui/issues/1740",
+    "https://drafts.csswg.org/resize-observer/#deliver-resize-error",
+    "https://github.com/vase-ui/vase-ui/pull/904"
+  ],
+  "behavior": "A popup logs no `ResizeObserver loop completed with undelivered notifications.` error while its anchor moves or resizes, or while its content resizes. This rule holds for a Combobox, an Autocomplete, a Menu, a Select, a Popover and a Tooltip. In each case, the anchor moves while the popup is as high as the available height (`max-height: var(--available-height)`). This rule also holds for a Combobox in a Dialog that still animates. This rule also holds for a multiple Combobox whose chips wrap while its list is in a `ScrollArea`. This rule also holds for a popup as wide as an anchor that becomes wider. The popup moves in the frame of the change. After a resize of the anchor alone, `--anchor-width`, `--anchor-height`, `--available-width` and `--available-height` change in the next frame. Base UI 1.9.0 logs the error in each of these cases, in Chromium, Firefox and WebKit. While the anchor moves, Base UI logs one error in each frame: 19 errors in a test of 20 frames. In a test with a Combobox in a Dialog that still animates, Base UI logs 10 to 21 errors. In the multiple Combobox, Base UI logs the error when the chips change. In the popup as wide as the anchor, Base UI logs one error at the first change of the width of the anchor. Base UI places a popup with `autoUpdate` of Floating UI. `autoUpdate` places the popup in the delivery of a resize notice.",
+  "dueWith": "packages/react/src/internals/useAnchorPositioning.ts",
+  "families": [
+    "popover",
+    "tooltip",
+    "preview-card",
+    "menu",
+    "context-menu",
+    "menubar",
+    "navigation-menu",
+    "select",
+    "combobox",
+    "autocomplete",
+    "toast"
+  ]
+}
