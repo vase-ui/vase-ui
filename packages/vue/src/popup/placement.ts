@@ -131,6 +131,9 @@ export interface PlacementProps {
   disableAnchorTracking?: boolean | undefined;
 }
 
+/** A width and a height, as CSS values. */
+type CssSize = { width: string; height: string };
+
 function isVirtualElement(value: object): value is VirtualElement {
   return !('nodeType' in value) && 'getBoundingClientRect' in value;
 }
@@ -202,8 +205,22 @@ export function usePlacement(
   // An unset variable makes a rule such as `max-height: min(20rem, var(--available-height))`
   // invalid in the first placement. The popup then has no cap, and `flip()` reads its full height
   // (test/measurements/popup.test.ts).
-  const available = shallowRef({ width: '100vw', height: '100vh' });
-  const anchorSize = shallowRef<{ width: string; height: string }>();
+  const available = shallowRef<CssSize>({ width: '100vw', height: '100vh' });
+  const anchorSize = shallowRef<CssSize>();
+  // While `sizesFrame` is pending, a place keeps its size variables in `sizesInFrame`. The frame
+  // writes the variables of the last place (see the resize observer of `whileElementsMounted`).
+  let sizesFrame = 0;
+  let sizesInFrame: { available: CssSize; anchor: CssSize } | undefined;
+  const writeSizesInNextFrame = () => {
+    if (sizesFrame) return;
+    sizesFrame = requestAnimationFrame(() => {
+      sizesFrame = 0;
+      if (!sizesInFrame) return;
+      available.value = sizesInFrame.available;
+      anchorSize.value = sizesInFrame.anchor;
+      sizesInFrame = undefined;
+    });
+  };
 
   const reference = shallowRef<Element | VirtualElement | null>(null);
   watch(
@@ -315,14 +332,22 @@ export function usePlacement(
       size({
         ...common,
         apply({ elements, availableWidth, availableHeight, rects }) {
-          available.value = { width: `${availableWidth}px`, height: `${availableHeight}px` };
           // The width of the anchor in device pixels, so that a popup with this width covers the
           // same pixels (test/measurements/popup.test.ts).
           const ratio = ownerWindow(elements.floating).devicePixelRatio || 1;
           const { x, y, width, height } = rects.reference;
           const snap = (start: number, length: number) =>
             (Math.round((start + length) * ratio) - Math.round(start * ratio)) / ratio;
-          anchorSize.value = { width: `${snap(x, width)}px`, height: `${snap(y, height)}px` };
+          const sizes = {
+            available: { width: `${availableWidth}px`, height: `${availableHeight}px` },
+            anchor: { width: `${snap(x, width)}px`, height: `${snap(y, height)}px` },
+          };
+          if (sizesFrame) {
+            sizesInFrame = sizes;
+            return;
+          }
+          available.value = sizes.available;
+          anchorSize.value = sizes.anchor;
         },
       }),
       arrow(() => ({
@@ -365,17 +390,17 @@ export function usePlacement(
         layoutShift: tracks,
       });
       if (!tracks) return stopMoves;
-      let closed = false;
-      // The first notice comes in the frame after the open, with the rectangles of the first place.
-      // A notice places the popup only when a rectangle that a place reads changed. A lock of the
+      // A notice places the popup only when a rectangle that a place reads changed. The notice of
+      // the open comes in the frame after it, with the rectangles of the first place. A lock of the
       // page after the first place can make `<body>` the containing block of the positioner, and
       // the rectangle of the anchor in it then changes.
-      // A place writes `--available-height` and the other size variables, and these can resize the
-      // positioner. That resize in the delivery of a notice is a resize loop error. So the observer
-      // leaves the positioner at each place and observes it again in the next frame, as `autoUpdate`
-      // does for a notice of the anchor. A place in the next frame would show the popup one frame
-      // late (test/measurements/popup.test.ts, "a ResizeObserver callback that changes the size of
-      // its target").
+      // A place can resize the positioner, and that resize in the delivery of a notice is a resize
+      // loop error. So the place of a notice stops the observation of the positioner until the next
+      // frame, as `autoUpdate` does for a notice of the anchor (test/measurements/popup.test.ts, "a
+      // ResizeObserver callback that changes the size of its target"). A place in the next frame
+      // shows a popup on the top side over its trigger for one frame when its content grows
+      // (placement.test.ts, "stays at its distance from the trigger").
+      let observeFrame = 0;
       const placeIfChanged = async () => {
         const rects = await platform.getElementRects({
           reference: anchor,
@@ -384,30 +409,39 @@ export function usePlacement(
         });
         if (rectsKey(rects) === placedRects) return;
         resizeObserver.unobserve(element);
-        requestAnimationFrame(() => {
-          if (!closed) resizeObserver.observe(element);
-        });
+        cancelAnimationFrame(observeFrame);
+        observeFrame = requestAnimationFrame(() => resizeObserver.observe(element));
         place();
       };
-      // The first notice of an observation has the size also when it did not change. A notice with
-      // the sizes of the last notice places nothing. Without this, a card at a line of a link would
-      // place in each frame: the rectangles of its place are never the rectangles that
+      // The first notice after each `observe()` has the size, also when no size changed. A notice
+      // with the sizes of the last notice places nothing. Without this rule, a card at a line of a
+      // link places in each frame. The rectangles of its place are never the rectangles that
       // `getElementRects` measures at the link.
-      const sizes = new Map<Element, string>();
+      // In one frame, the browser delivers the notices in steps. After a step, it delivers only the
+      // notices of elements deeper than the shallowest element of that step. It logs a loop error
+      // for the others. A notice with no entry of the positioner holds only the anchor, which can
+      // be deeper than the content of the popup. The size variables of a place can resize an element
+      // of that content that another observer watches. So until the next frame, a place keeps its
+      // size variables, and that frame writes them (test/measurements/popup.test.ts, "a
+      // ResizeObserver callback that resizes an element that another observer watches"). The
+      // position stays in the frame of the notice.
+      const lastSizes = new Map<Element, string>();
       const resizeObserver = new ResizeObserver((entries) => {
         let isResized = false;
-        for (const { target, contentRect } of entries) {
-          const size = `${contentRect.width} ${contentRect.height}`;
-          if (sizes.get(target) !== size) isResized = true;
-          sizes.set(target, size);
+        for (const { target, contentBoxSize } of entries) {
+          const size = contentBoxSize.map((box) => `${box.inlineSize} ${box.blockSize}`).join();
+          if (lastSizes.get(target) !== size) isResized = true;
+          lastSizes.set(target, size);
         }
-        if (isResized) void placeIfChanged();
+        if (!isResized) return;
+        if (!entries.some(({ target }) => target === element)) writeSizesInNextFrame();
+        void placeIfChanged();
       });
       const anchorElement = 'nodeType' in anchor ? anchor : anchor.contextElement;
       if (anchorElement) resizeObserver.observe(anchorElement);
       resizeObserver.observe(element);
       return mergeCleanups(stopMoves, () => {
-        closed = true;
+        cancelAnimationFrame(observeFrame);
         resizeObserver.disconnect();
       });
     },

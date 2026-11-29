@@ -1259,15 +1259,17 @@ describe('the variables of a positioner', () => {
 });
 
 describe('a ResizeObserver callback that changes the size of its target', () => {
-  type Reaction = 'in a microtask' | 'in a microtask after the target left' | 'in the next frame';
+  type Reaction =
+    'in a microtask' | 'in a microtask, with the observation stopped' | 'in the next frame';
 
   /**
-   * Observes a box. The callback of its first notice makes the box higher, as a place of a popup
-   * resizes its positioner: in a microtask, as the render of Vue does, in a microtask after the box
-   * left the observer until the next frame, or in the next frame. The result says whether the page
-   * logged a loop error, and gives the height of the box before the first frame and at the start of
-   * each of the next frames. The box starts in the step of the frame that runs the callbacks of
-   * `requestAnimationFrame`, so each reaction starts in the same place of a frame.
+   * Observes a box. The callback of its first notice makes the box higher, as a place resizes a
+   * positioner. It does this in a microtask, as the render of Vue does. Or it does this in a
+   * microtask and stops the observation of the box until the next frame. Or it does this in the
+   * next frame. The result says whether the page logged a loop error. It also gives the height of
+   * the box before the first frame and at the start of each next frame. The box starts in the step
+   * of the frame that runs the callbacks of `requestAnimationFrame`. So each reaction starts in the
+   * same place of a frame.
    */
   async function heighten(reaction: Reaction) {
     await nextFrame();
@@ -1287,7 +1289,7 @@ describe('a ResizeObserver callback that changes the size of its target', () => 
       };
       if (reaction === 'in the next frame') requestAnimationFrame(makeHigher);
       else queueMicrotask(makeHigher);
-      if (reaction === 'in a microtask after the target left') {
+      if (reaction === 'in a microtask, with the observation stopped') {
         observer.unobserve(box);
         requestAnimationFrame(() => observer.observe(box));
       }
@@ -1304,12 +1306,12 @@ describe('a ResizeObserver callback that changes the size of its target', () => 
     return { loopError: errors.length > 0, heights };
   }
 
-  test('a change in a microtask is in the frame of the notice, and it gives a loop error unless the target left the observer; a change in the next frame comes one frame later', async () => {
+  test('a change in a microtask is in the frame of the notice, and it gives a loop error unless the observation of the target stopped; a change in the next frame comes one frame later', async () => {
     expect(await heighten('in a microtask')).toEqual({
       loopError: true,
       heights: [20, 40, 40, 40],
     });
-    expect(await heighten('in a microtask after the target left')).toEqual({
+    expect(await heighten('in a microtask, with the observation stopped')).toEqual({
       loopError: false,
       heights: [20, 40, 40, 40],
     });
@@ -1317,6 +1319,61 @@ describe('a ResizeObserver callback that changes the size of its target', () => 
       loopError: false,
       heights: [20, 20, 40, 40],
     });
+    // The test runner also writes each loop error to the console.
+    expect(new Set(takeReportedMessages())).toEqual(
+      new Set([
+        'console.error: Error: ResizeObserver loop completed with undelivered notifications.',
+      ]),
+    );
+  });
+});
+
+describe('a ResizeObserver callback that resizes an element that another observer watches', () => {
+  /**
+   * A second observer watches a box in a holder near `<body>`. The first observer watches an
+   * element deeper than the box, and also the holder when `withHolder` is set. In one frame, these
+   * elements get wider. The callback of the first observer then makes the box higher in a
+   * microtask, as a place writes a size variable in the content of a positioner. The holder has a
+   * fixed height, so the box does not resize it. The result says whether the page logged a loop
+   * error.
+   */
+  async function heightenWatchedBox(withHolder: boolean) {
+    html(`<div id="holder" style="height: 50px"><div id="box" style="width: 20px; height: 20px"></div></div>
+      <div><div><div><div><div><div id="deep" style="width: 20px; height: 20px"></div></div></div></div></div></div>`);
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.message);
+      event.preventDefault();
+    };
+    window.addEventListener('error', onError);
+    const watcher = new ResizeObserver(() => {});
+    watcher.observe(element('box'));
+    let changed = false;
+    const observer = new ResizeObserver(() => {
+      if (!changed) return;
+      changed = false;
+      queueMicrotask(() => {
+        element('box').style.height = '40px';
+      });
+    });
+    observer.observe(element('deep'));
+    if (withHolder) observer.observe(element('holder'));
+    await nextFrame();
+    await nextFrame();
+    changed = true;
+    element('deep').style.width = '30px';
+    if (withHolder) element('holder').style.width = '50%';
+    for (let frame = 0; frame < 3; frame += 1) await nextFrame();
+    observer.disconnect();
+    watcher.disconnect();
+    window.removeEventListener('error', onError);
+    root!.remove();
+    return errors.length > 0;
+  }
+
+  test('a change in the delivery of a notice of a deeper element alone gives a loop error, and a notice of an ancestor of the element gives none', async () => {
+    expect(await heightenWatchedBox(false)).toBe(true);
+    expect(await heightenWatchedBox(true)).toBe(false);
     // The test runner also writes each loop error to the console.
     expect(new Set(takeReportedMessages())).toEqual(
       new Set([
