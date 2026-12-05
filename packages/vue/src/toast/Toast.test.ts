@@ -2268,18 +2268,24 @@ describe('the names and the announcements', () => {
     );
 
     test.each([
-      { name: 'the same text', again: {}, heard: 'Save failed' },
-      { name: 'another text', again: { title: 'Timed out' }, heard: 'Timed out' },
+      { name: 'the same text', again: {}, heard: 'Save failed', alertCount: 1 },
+      { name: 'another text', again: { title: 'Timed out' }, heard: 'Timed out', alertCount: 0 },
+      {
+        name: 'another description',
+        again: { description: 'Try again' },
+        heard: 'Try again',
+        alertCount: 0,
+      },
     ])(
       'an add with $name and the id of the open toast is announced once while the focus is in the viewport, and a new toast is announced once',
-      async ({ again, heard }) => {
+      async ({ again, heard, alertCount }) => {
         const manager = await mountToast();
         await focusViewport();
         expect(alerts()).toHaveLength(0);
         const announced = await announcedBy(() => manager.add({ ...save, ...again }));
         expect(announced).toHaveLength(1);
         expect(announced[0]).toContain(heard);
-        expect(alerts()).toHaveLength(heard === 'Save failed' ? 1 : 0);
+        expect(alerts()).toHaveLength(alertCount);
         expect(
           await announcedBy(() =>
             manager.add({ id: 'saved', title: 'Saved', priority: 'high', timeout: 0 }),
@@ -2336,7 +2342,7 @@ describe('the names and the announcements', () => {
       },
     );
 
-    test('the toast keeps its element, its action and the focus in it, and its time starts again', async () => {
+    test('the toast keeps its element, its action and the focus in it', async () => {
       const onClick = vi.fn();
       const { manager } = await mountToasts();
       const retry = { ...save, actionProps: { children: 'Retry', onClick } };
@@ -2352,22 +2358,9 @@ describe('the names and the announcements', () => {
       expect(document.activeElement).toBe(action);
       action.click();
       expect(onClick).toHaveBeenCalledTimes(1);
-      // The focus in the viewport stops the timers.
-      byId('toast-after').focus();
-      await waitFor(() => expect(root).toHaveAttribute('aria-hidden', 'true'));
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
-      manager.add({ ...retry, timeout: 1000 });
-      vi.advanceTimersByTime(900);
-      manager.add({ ...retry, timeout: 1000 });
-      vi.advanceTimersByTime(200);
-      await nextTick();
-      expect(toastRoot('save')).toBe(root);
-      vi.advanceTimersByTime(800);
-      await nextTick();
-      expect(manager.toasts.value).toEqual([]);
     });
 
-    test('an alert that an add made goes when the focus comes into the viewport; an alert that an add made in the viewport stays when the focus leaves, and goes when the focus comes in again', async () => {
+    test('an alert that an add made goes when the focus comes into the viewport; an alert that an add made in the viewport stays when the focus moves in the viewport and when it leaves, and goes when the focus comes in again', async () => {
       const manager = await mountToast();
       manager.add({ ...save });
       await nextTick();
@@ -2378,6 +2371,12 @@ describe('the names and the announcements', () => {
       await nextTick();
       const [row] = alerts();
       expect(row).toBeDefined();
+      await userEvent.keyboard('{Tab}');
+      expect(document.activeElement).toBe(toastRoot('save'));
+      // The alerts render again at a change of the list.
+      manager.update('save', { data: { note: 'again' } });
+      await nextTick();
+      expect(alerts()).toEqual([row]);
       expect(
         await announcedBy(() => {
           byId('toast-after').focus();

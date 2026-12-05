@@ -92,11 +92,12 @@ export function useToastProvider(
   const roots = new Set<{ readonly id: string; readonly element: HTMLElement | null }>();
   const timers = new Map<string, Timer>();
   let running = false;
-  // A screen reader announces an alert row that is new, and says nothing for a row that Vue patches.
-  // So an add with the id of an open toast gives its row a new key. With the focus in the viewport,
-  // each row is off, and the viewport announces a new text and a new toast. It says nothing for a
-  // repeat with the same text, so the row of that repeat stays until the focus moves or the text
-  // changes. The map changes only with the list or the focus, and the computed `alerts` reads both.
+  // A screen reader announces a new alert row and new text in a row. A row with the same text is
+  // silent, so each add with the id of an open toast gives the row of the toast a new key. With the
+  // focus in the viewport, the rows are off, and the viewport announces a new toast and new text.
+  // The viewport is silent for a repeat with the same text, so that repeat gets a row. The row stays
+  // until the text changes or the focus comes into the viewport again. The map changes only with
+  // the list or the focus, and the computed `alerts` reads both.
   const repeats = new Map<string, { count: number; silent: boolean }>();
 
   // A part below that adds a toast in the same update gets the new values.
