@@ -18,8 +18,8 @@ const { alertTarget, alerts } = useToastProvider(props);
   <slot />
   <Teleport v-if="alertTarget && alerts.length > 0" :to="alertTarget">
     <div
-      v-for="toast in alerts"
-      :key="toast.id"
+      v-for="{ key, toast } in alerts"
+      :key="key"
       role="alert"
       aria-atomic="true"
       :style="visuallyHidden"
