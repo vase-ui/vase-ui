@@ -169,7 +169,7 @@ The `--toast-swipe-movement-x` and `--toast-swipe-movement-y` CSS variables give
 }
 ```
 
-A toast over the `limit` of the provider stays mounted with the HTML `inert` attribute. Use `[inert]` to hide such a toast or to animate it in a different way. A toast in its leave has `inert` too, so `[inert]` also matches it. Each toast moves to its place with its own transition, so the group needs no move class.
+A toast over the `limit` of the provider stays mounted with the HTML `inert` attribute. A toast in its leave has it too, so `[inert]` matches both. `opacity: 0` with a fade is correct for both. `display: none`, `visibility: hidden` or `transition: none` on `[inert]`, or `:not([inert])` in a leave rule, stops or hides the leave. To style only a toast over the `limit`, bind a class from `toast.limited` on `Toast.Root`. Each toast moves to its place with its own transition, so the group needs no move class.
 
 The `updateKey` property of a toast increases when the toast is updated or added again with its `id`. Use it to play an animation again: change the animation name with it. When the toast can mount again, you can also put it in the `key` of the root.
 

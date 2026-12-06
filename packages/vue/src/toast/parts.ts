@@ -76,7 +76,7 @@ export namespace Viewport {
  * @selector `[data-type]` The `type` of the toast. The toast of a `promise` call has `loading`, `success` or `error`.
  * @selector `[data-swiping]` The user swipes the toast.
  * @selector `[data-swipe-direction]` The direction of the swipe while the user swipes the toast, and of the swipe that closed it: `up`, `down`, `left` or `right`.
- * @selector `[inert]` The toast is over the `limit` of the provider.
+ * @selector `[inert]` The toast is over the `limit` of the provider, or in its leave.
  * @cssVariable `--toast-index` The place of the toast in the list. The frontmost toast has 0.
  * @cssVariable `--toast-offset-y` The vertical offset of the toast in the expanded viewport, in pixels.
  * @cssVariable `--toast-height` The natural height of the toast, with `height: auto`, in pixels.

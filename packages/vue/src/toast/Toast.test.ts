@@ -937,7 +937,7 @@ describe('enter and leave', () => {
   });
 
   describe('a toast in its leave takes no focus', () => {
-    // The leave lasts until the case ends it, so the toast leaves at each key.
+    // The leave lasts until the case ends it, so the toast stays in its leave at each key.
     const LONG_LEAVE =
       '.toast-leave-active { transition: opacity 100s } .toast-leave-to { opacity: 0 }';
 
@@ -988,6 +988,40 @@ describe('enter and leave', () => {
       await finishAnimations(leaving);
       await waitFor(() => expect(leaving.isConnected).toBe(false));
     });
+
+    test.each([
+      {
+        name: 'the root mounts again at an update',
+        list: { keyedByUpdate: true },
+        unmount: (manager: Manager) => manager.update('a', { title: 'Again' }),
+        next: (leaving: Element) =>
+          [...document.querySelectorAll('[data-id="a"]')].find((root) => root !== leaving),
+      },
+      {
+        name: 'the list removes the root',
+        list: { withoutRoots: false },
+        unmount: (_: Manager, list: Props) => (list.withoutRoots = true),
+        next: () => byId('toast-after'),
+      },
+    ])(
+      'Tab skips a root in its leave while its toast stays open, when $name',
+      async ({ list: props, unmount, next }) => {
+        style(LONG_LEAVE);
+        const list = reactive<Props>({ ...props });
+        const { manager } = await mountToasts({ inPlace: true, list });
+        await addedWithAction(manager, { id: 'a' });
+        const leaving = toastRoot('a')!;
+        unmount(manager, list);
+        await waitFor(() => expect(leaving.className).toContain('toast-leave-active'));
+        byId('toast-before').focus();
+        await userEvent.keyboard('{Tab}');
+        expect(leaving.isConnected).toBe(true);
+        expect(manager.toasts.value).toHaveLength(1);
+        expect(document.activeElement).toBe(next(leaving));
+        await finishAnimations(leaving);
+        await waitFor(() => expect(leaving.isConnected).toBe(false));
+      },
+    );
   });
 });
 

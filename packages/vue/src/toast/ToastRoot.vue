@@ -110,7 +110,10 @@ onUnmounted(() => {
   removeRoot();
   const root = unmountedElement;
   const { toast } = props;
-  if (!root || isOpen()) return;
+  if (!root) return;
+  // The kept root and its controls keep their tab stops and pointer events during the leave.
+  root.inert = true;
+  if (isOpen()) return;
   // In a `<TransitionGroup>`, Vue keeps the element for its leave. The element with the classes
   // can be a positioner or an element of the developer around the root.
   const endLeave = provider.addLeaving();
@@ -122,8 +125,6 @@ onUnmounted(() => {
     removed();
     return;
   }
-  // The root keeps its tab stop in the leave. `inert` stops a Tab from reaching it.
-  root.inert = true;
   const observer = new MutationObserver(() => {
     if (root.isConnected) return;
     observer.disconnect();

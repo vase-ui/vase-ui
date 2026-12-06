@@ -256,7 +256,7 @@
       "upstream": "docs/src/app/(docs)/react/components/toast/types.md",
       "entry": "Root",
       "kind": "not-applicable",
-      "reason": "`<TransitionGroup>` around the roots animates them, and CSS selects a limited root with `[inert]`. The state thus has no `transitionStatus`, and the root has no `data-starting-style`, `data-ending-style` and `data-limited`."
+      "reason": "`<TransitionGroup>` around the roots animates them. A limited root and a root in its leave have `inert`, so CSS selects only a limited root with a class from `toast.limited`. The state thus has no `transitionStatus`, and the root has no `data-starting-style`, `data-ending-style` and `data-limited`."
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/toast/types.md",
