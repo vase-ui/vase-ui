@@ -4,6 +4,7 @@ import {
   onMounted,
   onUnmounted,
   provide,
+  reactive,
   shallowRef,
   watch,
   type InjectionKey,
@@ -84,6 +85,8 @@ export function useToastProvider(
   let { timeout, limit } = props;
   const hover = shallowRef(false);
   const focus = shallowRef(false);
+  // The methods read this copy of `focus`, which Vue does not track.
+  let focusIn = false;
   const leaving = shallowRef(0);
   let windowFocused = true;
   let hidden = false;
@@ -92,13 +95,14 @@ export function useToastProvider(
   const roots = new Set<{ readonly id: string; readonly element: HTMLElement | null }>();
   const timers = new Map<string, Timer>();
   let running = false;
-  // A screen reader announces a new alert row and new text in a row. A row with the same text is
-  // silent, so each add with the id of an open toast gives the row of the toast a new key. With the
-  // focus in the viewport, the rows are off, and the viewport announces a new toast and new text.
-  // The viewport is silent for a repeat with the same text, so that repeat gets a row. The row stays
-  // until the text changes or the focus comes into the viewport again. The map changes only with
-  // the list or the focus, and the computed `alerts` reads both.
-  const repeats = new Map<string, { count: number; silent: boolean }>();
+  // A screen reader announces an alert row when it renders. A row exists only for an event that the
+  // viewport does not announce: an add, an add with the id of an open toast, and an update that
+  // changes the text. A move of the focus and a change of the priority alone are no events, so they
+  // render no row. The focus into the viewport removes the rows. While the focus is in the
+  // viewport, the viewport announces a new toast and new text, so only an add again with the same
+  // text gets a row. The value of an id is the key of its row.
+  const alertKeys = reactive(new Map<string, number>());
+  let lastAlertKey = 0;
 
   // A part below that adds a toast in the same update gets the new values.
   watch(
@@ -165,6 +169,11 @@ export function useToastProvider(
     if (running) startTimer(toast.id, timer);
   }
 
+  function setAlert(id: string, alert: boolean) {
+    if (alert) alertKeys.set(id, ++lastAlertKey);
+    else alertKeys.delete(id);
+  }
+
   function add(options: ToastManagerAddOptions): string {
     const id = options.id || nextToastId();
     if (find(id)) {
@@ -172,6 +181,7 @@ export function useToastProvider(
       return id;
     }
     const toast: ToastObject = { ...options, id, updateKey: 0 };
+    setAlert(id, !focusIn);
     setList([toast, ...current]);
     setTimer(toast);
     return id;
@@ -197,9 +207,8 @@ export function useToastProvider(
     const { id: _id, ...changes } = options;
     const next: ToastObject = { ...previous, ...changes, updateKey: (previous.updateKey ?? 0) + 1 };
     const sameText = previous.title === next.title && previous.description === next.description;
-    const repeat = repeats.get(id);
-    if (restart) repeats.set(id, { count: (repeat?.count ?? 0) + 1, silent: sameText });
-    else if (repeat && !sameText) repeat.silent = false;
+    if (restart || !sameText) setAlert(id, !focusIn || sameText);
+    else if (previous.priority !== next.priority) alertKeys.delete(id);
     setList(current.map((toast) => (toast === previous ? next : toast)));
     const delay = next.timeout ?? timeout;
     if (next.type === 'loading' || !(delay > 0)) clearTimer(id);
@@ -222,7 +231,7 @@ export function useToastProvider(
     const element = id === undefined ? viewport.value?.element : rootElement(id);
     for (const toast of closing) {
       clearTimer(toast.id);
-      repeats.delete(toast.id);
+      alertKeys.delete(toast.id);
     }
     setList(id === undefined ? [] : before.filter((toast) => toast.id !== id));
     for (const toast of closing) toast.onClose?.();
@@ -295,9 +304,8 @@ export function useToastProvider(
   function setInteraction(state: ToastInteraction) {
     if (state.hover !== undefined) hover.value = state.hover;
     if (state.focus !== undefined) {
-      if (state.focus !== focus.value) {
-        for (const repeat of repeats.values()) repeat.silent = false;
-      }
+      if (state.focus && !focusIn) alertKeys.clear();
+      focusIn = state.focus;
       focus.value = state.focus;
     }
     if (state.windowFocused !== undefined) windowFocused = state.windowFocused;
@@ -386,9 +394,8 @@ export function useToastProvider(
   );
   const alerts = computed(() =>
     list.value.flatMap((toast) => {
-      const repeat = repeats.get(toast.id);
-      if (toast.priority !== 'high' || (focus.value && !repeat?.silent)) return [];
-      return [{ key: `${toast.id}:${repeat?.count ?? 0}`, toast }];
+      const key = alertKeys.get(toast.id);
+      return toast.priority === 'high' && key !== undefined ? [{ key, toast }] : [];
     }),
   );
   return { alertTarget, alerts };

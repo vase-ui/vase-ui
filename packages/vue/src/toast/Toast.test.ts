@@ -540,6 +540,20 @@ describe('the list', () => {
     expect(runs).toBe(1);
   });
 
+  test('an effect that calls a method does not run again when the focus comes into the viewport', async () => {
+    const { manager } = await mountToasts();
+    let runs = 0;
+    const stop = watchEffect(() => {
+      runs += 1;
+      manager.add({ id: 'effect', title: 'Effect', priority: 'high', timeout: 0 });
+      manager.update('effect', { title: 'Effect again' });
+    });
+    onTestFinished(stop);
+    await waitFor(() => expect(toastRoot('effect')).not.toBe(null));
+    await focusViewport();
+    expect(runs).toBe(1);
+  });
+
   test('promise shows a loading toast and then the toast of the result; a text is the description; `promise` gives the value', async () => {
     const { manager } = await mountToasts();
     let resolve!: (value: string) => void;
@@ -2229,7 +2243,7 @@ describe('the names and the announcements', () => {
     await waitFor(() => expect(document.querySelector('[role="alert"]')).toBe(null));
   });
 
-  describe('a toast of high priority that comes again', () => {
+  describe('the alerts of a toast of high priority', () => {
     const save = { id: 'save', title: 'Save failed', priority: 'high', timeout: 0 } as const;
     const alerts = () => [...document.querySelectorAll('[role="alert"]')];
     // The viewport announces a new toast with its Close button.
@@ -2401,6 +2415,104 @@ describe('the names and the announcements', () => {
       expect(await announcedBy(() => manager.add({ ...save }))).toEqual([
         viewportText('Save failed'),
       ]);
+    });
+
+    /** Moves the keyboard focus out of the viewport. The toasts of high priority hide again. */
+    async function leaveViewport() {
+      byId('toast-after').focus();
+      await waitFor(() => expect(viewport()).toHaveAttribute('tabindex', '0'));
+    }
+
+    test('a focus that comes into the viewport and goes out again announces no open toast again, each time', async () => {
+      const manager = await mountToast();
+      manager.add({ id: 'other', title: 'Other', priority: 'high', timeout: 0 });
+      await waitFor(() => expect(alerts()).toHaveLength(2));
+      for (let count = 0; count < 2; count += 1) {
+        await focusViewport();
+        await waitFor(() => expect(alerts()).toHaveLength(0));
+        const stop = listenForAnnouncements();
+        await leaveViewport();
+        expect(stop()).toEqual([]);
+        expect(alerts()).toHaveLength(0);
+        expect(toastRoot('save')).toHaveAttribute('aria-hidden', 'true');
+      }
+    });
+
+    test('a toast that comes while the focus is in the viewport is announced once, and not again when the focus leaves', async () => {
+      const manager = await mountToast();
+      await focusViewport();
+      expect(
+        await announcedBy(() =>
+          manager.add({ id: 'saved', title: 'Saved', priority: 'high', timeout: 0 }),
+        ),
+      ).toEqual([viewportText('Saved')]);
+      const stop = listenForAnnouncements();
+      await leaveViewport();
+      expect(stop()).toEqual([]);
+      expect(alerts()).toHaveLength(0);
+      expect(toastRoot('saved')).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    test('after the focus went into the viewport and out again, an update that changes the text and an add with the id of the open toast are each announced once', async () => {
+      const manager = await mountToast();
+      await focusViewport();
+      await leaveViewport();
+      expect(alerts()).toHaveLength(0);
+      expect(await announcedBy(() => manager.update('save', { type: 'error' }))).toEqual([]);
+      expect(await announcedBy(() => manager.update('save', { title: 'Timed out' }))).toEqual([
+        'Timed out',
+      ]);
+      expect(alerts()).toHaveLength(1);
+      expect(await announcedBy(() => manager.add({ ...save, title: 'Timed out' }))).toEqual([
+        'Timed out',
+      ]);
+      expect(alerts()).toHaveLength(1);
+    });
+
+    test('a toast of low priority gets no alert, at an add, an add with its id and an update', async () => {
+      const { manager } = await mountToasts();
+      await added(manager, { id: 'low', title: 'Low' });
+      manager.add({ id: 'low', title: 'Low' });
+      manager.update('low', { title: 'Lower' });
+      await nextTick();
+      expect(alerts()).toHaveLength(0);
+    });
+
+    test('an update that changes only the priority announces nothing and gives no alert', async () => {
+      const manager = await mountToast();
+      await added(manager, { id: 'low', title: 'Low' });
+      expect(await announcedBy(() => manager.update('low', { priority: 'high' }))).toEqual([]);
+      for (const priority of ['low', 'high'] as const) {
+        expect(await announcedBy(() => manager.update('save', { priority }))).toEqual([]);
+      }
+      expect(alerts()).toHaveLength(0);
+    });
+
+    test('the viewport is a landmark with a name, and F6 brings the focus to it after the focus left it; each open toast is then reachable and not `aria-hidden`', async () => {
+      const { manager } = await mountToasts({
+        list: { viewport: { 'aria-label': 'Notifications' } },
+      });
+      await added(
+        manager,
+        { id: 'a', title: 'A', priority: 'high' },
+        { id: 'b', title: 'B', priority: 'high' },
+      );
+      expect(document.querySelector('[role="region"][aria-label="Notifications"]')).toBe(
+        viewport(),
+      );
+      for (let count = 0; count < 2; count += 1) {
+        byId('toast-before').focus();
+        await pressF6();
+        expect(document.activeElement).toBe(viewport());
+        for (const id of ['a', 'b']) {
+          await waitFor(() => expect(toastRoot(id)).not.toHaveAttribute('aria-hidden'));
+          expect(toastRoot(id)).toHaveAttribute('tabindex', '0');
+        }
+        await userEvent.keyboard('{Tab}');
+        expect(document.activeElement).toBe(toastRoot('b'));
+        await leaveViewport();
+        for (const id of ['a', 'b']) expect(toastRoot(id)).toHaveAttribute('aria-hidden', 'true');
+      }
     });
   });
 
