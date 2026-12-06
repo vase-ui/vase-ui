@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026.12.0
+
+Same Base UI release and commit as 2026.11.15.
+
+### Fixed
+
+- A toast with `priority: 'high'` is announced again to a screen reader when `add()` gets the `id` of an open toast. This holds when the text is the same, for example the same error after a second try, and when the focus is in the toast viewport. A screen reader announces it once. Before, such an `add()` with the same text was silent. `update()` still announces a changed `title` or `description`, and announces nothing when no text changes. The toast stays the same element, so its focus and its action do not change. A toast of low priority that comes again stays silent. ([#909](https://github.com/vase-ui/vase-ui/pull/909))
+
+### Size
+
+The sums of the sizes of the public entries, each built with Vue as an external module:
+
+| Measure | 2026.11.15 (B) | 2026.12.0 (B) |
+| ------- | -------------: | ------------: |
+| Raw     |      2,324,535 |     2,325,179 |
+| gzip    |        764,579 |       764,868 |
+| Brotli  |        667,260 |       667,527 |
+
 ## 2026.11.15
 
 Same Base UI release and commit as 2026.11.14.
