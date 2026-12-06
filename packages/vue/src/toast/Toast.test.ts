@@ -1611,6 +1611,24 @@ describe('the keys', () => {
       expect(document.activeElement).toBe(document.body);
     });
 
+    test('returns the focus to the element that had it before the viewport, after the window lost the focus and got it back', async () => {
+      const { manager } = await mountToasts({ inPlace: true });
+      await addedWithAction(manager, { id: 'a' });
+      byId('toast-before').focus();
+      await userEvent.keyboard('{Tab}{Tab}');
+      const action = document.activeElement!;
+      expect(action).toHaveTextContent('Undo');
+      // Chromium and Firefox send these events, and the action stays the active element. WebKit
+      // sends only the events of the window (test/measurements/tooltip.test.ts).
+      action.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      window.dispatchEvent(new FocusEvent('blur'));
+      window.dispatchEvent(new FocusEvent('focus'));
+      action.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      await userEvent.keyboard('{Enter}');
+      expect(manager.toasts.value).toEqual([]);
+      expect(document.activeElement).toBe(byId('toast-before'));
+    });
+
     test('returns the focus to the element that had it before the viewport, when the viewport has the tab stop of a toast of high priority', async () => {
       const { manager } = await mountToasts({ inPlace: true });
       await addedWithAction(manager, { id: 'a', priority: 'high' });
