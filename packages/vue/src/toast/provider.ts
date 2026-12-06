@@ -1,6 +1,7 @@
 import {
   computed,
   inject,
+  nextTick,
   onMounted,
   onUnmounted,
   provide,
@@ -61,6 +62,8 @@ export interface ToastProviderForParts extends Omit<UseToastManagerReturnValue, 
   /** Sets the viewport. The result removes it. */
   setViewport(viewport: ToastViewportOfProvider): () => void;
   setInteraction(state: ToastInteraction): void;
+  /** Tells that the focus comes into the root of the toast, or leaves it. */
+  setRootFocus(id: string, within: boolean): void;
 }
 
 interface Timer {
@@ -98,11 +101,15 @@ export function useToastProvider(
   // A screen reader announces an alert row when it renders. A row exists only for an event that the
   // viewport does not announce: an add, an add with the id of an open toast, and an update that
   // changes the text. A move of the focus and a change of the priority alone are no events, so they
-  // render no row. The focus into the viewport removes the rows. While the focus is in the
-  // viewport, the viewport announces a new toast and new text, so only an add again with the same
-  // text gets a row. The value of an id is the key of its row.
+  // render no row. The viewport announces a toast that has no `aria-hidden`: each toast while the
+  // focus is in the viewport, and a toast that a press gave the focus. It announces a new toast and
+  // new text, so such a toast gets a row only for an add again with the same text. The focus into
+  // the viewport removes the rows of all toasts, and a press focus into a toast removes its row.
+  // The value of an id is the key of its row.
   const alertKeys = reactive(new Map<string, number>());
   let lastAlertKey = 0;
+  // The ids of the roots that have the focus.
+  const rootsWithFocus = new Set<string>();
 
   // A part below that adds a toast in the same update gets the new values.
   watch(
@@ -174,6 +181,15 @@ export function useToastProvider(
     else alertKeys.delete(id);
   }
 
+  // The viewport announces new text of a toast that a press gave the focus, unless its root mounts
+  // again. The new root has no focus and has `aria-hidden`, so the toast then needs a row.
+  function alertIfHidden(id: string) {
+    void nextTick(() => {
+      const root = rootElement(id);
+      if (find(id) && !root?.contains(root.ownerDocument.activeElement)) setAlert(id, true);
+    });
+  }
+
   function add(options: ToastManagerAddOptions): string {
     const id = options.id || nextToastId();
     if (find(id)) {
@@ -207,9 +223,11 @@ export function useToastProvider(
     const { id: _id, ...changes } = options;
     const next: ToastObject = { ...previous, ...changes, updateKey: (previous.updateKey ?? 0) + 1 };
     const sameText = previous.title === next.title && previous.description === next.description;
-    if (restart || !sameText) setAlert(id, !focusIn || sameText);
+    const pressed = !focusIn && rootsWithFocus.has(id);
+    if (restart || !sameText) setAlert(id, !(focusIn || pressed) || sameText);
     else if (previous.priority !== next.priority) alertKeys.delete(id);
     setList(current.map((toast) => (toast === previous ? next : toast)));
+    if (pressed && !sameText) alertIfHidden(id);
     const delay = next.timeout ?? timeout;
     if (next.type === 'loading' || !(delay > 0)) clearTimer(id);
     else if (
@@ -313,6 +331,16 @@ export function useToastProvider(
     syncTimers();
   }
 
+  function setRootFocus(id: string, within: boolean) {
+    if (!within) {
+      rootsWithFocus.delete(id);
+      return;
+    }
+    rootsWithFocus.add(id);
+    // The focus in the viewport has removed the rows already.
+    if (!focusIn) alertKeys.delete(id);
+  }
+
   function onManagerEvent({ action, options }: ToastManagerEvent) {
     // The manager waits for the promise of each provider.
     if (action === 'promise') void promise(options.promise, options);
@@ -364,7 +392,10 @@ export function useToastProvider(
     },
     addRoot(root) {
       roots.add(root);
-      return () => roots.delete(root);
+      return () => {
+        roots.delete(root);
+        rootsWithFocus.delete(root.id);
+      };
     },
     rootElement,
     addLeaving() {
@@ -383,6 +414,7 @@ export function useToastProvider(
       };
     },
     setInteraction,
+    setRootFocus,
   };
   provide(providerKey, context);
 
