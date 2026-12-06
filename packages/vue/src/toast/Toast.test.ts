@@ -2478,6 +2478,16 @@ describe('the names and the announcements', () => {
       expect(alerts()).toHaveLength(0);
     });
 
+    test('an update that changes only the priority announces nothing and gives no alert', async () => {
+      const manager = await mountToast();
+      await added(manager, { id: 'low', title: 'Low' });
+      expect(await announcedBy(() => manager.update('low', { priority: 'high' }))).toEqual([]);
+      for (const priority of ['low', 'high'] as const) {
+        expect(await announcedBy(() => manager.update('save', { priority }))).toEqual([]);
+      }
+      expect(alerts()).toHaveLength(0);
+    });
+
     test('the viewport is a landmark with a name, and F6 brings the focus to it after the focus left it; each open toast is then reachable and not `aria-hidden`', async () => {
       const { manager } = await mountToasts({
         list: { viewport: { 'aria-label': 'Notifications' } },

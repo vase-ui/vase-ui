@@ -95,10 +95,10 @@ export function useToastProvider(
   const roots = new Set<{ readonly id: string; readonly element: HTMLElement | null }>();
   const timers = new Map<string, Timer>();
   let running = false;
-  // A screen reader announces a new alert row, and new text in a row. A row exists only for an
-  // event that the viewport does not announce: an add, an add with the id of an open toast, and an
-  // update that changes the text. A move of the focus is no event, so the focus out of the viewport
-  // renders no row, and the focus into the viewport removes the rows. While the focus is in the
+  // A screen reader announces an alert row when it renders. A row exists only for an event that the
+  // viewport does not announce: an add, an add with the id of an open toast, and an update that
+  // changes the text. A move of the focus and a change of the priority alone are no events, so they
+  // render no row. The focus into the viewport removes the rows. While the focus is in the
   // viewport, the viewport announces a new toast and new text, so only an add again with the same
   // text gets a row. The value of an id is the key of its row.
   const alertKeys = reactive(new Map<string, number>());
@@ -208,6 +208,7 @@ export function useToastProvider(
     const next: ToastObject = { ...previous, ...changes, updateKey: (previous.updateKey ?? 0) + 1 };
     const sameText = previous.title === next.title && previous.description === next.description;
     if (restart || !sameText) setAlert(id, !focusIn || sameText);
+    else if (previous.priority !== next.priority) alertKeys.delete(id);
     setList(current.map((toast) => (toast === previous ? next : toast)));
     const delay = next.timeout ?? timeout;
     if (next.type === 'loading' || !(delay > 0)) clearTimer(id);
