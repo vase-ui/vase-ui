@@ -2558,6 +2558,22 @@ describe('the names and the announcements', () => {
       expect(stop()).toEqual(['Timed out']);
     });
 
+    test('a change of the text of a toast that a press gave the focus is announced once, each time, when the update removes the control with the focus', async () => {
+      const manager = await mountToast({ ...save, actionProps: { children: 'Retry' } });
+      await pressToast('save');
+      const action = toastRoot('save')!.querySelector('button')!;
+      action.focus();
+      for (const title of ['Retrying', 'Retrying again']) {
+        const stop = listenForAnnouncements();
+        manager.update('save', { title, actionProps: undefined });
+        await nextTick();
+        // A toast with a root that has `aria-hidden` after the render gets its alert one tick later.
+        await nextTick();
+        expect(stop()).toEqual([title]);
+      }
+      expect(action.isConnected).toBe(false);
+    });
+
     test('a root that unmounts while the press focus is in it leaves no press focus: a change of the text through a new root is announced once', async () => {
       const list = reactive<Props>({ withoutRoots: false });
       const { manager } = await mountToasts({ list });

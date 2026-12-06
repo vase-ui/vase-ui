@@ -181,12 +181,14 @@ export function useToastProvider(
     else alertKeys.delete(id);
   }
 
-  // The viewport announces new text of a toast that a press gave the focus, unless its root mounts
-  // again. The new root has no focus and has `aria-hidden`, so the toast then needs a row.
+  // The viewport announces new text of a toast that a press gave the focus, unless its root has
+  // `aria-hidden` after the render: the root mounts again, or loses the focus. The attribute
+  // decides: Firefox and WebKit send no `focusout` when the focused control leaves the document,
+  // so the root keeps its focus state (test/measurements/toast.test.ts).
   function alertIfHidden(id: string) {
     void nextTick(() => {
       const root = rootElement(id);
-      if (find(id) && !root?.contains(root.ownerDocument.activeElement)) setAlert(id, true);
+      if (find(id) && (!root || root.getAttribute('aria-hidden') === 'true')) setAlert(id, true);
     });
   }
 
