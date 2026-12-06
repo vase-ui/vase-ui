@@ -122,6 +122,8 @@ onUnmounted(() => {
     removed();
     return;
   }
+  // The root keeps its tab stop in the leave. `inert` stops a Tab from reaching it.
+  root.inert = true;
   const observer = new MutationObserver(() => {
     if (root.isConnected) return;
     observer.disconnect();

@@ -5,6 +5,7 @@ import type { Component } from 'vue';
 import {
   createRenderer,
   expectNoAxeViolations,
+  finishAnimations,
   fireEvent,
   flushMicrotasks,
   hydrate,
@@ -285,6 +286,22 @@ describe('toast/promise', () => {
     expect(reported.map((promise) => promise === last)).toEqual([true]);
     // Vitest writes a rejection to the console while a test has a listener for the report.
     expect(takeReportedMessages()).toEqual(['console.error: [object PromiseRejectionEvent]']);
+  });
+});
+
+describe.each(['toast/hero', 'toast/position'])('%s (tailwind)', (name) => {
+  const { render } = createRenderer();
+
+  it('slides a toast out in its leave, while the toast has the `inert` attribute', async () => {
+    const { Demo } = demos.find((demo) => demo.name === name && demo.variant === 'tailwind')!;
+    await render(h(Demo));
+    await fireEvent.click(screen.getByRole('button', { name: 'Create toast' }));
+    const toast = await screen.findByRole('dialog');
+    await fireEvent.click(within(toast).getByText('Dismiss'));
+    await waitFor(() => expect(toast).toHaveClass('toast-ending'));
+    await finishAnimations(toast);
+    // A toast at rest has no offset. The slide gives it 150% of its height.
+    expect(Math.abs(new DOMMatrix(getComputedStyle(toast).transform).m42)).toBeGreaterThan(50);
   });
 });
 

@@ -47,6 +47,18 @@ async function added(manager: Manager, ...toasts: Props[]) {
   });
 }
 
+/** Adds the toasts, each with an action that closes it. */
+async function addedWithAction(manager: Manager, ...toasts: Props[]) {
+  await added(
+    manager,
+    ...toasts.map((toast) => ({
+      title: toast.id,
+      actionProps: { children: 'Undo', onClick: () => manager.close(toast.id as string) },
+      ...toast,
+    })),
+  );
+}
+
 /** Adds a `<style>` element to the document for the case. */
 function style(css: string) {
   const element = document.head.appendChild(document.createElement('style'));
@@ -923,6 +935,60 @@ describe('enter and leave', () => {
     finish();
     await waitFor(() => expect(onRemove).toHaveBeenCalledTimes(1));
   });
+
+  describe('a toast in its leave takes no focus', () => {
+    // The leave lasts until the case ends it, so the toast leaves at each key.
+    const LONG_LEAVE =
+      '.toast-leave-active { transition: opacity 100s } .toast-leave-to { opacity: 0 }';
+
+    test.each([
+      { name: 'with no F6', f6: false },
+      { name: 'after F6', f6: true },
+    ])(
+      'Tab right after a close skips a toast in its leave, which keeps its leave and announces nothing, $name',
+      async ({ f6 }) => {
+        style(LONG_LEAVE);
+        const { manager } = await mountToasts({ inPlace: true });
+        const onRemove = vi.fn();
+        await addedWithAction(manager, { id: 'a', onRemove });
+        const leaving = toastRoot('a')!;
+        byId('toast-before').focus();
+        if (f6) await pressF6();
+        await userEvent.keyboard('{Tab}{Tab}');
+        expect(document.activeElement).toHaveTextContent('Undo');
+        const stopListening = listenForAnnouncements();
+        await userEvent.keyboard('{Enter}');
+        expect(document.activeElement).toBe(byId('toast-before'));
+        await userEvent.keyboard('{Tab}');
+        expect(leaving.isConnected).toBe(true);
+        expect(document.activeElement).toBe(byId('toast-after'));
+        expect(leaving).toBeVisible();
+        expect(leaving.className).toContain('toast-leave-active');
+        expect(onRemove).not.toHaveBeenCalled();
+        await finishAnimations(leaving);
+        await waitFor(() => expect(onRemove).toHaveBeenCalledTimes(1));
+        expect(leaving.isConnected).toBe(false);
+        expect(stopListening()).toEqual([]);
+      },
+    );
+
+    test('Shift+Tab from another toast skips a toast in its leave', async () => {
+      style(LONG_LEAVE);
+      const { manager } = await mountToasts({ inPlace: true });
+      await addedWithAction(manager, { id: 'a' }, { id: 'b' });
+      const leaving = toastRoot('b')!;
+      byId('toast-before').focus();
+      await userEvent.keyboard('{Tab}{Tab}');
+      expect(leaving.contains(document.activeElement)).toBe(true);
+      await userEvent.keyboard('{Enter}');
+      expect(document.activeElement).toBe(toastRoot('a'));
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+      expect(leaving.isConnected).toBe(true);
+      expect(document.activeElement).toBe(byId('toast-before'));
+      await finishAnimations(leaving);
+      await waitFor(() => expect(leaving.isConnected).toBe(false));
+    });
+  });
 });
 
 describe('the stack', () => {
@@ -1494,18 +1560,6 @@ describe('the keys', () => {
   });
 
   describe('a close with no F6', () => {
-    /** Adds the toasts, each with an action that closes it. */
-    async function addedWithAction(manager: Manager, ...toasts: Props[]) {
-      await added(
-        manager,
-        ...toasts.map((toast) => ({
-          title: toast.id,
-          actionProps: { children: 'Undo', onClick: () => manager.close(toast.id as string) },
-          ...toast,
-        })),
-      );
-    }
-
     test('returns the focus to the button that had it before Tab came into the viewport, with no scroll; the next Tab goes on from there', async () => {
       style(
         'body { height: 5000px } [data-testid="viewport"] { position: fixed; right: 0; bottom: 0 }',
