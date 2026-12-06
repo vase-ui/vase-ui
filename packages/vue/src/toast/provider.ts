@@ -92,6 +92,13 @@ export function useToastProvider(
   const roots = new Set<{ readonly id: string; readonly element: HTMLElement | null }>();
   const timers = new Map<string, Timer>();
   let running = false;
+  // A screen reader announces a new alert row and new text in a row. A row with the same text is
+  // silent, so each add with the id of an open toast gives the row of the toast a new key. With the
+  // focus in the viewport, the rows are off, and the viewport announces a new toast and new text.
+  // The viewport is silent for a repeat with the same text, so that repeat gets a row. The row stays
+  // until the text changes or the focus comes into the viewport again. The map changes only with
+  // the list or the focus, and the computed `alerts` reads both.
+  const repeats = new Map<string, { count: number; silent: boolean }>();
 
   // A part below that adds a toast in the same update gets the new values.
   watch(
@@ -189,6 +196,10 @@ export function useToastProvider(
     if (!previous) return;
     const { id: _id, ...changes } = options;
     const next: ToastObject = { ...previous, ...changes, updateKey: (previous.updateKey ?? 0) + 1 };
+    const sameText = previous.title === next.title && previous.description === next.description;
+    const repeat = repeats.get(id);
+    if (restart) repeats.set(id, { count: (repeat?.count ?? 0) + 1, silent: sameText });
+    else if (repeat && !sameText) repeat.silent = false;
     setList(current.map((toast) => (toast === previous ? next : toast)));
     const delay = next.timeout ?? timeout;
     if (next.type === 'loading' || !(delay > 0)) clearTimer(id);
@@ -209,7 +220,10 @@ export function useToastProvider(
     if (!first) return;
     const index = id === undefined ? -1 : before.indexOf(first);
     const element = id === undefined ? viewport.value?.element : rootElement(id);
-    for (const toast of closing) clearTimer(toast.id);
+    for (const toast of closing) {
+      clearTimer(toast.id);
+      repeats.delete(toast.id);
+    }
     setList(id === undefined ? [] : before.filter((toast) => toast.id !== id));
     for (const toast of closing) toast.onClose?.();
     for (const toast of closing) {
@@ -280,7 +294,12 @@ export function useToastProvider(
 
   function setInteraction(state: ToastInteraction) {
     if (state.hover !== undefined) hover.value = state.hover;
-    if (state.focus !== undefined) focus.value = state.focus;
+    if (state.focus !== undefined) {
+      if (state.focus !== focus.value) {
+        for (const repeat of repeats.values()) repeat.silent = false;
+      }
+      focus.value = state.focus;
+    }
     if (state.windowFocused !== undefined) windowFocused = state.windowFocused;
     if (state.hidden !== undefined) hidden = state.hidden;
     syncTimers();
@@ -366,7 +385,11 @@ export function useToastProvider(
     hydrated.value ? (viewport.value?.element?.parentNode as Element | null | undefined) : null,
   );
   const alerts = computed(() =>
-    focus.value ? [] : list.value.filter((toast) => toast.priority === 'high'),
+    list.value.flatMap((toast) => {
+      const repeat = repeats.get(toast.id);
+      if (toast.priority !== 'high' || (focus.value && !repeat?.silent)) return [];
+      return [{ key: `${toast.id}:${repeat?.count ?? 0}`, toast }];
+    }),
   );
   return { alertTarget, alerts };
 }
