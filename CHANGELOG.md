@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026.12.1
+
+Same Base UI release and commit as 2026.12.0.
+
+### Fixed
+
+- A screen reader no longer announces an open toast with `priority: 'high'` again when the focus leaves the toast viewport. A move of the focus is no new event. Before 2026.12.1, it announced each such toast again. A screen reader still announces such a toast when `add()` adds it, when `add()` gets the `id` of the open toast, and when `update()` changes its `title` or `description`. An `update()` that changes only `priority` announces nothing. ([#910](https://github.com/vase-ui/vase-ui/pull/910))
+- A press can give a toast with `priority: 'high'` the focus while the keyboard focus is not in the viewport. A screen reader then announces a change of its text one time. Before 2026.12.1, it announced the change two times. While the toast keeps that focus, a screen reader announces the other toasts as before. It also announces an `add()` with the `id` of the toast and the same text. ([#912](https://github.com/vase-ui/vase-ui/pull/912))
+- When a toast that the keyboard reached without F6, for example with Tab, closes and no other toast can take the focus, the focus goes back to the element that had it before the focus came into the viewport. The page does not scroll. Before 2026.12.1, the focus went to `<body>`. It still goes to `<body>` when no element had the focus, or when that element is gone or cannot take it. Another toast that can take the focus still comes first. F6 works as before: the focus goes back to the element that had it before F6. ([#913](https://github.com/vase-ui/vase-ui/pull/913))
+
+### Size
+
+The sums of the sizes of the public entries, each built with Vue as an external module:
+
+| Measure | 2026.12.0 (B) | 2026.12.1 (B) |
+| ------- | ------------: | ------------: |
+| Raw     |     2,325,179 |     2,325,910 |
+| gzip    |       764,868 |       765,148 |
+| Brotli  |       667,527 |       667,806 |
+
 ## 2026.12.0
 
 Same Base UI release and commit as 2026.11.15.
