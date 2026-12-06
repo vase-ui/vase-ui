@@ -1512,8 +1512,8 @@ describe('the keys', () => {
       );
       const { manager } = await mountToasts({ inPlace: true });
       await addedWithAction(manager, { id: 'a' });
-      // Firefox on Linux scrolls a text field into view when it gets the focus, also with
-      // `preventScroll`. So the element before the viewport is a button.
+      // In Firefox on Linux, the page scrolls to a text field that gets the focus at the close. So
+      // the element before the viewport is a button.
       const before = document.createElement('button');
       before.textContent = 'Button before';
       byId('toast-before').after(before);
