@@ -1,10 +1,11 @@
 /// <reference types="vite/client" />
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { h } from 'vue';
+import { defineComponent, h } from 'vue';
 import type { Component } from 'vue';
 import {
   createRenderer,
   expectNoAxeViolations,
+  finishAnimations,
   fireEvent,
   flushMicrotasks,
   hydrate,
@@ -21,6 +22,10 @@ import DemoFrame from '../../../docs/.vitepress/components/DemoFrame.vue';
 import DemoSource from '../../../docs/.vitepress/components/DemoSource.vue';
 import { demoVariant } from '../../../docs/.vitepress/components/demoVariant.ts';
 import { DEMO_VARIANT_STORAGE_KEY } from '../../../docs/.vitepress/components/demoVariantStorageKey.ts';
+import {
+  ToastProvider,
+  useToastManager,
+} from '../../../docs/demos/handbook-forms/components/toast.ts';
 import '../../../docs/demos/tailwind.css';
 import VeeValidateRules from '../../../docs/examples/forms/VeeValidateRules.vue';
 
@@ -286,6 +291,51 @@ describe('toast/promise', () => {
     // Vitest writes a rejection to the console while a test has a listener for the report.
     expect(takeReportedMessages()).toEqual(['console.error: [object PromiseRejectionEvent]']);
   });
+});
+
+describe('the Tailwind toast demos', () => {
+  const { render } = createRenderer();
+
+  // The toasts of the Forms page come from the provider and the manager of their module.
+  const CreateToast = defineComponent(() => {
+    const manager = useToastManager();
+    return () =>
+      h('button', { type: 'button', onClick: () => manager.add({ data: {} }) }, 'Create toast');
+  });
+  const FormsToast = defineComponent(() => () => h(ToastProvider, null, () => h(CreateToast)));
+  const tailwind = (name: string) =>
+    demos.find((demo) => demo.name === name && demo.variant === 'tailwind')!.Demo;
+
+  it.each([
+    { name: 'toast/hero', Demo: tailwind('toast/hero') },
+    { name: 'toast/position', Demo: tailwind('toast/position') },
+    { name: 'handbook-forms/components/toast', Demo: FormsToast },
+  ])(
+    '$name: moves a toast in its leave while the toast has the `inert` attribute',
+    async ({ Demo }) => {
+      // The enter ends at once. The leave lasts until the case ends it.
+      const style = document.head.appendChild(document.createElement('style'));
+      style.textContent =
+        '.v-enter-active { transition-duration: 0.01ms !important } .v-leave-active { transition-duration: 100s !important }';
+      onTestFinished(() => style.remove());
+      await render(h(Demo));
+      await fireEvent.click(screen.getByRole('button', { name: 'Create toast' }));
+      const toast = await screen.findByRole('dialog');
+      const offset = () => new DOMMatrix(getComputedStyle(toast).transform).m42;
+      await waitFor(() => {
+        expect(toast).not.toHaveClass('toast-starting');
+        expect(offset()).toBe(0);
+      });
+      // The close button is the only button of the toast. It has `aria-hidden` while the stack is
+      // collapsed.
+      await fireEvent.click(within(toast).getByRole('button', { hidden: true }));
+      await waitFor(() => expect(toast).toHaveClass('toast-ending'));
+      expect(toast).toHaveAttribute('inert');
+      await finishAnimations(toast);
+      // The slide moves the toast by 150% of its height.
+      expect(Math.abs(offset())).toBeGreaterThan(50);
+    },
+  );
 });
 
 describe('the form library demos of the Forms page', () => {
