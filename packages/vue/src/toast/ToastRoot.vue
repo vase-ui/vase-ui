@@ -130,8 +130,13 @@ onUnmounted(() => {
   observer.observe(root.ownerDocument, { childList: true, subtree: true });
 });
 
+function setFocusWithin(within: boolean) {
+  focusWithin.value = within;
+  provider.setRootFocus(props.toast.id, within);
+}
+
 function onFocusout(event: FocusEvent) {
-  if (!element.value?.contains(event.relatedTarget as Node | null)) focusWithin.value = false;
+  if (!element.value?.contains(event.relatedTarget as Node | null)) setFocusWithin(false);
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -182,7 +187,7 @@ function elementProps() {
         },
         swipe.style.value,
       ],
-      onFocusin: () => (focusWithin.value = true),
+      onFocusin: () => setFocusWithin(true),
       onFocusout,
       onKeydown,
       ...swipe.listeners.value,

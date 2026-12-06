@@ -10,8 +10,10 @@ type Props = Record<string, unknown>;
 // description an input in a `<Teleport>` to the body. `secondTitle` adds a second title after the
 // first. `withoutViewport` unmounts the viewport, and the provider stays. `withoutRoots` unmounts
 // the roots, and the viewport stays. `withoutLabels` unmounts the titles and the description.
-// `copies` gives each root a copy of its toast object.
+// `copies` gives each root a copy of its toast object. `keyedByUpdate` puts `updateKey` in the key
+// of each root, so that a root mounts again at each update.
 defineProps({
+  keyedByUpdate: Boolean,
   withoutViewport: Boolean,
   withoutRoots: Boolean,
   withoutLabels: Boolean,
@@ -43,7 +45,7 @@ defineExpose({ manager });
     <TransitionGroup name="toast" v-bind="group">
       <Toast.Root
         v-for="toast in withoutRoots ? [] : manager.toasts.value"
-        :key="toast.id"
+        :key="keyedByUpdate ? `${toast.id}:${toast.updateKey}` : toast.id"
         :toast="copies ? { ...toast } : toast"
         :data-id="toast.id"
         v-bind="root"

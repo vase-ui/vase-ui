@@ -2469,6 +2469,125 @@ describe('the names and the announcements', () => {
       expect(alerts()).toHaveLength(1);
     });
 
+    /** A press on the toast gives its root the focus, with no `:focus-visible` focus in the viewport. */
+    async function pressToast(id: string) {
+      style('[data-id] { padding: 40px }');
+      const root = toastRoot(id)!;
+      await userEvent.click(root, { position: { x: 5, y: 5 } });
+      expect(document.activeElement).toBe(root);
+      await waitFor(() => expect(root).not.toHaveAttribute('aria-hidden'));
+      expect(viewport()).toHaveAttribute('tabindex', '0');
+    }
+
+    test.each([
+      {
+        name: 'an update',
+        change: (manager: Manager) => manager.update('save', { title: 'Timed out' }),
+      },
+      {
+        name: 'an add with the id of the toast',
+        change: (manager: Manager) => manager.add({ ...save, title: 'Timed out' }),
+      },
+    ])(
+      'a change of the text of a toast that a press gave the focus is announced once, by $name, and the alert of the toast goes',
+      async ({ change }) => {
+        const manager = await mountToast();
+        await pressToast('save');
+        const announced = await announcedBy(() => change(manager));
+        expect(announced).toHaveLength(1);
+        expect(announced[0]).toContain('Timed out');
+        expect(alerts()).toHaveLength(0);
+        // The viewport is silent for the same text, so an add with it gets an alert.
+        expect(await announcedBy(() => manager.add({ ...save, title: 'Timed out' }))).toEqual([
+          'Timed out',
+        ]);
+        expect(alerts()).toHaveLength(1);
+      },
+    );
+
+    test('while a press keeps the focus in a toast, an add and a change of the text of another toast are each announced once, in its own alert', async () => {
+      const manager = await mountToast();
+      await pressToast('save');
+      expect(
+        await announcedBy(() =>
+          manager.add({ id: 'other', title: 'Other', priority: 'high', timeout: 0 }),
+        ),
+      ).toEqual(['Other']);
+      expect(toastRoot('other')).toHaveAttribute('aria-hidden', 'true');
+      expect(await announcedBy(() => manager.update('other', { title: 'Another' }))).toEqual([
+        'Another',
+      ]);
+      expect(await announcedBy(() => manager.add({ id: 'other', title: 'Again' }))).toEqual([
+        'Again',
+      ]);
+      expect(document.activeElement).toBe(toastRoot('save'));
+      expect(alerts().map((alert) => alert.textContent)).toEqual(['Again']);
+    });
+
+    test('when the press focus leaves the toast, nothing is announced again and the alerts of the other toasts stay; a change of the text is then announced once', async () => {
+      const manager = await mountToast();
+      manager.add({ id: 'other', title: 'Other', priority: 'high', timeout: 0 });
+      await waitFor(() => expect(alerts()).toHaveLength(2));
+      const [other] = alerts();
+      await pressToast('save');
+      expect(alerts()).toEqual([other]);
+      manager.update('save', { title: 'Timed out' });
+      await nextTick();
+      const stop = listenForAnnouncements();
+      byId('toast-after').focus();
+      await waitFor(() => expect(toastRoot('save')).toHaveAttribute('aria-hidden', 'true'));
+      expect(stop()).toEqual([]);
+      expect(alerts()).toEqual([other]);
+      expect(await announcedBy(() => manager.update('save', { title: 'Saved again' }))).toEqual([
+        'Saved again',
+      ]);
+      expect(alerts()).toHaveLength(2);
+    });
+
+    test('a change of the text of a toast that a press gave the focus is announced once when its root mounts again at the update', async () => {
+      const { manager } = await mountToasts({ list: { keyedByUpdate: true } });
+      await added(manager, save);
+      await waitFor(() => expect(alerts()).toHaveLength(1));
+      const root = toastRoot('save')!;
+      await pressToast('save');
+      const stop = listenForAnnouncements();
+      manager.update('save', { title: 'Timed out' });
+      await waitFor(() => expect(alerts()).toHaveLength(1));
+      await waitFor(() => expect(root.isConnected).toBe(false));
+      expect(toastRoot('save')).toHaveAttribute('aria-hidden', 'true');
+      expect(stop()).toEqual(['Timed out']);
+    });
+
+    test('a change of the text of a toast that a press gave the focus is announced once, each time, when the update removes the control with the focus', async () => {
+      const manager = await mountToast({ ...save, actionProps: { children: 'Retry' } });
+      await pressToast('save');
+      const action = toastRoot('save')!.querySelector('button')!;
+      action.focus();
+      for (const title of ['Retrying', 'Retrying again']) {
+        const stop = listenForAnnouncements();
+        manager.update('save', { title, actionProps: undefined });
+        await nextTick();
+        // A toast with a root that has `aria-hidden` after the render gets its alert one tick later.
+        await nextTick();
+        expect(stop()).toEqual([title]);
+      }
+      expect(action.isConnected).toBe(false);
+    });
+
+    test('a root that unmounts while the press focus is in it leaves no press focus: a change of the text through a new root is announced once', async () => {
+      const list = reactive<Props>({ withoutRoots: false });
+      const { manager } = await mountToasts({ list });
+      await added(manager, save);
+      await pressToast('save');
+      list.withoutRoots = true;
+      await waitFor(() => expect(toastRoot('save')).toBe(null));
+      list.withoutRoots = false;
+      await waitFor(() => expect(toastRoot('save')).toHaveAttribute('aria-hidden', 'true'));
+      expect(await announcedBy(() => manager.update('save', { title: 'Timed out' }))).toEqual([
+        'Timed out',
+      ]);
+    });
+
     test('a toast of low priority gets no alert, at an add, an add with its id and an update', async () => {
       const { manager } = await mountToasts();
       await added(manager, { id: 'low', title: 'Low' });
