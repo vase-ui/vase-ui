@@ -1492,6 +1492,180 @@ describe('the keys', () => {
     manager.update('a', { timeout: 100 });
     await waitFor(() => expect(manager.toasts.value).toEqual([]));
   });
+
+  describe('a close with no F6', () => {
+    /** Adds the toasts, each with an action that closes it. */
+    async function addedWithAction(manager: Manager, ...toasts: Props[]) {
+      await added(
+        manager,
+        ...toasts.map((toast) => ({
+          title: toast.id,
+          actionProps: { children: 'Undo', onClick: () => manager.close(toast.id as string) },
+          ...toast,
+        })),
+      );
+    }
+
+    test('returns the focus to the button that had it before Tab came into the viewport, with no scroll; the next Tab goes on from there', async () => {
+      style(
+        'body { height: 5000px } [data-testid="viewport"] { position: fixed; right: 0; bottom: 0 }',
+      );
+      const { manager } = await mountToasts({ inPlace: true });
+      await addedWithAction(manager, { id: 'a' });
+      // In Firefox on Linux, the page scrolls to a text field that gets the focus at the close. So
+      // the element before the viewport is a button.
+      const before = document.createElement('button');
+      before.textContent = 'Button before';
+      byId('toast-before').after(before);
+      onTestFinished(() => before.remove());
+      before.focus();
+      await userEvent.keyboard('{Tab}{Tab}');
+      expect(document.activeElement).toHaveTextContent('Undo');
+      expect(document.activeElement!.matches(':focus-visible')).toBe(true);
+      window.scrollTo(0, 3000);
+      const scrolled = window.scrollY;
+      expect(scrolled).toBeGreaterThan(0);
+      await userEvent.keyboard('{Enter}');
+      expect(manager.toasts.value).toEqual([]);
+      expect(document.activeElement).toBe(before);
+      await waitFor(() => expect(toastRoot('a')).toBe(null));
+      // WebKit scrolls to a focus a few milliseconds after the call.
+      await wait(100);
+      expect(window.scrollY).toBe(scrolled);
+      await userEvent.keyboard('{Tab}');
+      expect(document.activeElement).toBe(byId('toast-after'));
+    });
+
+    test.each([
+      { name: 'removed', change: (element: HTMLElement) => element.remove() },
+      {
+        name: 'disabled',
+        change: (element: HTMLElement) => ((element as HTMLInputElement).disabled = true),
+      },
+    ])(
+      'leaves the focus on <body> when the element that had it before is $name',
+      async ({ change }) => {
+        const { manager } = await mountToasts({ inPlace: true });
+        await addedWithAction(manager, { id: 'a' });
+        byId('toast-before').focus();
+        await userEvent.keyboard('{Tab}{Tab}');
+        expect(document.activeElement).toHaveTextContent('Undo');
+        change(byId('toast-before'));
+        await userEvent.keyboard('{Enter}');
+        expect(manager.toasts.value).toEqual([]);
+        expect(document.activeElement).toBe(document.body);
+      },
+    );
+
+    test('moves the focus to the other toast, and the close of the last toast returns it to the element that had it before the viewport', async () => {
+      const { manager } = await mountToasts({ inPlace: true });
+      await addedWithAction(manager, { id: 'a' }, { id: 'b' });
+      byId('toast-before').focus();
+      await userEvent.keyboard('{Tab}{Tab}');
+      expect(toastRoot('b')!.contains(document.activeElement)).toBe(true);
+      await userEvent.keyboard('{Enter}');
+      expect(document.activeElement).toBe(toastRoot('a'));
+      expect(toastRoot('a')!.matches(':focus-visible')).toBe(true);
+      await userEvent.keyboard('{Tab}{Enter}');
+      expect(manager.toasts.value).toEqual([]);
+      expect(document.activeElement).toBe(byId('toast-before'));
+    });
+
+    test.each([
+      { name: 'Shift+Tab', enter: () => userEvent.keyboard('{Shift>}{Tab}{/Shift}') },
+      {
+        name: 'a press on the root',
+        enter: async () => {
+          await userEvent.click(toastRoot('a')!, { position: { x: 5, y: 5 } });
+          await userEvent.keyboard('{Tab}');
+        },
+      },
+    ])(
+      'returns the focus to the element that had it at the last focus into the viewport, with $name',
+      async ({ enter }) => {
+        style('[data-id] { padding: 40px }');
+        const { manager } = await mountToasts({ inPlace: true });
+        await addedWithAction(manager, { id: 'a' });
+        byId('toast-before').focus();
+        await userEvent.keyboard('{Tab}');
+        expect(document.activeElement).toBe(toastRoot('a'));
+        byId('toast-after').focus();
+        await enter();
+        expect(document.activeElement).toHaveTextContent('Undo');
+        await userEvent.keyboard('{Enter}');
+        expect(document.activeElement).toBe(byId('toast-after'));
+      },
+    );
+
+    test('leaves the focus on <body> when the focus came into the viewport from no element', async () => {
+      const { manager } = await mountToasts({ inPlace: true });
+      await addedWithAction(manager, { id: 'a' });
+      byId('toast-before').focus();
+      await userEvent.keyboard('{Tab}');
+      (document.activeElement as HTMLElement).blur();
+      toastRoot('a')!.focus();
+      await userEvent.keyboard('{Tab}');
+      expect(document.activeElement).toHaveTextContent('Undo');
+      await userEvent.keyboard('{Enter}');
+      expect(manager.toasts.value).toEqual([]);
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    test('returns the focus to the element that had it before the viewport, after the window lost the focus and got it back', async () => {
+      const { manager } = await mountToasts({ inPlace: true });
+      await addedWithAction(manager, { id: 'a' });
+      byId('toast-before').focus();
+      await userEvent.keyboard('{Tab}{Tab}');
+      const action = document.activeElement!;
+      expect(action).toHaveTextContent('Undo');
+      // Chromium and Firefox send these events, and the action stays the active element. WebKit
+      // sends only the events of the window (test/measurements/tooltip.test.ts).
+      action.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      window.dispatchEvent(new FocusEvent('blur'));
+      window.dispatchEvent(new FocusEvent('focus'));
+      action.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      await userEvent.keyboard('{Enter}');
+      expect(manager.toasts.value).toEqual([]);
+      expect(document.activeElement).toBe(byId('toast-before'));
+    });
+
+    test('returns the focus to the element that had it before the viewport, when the viewport has the tab stop of a toast of high priority', async () => {
+      const { manager } = await mountToasts({ inPlace: true });
+      await addedWithAction(manager, { id: 'a', priority: 'high' });
+      expect(viewport()).toHaveAttribute('tabindex', '0');
+      byId('toast-before').focus();
+      await userEvent.keyboard('{Tab}');
+      expect(document.activeElement).toBe(toastRoot('a'));
+      await userEvent.keyboard('{Tab}');
+      expect(document.activeElement).toHaveTextContent('Undo');
+      await userEvent.keyboard('{Enter}');
+      expect(manager.toasts.value).toEqual([]);
+      expect(document.activeElement).toBe(byId('toast-before'));
+    });
+
+    test('returns the focus to the origin of F6, and not to the element that had it at the last focus into the viewport', async () => {
+      const { manager } = await mountToasts({ inPlace: true });
+      await addedWithAction(manager, { id: 'a' });
+      byId('toast-before').focus();
+      await pressF6();
+      expect(document.activeElement).toBe(viewport());
+      byId('toast-after').focus();
+      toastRoot('a')!.focus();
+      await userEvent.keyboard('{Tab}{Enter}');
+      expect(manager.toasts.value).toEqual([]);
+      expect(document.activeElement).toBe(byId('toast-before'));
+    });
+
+    test('a close from a press on the action moves no focus to the element that had it before', async () => {
+      const { manager } = await mountToasts({ inPlace: true });
+      await addedWithAction(manager, { id: 'a' });
+      byId('toast-before').focus();
+      await userEvent.click(toastRoot('a')!.querySelector('button')!);
+      await waitFor(() => expect(toastRoot('a')).toBe(null));
+      expect(manager.toasts.value).toEqual([]);
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
 });
 
 describe('two providers', () => {

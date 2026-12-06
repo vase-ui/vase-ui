@@ -21,6 +21,17 @@ const { element, setElement } = useElement<HTMLElement>();
 const mounted = useIsHydrated();
 /** The element that had the focus before F6. */
 const origin = shallowRef<Element | null>(null);
+/**
+ * The element that had the focus when the focus came into the viewport from outside. A close of the
+ * last toast returns the focus to it when F6 gave no origin.
+ */
+let entry: Element | null = null;
+/**
+ * The active element when the window lost the focus. When the window gets the focus back, Chromium
+ * and Firefox send it `focusin` with no related target (test/measurements/tooltip.test.ts). That
+ * focus does not come into the viewport from outside.
+ */
+let activeAtWindowBlur: Element | null = null;
 
 // Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part
 // registers before the call.
@@ -28,13 +39,15 @@ const removeViewport = provider.setViewport({
   get element() {
     return element.value;
   },
-  returnFocus,
+  returnFocus: () => returnFocus(origin.value ?? entry),
 });
 onUnmounted(removeViewport);
 
-/** Moves the focus to the origin. Gives `true` when the focus is then outside the viewport. */
-function returnFocus() {
-  const target = origin.value;
+/**
+ * Moves the focus to the target, which is the origin for a key. Gives `true` when the focus is then
+ * outside the viewport.
+ */
+function returnFocus(target = origin.value) {
   const viewport = element.value;
   if (!target || !viewport) return false;
   const doc = viewport.ownerDocument;
@@ -98,11 +111,12 @@ let focusByF6 = false;
 
 function onFocusin(event: FocusEvent) {
   const target = event.target as Element;
+  const viewport = element.value;
+  const related = event.relatedTarget as Element | null;
+  if (related ? !viewport?.contains(related) : target !== activeAtWindowBlur) entry = related;
   // A press gives no `:focus-visible` focus, so it does not keep the stack expanded
   // (test/measurements/toast.test.ts).
   if (!target.matches(':focus-visible')) return;
-  const viewport = element.value;
-  const related = event.relatedTarget as Node | null;
   // A focus that comes from no element, such as the focus that the window gets back, stays.
   const passOn =
     target === viewport && tabStop.value && !focusByF6 && !!related && !viewport.contains(related);
@@ -132,6 +146,7 @@ watch(
     // The window gets `blur` when the focus goes into a frame of the page. The page has the focus
     // then, and the frame is the active element one task later (test/measurements/toast.test.ts).
     const onBlur = () => {
+      activeAtWindowBlur = doc.activeElement;
       provider.setInteraction({ windowFocused: false });
       clearTimeout(check);
       check = setTimeout(() => {

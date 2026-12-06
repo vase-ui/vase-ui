@@ -27,8 +27,8 @@ import type {
 export interface ToastViewportOfProvider {
   readonly element: HTMLElement | null;
   /**
-   * Moves the focus to the element that had it before F6. Gives `true` when the focus is then
-   * outside the viewport.
+   * Moves the focus to the element that had it before F6, else to the element that had it when the
+   * focus came into the viewport. Gives `true` when the focus is then outside the viewport.
    */
   returnFocus(): boolean;
 }
@@ -264,8 +264,8 @@ export function useToastProvider(
 
   /**
    * Moves a focus of the keyboard out of the closed toast: to the next older toast that is not
-   * inert, else to the next newer one, else to the origin of the viewport. A close of each toast
-   * moves it to the origin.
+   * inert, else to the next newer one, else out of the viewport, to the element that had the focus
+   * before. A close of each toast moves it there.
    */
   function moveFocus(closed: Element | null | undefined, older: readonly ToastObject[] | null) {
     const active = closed?.ownerDocument.activeElement;
