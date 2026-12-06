@@ -1506,13 +1506,19 @@ describe('the keys', () => {
       );
     }
 
-    test('returns the focus to the element that had it before Tab came into the viewport, with no scroll; the next Tab goes on from there', async () => {
+    test('returns the focus to the button that had it before Tab came into the viewport, with no scroll; the next Tab goes on from there', async () => {
       style(
         'body { height: 5000px } [data-testid="viewport"] { position: fixed; right: 0; bottom: 0 }',
       );
       const { manager } = await mountToasts({ inPlace: true });
       await addedWithAction(manager, { id: 'a' });
-      byId('toast-before').focus();
+      // Firefox on Linux scrolls a text field into view when it gets the focus, also with
+      // `preventScroll`. So the element before the viewport is a button.
+      const before = document.createElement('button');
+      before.textContent = 'Button before';
+      byId('toast-before').after(before);
+      onTestFinished(() => before.remove());
+      before.focus();
       await userEvent.keyboard('{Tab}{Tab}');
       expect(document.activeElement).toHaveTextContent('Undo');
       expect(document.activeElement!.matches(':focus-visible')).toBe(true);
@@ -1521,7 +1527,7 @@ describe('the keys', () => {
       expect(scrolled).toBeGreaterThan(0);
       await userEvent.keyboard('{Enter}');
       expect(manager.toasts.value).toEqual([]);
-      expect(document.activeElement).toBe(byId('toast-before'));
+      expect(document.activeElement).toBe(before);
       await waitFor(() => expect(toastRoot('a')).toBe(null));
       // WebKit scrolls to a focus a few milliseconds after the call.
       await wait(100);
