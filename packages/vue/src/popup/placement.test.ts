@@ -11,6 +11,7 @@ import { addReducedMotionRule, nextEvent } from '../../test/animation';
 import AutocompleteParts from '../../test/fixtures/AutocompleteParts.vue';
 import ComboboxChipsScrollArea from '../../test/fixtures/ComboboxChipsScrollArea.vue';
 import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
+import MenuFilterTree from '../../test/fixtures/MenuFilterTree.vue';
 import MenuParts from '../../test/fixtures/MenuParts.vue';
 import PopoverParts from '../../test/fixtures/PopoverParts.vue';
 import PopoverPlaceWithFocus from '../../test/fixtures/PopoverPlaceWithFocus.vue';
@@ -25,6 +26,10 @@ import { linesOf } from '../preview-card/line';
 import { hide } from './placement';
 
 const floatingRect: Rect = { x: 0, y: 0, width: 5, height: 5 };
+
+// A popup with this style is as high as the room on its side, so each place that follows a moving
+// anchor resizes the positioner.
+const availableHeightStyle = 'max-height: var(--available-height); overflow: auto';
 
 const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
@@ -367,9 +372,6 @@ describe('a resize notice', () => {
     return container;
   };
 
-  // A popup with this style is as high as the room under its anchor, so each place that follows a
-  // moving anchor resizes the positioner.
-  const availableHeightStyle = 'max-height: var(--available-height); overflow: auto';
   const twoHundred = <Item>(make: (index: number) => Item) =>
     Array.from({ length: 200 }, (_, index) => make(index));
   const collisionPadding = 5;
@@ -740,5 +742,241 @@ describe('a resize notice', () => {
     const calls = callsOf(placement);
     await frames(10);
     expect(callsOf(placement)).toBe(calls);
+  });
+});
+
+describe('a list that the cap holds at the room on its side', () => {
+  const padding = 12;
+  const families = [
+    {
+      family: 'Combobox',
+      fixture: ComboboxStatic,
+      props: (rows: unknown[], positioner: object) => ({
+        root: { defaultOpen: true },
+        items: rows,
+        positioner,
+        popup: { style: availableHeightStyle },
+      }),
+      row: (index: number) => `Item ${index}`,
+      keepsSide: true,
+      anchorSelector: '[data-testid="input"]',
+      scrollerSelector: '[data-testid="popup"]',
+    },
+    {
+      family: 'Autocomplete',
+      fixture: AutocompleteParts,
+      props: (rows: unknown[], positioner: object) => ({
+        root: { defaultOpen: true },
+        items: rows,
+        positioner,
+        list: { style: availableHeightStyle },
+      }),
+      row: (index: number) => `Item ${index}`,
+      keepsSide: true,
+      anchorSelector: '[data-testid="input"]',
+      scrollerSelector: '[data-testid="list"]',
+    },
+    {
+      family: 'Menu',
+      fixture: MenuParts,
+      props: (rows: unknown[], positioner: object) => ({
+        root: { defaultOpen: true },
+        items: rows,
+        positioner,
+        popup: { style: availableHeightStyle },
+      }),
+      row: (index: number) => ({ key: `item-${index}` }),
+      keepsSide: false,
+      anchorSelector: '[data-testid="trigger"]',
+      scrollerSelector: '[data-testid="popup"]',
+    },
+    {
+      family: 'Menu with a filter',
+      fixture: MenuFilterTree,
+      props: (rows: unknown[], positioner: object) => ({
+        root: { defaultOpen: true },
+        entries: rows,
+        positioner,
+        popup: { style: availableHeightStyle },
+      }),
+      row: (index: number) => ({ key: `item-${index}` }),
+      keepsSide: true,
+      anchorSelector: '[data-testid="trigger"]',
+      scrollerSelector: '[data-testid="popup"]',
+    },
+  ];
+  const rowSelector = '[role="option"], [role="menuitem"]';
+  const places = [
+    { side: 'bottom', opposite: 'top', style: 'position: fixed; bottom: 80px; left: 20px' },
+    { side: 'top', opposite: 'bottom', style: 'position: fixed; top: 80px; left: 20px' },
+  ] as const;
+
+  it.each(families.flatMap((family) => places.map((place) => ({ ...family, ...place }))))(
+    '$family: a list on the $side of its anchor moves to the $opposite when rows grow it past the room',
+    async ({
+      fixture,
+      props,
+      row,
+      keepsSide,
+      anchorSelector,
+      scrollerSelector,
+      side,
+      opposite,
+      style,
+    }) => {
+      const rows = reactive<unknown[]>([row(0)]);
+      const { root } = mount(fixture, props(rows, { side, collisionPadding: padding }));
+      root.style.cssText = style;
+      const anchor = () => document.querySelector(anchorSelector)!.getBoundingClientRect();
+      const scroller = () => document.querySelector<HTMLElement>(scrollerSelector)!;
+      const positioner = () => document.querySelector('[data-testid="popup"]')!.parentElement!;
+      const room = (edge: 'top' | 'bottom') =>
+        edge === 'bottom' ? innerHeight - anchor().bottom - padding : anchor().top - padding;
+      const gap = (edge: 'top' | 'bottom') => {
+        const list = positioner().getBoundingClientRect();
+        return edge === 'bottom' ? list.top - anchor().bottom : anchor().top - list.bottom;
+      };
+      const expectInside = () => {
+        const list = positioner().getBoundingClientRect();
+        expect(list.top).toBeGreaterThanOrEqual(padding - 0.5);
+        expect(list.bottom).toBeLessThanOrEqual(innerHeight - padding + 0.5);
+      };
+
+      await waitFor(() => expect(positioner()).toHaveAttribute('data-side', side));
+      await waitFor(() => expect(gap(side)).toBeCloseTo(0, 0));
+      // A filter puts its input in the popup, above the rows.
+      const rowHeight = document.querySelector(rowSelector)!.getBoundingClientRect().height;
+      const fixedHeight = positioner().getBoundingClientRect().height - rowHeight;
+      const wanted = Math.ceil((room(side) - fixedHeight) / rowHeight) + 1;
+      expect(fixedHeight + wanted * rowHeight).toBeGreaterThan(room(side));
+      expect(fixedHeight + wanted * rowHeight).toBeLessThan(room(opposite));
+
+      // The rows come in the frames of a search that gets more results.
+      for (let index = 1; index < wanted; index += 1) {
+        rows.push(row(index));
+        await nextFrame();
+      }
+      await waitFor(() => expect(positioner()).toHaveAttribute('data-side', opposite));
+      await waitFor(() => expect(gap(opposite)).toBeCloseTo(0, 0));
+      await waitFor(() =>
+        expect(positioner().getBoundingClientRect().height).toBeCloseTo(
+          fixedHeight + wanted * rowHeight,
+          0,
+        ),
+      );
+      expect(scroller().scrollHeight).toBeLessThanOrEqual(scroller().clientHeight);
+      expectInside();
+
+      // More rows than the room on the new side hold the list there, and it does not flip back.
+      const many = Math.ceil((room(opposite) - fixedHeight) / rowHeight) + 5;
+      for (let index = wanted; index < many; index += 1) rows.push(row(index));
+      await waitFor(() =>
+        expect(positioner().getBoundingClientRect().height).toBeCloseTo(room(opposite), 0),
+      );
+      for (let frame = 0; frame < 5; frame += 1) await nextFrame();
+      expect(positioner()).toHaveAttribute('data-side', opposite);
+      expect(scroller().scrollHeight).toBeGreaterThan(scroller().clientHeight);
+      expectInside();
+
+      // A list that keeps its side does not flip back when the rows go. Another list goes back to
+      // the side that it prefers.
+      rows.splice(1);
+      await waitFor(() =>
+        expect(positioner().getBoundingClientRect().height).toBeCloseTo(fixedHeight + rowHeight, 0),
+      );
+      if (keepsSide) {
+        for (let frame = 0; frame < 5; frame += 1) await nextFrame();
+        expect(positioner()).toHaveAttribute('data-side', opposite);
+      } else {
+        await waitFor(() => expect(positioner()).toHaveAttribute('data-side', side));
+      }
+    },
+  );
+
+  it('Menu: a right-to-left list on the inline end of its anchor moves to the inline start when it grows past the room', async () => {
+    const anchor = document.body.appendChild(document.createElement('div'));
+    anchor.style.cssText = 'position: fixed; top: 300px; left: 60px; width: 20px; height: 20px';
+    onTestFinished(() => anchor.remove());
+    const items = reactive([{ key: 'item', attrs: { style: 'width: 20px' } }]);
+    mount(MenuParts, {
+      root: { defaultOpen: true },
+      items,
+      positioner: {
+        dir: 'rtl',
+        side: 'inline-end',
+        anchor: () => anchor,
+        collisionPadding: padding,
+      },
+      popup: { style: 'max-width: var(--available-width); overflow: auto' },
+    });
+    const positioner = () => byTestId('positioner');
+    await waitFor(() => expect(positioner()).toHaveAttribute('data-side', 'inline-end'));
+    // In right-to-left text, the inline end is on the left.
+    const { left, right } = anchor.getBoundingClientRect();
+    await waitFor(() => expect(positioner().getBoundingClientRect().right).toBeCloseTo(left, 0));
+    const wanted = 100;
+    expect(wanted).toBeGreaterThan(left - padding);
+    expect(wanted).toBeLessThan(innerWidth - right - padding);
+
+    items[0]!.attrs.style = `width: ${wanted}px`;
+    await waitFor(() => expect(positioner()).toHaveAttribute('data-side', 'inline-start'));
+    await waitFor(() => expect(positioner().getBoundingClientRect().left).toBeCloseTo(right, 0));
+    await waitFor(() => expect(positioner().getBoundingClientRect().width).toBeCloseTo(wanted, 0));
+    const popup = byTestId('popup');
+    expect(popup.scrollWidth).toBeLessThanOrEqual(popup.clientWidth);
+    expect(positioner().getBoundingClientRect().right).toBeLessThanOrEqual(
+      innerWidth - padding + 0.5,
+    );
+  });
+});
+
+describe('a popup that `shift()` holds at the edge of the boundary', () => {
+  // `alignOffset` runs once in each run of the middleware. `flip()` runs the middleware again for
+  // each placement that it tries.
+  const place = async (anchorStyle: string, positioner: object) => {
+    let calls = 0;
+    const anchor = document.body.appendChild(document.createElement('div'));
+    anchor.style.cssText = `position: fixed; width: 20px; height: 20px; ${anchorStyle}`;
+    onTestFinished(() => anchor.remove());
+    const { unmount } = mount(PopoverParts, {
+      root: { defaultOpen: true },
+      positioner: {
+        side: 'bottom',
+        anchor: () => anchor,
+        alignOffset: () => {
+          calls += 1;
+          return 0;
+        },
+        ...positioner,
+      },
+      popup: { style: 'width: 300px; height: 60px' },
+    });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    for (let frame = 0; frame < 10; frame += 1) await nextFrame();
+    const placed = byTestId('popup').parentElement!;
+    const result = {
+      calls,
+      side: placed.getAttribute('data-side'),
+      rect: placed.getBoundingClientRect(),
+    };
+    unmount();
+    return result;
+  };
+
+  it('runs the middleware as often as a popup that has room', async () => {
+    const atEdge = await place('top: 300px; left: 0', {});
+    const withRoom = await place('top: 300px; left: 190px', {});
+    expect(atEdge.rect.left).toBeCloseTo(5, 0);
+    expect(withRoom.rect.left).toBeGreaterThan(40);
+    expect(atEdge.calls).toBe(withRoom.calls);
+  });
+
+  it('with `sticky`, keeps its side and runs the middleware as often as a popup that has room', async () => {
+    const sticky = { align: 'center', sticky: true };
+    const atEdge = await place(`top: ${innerHeight - 40}px; left: 190px`, sticky);
+    const withRoom = await place('top: 300px; left: 190px', sticky);
+    expect(atEdge.side).toBe('bottom');
+    expect(atEdge.rect.bottom).toBeCloseTo(innerHeight - 5, 0);
+    expect(atEdge.calls).toBe(withRoom.calls);
   });
 });
