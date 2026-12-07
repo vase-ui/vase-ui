@@ -273,24 +273,7 @@ export function usePlacement(
   const middleware = computed<Middleware[]>(() => {
     const common = { boundary: boundary.value, padding: padding.value };
     const shiftsSide = sideMode.value === 'shift';
-    const flipping =
-      sideMode.value === 'none'
-        ? null
-        : flip((state) => {
-            // `max-height: var(--available-height)` holds a popup at the padding edge of its side,
-            // where `flip()` finds no overflow, so a popup that grows after it opens never tries the
-            // other side. 1 px more padding on the side of the placement makes `flip()` find the
-            // overflow. The other sides keep their padding: with 1 px there, `flip()` runs the
-            // middleware again for a popup that `shift()` holds at an edge.
-            const side = getSide(state.placement);
-            return {
-              ...common,
-              padding: { ...common.padding, [side]: common.padding[side] + 1 },
-              mainAxis: sideMode.value === 'flip',
-              crossAxis: alignMode.value === 'flip' ? 'alignment' : false,
-              fallbackAxisSideDirection: props.collisionAvoidance?.fallbackAxisSide ?? 'end',
-            };
-          });
+    const shiftsAcross = props.sticky || shiftsSide || !!options.shiftAcross?.();
     const shifting =
       alignMode.value === 'none' && !shiftsSide
         ? null
@@ -302,7 +285,7 @@ export function usePlacement(
               rootBoundary: 'layoutViewport' as const,
             }),
             mainAxis: alignMode.value !== 'none',
-            crossAxis: props.sticky || shiftsSide || !!options.shiftAcross?.(),
+            crossAxis: shiftsAcross,
             limiter:
               props.sticky || options.shiftAcross?.()
                 ? undefined
@@ -318,6 +301,29 @@ export function usePlacement(
                       relativeZoom(arrow, state.elements.floating);
                     return { offset: size / 2 + room / 2 };
                   }),
+          });
+    // `max-height: var(--available-height)` holds a popup at the padding edge of its side, where
+    // `flip()` finds no overflow, so a popup that grows after it opens never tries the other side.
+    // 1 px more padding on the side of the placement makes `flip()` find the overflow. The other
+    // sides keep their padding: with 1 px there, `flip()` runs the middleware again for a popup that
+    // `shift()` holds at an edge. The side also keeps its padding when `shift()` moves the popup
+    // across the side axis. Then `size()` gives the room of the whole boundary, so no cap holds the
+    // popup at the room of its side.
+    const padsSide = !(shifting && shiftsAcross);
+    const flipping =
+      sideMode.value === 'none'
+        ? null
+        : flip((state) => {
+            const side = getSide(state.placement);
+            return {
+              ...common,
+              padding: padsSide
+                ? { ...common.padding, [side]: common.padding[side] + 1 }
+                : common.padding,
+              mainAxis: sideMode.value === 'flip',
+              crossAxis: alignMode.value === 'flip' ? 'alignment' : false,
+              fallbackAxisSideDirection: props.collisionAvoidance?.fallbackAxisSide ?? 'end',
+            };
           });
     // https://floating-ui.com/docs/flip#combining-with-shift
     const collision =

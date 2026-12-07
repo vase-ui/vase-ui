@@ -892,39 +892,91 @@ describe('a list that the cap holds at the room on its side', () => {
       }
     },
   );
+
+  it('Menu: a right-to-left list on the inline end of its anchor moves to the inline start when it grows past the room', async () => {
+    const anchor = document.body.appendChild(document.createElement('div'));
+    anchor.style.cssText = 'position: fixed; top: 300px; left: 60px; width: 20px; height: 20px';
+    onTestFinished(() => anchor.remove());
+    const items = reactive([{ key: 'item', attrs: { style: 'width: 20px' } }]);
+    mount(MenuParts, {
+      root: { defaultOpen: true },
+      items,
+      positioner: {
+        dir: 'rtl',
+        side: 'inline-end',
+        anchor: () => anchor,
+        collisionPadding: padding,
+      },
+      popup: { style: 'max-width: var(--available-width); overflow: auto' },
+    });
+    const positioner = () => byTestId('positioner');
+    await waitFor(() => expect(positioner()).toHaveAttribute('data-side', 'inline-end'));
+    // The inline end of a right-to-left page is on the left.
+    const { left, right } = anchor.getBoundingClientRect();
+    await waitFor(() => expect(positioner().getBoundingClientRect().right).toBeCloseTo(left, 0));
+    const wanted = 100;
+    expect(wanted).toBeGreaterThan(left - padding);
+    expect(wanted).toBeLessThan(innerWidth - right - padding);
+
+    items[0]!.attrs.style = `width: ${wanted}px`;
+    await waitFor(() => expect(positioner()).toHaveAttribute('data-side', 'inline-start'));
+    await waitFor(() => expect(positioner().getBoundingClientRect().left).toBeCloseTo(right, 0));
+    await waitFor(() => expect(positioner().getBoundingClientRect().width).toBeCloseTo(wanted, 0));
+    const popup = byTestId('popup');
+    expect(popup.scrollWidth).toBeLessThanOrEqual(popup.clientWidth);
+    expect(positioner().getBoundingClientRect().right).toBeLessThanOrEqual(
+      innerWidth - padding + 0.5,
+    );
+  });
 });
 
 describe('a popup that `shift()` holds at the edge of the boundary', () => {
-  it('runs the middleware as often as a popup that has room', async () => {
-    // `sideOffset` runs once in each run of the middleware. `flip()` runs the middleware again for
-    // each placement that it tries.
-    const passes = async (left: number) => {
-      let calls = 0;
-      const anchor = document.body.appendChild(document.createElement('div'));
-      anchor.style.cssText = `position: fixed; top: 300px; left: ${left}px; width: 20px; height: 20px`;
-      onTestFinished(() => anchor.remove());
-      const { unmount } = mount(PopoverParts, {
-        root: { defaultOpen: true },
-        positioner: {
-          side: 'bottom',
-          anchor: () => anchor,
-          sideOffset: () => {
-            calls += 1;
-            return 0;
-          },
+  // `alignOffset` runs once in each run of the middleware. `flip()` runs the middleware again for
+  // each placement that it tries.
+  const place = async (anchorStyle: string, positioner: object) => {
+    let calls = 0;
+    const anchor = document.body.appendChild(document.createElement('div'));
+    anchor.style.cssText = `position: fixed; width: 20px; height: 20px; ${anchorStyle}`;
+    onTestFinished(() => anchor.remove());
+    const { unmount } = mount(PopoverParts, {
+      root: { defaultOpen: true },
+      positioner: {
+        side: 'bottom',
+        anchor: () => anchor,
+        alignOffset: () => {
+          calls += 1;
+          return 0;
         },
-        popup: { style: 'width: 300px; height: 60px' },
-      });
-      await waitFor(() => expect(byTestId('popup')).toBeVisible());
-      for (let frame = 0; frame < 10; frame += 1) await nextFrame();
-      const edge = byTestId('popup').parentElement!.getBoundingClientRect().left;
-      unmount();
-      return { calls, edge };
+        ...positioner,
+      },
+      popup: { style: 'width: 300px; height: 60px' },
+    });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    for (let frame = 0; frame < 10; frame += 1) await nextFrame();
+    const placed = byTestId('popup').parentElement!;
+    const result = {
+      calls,
+      side: placed.getAttribute('data-side'),
+      rect: placed.getBoundingClientRect(),
     };
-    const atEdge = await passes(0);
-    const withRoom = await passes(190);
-    expect(atEdge.edge).toBeCloseTo(5, 0);
-    expect(withRoom.edge).toBeGreaterThan(40);
+    unmount();
+    return result;
+  };
+
+  it('runs the middleware as often as a popup that has room', async () => {
+    const atEdge = await place('top: 300px; left: 0', {});
+    const withRoom = await place('top: 300px; left: 190px', {});
+    expect(atEdge.rect.left).toBeCloseTo(5, 0);
+    expect(withRoom.rect.left).toBeGreaterThan(40);
+    expect(atEdge.calls).toBe(withRoom.calls);
+  });
+
+  it('with `sticky`, keeps its side and runs the middleware as often as a popup that has room', async () => {
+    const sticky = { align: 'center', sticky: true };
+    const atEdge = await place(`top: ${innerHeight - 40}px; left: 190px`, sticky);
+    const withRoom = await place('top: 300px; left: 190px', sticky);
+    expect(atEdge.side).toBe('bottom');
+    expect(atEdge.rect.bottom).toBeCloseTo(innerHeight - 5, 0);
     expect(atEdge.calls).toBe(withRoom.calls);
   });
 });
