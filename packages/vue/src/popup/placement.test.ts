@@ -911,7 +911,7 @@ describe('a list that the cap holds at the room on its side', () => {
     });
     const positioner = () => byTestId('positioner');
     await waitFor(() => expect(positioner()).toHaveAttribute('data-side', 'inline-end'));
-    // The inline end of a right-to-left page is on the left.
+    // In right-to-left text, the inline end is on the left.
     const { left, right } = anchor.getBoundingClientRect();
     await waitFor(() => expect(positioner().getBoundingClientRect().right).toBeCloseTo(left, 0));
     const wanted = 100;
