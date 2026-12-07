@@ -18,6 +18,7 @@ defineProps({
   input: Object as PropType<Props>,
   value: Object as PropType<Props>,
   portal: Object as PropType<Props>,
+  positioner: Object as PropType<Props>,
   popup: Object as PropType<Props>,
   indexes: Boolean,
   itemProps: Object as PropType<Record<string, Props>>,
@@ -44,7 +45,7 @@ const textOf = (item: unknown) =>
         </Combobox.Trigger>
       </template>
       <Combobox.Portal v-bind="portal">
-        <Combobox.Positioner data-testid="positioner">
+        <Combobox.Positioner data-testid="positioner" v-bind="positioner">
           <Combobox.Popup data-testid="popup" v-bind="popup">
             <Combobox.Input v-if="inputInPopup" data-testid="input" v-bind="input" />
             <Combobox.List data-testid="list">

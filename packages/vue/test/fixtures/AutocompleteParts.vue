@@ -16,6 +16,7 @@ defineProps({
   items: { type: Array as PropType<unknown[]>, default: () => ['feature', 'fix', 'docs', 'chore'] },
   input: Object as PropType<Props>,
   portal: Object as PropType<Props>,
+  positioner: Object as PropType<Props>,
   backdrop: Object as PropType<Props>,
   list: Object as PropType<Props>,
   field: Object as PropType<Props>,
@@ -50,7 +51,7 @@ const textOf = (item: unknown) =>
         </Autocomplete.InputGroup>
         <Autocomplete.Portal v-bind="portal">
           <Autocomplete.Backdrop v-if="backdrop" data-testid="backdrop" v-bind="backdrop" />
-          <Autocomplete.Positioner>
+          <Autocomplete.Positioner v-bind="positioner">
             <Autocomplete.Popup data-testid="popup">
               <Autocomplete.Input v-if="inputInPopup" data-testid="input" v-bind="input" />
               <Autocomplete.List data-testid="list" v-bind="list">

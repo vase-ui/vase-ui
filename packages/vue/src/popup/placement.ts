@@ -276,11 +276,20 @@ export function usePlacement(
     const flipping =
       sideMode.value === 'none'
         ? null
-        : flip({
-            ...common,
-            mainAxis: sideMode.value === 'flip',
-            crossAxis: alignMode.value === 'flip' ? 'alignment' : false,
-            fallbackAxisSideDirection: props.collisionAvoidance?.fallbackAxisSide ?? 'end',
+        : flip((state) => {
+            // `max-height: var(--available-height)` holds a popup at the padding edge of its side,
+            // where `flip()` finds no overflow, so a popup that grows after it opens never tries the
+            // other side. 1 px more padding on the side of the placement makes `flip()` find the
+            // overflow. The other sides keep their padding: with 1 px there, `flip()` runs the
+            // middleware again for a popup that `shift()` holds at an edge.
+            const side = getSide(state.placement);
+            return {
+              ...common,
+              padding: { ...common.padding, [side]: common.padding[side] + 1 },
+              mainAxis: sideMode.value === 'flip',
+              crossAxis: alignMode.value === 'flip' ? 'alignment' : false,
+              fallbackAxisSideDirection: props.collisionAvoidance?.fallbackAxisSide ?? 'end',
+            };
           });
     const shifting =
       alignMode.value === 'none' && !shiftsSide
