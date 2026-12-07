@@ -11,6 +11,7 @@ import { addReducedMotionRule, nextEvent } from '../../test/animation';
 import AutocompleteParts from '../../test/fixtures/AutocompleteParts.vue';
 import ComboboxChipsScrollArea from '../../test/fixtures/ComboboxChipsScrollArea.vue';
 import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
+import MenuFilterTree from '../../test/fixtures/MenuFilterTree.vue';
 import MenuParts from '../../test/fixtures/MenuParts.vue';
 import PopoverParts from '../../test/fixtures/PopoverParts.vue';
 import PopoverPlaceWithFocus from '../../test/fixtures/PopoverPlaceWithFocus.vue';
@@ -789,7 +790,22 @@ describe('a list that the cap holds at the room on its side', () => {
       anchorSelector: '[data-testid="trigger"]',
       scrollerSelector: '[data-testid="popup"]',
     },
+    {
+      family: 'Menu with a filter',
+      fixture: MenuFilterTree,
+      props: (rows: unknown[], positioner: object) => ({
+        root: { defaultOpen: true },
+        entries: rows,
+        positioner,
+        popup: { style: availableHeightStyle },
+      }),
+      row: (index: number) => ({ key: `item-${index}` }),
+      keepsSide: true,
+      anchorSelector: '[data-testid="trigger"]',
+      scrollerSelector: '[data-testid="popup"]',
+    },
   ];
+  const rowSelector = '[role="option"], [role="menuitem"]';
   const places = [
     { side: 'bottom', opposite: 'top', style: 'position: fixed; bottom: 80px; left: 20px' },
     { side: 'top', opposite: 'bottom', style: 'position: fixed; top: 80px; left: 20px' },
@@ -828,10 +844,12 @@ describe('a list that the cap holds at the room on its side', () => {
 
       await waitFor(() => expect(positioner()).toHaveAttribute('data-side', side));
       await waitFor(() => expect(gap(side)).toBeCloseTo(0, 0));
-      const rowHeight = positioner().getBoundingClientRect().height;
-      const wanted = Math.ceil(room(side) / rowHeight) + 1;
-      expect(wanted * rowHeight).toBeGreaterThan(room(side));
-      expect(wanted * rowHeight).toBeLessThan(room(opposite));
+      // A filter puts its input in the popup, above the rows.
+      const rowHeight = document.querySelector(rowSelector)!.getBoundingClientRect().height;
+      const fixedHeight = positioner().getBoundingClientRect().height - rowHeight;
+      const wanted = Math.ceil((room(side) - fixedHeight) / rowHeight) + 1;
+      expect(fixedHeight + wanted * rowHeight).toBeGreaterThan(room(side));
+      expect(fixedHeight + wanted * rowHeight).toBeLessThan(room(opposite));
 
       // The rows come in the frames of a search that gets more results.
       for (let index = 1; index < wanted; index += 1) {
@@ -841,13 +859,16 @@ describe('a list that the cap holds at the room on its side', () => {
       await waitFor(() => expect(positioner()).toHaveAttribute('data-side', opposite));
       await waitFor(() => expect(gap(opposite)).toBeCloseTo(0, 0));
       await waitFor(() =>
-        expect(positioner().getBoundingClientRect().height).toBeCloseTo(wanted * rowHeight, 0),
+        expect(positioner().getBoundingClientRect().height).toBeCloseTo(
+          fixedHeight + wanted * rowHeight,
+          0,
+        ),
       );
       expect(scroller().scrollHeight).toBeLessThanOrEqual(scroller().clientHeight);
       expectInside();
 
       // More rows than the room on the new side hold the list there, and it does not flip back.
-      const many = Math.ceil(room(opposite) / rowHeight) + 5;
+      const many = Math.ceil((room(opposite) - fixedHeight) / rowHeight) + 5;
       for (let index = wanted; index < many; index += 1) rows.push(row(index));
       await waitFor(() =>
         expect(positioner().getBoundingClientRect().height).toBeCloseTo(room(opposite), 0),
@@ -861,7 +882,7 @@ describe('a list that the cap holds at the room on its side', () => {
       // the side that it prefers.
       rows.splice(1);
       await waitFor(() =>
-        expect(positioner().getBoundingClientRect().height).toBeCloseTo(rowHeight, 0),
+        expect(positioner().getBoundingClientRect().height).toBeCloseTo(fixedHeight + rowHeight, 0),
       );
       if (keepsSide) {
         for (let frame = 0; frame < 5; frame += 1) await nextFrame();
