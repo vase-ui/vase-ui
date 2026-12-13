@@ -302,13 +302,11 @@ export function usePlacement(
                     return { offset: size / 2 + room / 2 };
                   }),
           });
-    // `max-height: var(--available-height)` holds a popup at the padding edge of its side, where
-    // `flip()` finds no overflow, so a popup that grows after it opens never tries the other side.
-    // 1 px more padding on the side of the placement makes `flip()` find the overflow. The other
-    // sides keep their padding: with 1 px there, `flip()` runs the middleware again for a popup that
-    // `shift()` holds at an edge. The side also keeps its padding when `shift()` moves the popup
-    // across the side axis. Then `size()` gives the room of the whole boundary, so no cap holds the
-    // popup at the room of its side.
+    // When a popup grows to the cap of `--available-height`, 1 px more padding makes `flip()` try
+    // the other side. Only the side of the placement needs it, and only when `shift()` cannot
+    // move the popup across the side axis. Once `size()` sets the cap for that side in this
+    // `computePosition()` call, a popup at the padding edge fits. An extra pixel on the next
+    // pass would make `flip()` reject that side.
     const padsSide = !(shifting && shiftsAcross);
     const flipping =
       sideMode.value === 'none'
@@ -317,9 +315,10 @@ export function usePlacement(
             const side = getSide(state.placement);
             return {
               ...common,
-              padding: padsSide
-                ? { ...common.padding, [side]: common.padding[side] + 1 }
-                : common.padding,
+              padding:
+                padsSide && !state.middlewareData.size
+                  ? { ...common.padding, [side]: common.padding[side] + 1 }
+                  : common.padding,
               mainAxis: sideMode.value === 'flip',
               crossAxis: alignMode.value === 'flip' ? 'alignment' : false,
               fallbackAxisSideDirection: props.collisionAvoidance?.fallbackAxisSide ?? 'end',

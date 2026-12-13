@@ -811,42 +811,47 @@ describe('a list that the cap holds at the room on its side', () => {
     { side: 'top', opposite: 'bottom', style: 'position: fixed; top: 80px; left: 20px' },
   ] as const;
 
+  async function openList({
+    fixture,
+    props,
+    row,
+    anchorSelector,
+    scrollerSelector,
+    side,
+    style,
+  }: (typeof families)[number] & (typeof places)[number]) {
+    const rows = reactive<unknown[]>([row(0)]);
+    const { root } = mount(fixture, props(rows, { side, collisionPadding: padding }));
+    root.style.cssText = style;
+    const anchor = () => document.querySelector(anchorSelector)!.getBoundingClientRect();
+    const scroller = () => document.querySelector<HTMLElement>(scrollerSelector)!;
+    const positioner = () => document.querySelector('[data-testid="popup"]')!.parentElement!;
+    const room = (edge: 'top' | 'bottom') =>
+      edge === 'bottom' ? innerHeight - anchor().bottom - padding : anchor().top - padding;
+    const gap = (edge: 'top' | 'bottom') => {
+      const list = positioner().getBoundingClientRect();
+      return edge === 'bottom' ? list.top - anchor().bottom : anchor().top - list.bottom;
+    };
+    const expectInside = () => {
+      const list = positioner().getBoundingClientRect();
+      expect(list.top).toBeGreaterThanOrEqual(padding - 0.5);
+      expect(list.bottom).toBeLessThanOrEqual(innerHeight - padding + 0.5);
+    };
+
+    await waitFor(() => expect(positioner()).toHaveAttribute('data-side', side));
+    await waitFor(() => expect(gap(side)).toBeCloseTo(0, 0));
+    // A filter puts its input in the popup, above the rows.
+    const rowHeight = document.querySelector(rowSelector)!.getBoundingClientRect().height;
+    const fixedHeight = positioner().getBoundingClientRect().height - rowHeight;
+    return { rows, positioner, scroller, room, gap, expectInside, rowHeight, fixedHeight };
+  }
+
   it.each(families.flatMap((family) => places.map((place) => ({ ...family, ...place }))))(
     '$family: a list on the $side of its anchor moves to the $opposite when rows grow it past the room',
-    async ({
-      fixture,
-      props,
-      row,
-      keepsSide,
-      anchorSelector,
-      scrollerSelector,
-      side,
-      opposite,
-      style,
-    }) => {
-      const rows = reactive<unknown[]>([row(0)]);
-      const { root } = mount(fixture, props(rows, { side, collisionPadding: padding }));
-      root.style.cssText = style;
-      const anchor = () => document.querySelector(anchorSelector)!.getBoundingClientRect();
-      const scroller = () => document.querySelector<HTMLElement>(scrollerSelector)!;
-      const positioner = () => document.querySelector('[data-testid="popup"]')!.parentElement!;
-      const room = (edge: 'top' | 'bottom') =>
-        edge === 'bottom' ? innerHeight - anchor().bottom - padding : anchor().top - padding;
-      const gap = (edge: 'top' | 'bottom') => {
-        const list = positioner().getBoundingClientRect();
-        return edge === 'bottom' ? list.top - anchor().bottom : anchor().top - list.bottom;
-      };
-      const expectInside = () => {
-        const list = positioner().getBoundingClientRect();
-        expect(list.top).toBeGreaterThanOrEqual(padding - 0.5);
-        expect(list.bottom).toBeLessThanOrEqual(innerHeight - padding + 0.5);
-      };
-
-      await waitFor(() => expect(positioner()).toHaveAttribute('data-side', side));
-      await waitFor(() => expect(gap(side)).toBeCloseTo(0, 0));
-      // A filter puts its input in the popup, above the rows.
-      const rowHeight = document.querySelector(rowSelector)!.getBoundingClientRect().height;
-      const fixedHeight = positioner().getBoundingClientRect().height - rowHeight;
+    async (list) => {
+      const { row, keepsSide, side, opposite } = list;
+      const { rows, positioner, scroller, room, gap, expectInside, rowHeight, fixedHeight } =
+        await openList(list);
       const wanted = Math.ceil((room(side) - fixedHeight) / rowHeight) + 1;
       expect(fixedHeight + wanted * rowHeight).toBeGreaterThan(room(side));
       expect(fixedHeight + wanted * rowHeight).toBeLessThan(room(opposite));
@@ -890,6 +895,30 @@ describe('a list that the cap holds at the room on its side', () => {
       } else {
         await waitFor(() => expect(positioner()).toHaveAttribute('data-side', side));
       }
+    },
+  );
+
+  it.each(families)(
+    '$family: a list under its anchor that gets more rows than both sides in one update goes above',
+    async (family) => {
+      const { rows, positioner, scroller, room, gap, expectInside, rowHeight } = await openList({
+        ...family,
+        ...places[0],
+      });
+      const more = Math.ceil(Math.max(room('top'), room('bottom')) / rowHeight);
+      rows.push(...Array.from({ length: more }, (_, index) => family.row(index + 1)));
+
+      await waitFor(() => expect(positioner()).toHaveAttribute('data-side', 'top'));
+      await waitFor(() => expect(gap('top')).toBeCloseTo(0, 0));
+      await waitFor(() =>
+        expect(positioner().getBoundingClientRect().height).toBeCloseTo(room('top'), 0),
+      );
+      await waitFor(() => expect(scroller().scrollHeight).toBeGreaterThan(scroller().clientHeight));
+      expectInside();
+
+      for (let frame = 0; frame < 5; frame += 1) await nextFrame();
+      expect(positioner()).toHaveAttribute('data-side', 'top');
+      expect(gap('top')).toBeCloseTo(0, 0);
     },
   );
 
