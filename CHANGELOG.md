@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026.12.3
+
+Same Base UI release and commit as 2026.12.2.
+
+### Fixed
+
+- An open `Combobox`, `Autocomplete` or `Menu` can get more rows in one update than fit above or below its anchor. With `max-height: var(--available-height)` and `overflow: auto`, the list now flips to the side with more room and scrolls. A popup also chooses the side with more room when its `sideOffset` function increases the gap as the popup grows taller. In 2026.12.2, both could stay on the side with less room. These fixes apply when the popup can flip but cannot shift across its anchor. When text wraps at `--anchor-width`, a popup still flips if only the opposite side has room. With `collisionAvoidance.fallbackAxisSide` set to `'start'` or `'end'`, a list that outgrows both sides still moves to the other axis. ([#921](https://github.com/vase-ui/vase-ui/pull/921))
+
+### Size
+
+The first two rows give the package size. The last three sum the sizes of the public entries, each built with Vue as an external module.
+
+| Measure  | 2026.12.2 (B) | 2026.12.3 (B) |
+| -------- | ------------: | ------------: |
+| Packed   |       480,044 |       479,446 |
+| Unpacked |     2,424,386 |     2,424,945 |
+| Raw      |     2,327,337 |     2,330,941 |
+| gzip     |       765,766 |       766,980 |
+| Brotli   |       668,237 |       669,254 |
+
 ## 2026.12.2
 
 Same Base UI release and commit as 2026.12.1.
