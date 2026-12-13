@@ -58,19 +58,21 @@ A one-time password input with one slot for each character.
 
 ### Keyboard
 
-The end slot is the first empty slot, or the last slot if the code is complete. In a right-to-left field, Left and Right swap roles, even in shortcuts.
+The end slot is the first empty slot, or the last slot if the code is complete. For a right-to-left field, reverse Left and Right in all rows of the table.
 
-Use Cmd on macOS. If you also hold Alt, the field ignores Ctrl and Cmd.
+The field accepts Ctrl or Cmd (Meta) on all platforms. If you also press Alt, the field ignores Ctrl and Cmd.
 
 | Key                                | Action                                                                                                                                     |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Ctrl+Backspace or Cmd+Backspace    | Clears all slots and moves the focus to the first slot.                                                                                    |
-| Left, Right                        | Moves the focus to the previous or next slot. The focus stops at the first or end slot.                                                    |
+| Left, Right                        | Left moves the focus to the previous slot. Right moves it to the next slot. The focus stops at the first or end slot.                      |
 | Home, Up, Ctrl+Left or Cmd+Left    | Moves the focus to the first slot.                                                                                                         |
 | End, Down, Ctrl+Right or Cmd+Right | Moves the focus to the end slot.                                                                                                           |
 | Backspace                          | Removes the character in this slot, or the previous character if this slot is empty. Moves the focus to the previous slot if there is one. |
-| Delete                             | Removes the character in this slot and keeps the focus there.                                                                              |
-| Enter                              | Tries to submit the form as a single text input does. With no submit button, another text input blocks submission.                         |
+| Delete                             | Removes the character in this slot and keeps the focus there. If this slot is empty, Delete has no effect.                                 |
+| Enter                              | The browser tries to click the submit button. Without one, the field tries to submit unless another input such as a text input blocks it.  |
+
+If you remove a character, each later character moves one slot toward the start. If the field is empty, Backspace has no effect.
 
 ## Anatomy
 

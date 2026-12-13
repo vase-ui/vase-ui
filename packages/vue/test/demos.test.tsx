@@ -438,14 +438,19 @@ describe.each(['light', 'dark'])('menubar/hero (%s)', (theme) => {
 
       file.focus();
       await userEvent.keyboard('{Enter}');
-      await waitFor(() => expect(screen.getByRole('menuitem', { name: 'New' })).toHaveFocus());
-      const open = getComputedStyle(file).backgroundColor;
-      expect(open).not.toBe(closed);
+      const open = await waitFor(() => {
+        expect(screen.getByRole('menuitem', { name: 'New' })).toHaveFocus();
+        const color = getComputedStyle(file).backgroundColor;
+        expect(color).not.toBe(closed);
+        return color;
+      });
 
       await userEvent.keyboard('{ArrowRight}');
-      await waitFor(() => expect(screen.getByRole('menu', { name: 'Edit' })).toHaveFocus());
-      await waitFor(() => expect(getComputedStyle(edit).backgroundColor).toBe(open));
-      expect(getComputedStyle(file).backgroundColor).toBe(closed);
+      await waitFor(() => {
+        expect(screen.getByRole('menu', { name: 'Edit' })).toHaveFocus();
+        expect(getComputedStyle(edit).backgroundColor).toBe(open);
+        expect(getComputedStyle(file).backgroundColor).toBe(closed);
+      });
     },
   );
 });
