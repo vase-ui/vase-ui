@@ -56,6 +56,22 @@ A one-time password input with one slot for each character.
 
 - **Form controls must have an accessible name**: Give the field a `<label>` element and name the group with it, or put the field in a `Field`. See [Labeling an OTP field](#labeling-an-otp-field) and the [forms guide](/handbook/forms).
 
+### Keyboard
+
+The end slot is the first empty slot, or the last slot if the code is complete. In a right-to-left field, Left and Right swap roles, even in shortcuts.
+
+Use Cmd on macOS. If you also hold Alt, the field ignores Ctrl and Cmd.
+
+| Key                                | Action                                                                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ctrl+Backspace or Cmd+Backspace    | Clears all slots and moves the focus to the first slot.                                                                                    |
+| Left, Right                        | Moves the focus to the previous or next slot. The focus stops at the first or end slot.                                                    |
+| Home, Up, Ctrl+Left or Cmd+Left    | Moves the focus to the first slot.                                                                                                         |
+| End, Down, Ctrl+Right or Cmd+Right | Moves the focus to the end slot.                                                                                                           |
+| Backspace                          | Removes the character in this slot, or the previous character if this slot is empty. Moves the focus to the previous slot if there is one. |
+| Delete                             | Removes the character in this slot and keeps the focus there.                                                                              |
+| Enter                              | Tries to submit the form as a single text input does. With no submit button, another text input blocks submission.                         |
+
 ## Anatomy
 
 Import the component and assemble its parts:
