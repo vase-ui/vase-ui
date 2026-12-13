@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { defineComponent, h } from 'vue';
 import type { Component } from 'vue';
 import {
@@ -419,6 +420,37 @@ describe.each([
       // axe compares the landmarks of the demos only when it reads them together. The viewport of
       // a toast provider is a landmark in a portal, outside the element of the render.
       await expectNoAxeViolations(document.body);
+    },
+  );
+});
+
+describe.each(['light', 'dark'])('menubar/hero (%s)', (theme) => {
+  const { render } = createRenderer();
+
+  it.each(['css-modules', 'tailwind'])(
+    'moves the open trigger background from File to Edit on ArrowRight (%s)',
+    async (variant) => {
+      const Demo = modules[`../../../docs/demos/menubar/hero/${variant}/index.vue`].default;
+      await render(h('div', { class: theme, 'data-demo': variant }, h(Demo)));
+      const file = screen.getByRole('menuitem', { name: 'File' });
+      const edit = screen.getByRole('menuitem', { name: 'Edit' });
+      const closed = getComputedStyle(edit).backgroundColor;
+
+      file.focus();
+      await userEvent.keyboard('{Enter}');
+      const open = await waitFor(() => {
+        expect(screen.getByRole('menuitem', { name: 'New' })).toHaveFocus();
+        const color = getComputedStyle(file).backgroundColor;
+        expect(color).not.toBe(closed);
+        return color;
+      });
+
+      await userEvent.keyboard('{ArrowRight}');
+      await waitFor(() => {
+        expect(screen.getByRole('menu', { name: 'Edit' })).toHaveFocus();
+        expect(getComputedStyle(edit).backgroundColor).toBe(open);
+        expect(getComputedStyle(file).backgroundColor).toBe(closed);
+      });
     },
   );
 });
