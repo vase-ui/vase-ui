@@ -4,11 +4,11 @@
 
 Vase UI is a port, so the people on this page did the hard part before we started. They spent years on focus management, screen readers and browser bugs. We carried their work across, and we thank each of them.
 
-Each list is GitHub's contributor list of the project, read on `2026-12-06` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
+Each list is GitHub's contributor list of the project, read on `2026-12-13` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
 
 ## Base UI
 
-The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `c89b31306bca4e6fd1dd6d48366294bf43b68225`. Vase UI is a port of Base UI.
+The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `19b7d18e0f9c7eade1a13db9e14c1a0ac218af6d`. Vase UI is a port of Base UI.
 
 - [atomiks](https://github.com/atomiks)
 - [Michał Dudak](https://github.com/michaldudak)
@@ -23,22 +23,22 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `c89
 - [Zeeshan Tamboli](https://github.com/ZeeshanTamboli)
 - [Siriwat K](https://github.com/siriwatknp)
 - [eps1lon](https://github.com/eps1lon)
-- [Benny Joo](https://github.com/hbjORbj)
 - [Takeru Chuganji](https://github.com/chuganzy)
+- [Benny Joo](https://github.com/hbjORbj)
 - [Lukas Tyla](https://github.com/LukasTy)
-- [mapache-salvaje](https://github.com/mapache-salvaje)
 - [Flavien DELANGLE](https://github.com/flaviendelangle)
+- [mapache-salvaje](https://github.com/mapache-salvaje)
 - [Rom Grk](https://github.com/romgrk)
-- [yyh](https://github.com/lyzno1)
 - [Jenna Smith](https://github.com/jjenzz)
+- [yyh](https://github.com/lyzno1)
 - [Danilo Leal](https://github.com/danilo-leal)
 - [Connor Davis](https://github.com/dav-is)
 - [Diego Andai](https://github.com/DiegoAndai)
 - [Victor Zanivan](https://github.com/zanivan)
 - [Colm](https://github.com/colmtuite)
+- [mdm317](https://github.com/mdm317)
 - [Ali Sasani Babak](https://github.com/alisasanib)
 - [Thiago Rodrigues](https://github.com/CiscoFran10)
-- [mdm317](https://github.com/mdm317)
 - [GitStart](https://github.com/gitstart)
 - [coi](https://github.com/lunaxislu)
 - [Matheus Wichman](https://github.com/m4theushw)
@@ -70,6 +70,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `c89
 - [Alexandru Ţurcanu](https://github.com/pondorasti)
 - [sqa2022](https://github.com/sqa2022)
 - [Anton Kharkhonov](https://github.com/akharkhonov)
+- [Ali Assar](https://github.com/aliassar)
 - [Andy Hook](https://github.com/andy-hook)
 - [Andy Le](https://github.com/anle9650)
 - [Baptiste Arnaud](https://github.com/baptisteArno)
@@ -87,7 +88,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `c89
 - [Lê Văn Xuân Hoàn](https://github.com/hoanle0126)
 - [Thomas Howlett](https://github.com/howlettt)
 - [Ingo Köpp](https://github.com/ingokpp)
-- [Vadim I](https://github.com/ivp-dev)
+- [Vadim Ilinchik](https://github.com/ivp-dev)
 - [jasleenkaur-qed42](https://github.com/jasleenkaur-qed42)
 - [Jose C Quintas Jr](https://github.com/JCQuintas)
 - [Ragim Musakaev](https://github.com/Kamino0)
@@ -111,6 +112,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `c89
 - Takeichi Kanzaki Cabrera
 - [Martin Vik](https://github.com/vikuscz)
 - Weslen Nascimento
+- [Zabeeh Ullah](https://github.com/Zabeeh-Ullah-Dev)
 - [Grant Forrest](https://github.com/a-type)
 - [Aaron Lademann](https://github.com/aaronlademann-wf)
 - Abdallah Elroby
@@ -137,6 +139,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `c89
 - [young](https://github.com/ANUGLYPLUGIN)
 - [XIN](https://github.com/anxndsgn)
 - [Arik Chakma](https://github.com/arikchakma)
+- [Armin Mehinovic](https://github.com/arminmeh)
 - [Atishey Jain](https://github.com/atisheyJain03)
 - [Aurnik](https://github.com/aurnik)
 - [0xAuwtch](https://github.com/auwtch)
@@ -156,11 +159,12 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `c89
 - [CrawlerCode](https://github.com/CrawlerCode)
 - [Cristian](https://github.com/cristianchiriac)
 - [Daher Alfawares](https://github.com/da0x)
-- [DV](https://github.com/DarhkVoyd)
+- [Md Danish](https://github.com/danish975)
 - [DarkKnight1992](https://github.com/DarkKnight1992)
 - [Sergei Aleksandrovich](https://github.com/DarthSim)
 - David Alberto Serrano Garcia
 - [David Cnoops](https://github.com/DavidCnoops)
+- [DV](https://github.com/deemveem)
 - [Jeon Suyeol](https://github.com/devxoul)
 - [Divyam Madhok](https://github.com/divyammadhok)
 - [Dominic Garms](https://github.com/dohomi)
@@ -173,6 +177,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `c89
 - [embeddedt](https://github.com/embeddedt)
 - [Emil Nordling](https://github.com/EmilNordling)
 - [Emmanuel Ferdman](https://github.com/emmanuel-ferdman)
+- [Enes Kartal](https://github.com/EnesKartal)
 - [Eduard Predescu](https://github.com/epr3)
 - [Eric Chernuka](https://github.com/ericchernuka)
 - [Exequiel Bahamonde](https://github.com/exequielbc)
@@ -229,6 +234,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `c89
 - [Leonidas](https://github.com/leonidaz)
 - [Liang Chun](https://github.com/liangchunn)
 - [Jonah](https://github.com/Lioness100)
+- [ljjunh](https://github.com/ljjunh)
 - [Priyanshu Kumar](https://github.com/lord-0011)
 - [Minha Kang](https://github.com/m2na7)
 - [Makien Osman](https://github.com/makeeno)
@@ -261,6 +267,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `c89
 - [Adrian Leonhard](https://github.com/NaridaL)
 - [nauvalazhar](https://github.com/nauvalazhar)
 - [Nicolas Debeissat](https://github.com/ndebeiss)
+- [Nikhil Shrivastava](https://github.com/nikhil-304)
 - [max](https://github.com/nnmax)
 - [Anamika](https://github.com/noviicee)
 - [Daiki Okumura](https://github.com/okmr-d)
@@ -346,6 +353,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `c89
 - Weslen do Nascimento
 - [Will Honey](https://github.com/willhoney7)
 - [William Will](https://github.com/willwill96)
+- [Nick](https://github.com/XeTrinity)
 - [YuGilJong](https://github.com/XionWCFM)
 - [Yash Thakur](https://github.com/yash-thakur)
 - [Yona Alexander Voss-Andreae](https://github.com/Yonava)
@@ -398,6 +406,7 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [Allex](https://github.com/allex)
 - [Mateusz Burzyński](https://github.com/Andarist)
 - [andreas](https://github.com/andreasvirkus)
+- [Ankit Parekh](https://github.com/AnkitParekh007)
 - [Arya Asemanfar](https://github.com/arya)
 - [atlas-Fox](https://github.com/atlas-Fox)
 - [Aviv Nakar](https://github.com/aviv-skillset)
