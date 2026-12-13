@@ -909,11 +909,11 @@ describe('a list that the cap holds at the room on its side', () => {
       rows.push(...Array.from({ length: more }, (_, index) => family.row(index + 1)));
 
       await waitFor(() => expect(positioner()).toHaveAttribute('data-side', 'top'));
-      await waitFor(() => expect(gap('top')).toBeCloseTo(0, 0));
       await waitFor(() =>
         expect(positioner().getBoundingClientRect().height).toBeCloseTo(room('top'), 0),
       );
       await waitFor(() => expect(scroller().scrollHeight).toBeGreaterThan(scroller().clientHeight));
+      await waitFor(() => expect(gap('top')).toBeCloseTo(0, 0));
       expectInside();
 
       for (let frame = 0; frame < 5; frame += 1) await nextFrame();

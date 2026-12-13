@@ -302,12 +302,13 @@ export function usePlacement(
                     return { offset: size / 2 + room / 2 };
                   }),
           });
-    // When a popup grows to the cap of `--available-height`, 1 px more padding makes `flip()` try
-    // the other side. Only the side of the placement needs it, and only when `shift()` cannot
-    // move the popup across the side axis. Once `size()` sets the cap for that side in this
-    // `computePosition()` call, a popup at the padding edge fits. An extra pixel on the next
-    // pass would make `flip()` reject that side.
+    // With 1 px more on the placement side, `flip()` detects overflow at the `--available-height`
+    // limit. On other sides, that pixel makes `flip()` repeat the middleware when `shift()` holds
+    // a popup at an edge. If `shift()` can move the popup across the side axis, `size()` gives
+    // the full space inside the boundary. After `size()` sets the fallback limit in this
+    // `computePosition()` call, omit the pixel so `flip()` accepts a side that fits.
     const padsSide = !(shifting && shiftsAcross);
+    const sizedFallbacks = new WeakSet<MiddlewareState['middlewareData']>();
     const flipping =
       sideMode.value === 'none'
         ? null
@@ -316,7 +317,7 @@ export function usePlacement(
             return {
               ...common,
               padding:
-                padsSide && !state.middlewareData.size
+                padsSide && !sizedFallbacks.has(state.middlewareData)
                   ? { ...common.padding, [side]: common.padding[side] + 1 }
                   : common.padding,
               mainAxis: sideMode.value === 'flip',
@@ -342,7 +343,19 @@ export function usePlacement(
       ...collision.filter((item): item is Middleware => !!item),
       size({
         ...common,
-        apply({ elements, availableWidth, availableHeight, rects }) {
+        apply(state) {
+          const { elements, availableWidth, availableHeight, rects, middlewareData } = state;
+          if (padsSide && middlewareData.flip?.overflows) {
+            const { placement, initialPlacement } = state;
+            const sameAxis = getSideAxis(placement) === getSideAxis(initialPlacement);
+            // Keep the index. On the initial axis, discard the scores for the old size.
+            if (sameAxis) middlewareData.flip.overflows = [];
+            const lastSide =
+              props.collisionAvoidance?.fallbackAxisSide === 'none'
+                ? getSide(placement) !== getSide(initialPlacement)
+                : !sameAxis;
+            if (lastSide) sizedFallbacks.add(middlewareData);
+          }
           // The width of the anchor in device pixels, so that a popup with this width covers the
           // same pixels (test/measurements/popup.test.ts).
           const ratio = ownerWindow(elements.floating).devicePixelRatio || 1;
