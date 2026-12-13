@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026.12.2
+
+Same Base UI release and commit as 2026.12.1.
+
+### Fixed
+
+- During its leave transition, `Toast.Root` gets `inert` and cannot take focus. Tab and Shift+Tab skip it after a close or when the root unmounts while the toast stays open. The selector `[inert]` on `Toast.Root` now matches both a toast over the provider's `limit` and a toast in its leave. To style only toasts over the `limit`, bind a class from `toast.limited` and select that class. On `[inert]`, `display: none`, `visibility: hidden` or `transition: none` stops or hides the leave. A leave rule with `:not([inert])` also skips the toast. ([#917](https://github.com/vase-ui/vase-ui/pull/917))
+- A list with `max-height: var(--available-height)` now flips to the side with more room when it reaches that limit after it opens. For example, a `Combobox`, `Autocomplete` or `Menu` can get more rows after it opens. The same rule applies to `max-width: var(--available-width)` for a list to the left or right of its anchor. If `collisionAvoidance.fallbackAxisSide` is not `'none'`, a popup that outgrows both sides of its axis moves to the other axis. A popup that opens at that size already does this. A popup that fits with less than 1 px to spare now flips if the opposite side has room. These changes apply when the popup can flip and cannot shift across its anchor. ([#918](https://github.com/vase-ui/vase-ui/pull/918))
+
+### Size
+
+The first two rows give the package size. The last three sum the sizes of the public entries, each built with Vue as an external module.
+
+| Measure  | 2026.12.1 (B) | 2026.12.2 (B) |
+| -------- | ------------: | ------------: |
+| Packed   |       480,012 |       480,697 |
+| Unpacked |     2,424,045 |     2,424,386 |
+| Raw      |     2,325,910 |     2,327,337 |
+| gzip     |       765,148 |       765,766 |
+| Brotli   |       667,806 |       668,237 |
+
 ## 2026.12.1
 
 Same Base UI release and commit as 2026.12.0.
