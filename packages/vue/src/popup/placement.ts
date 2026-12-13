@@ -302,14 +302,14 @@ export function usePlacement(
                     return { offset: size / 2 + room / 2 };
                   }),
           });
-    // `max-height: var(--available-height)` holds a popup at the padding edge of its side, where
-    // `flip()` finds no overflow, so a popup that grows after it opens never tries the other side.
-    // 1 px more padding on the side of the placement makes `flip()` find the overflow. The other
-    // sides keep their padding: with 1 px there, `flip()` runs the middleware again for a popup that
-    // `shift()` holds at an edge. The side also keeps its padding when `shift()` moves the popup
-    // across the side axis. Then `size()` gives the room of the whole boundary, so no cap holds the
-    // popup at the room of its side.
+    // With 1 px more on the placement side, `flip()` detects overflow at the height limit.
+    // On other sides, that pixel causes extra passes when `shift()` holds the popup at an edge.
+    // If `shift()` can move the popup across the side axis, `size()` gives it the full space
+    // inside the boundary. After `size()` sets the limit for the fallback placement, omit the
+    // pixel so `flip()` accepts an exact fit. The WeakSet needs one `middlewareData` object
+    // for each `computePosition()` call, as in `@floating-ui/core` 1.8.
     const padsSide = !(shifting && shiftsAcross);
+    const sizedFallbacks = new WeakSet<MiddlewareState['middlewareData']>();
     const flipping =
       sideMode.value === 'none'
         ? null
@@ -317,9 +317,10 @@ export function usePlacement(
             const side = getSide(state.placement);
             return {
               ...common,
-              padding: padsSide
-                ? { ...common.padding, [side]: common.padding[side] + 1 }
-                : common.padding,
+              padding:
+                padsSide && !sizedFallbacks.has(state.middlewareData)
+                  ? { ...common.padding, [side]: common.padding[side] + 1 }
+                  : common.padding,
               mainAxis: sideMode.value === 'flip',
               crossAxis: alignMode.value === 'flip' ? 'alignment' : false,
               fallbackAxisSideDirection: props.collisionAvoidance?.fallbackAxisSide ?? 'end',
@@ -343,7 +344,20 @@ export function usePlacement(
       ...collision.filter((item): item is Middleware => !!item),
       size({
         ...common,
-        apply({ elements, availableWidth, availableHeight, rects }) {
+        apply(state) {
+          const { elements, availableWidth, availableHeight, rects, middlewareData } = state;
+          if (padsSide && middlewareData.flip?.overflows) {
+            const { placement, initialPlacement } = state;
+            const sameAxis = getSideAxis(placement) === getSideAxis(initialPlacement);
+            // Keep the index. Clear the scores on the initial axis so `bestFit` cannot use
+            // the old size to select a side.
+            if (sameAxis) middlewareData.flip.overflows = [];
+            const lastSide =
+              props.collisionAvoidance?.fallbackAxisSide === 'none'
+                ? getSide(placement) !== getSide(initialPlacement)
+                : !sameAxis;
+            if (lastSide) sizedFallbacks.add(middlewareData);
+          }
           // The width of the anchor in device pixels, so that a popup with this width covers the
           // same pixels (test/measurements/popup.test.ts).
           const ratio = ownerWindow(elements.floating).devicePixelRatio || 1;
