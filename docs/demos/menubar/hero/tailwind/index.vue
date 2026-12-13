@@ -30,7 +30,7 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
   <Menubar class="flex items-center">
     <Menu.Root>
       <Menu.Trigger
-        class="h-8 border-0 bg-transparent px-3 font-[inherit] text-sm font-normal text-neutral-950 select-none data-pressed:bg-neutral-100 disabled:text-neutral-500 dark:text-white dark:focus-visible:bg-neutral-800 dark:data-pressed:bg-neutral-800 dark:disabled:text-neutral-400 focus-visible:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 focus-visible:relative dark:focus-visible:outline-white"
+        class="h-8 border-0 bg-transparent px-3 font-[inherit] text-sm font-normal text-neutral-950 select-none aria-expanded:bg-neutral-100 disabled:text-neutral-500 dark:text-white dark:focus-visible:bg-neutral-800 dark:aria-expanded:bg-neutral-800 dark:disabled:text-neutral-400 focus-visible:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 focus-visible:relative dark:focus-visible:outline-white"
         >File</Menu.Trigger
       >
       <Menu.Portal>
@@ -106,7 +106,7 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
 
     <Menu.Root>
       <Menu.Trigger
-        class="h-8 border-0 bg-transparent px-3 font-[inherit] text-sm font-normal text-neutral-950 select-none data-pressed:bg-neutral-100 disabled:text-neutral-500 dark:text-white dark:focus-visible:bg-neutral-800 dark:data-pressed:bg-neutral-800 dark:disabled:text-neutral-400 focus-visible:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 focus-visible:relative dark:focus-visible:outline-white"
+        class="h-8 border-0 bg-transparent px-3 font-[inherit] text-sm font-normal text-neutral-950 select-none aria-expanded:bg-neutral-100 disabled:text-neutral-500 dark:text-white dark:focus-visible:bg-neutral-800 dark:aria-expanded:bg-neutral-800 dark:disabled:text-neutral-400 focus-visible:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 focus-visible:relative dark:focus-visible:outline-white"
         >Edit</Menu.Trigger
       >
       <Menu.Portal>
@@ -138,7 +138,7 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
 
     <Menu.Root>
       <Menu.Trigger
-        class="h-8 border-0 bg-transparent px-3 font-[inherit] text-sm font-normal text-neutral-950 select-none data-pressed:bg-neutral-100 disabled:text-neutral-500 dark:text-white dark:focus-visible:bg-neutral-800 dark:data-pressed:bg-neutral-800 dark:disabled:text-neutral-400 focus-visible:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 focus-visible:relative dark:focus-visible:outline-white"
+        class="h-8 border-0 bg-transparent px-3 font-[inherit] text-sm font-normal text-neutral-950 select-none aria-expanded:bg-neutral-100 disabled:text-neutral-500 dark:text-white dark:focus-visible:bg-neutral-800 dark:aria-expanded:bg-neutral-800 dark:disabled:text-neutral-400 focus-visible:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 focus-visible:relative dark:focus-visible:outline-white"
         >View</Menu.Trigger
       >
       <Menu.Portal>
@@ -209,7 +209,7 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
 
     <Menu.Root disabled>
       <Menu.Trigger
-        class="h-8 border-0 bg-transparent px-3 font-[inherit] text-sm font-normal text-neutral-950 select-none data-pressed:bg-neutral-100 disabled:text-neutral-500 dark:text-white dark:focus-visible:bg-neutral-800 dark:data-pressed:bg-neutral-800 dark:disabled:text-neutral-400 focus-visible:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 focus-visible:relative dark:focus-visible:outline-white"
+        class="h-8 border-0 bg-transparent px-3 font-[inherit] text-sm font-normal text-neutral-950 select-none aria-expanded:bg-neutral-100 disabled:text-neutral-500 dark:text-white dark:focus-visible:bg-neutral-800 dark:aria-expanded:bg-neutral-800 dark:disabled:text-neutral-400 focus-visible:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 focus-visible:relative dark:focus-visible:outline-white"
         >Help</Menu.Trigger
       >
     </Menu.Root>
