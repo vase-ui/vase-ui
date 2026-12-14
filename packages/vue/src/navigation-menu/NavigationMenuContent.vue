@@ -60,10 +60,14 @@ const state = computed<NavigationMenuContentState>(() => {
 
 watch(
   [element, contentId],
-  ([current, value]) => {
-    item.contentId = current ? value : null;
+  ([current, value], _, onCleanup) => {
+    if (!current) return;
+    item.contentId = value;
+    onCleanup(() => {
+      if (item.contentId === value) item.contentId = null;
+    });
   },
-  { immediate: true },
+  { flush: 'post' },
 );
 watch(
   () => (shown.value ? element.value : null),

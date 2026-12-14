@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { computed, mergeProps, nextTick, onUnmounted, provide, useAttrs } from 'vue';
+import { computed, mergeProps, nextTick, provide, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { trackPressPosition, wheelPosition } from './geometry';
-import { injectScrollArea, readTrack, scrollbarKey, stateAttributes } from './root';
+import {
+  useScrollAreaPart,
+  injectScrollArea,
+  readTrack,
+  scrollbarKey,
+  stateAttributes,
+} from './root';
 import type { ScrollAreaScrollbarProps, ScrollAreaScrollbarState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -21,15 +27,16 @@ const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const vertical = computed(() => props.orientation === 'vertical');
 
-const remove = root.addScrollbar({
-  get orientation() {
-    return props.orientation;
-  },
-  get element() {
-    return element.value;
-  },
-});
-onUnmounted(remove);
+useScrollAreaPart(() =>
+  root.addScrollbar({
+    get orientation() {
+      return props.orientation;
+    },
+    get element() {
+      return element.value;
+    },
+  }),
+);
 provide(scrollbarKey, {
   get orientation() {
     return props.orientation;

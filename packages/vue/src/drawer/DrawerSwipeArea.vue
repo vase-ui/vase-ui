@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, useAttrs, useId, watch } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { injectDrawer } from './root';
@@ -28,8 +28,6 @@ const direction = computed(() => props.swipeDirection ?? oppositeOf(drawer.swipe
 const closing = computed(() => oppositeOf(direction.value));
 
 // The area is a trigger of its root: its id names it, and a press on it is no outside press.
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part
-// registers before the call.
 const removeTrigger = root.addTrigger({
   get id() {
     return elementId.value;
@@ -42,7 +40,7 @@ const removeTrigger = root.addTrigger({
     return props.disabled;
   },
 });
-onUnmounted(removeTrigger);
+onScopeDispose(removeTrigger);
 
 let movement = 0;
 let opened = false;

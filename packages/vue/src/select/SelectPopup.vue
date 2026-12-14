@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onUnmounted, useAttrs, useId, watch } from 'vue';
+import { computed, mergeProps, useAttrs, useId, watch } from 'vue';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { styleDisableScrollbar, useStyleDisableScrollbar } from '../common/styles';
 import { usePopupShow } from '../popup/portal';
+import { usePopupElement } from '../popup/root';
 import { scrollEdges } from './alignment';
 import { injectSelectPositioner, injectSelectRoot } from './root';
 import type { SelectPopupProps, SelectPopupState } from './types';
@@ -32,11 +33,6 @@ const { element, setElement } = useElement<HTMLElement>();
 // closed, its items mount at once for closed typeahead and value lookup.
 const { mounted, entered } = usePopupShow(!root.open);
 const shown = computed(() => root.open && mounted.value);
-watch(
-  () => shown.value && entered.value,
-  (isShown) => (context.popupShown.value = isShown),
-  { flush: 'sync', immediate: true },
-);
 
 const state = computed<SelectPopupState>(() => ({
   open: root.open,
@@ -45,7 +41,18 @@ const state = computed<SelectPopupState>(() => ({
 }));
 
 const elementId = computed(() => givenId(props.id) ?? generatedId);
-watch(element, (popup) => root.setPopup(popup), { flush: 'sync', immediate: true });
+usePopupElement(root, element, props);
+watch(
+  [element, () => shown.value && entered.value],
+  ([popup, isShown], _, onCleanup) => {
+    if (!popup || root.popup !== popup) return;
+    context.popupShown.value = isShown;
+    onCleanup(() => {
+      if (!root.popup || root.popup === popup) context.popupShown.value = false;
+    });
+  },
+  { flush: 'post' },
+);
 watch(
   [element, elementId],
   ([popup, current], _, onCleanup) => {
@@ -55,19 +62,8 @@ watch(
       if (context.popupId.value === current) context.popupId.value = undefined;
     });
   },
-  { flush: 'sync', immediate: true },
+  { flush: 'post' },
 );
-watch(
-  () => props.finalFocus,
-  (target) => (context.finalFocus.value = target),
-  { immediate: true },
-);
-// Vue stops the watcher before it removes the element of the part, so the part clears the popup of
-// the root. The popup of a part that mounted first stays.
-onBeforeUnmount(() => {
-  if (root.popup === element.value) root.setPopup(null);
-});
-onUnmounted(() => (context.popupShown.value = false));
 
 // The scroll arrows of a list that scrolls, at each open.
 watch(
@@ -82,7 +78,8 @@ const ownsList = computed(() => !context.listElement.value);
 const hidesScrollbar = computed(
   () =>
     ownsList.value &&
-    ((context.arrows.value > 0 && root.interaction !== 'touch') || context.aligned.value),
+    ((context.arrows.value > 0 && root.interaction !== 'touch') ||
+      positioner.side.value === 'none'),
 );
 useStyleDisableScrollbar(() => (hidesScrollbar.value ? element.value : null));
 
@@ -91,7 +88,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 function elementProps(hidden = false) {
-  const aligned = context.aligned.value;
+  const aligned = positioner.side.value === 'none';
   const listProps = ownsList.value
     ? {
         role: 'listbox',

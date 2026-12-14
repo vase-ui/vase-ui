@@ -33,7 +33,7 @@ export interface FieldControl {
    */
   readonly focusElement?: HTMLElement | undefined;
   /**
-   * The value in the values of `form`, when it is not the value that `setValue` gave. A group
+   * The value in the values of `form`, when it differs from the value of the control. A group
    * gives only what its inputs give that form.
    */
   formValue?(form: HTMLFormElement): unknown;
@@ -86,9 +86,12 @@ export interface FieldForControl {
   readonly state: Readonly<FieldState>;
   /** Makes the control the control of the field. Returns the function that removes it. */
   setControl(control: FieldControl): () => void;
-  /** The value at the mount and after each change, and if it is not empty. */
-  setValue(value: unknown, filled: boolean): void;
-  /** The user changed the value. The control calls `setValue` first. */
+  /**
+   * Each control supplies its value and filled state from its mount.
+   * The first control also supplies `data-filled` for the server.
+   */
+  watchValue(read: () => [value: unknown, filled: boolean]): void;
+  /** The user changed the value. */
   onEdit(): void;
   /** The focus left `element`, the element of the control or of an item of a group. */
   onLeave(element: Element): void;

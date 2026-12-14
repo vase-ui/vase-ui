@@ -5,7 +5,7 @@ import type { AvatarRootState, ImageLoadingStatus } from './types';
 /** What `Avatar.Root` gives to its parts. The properties are reactive. */
 export interface AvatarForParts {
   readonly state: AvatarRootState;
-  setStatus(status: ImageLoadingStatus): void;
+  setStatus(image: symbol, status: ImageLoadingStatus): void;
 }
 
 export const avatarKey: InjectionKey<AvatarForParts> = Symbol(

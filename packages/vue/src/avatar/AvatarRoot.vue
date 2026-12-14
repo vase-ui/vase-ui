@@ -14,6 +14,7 @@ defineSlots<{
 
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLSpanElement>();
+let owner: symbol | undefined;
 const status = shallowRef<ImageLoadingStatus>('idle');
 const state = computed<AvatarRootState>(() => ({ imageLoadingStatus: status.value }));
 
@@ -21,7 +22,9 @@ provide(avatarKey, {
   get state() {
     return state.value;
   },
-  setStatus(value) {
+  setStatus(image, value) {
+    if (value === 'idle' && owner !== image) return;
+    owner = image;
     status.value = value;
   },
 });

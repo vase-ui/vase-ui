@@ -77,7 +77,7 @@ export function usePopupHover(
   const openTimer = useTimeout();
   const closeTimer = useTimeout();
   const restTimer = useTimeout();
-  let openedAt = Infinity;
+  let hoverOpen: { pointerId: number; time: number } | undefined;
   /** The pointer is on a trigger in this trigger. */
   let onInner = false;
   // The `pointerenter` of the pointer that is on the trigger.
@@ -114,7 +114,7 @@ export function usePopupHover(
   watch(
     () => !!root()?.open,
     (open) => {
-      if (!open) openedAt = Infinity;
+      if (!open) hoverOpen = undefined;
     },
     { flush: 'sync' },
   );
@@ -144,7 +144,9 @@ export function usePopupHover(
     // The time starts at the accepted request: a controlled root opens later, when its parent
     // writes the `open` prop.
     const details = current.request(true, 'trigger-hover', event, element);
-    if (!details.isCanceled) openedAt = ownerWindow(element).performance.now();
+    if (!details.isCanceled) {
+      hoverOpen = { pointerId: event.pointerId, time: ownerWindow(element).performance.now() };
+    }
   }
 
   function startOpen(event: PointerEvent, current: PopupRoot) {
@@ -252,7 +254,10 @@ export function usePopupHover(
           addEventListener(doc, 'pointermove', (event) => follow(event, byHover), true),
           addEventListener(doc, 'pointerdown', onPress, true),
           byHover &&
-            addEventListener(doc.documentElement, 'pointerleave', () => {
+            addEventListener(doc.documentElement, 'pointerleave', (event) => {
+              // A touch can leave the page while the mouse stays on the trigger
+              // (test/measurements/popup.test.ts).
+              if (hoverOpen && event.pointerId !== hoverOpen.pointerId) return;
               if (!enteredPopup || !options.stayAfterEnter) close();
             }),
           closeTimer.clear,
@@ -379,7 +384,8 @@ export function usePopupHover(
     },
     /** A press closes the open popup: it came more than 500 ms after the hover open of this open. */
     closesAtPress(event: Event) {
-      return !(root()?.reason === 'trigger-hover' && event.timeStamp - openedAt < PATIENT_PRESS);
+      if (root()?.reason !== 'trigger-hover') return true;
+      return !!hoverOpen && event.timeStamp - hoverOpen.time >= PATIENT_PRESS;
     },
   };
 }

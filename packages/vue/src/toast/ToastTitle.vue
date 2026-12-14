@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, useAttrs, useId } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { hasContent, useHasContent, useHasSlot } from './label';
@@ -24,8 +24,6 @@ const label = computed(() => root.toast.title);
 const shown = computed(() => hasSlot.value || hasContent(label.value));
 const filled = useHasContent(element);
 
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part
-// registers before the call.
 const unregister = root.addLabel('title', {
   get id() {
     return elementId.value;
@@ -34,7 +32,7 @@ const unregister = root.addLabel('title', {
     return shown.value && (!slots.element || filled.value);
   },
 });
-onUnmounted(unregister);
+onScopeDispose(unregister);
 
 const state = computed<ToastTitleState>(() => ({ type: root.toast.type }));
 

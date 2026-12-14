@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, useAttrs, useId } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { fieldStateAttributes } from './control';
@@ -34,8 +34,6 @@ const messages = computed(() =>
   !props.match && field.formErrors.length > 0 ? field.formErrors : field.errors,
 );
 
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the
-// part registers before the call.
 const unregister = field.addDescriber({
   // The `element` slot can give the element another `id`.
   get id() {
@@ -45,7 +43,7 @@ const unregister = field.addDescriber({
     return shown.value;
   },
 });
-onUnmounted(unregister);
+onScopeDispose(unregister);
 
 defineExpose({ element });
 

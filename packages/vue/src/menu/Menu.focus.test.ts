@@ -93,6 +93,26 @@ describe('a press of a screen reader', () => {
 });
 
 describe('the focus at the close', () => {
+  test('a submenu item sets the `finalFocus` function of the root menu at the pick', async () => {
+    const popupProps = reactive<Props>({});
+    function onClick() {
+      popupProps.finalFocus = () => document.getElementById('before');
+    }
+    const { trigger } = await mountMenu({
+      popup: popupProps,
+      items: [],
+      submenu: { items: [{ key: 'pick', attrs: { onClick } }] },
+    });
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(active()).toBe(item('sub')));
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(active()).toBe(item('pick')));
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(popup()).toBe(null));
+    expect(document.getElementById('before')).toHaveFocus();
+  });
+
   test('Escape gives the focus to the trigger also when the positioner gets `mouseleave` while the popup leaves', async () => {
     const { trigger } = await mountTree({
       provider: false,

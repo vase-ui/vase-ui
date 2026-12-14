@@ -4,6 +4,8 @@ import {
   inject,
   mergeProps,
   nextTick,
+  onMounted,
+  onScopeDispose,
   provide,
   ref,
   shallowReactive,
@@ -90,6 +92,11 @@ const value = shallowRef<unknown>();
 const filled = ref(false);
 const firstValue = shallowRef<unknown>();
 let hasValue = false;
+let needsInitialFill = true;
+onMounted(() => {
+  needsInitialFill = false;
+  if (!hasValue) filled.value = false;
+});
 // From a native reset until the parent answers the update of the control, in its next render.
 let resetting = false;
 const ownTouched = ref(false);
@@ -201,6 +208,9 @@ provide(fieldKey, {
   },
   setGivenId(id) {
     givenControlId.value = id;
+    onScopeDispose(() => {
+      if (givenControlId.value === id) givenControlId.value = undefined;
+    });
   },
   onIdChange() {
     // `control.id` can read the `id` of the element, which Vue does not track.
@@ -227,25 +237,13 @@ provide(fieldKey, {
       dropValidation();
     };
   },
-  setValue(next, nextFilled) {
-    filled.value = nextFilled;
-    // The value of the mount, or the value that holds after a native reset.
-    if (!hasValue || resetting) {
-      hasValue = true;
-      firstValue.value = next;
-      value.value = next;
-      return;
+  watchValue(read) {
+    // The server needs `data-filled` on the control and the parts after it.
+    if (needsInitialFill) {
+      needsInitialFill = false;
+      filled.value = read()[1];
     }
-    if (same(next, value.value)) return;
-    value.value = next;
-    if (validatesOnChange.value) validateAfterChange();
-    // A change of the parent takes back an error of a validation as an edit does, after the render
-    // that shows the value. A validation that waits after a leave validates the new value.
-    else if (result.value?.errors.length) {
-      void nextTick(() => {
-        if (!waiting) takeBackError();
-      });
-    }
+    onMounted(() => watch(read, setValue, { immediate: true }));
   },
   onEdit,
   onLeave(left) {
@@ -338,6 +336,26 @@ defineExpose({
 
 function elementProps() {
   return mergeProps(fieldStateAttributes(state.value, isDisabled.value), attrs);
+}
+
+function setValue([next, nextFilled]: [unknown, boolean]) {
+  filled.value = nextFilled;
+  if (!hasValue || resetting) {
+    hasValue = true;
+    firstValue.value = next;
+    value.value = next;
+    return;
+  }
+  if (same(next, value.value)) return;
+  value.value = next;
+  if (validatesOnChange.value) validateAfterChange();
+  // A change of the parent takes back an error of a validation as an edit does, after the render
+  // that shows the value. A validation that waits after a leave validates the new value.
+  else if (result.value?.errors.length) {
+    void nextTick(() => {
+      if (!waiting) takeBackError();
+    });
+  }
 }
 
 function dropValidation() {

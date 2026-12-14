@@ -15,7 +15,7 @@ import { useTimeout } from '../common/useTimeout';
 import { useList, type List, type ListItem } from '../list/list';
 import { useTypeahead } from '../list/typeahead';
 import { menubarKey, menubarOfTrigger, type MenubarForMenu } from '../menubar/menu';
-import { usePopupFocus, type FocusTarget } from '../popup/focus';
+import { usePopupFocus } from '../popup/focus';
 import { isInPopup, type Layer } from '../popup/layer';
 import { useModalLayer } from '../popup/modal';
 import type { usePlacement, VirtualElement } from '../popup/placement';
@@ -83,8 +83,6 @@ export interface MenuContext<Payload = unknown> {
    * the popup, in `aria-controls`, and follow a new `id` of the part.
    */
   ids: { list: string | undefined; popup: string | undefined };
-  /** The `finalFocus` of the popup. */
-  finalFocus: ShallowRef<FocusTarget | undefined>;
   viewport: ShallowRef<ViewportSizes | null>;
   /** The element is in the popup or in a popup above it. */
   inside(element: Element): boolean;
@@ -253,7 +251,6 @@ export function useMenuRoot<Payload>(
   const positioner = shallowRef<HTMLElement | null>(null);
   const placed = shallowRef(false);
   const listElement = shallowRef<HTMLElement | null>(null);
-  const finalFocus = shallowRef<FocusTarget>();
   const hover = shallowRef<MenuContext['hover']['value']>(null);
   // A context menu that opens with no press, as with `defaultOpen`, opens at the top left of the
   // view.
@@ -326,7 +323,7 @@ export function useMenuRoot<Payload>(
       return listElement.value ?? root.popup;
     },
     finalFocus: () => {
-      if (finalFocus.value !== undefined) return finalFocus.value;
+      if (root.popupFocus?.finalFocus !== undefined) return root.popupFocus.finalFocus;
       // The focus went to another menu, or to the place of the press.
       if (root.reason === 'sibling-open') return false;
       if (kind.value === 'menubar' && root.reason === 'outside-press') return false;
@@ -553,7 +550,6 @@ export function useMenuRoot<Payload>(
     placed,
     listElement,
     ids: shallowReactive({ list: undefined, popup: undefined }),
-    finalFocus,
     viewport: shallowRef(null),
     inside: (element) => isInPopup(layer, element),
     openWithKey(edge, reason, event, trigger) {

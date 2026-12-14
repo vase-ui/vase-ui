@@ -4,7 +4,7 @@
 // an element that leaves in a `<Transition>`: see `tabs.test.ts`.
 import { afterEach, describe, expect, inject, onTestFinished, test, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
-import { nextTick, reactive } from 'vue';
+import { createApp, defineComponent, h, nextTick, reactive, watch } from 'vue';
 import MeasureFirstFrame from '../fixtures/MeasureFirstFrame.vue';
 import MeasureFirstPlace from '../fixtures/MeasureFirstPlace.vue';
 import MeasureObjectDirective from '../fixtures/MeasureObjectDirective.vue';
@@ -256,6 +256,31 @@ describe('a press in a same-origin frame', () => {
     await new Promise((resolve) => setTimeout(resolve));
     expect(log).toEqual(['focusout null hover']);
   });
+});
+
+test('a close in the virtual DOM patches the popup prop between the sync and post watchers', async () => {
+  const scene = reactive({ open: true, target: 'trigger' });
+  const reads: string[] = [];
+  const Popup = defineComponent({
+    props: { target: String },
+    setup(props) {
+      for (const flush of ['sync', 'post'] as const) {
+        watch(
+          () => scene.open,
+          () => reads.push(`${flush} ${props.target}`),
+          { flush },
+        );
+      }
+      return () => h('div', { hidden: !scene.open });
+    },
+  });
+  const app = createApp({ render: () => h(Popup, { target: scene.target }) });
+  app.mount(html(''));
+  onTestFinished(() => app.unmount());
+  scene.target = 'next';
+  scene.open = false;
+  await nextTick();
+  expect(reads).toEqual(['sync trigger', 'post next']);
 });
 
 describe('a focused element that leaves', () => {
@@ -1181,6 +1206,29 @@ describe('a real tap on an element that leaves at its `pointerup`', () => {
     },
   );
 });
+
+// Only Chromium can send a real touch through the test protocol.
+test.skipIf(server.browser !== 'chromium')(
+  'a touch release sends `pointerleave` to the page while the mouse stays on the button',
+  async () => {
+    html('<button id="trigger">Menu</button>');
+    const trigger = element('trigger');
+    trigger.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
+    let mouse: number | undefined;
+    let left: number | undefined;
+    trigger.addEventListener('pointermove', (event) => (mouse = event.pointerId));
+    document.documentElement.addEventListener('pointerleave', (event) => (left = event.pointerId), {
+      once: true,
+    });
+
+    const point = centerOf(trigger);
+    await touchDrag(point, point, 0, () => userEvent.hover(trigger));
+    expect(trigger.matches(':hover')).toBe(true);
+    expect(mouse).toBeDefined();
+    expect(left).toBeDefined();
+    expect(left).not.toBe(mouse);
+  },
+);
 
 describe('a mouse that moves from a trigger across a gap to a popup', () => {
   test('sends `pointerleave` of the trigger and `pointermove` of the element under the gap before the `pointerenter` of the popup, with the pointer type `mouse`', async () => {

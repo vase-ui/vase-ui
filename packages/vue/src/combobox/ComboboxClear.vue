@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, useAttrs } from 'vue';
+import { computed, onScopeDispose, useAttrs } from 'vue';
 import { useButton } from '../common/button';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { createComboboxDetails, injectComboboxRoot } from './root';
@@ -19,9 +19,7 @@ defineSlots<{
 const context = injectComboboxRoot('Clear');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-// Nuxt removes `onUnmounted` from its server build, with its arguments.
-const removeInside = context.addInside(() => element.value);
-onUnmounted(removeInside);
+onScopeDispose(context.addInside(() => element.value));
 const button = useButton({
   element,
   disabled: () => context.disabled || props.disabled,

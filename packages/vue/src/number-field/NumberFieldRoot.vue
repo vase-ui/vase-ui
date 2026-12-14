@@ -98,7 +98,7 @@ watch(numberText, (_, before) => {
   if (typed.value && before.parse(typed.value.text) !== undefined) typed.value = null;
 });
 
-watch(value, (next) => field?.setValue(next, next !== null), { immediate: true });
+field?.watchValue(() => [value.value, value.value !== null]);
 
 watch(
   [hiddenInput, input],

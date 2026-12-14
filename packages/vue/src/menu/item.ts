@@ -1,4 +1,4 @@
-import { computed, mergeProps, onUnmounted, useId, watch, type Ref } from 'vue';
+import { computed, mergeProps, onScopeDispose, useId, watch, type Ref } from 'vue';
 import { useButton } from '../common/button';
 import { givenId } from '../common/id';
 import { platform } from '../common/platform';
@@ -52,7 +52,7 @@ export function useMenuItem(options: {
     return options.element.value?.textContent?.trim() ?? '';
   };
   const filtered = useFilteredItem(menu, text, options.keep);
-  onUnmounted(filtered.remove);
+  onScopeDispose(filtered.remove);
   watch(
     options.element,
     (element, _, onCleanup) => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, useAttrs } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement } from '../common/element';
 import { givenId } from '../common/id';
 import { injectMeterRoot } from './root';
@@ -23,14 +23,12 @@ const { element, setElement } = useElement<HTMLSpanElement>();
 // The root writes this id in its server HTML before the label renders.
 const elementId = computed(() => givenId(props.id) ?? meter.labelId);
 
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the
-// part registers before the call.
 const unregister = meter.addLabel({
   get id() {
     return elementId.value;
   },
 });
-onUnmounted(unregister);
+onScopeDispose(unregister);
 
 defineExpose({ element });
 

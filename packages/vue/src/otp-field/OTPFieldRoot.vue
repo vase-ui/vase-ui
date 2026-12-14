@@ -115,7 +115,7 @@ const maxlength = computed(() =>
 );
 const entryName = computed(() => field?.name ?? props.name);
 
-watch(code, (next) => field?.setValue(next, next !== ''), { immediate: true });
+field?.watchValue(() => [code.value, code.value !== '']);
 
 // The focus move and the completion of an edit wait for its code, so a parent that writes the code
 // later still gets them.

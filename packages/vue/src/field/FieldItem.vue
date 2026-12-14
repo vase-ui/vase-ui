@@ -3,6 +3,7 @@ import {
   computed,
   inject,
   mergeProps,
+  onScopeDispose,
   provide,
   shallowReactive,
   shallowRef,
@@ -54,6 +55,9 @@ provide(fieldKey, {
   },
   setGivenId(id) {
     givenControlId.value = id;
+    onScopeDispose(() => {
+      if (givenControlId.value === id) givenControlId.value = undefined;
+    });
   },
   onIdChange() {
     // `control.id` can read the `id` of the element, which Vue does not track.
@@ -74,7 +78,7 @@ provide(fieldKey, {
     control.value = added;
     return () => (control.value = undefined);
   },
-  setValue: (value, filled) => field?.setValue(value, filled),
+  watchValue: (read) => field?.watchValue(read),
   onEdit: () => field?.onEdit(),
   onLeave: (left) => field?.onLeave(left),
   onReset: () => field?.onReset(),

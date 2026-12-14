@@ -22,10 +22,10 @@ const { element, setElement } = useElement<HTMLInputElement>();
 const revision = shallowRef(0);
 let composing = false;
 
-// The cleanup runs also at the unmount, where Vue stops the watcher before it clears the ref.
 watch(
   element,
   (input, _, onCleanup) => {
+    if (!input) return;
     filter.input.value = input;
     onCleanup(() => {
       if (filter.input.value !== input) return;
@@ -35,7 +35,7 @@ watch(
       filter.onInputBlur();
     });
   },
-  { flush: 'sync' },
+  { flush: 'post' },
 );
 
 const state = computed<MenuInputState>(() => ({ highlighted: filter.inputHighlighted }));

@@ -86,13 +86,14 @@ export function useRangeControl(
         controls.push(control);
         return () => controls.splice(controls.indexOf(control), 1);
       },
-      setValue() {},
+      watchValue() {},
       onEdit() {},
       onLeave() {},
       onReset() {},
     });
-    watch(range, (next) => field.setValue(next, next[0] !== null || next[1] !== null), {
-      immediate: true,
+    field.watchValue(() => {
+      const next = range();
+      return [next, next[0] !== null || next[1] !== null];
     });
     watch(
       () => ordered.value[0],

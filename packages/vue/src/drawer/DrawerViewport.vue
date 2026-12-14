@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, nextTick, onUnmounted, provide, useAttrs, watch } from 'vue';
+import { computed, mergeProps, nextTick, onScopeDispose, provide, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { injectDialogPortal } from '../dialog/root';
 import { keepFocus } from '../popup/portal';
@@ -47,8 +47,7 @@ const state = computed<DrawerViewportState>(() => ({
 const axis = computed(() => axisOf(drawer.swipeDirection));
 
 // The viewport is in the layer of its drawer, so a modal drawer does not hide it from itself.
-const removePortalElement = root.addPortalElement(() => element.value);
-onUnmounted(removePortalElement);
+onScopeDispose(root.addPortalElement(() => element.value));
 watch(element, (viewport, _, onCleanup) => {
   drawer.setViewport(viewport);
   if (!viewport) return;

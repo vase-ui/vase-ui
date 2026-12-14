@@ -224,7 +224,7 @@ Each part follows the rules of this section.
 - Each part works in `<Transition>` and `<Teleport>`, and when a `v-if` replaces one part with another. No listener or registration of a removed part stays.
 - A part keeps no state about a hold of `KeepAlive` and has no code for one. The browser takes a held control out of its form. A control or a field counts for a form when the form of its element is that form (`element.form`).
 - A composite whose tab stop can be in a held branch is the exception. `Toolbar` marks its held items with `onDeactivated` and `onActivated`, because Tab would skip the whole toolbar. Such code has a test that fails without it.
-- Nuxt removes each call of a client hook, such as `onUnmounted`, from its server build, with its arguments. Call a registration before the hook, and give the hook the function that the registration returns: `const removeLeaving = root.addLeaving(() => element.value); onUnmounted(removeLeaving);`.
+- Nuxt removes client hooks and their arguments from the server build. Use `onScopeDispose` for a registration in `setup`, such as `onScopeDispose(root.addLeaving(() => element.value))`. If Suspense discards a part before mount, Vue does not call `onUnmounted`.
 - Give each listener, observer and registration to the watcher or the scope that creates it. Release it in the cleanup of the watcher (`onCleanup` or `onWatcherCleanup`), or in `onScopeDispose`. Register the cleanup before the first `await`.
 - Keep state in the smallest component or composable that owns it. Use `shallowRef` for an element, an outside object or a list that changes by replacement.
 - Derive a value with a pure `computed`. Read a prop, a ref or a getter in the handler that needs it. Do not copy it in `setup`.

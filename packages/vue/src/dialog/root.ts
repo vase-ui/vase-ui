@@ -7,13 +7,12 @@ import {
   useId,
   type Component,
   type InjectionKey,
-  type ShallowRef,
 } from 'vue';
 import { createError } from '../common/createError';
 import { useAsTag, useElement } from '../common/element';
 import { givenId } from '../common/id';
 import { warn } from '../common/warn';
-import { usePopupFocus, type FocusTarget } from '../popup/focus';
+import { usePopupFocus } from '../popup/focus';
 import { layersAbove, type Layer } from '../popup/layer';
 import { useModalLayer } from '../popup/modal';
 import { PopupHandle, rootToOpen, usePopupRoot, type PopupRoot } from '../popup/root';
@@ -70,8 +69,6 @@ export interface DialogForParts<Payload = unknown> {
   /** The dialogs that are above this dialog in the stack. */
   readonly dialogsAbove: number;
   readonly focus: ReturnType<typeof usePopupFocus>;
-  /** The focus props of the popup. */
-  popupFocus: ShallowRef<{ initialFocus?: FocusTarget; finalFocus?: FocusTarget }>;
   /** Adds a backdrop that renders its element. */
   addBackdrop(): () => void;
 }
@@ -142,12 +139,11 @@ export function useDialogRoot<Payload>(
     triggerInUse: false,
   }));
 
-  const popupFocus = shallowRef<{ initialFocus?: FocusTarget; finalFocus?: FocusTarget }>({});
   const focus = usePopupFocus(root, layer, {
     takesFocus: () => true,
     placed: () => true,
-    initialFocus: () => popupFocus.value.initialFocus,
-    finalFocus: () => popupFocus.value.finalFocus,
+    initialFocus: () => root.popupFocus?.initialFocus,
+    finalFocus: () => root.popupFocus?.finalFocus,
     lostFocus: () => root.popup,
   });
 
@@ -163,7 +159,6 @@ export function useDialogRoot<Payload>(
       return dialogsAbove.value;
     },
     focus,
-    popupFocus,
     addBackdrop() {
       backdrops.value += 1;
       return () => (backdrops.value -= 1);

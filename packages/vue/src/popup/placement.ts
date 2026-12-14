@@ -162,6 +162,41 @@ function physicalSide(side: Side, rtl: boolean): PhysicalSide {
   return side;
 }
 
+export function usePositioner<PopupSide extends string>(
+  context: {
+    positioner: Ref<HTMLElement | null>;
+    placed: Ref<boolean>;
+    side?: Ref<PopupSide | null>;
+  },
+  element: Readonly<Ref<HTMLElement | null>>,
+  placed: Readonly<Ref<boolean>>,
+  side?: Readonly<Ref<PopupSide>>,
+) {
+  watch(
+    element,
+    (positioner, _, onCleanup) => {
+      if (!positioner) return;
+      context.positioner.value = positioner;
+      onCleanup(() => {
+        if (context.positioner.value !== positioner) return;
+        context.positioner.value = null;
+        context.placed.value = false;
+        if (context.side) context.side.value = null;
+      });
+    },
+    { flush: 'post' },
+  );
+  watch(
+    [element, placed, () => side?.value],
+    ([positioner, ready, current]) => {
+      if (!positioner || context.positioner.value !== positioner) return;
+      context.placed.value = ready;
+      if (context.side) context.side.value = current ?? null;
+    },
+    { flush: 'post' },
+  );
+}
+
 /**
  * Places the positioner at its anchor with Floating UI: the side, the alignment, the collision,
  * the available size, the arrow and the transform origin. It follows the anchor while the popup

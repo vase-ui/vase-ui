@@ -556,7 +556,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     { flush: 'post' },
   );
 
-  watch(value, (next) => field?.setValue(next, next !== null), { immediate: true });
+  field?.watchValue(() => [value.value, value.value !== null]);
   watch(
     firstSegment,
     (segment, _, onCleanup) => {

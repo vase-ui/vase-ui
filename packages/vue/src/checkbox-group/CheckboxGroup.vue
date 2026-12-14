@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, shallowReactive, useAttrs, watch } from 'vue';
+import { computed, mergeProps, provide, shallowReactive, useAttrs } from 'vue';
 import type { ChangeEventDetails } from '../common/changeEventDetails';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
@@ -72,10 +72,7 @@ const parentChecked = computed(
   () => childValues.value.length > 0 && childValues.value.every((v) => value.value.includes(v)),
 );
 
-watch(value, (next) => field?.setValue([...next], next.length > 0), {
-  deep: true,
-  immediate: true,
-});
+field?.watchValue(() => [[...value.value], value.value.length > 0]);
 
 provide(checkboxGroupKey, {
   get value() {

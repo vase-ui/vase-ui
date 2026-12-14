@@ -12,8 +12,9 @@ defineSlots<{
   element?(scope: ElementSlotProps<SelectArrowState>): unknown;
 }>();
 
-const { root, aligned } = injectSelectRoot('Arrow');
+const { root } = injectSelectRoot('Arrow');
 const placement = injectSelectPositioner('Arrow');
+const aligned = computed(() => placement.side.value === 'none');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 watch(

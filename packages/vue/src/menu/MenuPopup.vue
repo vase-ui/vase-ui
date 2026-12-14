@@ -3,6 +3,7 @@ import { computed, mergeProps, provide, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { usePopupPart } from '../popup/portal';
+import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge } from '../popup/viewport';
 import { groupItemsKey } from './filter';
 import { injectMenu, injectPositioner } from './root';
@@ -37,17 +38,7 @@ const state = computed<MenuPopupState>(() => ({
 
 const elementId = computed(() => givenId(props.id) ?? generatedId);
 
-// The cleanup runs also at the unmount, where Vue stops the watcher before it clears the ref.
-watch(
-  element,
-  (popup, _, onCleanup) => {
-    root.setPopup(popup);
-    onCleanup(() => {
-      if (root.popup === popup) root.setPopup(null);
-    });
-  },
-  { flush: 'sync' },
-);
+usePopupElement(root, element, props);
 watch(
   [element, elementId],
   ([popup, popupId], _, onCleanup) => {
@@ -57,12 +48,7 @@ watch(
       if (menu.ids.popup === popupId) menu.ids.popup = undefined;
     });
   },
-  { flush: 'sync' },
-);
-watch(
-  () => props.finalFocus,
-  (finalFocus) => (menu.finalFocus.value = finalFocus),
-  { immediate: true },
+  { flush: 'post' },
 );
 
 function onKeydown(event: KeyboardEvent) {

@@ -31,7 +31,7 @@ watch(
       if (context.valueElement.value === span) context.valueElement.value = null;
     });
   },
-  { flush: 'sync', immediate: true },
+  { flush: 'post' },
 );
 
 const state = computed<SelectValueState>(() => ({

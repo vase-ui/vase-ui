@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, useAttrs, useId } from 'vue';
+import { computed, onScopeDispose, useAttrs, useId } from 'vue';
 import { useCollapsibleTrigger } from '../collapsible/trigger';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
@@ -29,14 +29,12 @@ const state = computed<AccordionTriggerState>(() => ({
   disabled: isDisabled.value,
 }));
 
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part
-// registers before the call.
 const unregister = item.addTrigger({
   get id() {
     return elementId.value;
   },
 });
-onUnmounted(unregister);
+onScopeDispose(unregister);
 
 defineExpose({ element });
 

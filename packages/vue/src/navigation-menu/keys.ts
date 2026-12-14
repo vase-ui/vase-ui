@@ -1,4 +1,4 @@
-import { inject, onUnmounted, provide, type InjectionKey, type Ref } from 'vue';
+import { inject, onScopeDispose, provide, type InjectionKey, type Ref } from 'vue';
 import { arrowKeyTarget } from '../common/arrowKeyTarget';
 import { ownerWindow } from '../common/owner';
 
@@ -67,6 +67,5 @@ function alongDocument(key: string) {
 export function useKeyGroupItem(element: Readonly<Ref<HTMLElement | null>>) {
   const group = inject(keyGroupKey, null);
   if (!group) return;
-  const remove = group.add(() => element.value);
-  onUnmounted(remove);
+  onScopeDispose(group.add(() => element.value));
 }
