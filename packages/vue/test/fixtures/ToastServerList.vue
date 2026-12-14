@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { h, type Slot } from 'vue';
+import { h } from 'vue';
 import { Toast } from '../../src/toast';
+import BoldTitle from './BoldTitle.vue';
+import SaveFailed from './SaveFailed.vue';
+import SavedDescription from './SavedDescription.vue';
 
-const props = defineProps<{ title?: Slot }>();
+const props = defineProps<{ functionTitle?: boolean }>();
 const manager = Toast.useToastManager();
 manager.add({
   id: 'a',
-  title: props.title ?? (() => h('strong', 'Bold')),
-  description: 'Saved',
+  title: props.functionTitle ? () => h('strong', 'Bold') : BoldTitle,
+  description: SavedDescription,
+  actionProps: { children: SaveFailed },
   priority: 'high',
   timeout: 0,
 });
@@ -25,6 +29,7 @@ manager.add({ id: 'b', title: 'Plain', timeout: 0 });
       <Toast.Content>
         <Toast.Title />
         <Toast.Description />
+        <Toast.Action />
         <Toast.Close>Close</Toast.Close>
       </Toast.Content>
     </Toast.Root>

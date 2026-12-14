@@ -3,10 +3,15 @@ import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { h, nextTick, reactive, watchEffect, type Component } from 'vue';
 import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
+import { finishAnimations } from '../../test/animation';
+import { expectNoAxeViolations } from '../../test/axe';
+import BoldTitle from '../../test/fixtures/BoldTitle.vue';
 import DialogParts from '../../test/fixtures/DialogParts.vue';
 import DialogWithInnerPopup from '../../test/fixtures/DialogWithInnerPopup.vue';
 import DrawerParts from '../../test/fixtures/DrawerParts.vue';
 import PopoverParts from '../../test/fixtures/PopoverParts.vue';
+import SaveFailed from '../../test/fixtures/SaveFailed.vue';
+import SavedDescription from '../../test/fixtures/SavedDescription.vue';
 import ToastAnchored from '../../test/fixtures/ToastAnchored.vue';
 import ToastConformance from '../../test/fixtures/ToastConformance.vue';
 import ToastElementSlots from '../../test/fixtures/ToastElementSlots.vue';
@@ -15,12 +20,10 @@ import ToastLabelSlots, { type LabelSlot } from '../../test/fixtures/ToastLabelS
 import ToastPartAlone from '../../test/fixtures/ToastPartAlone.vue';
 import ToastParts from '../../test/fixtures/ToastParts.vue';
 import ToastTwoProviders from '../../test/fixtures/ToastTwoProviders.vue';
-import { finishAnimations } from '../../test/animation';
-import { expectNoAxeViolations } from '../../test/axe';
 import { clientCenter, firePointer, touchDrag } from '../../test/pointer';
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
-import { vaporLabels } from '../../test/vaporLabels';
+import { vnodeLabelCases } from '../../test/vnodeLabelCases';
 import { waitFor } from '../../test/waitFor';
 
 type Manager = UseToastManagerReturnValue<{ note?: string }>;
@@ -299,7 +302,10 @@ describe('the list', () => {
       data: {},
       updateKey: 1,
     });
-    manager.update('a', (toast) => ({ title: `${String(toast.title)}!` }));
+    manager.update('a', (toast) => {
+      expect(toast.title).toBe('Two');
+      return { title: 'Two!' };
+    });
     expect(manager.toasts.value[0]!.title).toBe('Two!');
     const updater = vi.fn(() => ({}));
     const before = manager.toasts.value;
@@ -2387,10 +2393,33 @@ describe('the names and the announcements', () => {
     },
   );
 
-  test('a label that is a function renders as a component', async () => {
-    const { manager } = await mountToasts();
-    await added(manager, { id: 'a', title: vaporLabels()?.title ?? (() => h('strong', 'Bold')) });
-    expect(toastRoot('a')!.querySelector('h2 > strong')).toHaveTextContent('Bold');
+  test.each([
+    { name: 'components', list: {}, title: BoldTitle },
+    {
+      name: 'components with `as`',
+      title: BoldTitle,
+      list: { title: { as: 'h2' }, description: { as: 'p' }, action: { as: 'button' } },
+    },
+    ...vnodeLabelCases({ name: 'a title function', list: {}, title: () => h('strong', 'Bold') }),
+  ])('renders the title, description and action with $name', async ({ list, title }) => {
+    const { manager } = await mountToasts({ list });
+    await added(
+      manager,
+      reactive({
+        id: 'a',
+        priority: 'high',
+        title,
+        description: SavedDescription,
+        actionProps: { children: SaveFailed },
+      }),
+    );
+    const root = toastRoot('a')!;
+    expect(root.querySelector('h2 > strong')).toHaveTextContent('Bold');
+    expect(root.querySelector('p > em')).toHaveTextContent('Saved');
+    expect(root.querySelector('button > span')).toHaveTextContent('Save failed');
+    await waitFor(() =>
+      expect(document.querySelector('[role="alert"]')).toHaveTextContent('BoldSaved'),
+    );
   });
 
   test('`actionProps` gives the attributes and the listeners of the action', async () => {
@@ -2565,20 +2594,28 @@ describe('the names and the announcements', () => {
       },
     );
 
-    test('an add with a function label is announced once while the focus is in the viewport, with the same function and with a new function', async () => {
-      const label = vaporLabels()?.failure ?? (() => 'Save failed');
-      const manager = await mountToast({ ...save, title: label });
-      await focusViewport();
-      expect(await announcedBy(() => manager.add({ ...save, title: label }))).toEqual([
-        'Save failed',
-      ]);
-      expect(alerts()).toHaveLength(1);
-      // A new function mounts its content again, and the viewport announces that.
-      expect(await announcedBy(() => manager.add({ ...save, title: () => label() }))).toEqual([
-        'Save failed',
-      ]);
-      expect(alerts()).toHaveLength(0);
-    });
+    test.each([
+      { name: 'component', label: SaveFailed, replacement: { ...SaveFailed } },
+      ...vnodeLabelCases({
+        name: 'function',
+        label: () => 'Save failed',
+        replacement: () => 'Save failed',
+      }),
+    ])(
+      'the focused viewport announces an add once with the same $name and with another $name',
+      async ({ label, replacement }) => {
+        const manager = await mountToast({ ...save, title: label });
+        await focusViewport();
+        expect(await announcedBy(() => manager.add({ ...save, title: label }))).toEqual([
+          'Save failed',
+        ]);
+        expect(alerts()).toHaveLength(1);
+        expect(await announcedBy(() => manager.add({ ...save, title: replacement }))).toEqual([
+          'Save failed',
+        ]);
+        expect(alerts()).toHaveLength(0);
+      },
+    );
 
     test('an update that changes the text after an add in the viewport is announced once, and the alert of the add goes', async () => {
       const manager = await mountToast();
