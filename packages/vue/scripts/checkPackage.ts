@@ -23,6 +23,7 @@ import {
   writeBarrel,
   writeModuleManifest,
 } from './build.ts';
+import { SCRIPT_SETUP, VAPOR_ATTRIBUTE } from './vapor.ts';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 
@@ -111,9 +112,10 @@ function checkVapor(exports: PathConditionsMap, packed: string[]) {
   );
   const parts = globSync('**/*.vue', { cwd: 'src', exclude: ['**/*.{test,spec}.vue'] });
   for (const file of parts) {
-    const path = `vapor/${file}`;
+    const path = `vapor/${file.replaceAll('\\', '/')}`;
     assert.ok(packed.includes(path), `Missing Vapor part: ${file}`);
-    assert.match(readFileSync(path, 'utf8'), /^<script\s+setup vapor\b/m, path);
+    const tag = SCRIPT_SETUP.exec(readFileSync(path, 'utf8'))?.[0];
+    assert.match(tag ?? '', VAPOR_ATTRIBUTE, path);
   }
   assert.ok(!packed.some((path) => /\.(test|spec)\./.test(path)));
   console.log(`  vapor: ${entries.length} entries, ${parts.length} parts`);

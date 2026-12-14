@@ -348,7 +348,7 @@ The date and time families call `Temporal` and `Intl` directly, with the shared 
 
 ### Vapor mode
 
-The build writes the sources for the `vapor` export condition to `packages/vue/vapor`. The test projects and the build use `vaporSfc` of `scripts/vapor.ts` to mark each part. ESLint refuses the forms that Vapor breaks in `packages/vue/src`, and each report gives the form to use. If a line must break a rule, put a disable comment on that line with the reason.
+The build writes the sources for the `vapor` export condition to `packages/vue/vapor`. The test projects and the build use `vaporSource` of `scripts/vapor.ts` to mark each part. ESLint refuses the forms that Vapor breaks in `packages/vue/src`, and each report gives the form to use. If a line must break a rule, put a disable comment on that line with the reason.
 
 - A slot of a Vapor component is not a vnode, and its props are getters.
 - A function ref can run before the element is in the document. Act on the element in `onMounted`.
