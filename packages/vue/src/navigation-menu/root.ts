@@ -20,6 +20,7 @@ import type { usePlacement } from '../popup/placement';
 import type { usePopupSizes } from '../popup/viewport';
 import {
   usePopupRoot,
+  whenTriggersMount,
   type PopupRoot,
   type PopupRootState,
   type PopupTrigger,
@@ -152,13 +153,15 @@ export function useNavigationMenuRoot(
       const to = triggerOf(next)?.element;
       if (next == null || previous == null) direction.value = null;
       if (!from || !to || next == null || previous == null) return;
-      const a = from.getBoundingClientRect();
-      const b = to.getBoundingClientRect();
-      if (props.orientation === 'vertical') {
-        if (b.top !== a.top) direction.value = b.top > a.top ? 'down' : 'up';
-      } else if (b.left !== a.left) {
-        direction.value = b.left > a.left ? 'right' : 'left';
-      }
+      whenTriggersMount(popup, from, to, () => {
+        const a = from.getBoundingClientRect();
+        const b = to.getBoundingClientRect();
+        if (props.orientation === 'vertical') {
+          if (b.top !== a.top) direction.value = b.top > a.top ? 'down' : 'up';
+        } else if (b.left !== a.left) {
+          direction.value = b.left > a.left ? 'right' : 'left';
+        }
+      });
     },
     { flush: 'sync' },
   );

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted } from 'vue';
+import { onScopeDispose } from 'vue';
 import { usePopupPortal } from '../popup/portal';
 import { injectNavigationMenuRoot, providePortal } from './root';
 import type { NavigationMenuPortalProps } from './types';
@@ -15,7 +15,7 @@ defineSlots<{ default?(): unknown }>();
 const root = injectNavigationMenuRoot('Portal');
 const portal = usePopupPortal(root.popup, root.layer, props);
 providePortal();
-onUnmounted(
+onScopeDispose(
   root.addPortal({
     get target() {
       return portal.target.value;

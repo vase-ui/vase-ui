@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, shallowRef, useAttrs, watch } from 'vue';
+import { computed, mergeProps, onScopeDispose, shallowRef, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { visuallyHidden } from '../common/visuallyHidden';
@@ -41,7 +41,7 @@ watch(
 if (inline) {
   watch([before, after], (pair) => root.setSentinels(pair), { immediate: true, flush: 'sync' });
 }
-onUnmounted(() => {
+onScopeDispose(() => {
   root.setTarget(null);
   if (inline) {
     root.popup.setPopup(null);
