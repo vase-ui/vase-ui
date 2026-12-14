@@ -36,6 +36,7 @@ const RUN_EACH_TEST_PATHS = [
   'docs/tsconfig.json',
   'packages/vue/tsconfig.test.json',
   'packages/vue/vitest.config.ts',
+  'packages/vue/scripts/vapor.ts',
   'packages/vue/test/server/renderToHtml.ts',
   'packages/vue/test/server/printSegmentLayouts.ts',
   'packages/vue/test/webkitFullKeyboardAccess.sh',
@@ -78,12 +79,12 @@ const rows: { name: string; changes: Change[]; selection: Selection; files?: str
     selection: ALL,
   },
   {
-    name: 'a file of a fixture runs `test-nuxt` only',
+    name: 'a file of a fixture runs only the fixture jobs',
     changes: modified('fixtures/nuxt/app/pages/slider.vue'),
     selection: { tests: 'none', related: [], fixtures: true },
   },
   {
-    name: 'a configuration file of a fixture runs `test-nuxt` only',
+    name: 'a configuration file of a fixture runs only the fixture jobs',
     changes: modified('fixtures/vite/published/vite.config.ts'),
     selection: { tests: 'none', related: [], fixtures: true },
   },
@@ -181,6 +182,15 @@ const rows: { name: string; changes: Change[]; selection: Selection; files?: str
       tests: 'related',
       related: ['docs/demos/slider/hero/css-modules/index.vue'],
       fixtures: false,
+    },
+  },
+  {
+    name: 'a hero demo of the published package runs the fixtures too',
+    changes: modified('docs/demos/toast/hero/tailwind/ToastList.vue'),
+    selection: {
+      tests: 'related',
+      related: ['docs/demos/toast/hero/tailwind/ToastList.vue'],
+      fixtures: true,
     },
   },
   {
