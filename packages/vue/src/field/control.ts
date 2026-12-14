@@ -86,7 +86,10 @@ export interface FieldForControl {
   readonly state: Readonly<FieldState>;
   /** Makes the control the control of the field. Returns the function that removes it. */
   setControl(control: FieldControl): () => void;
-  /** Tracks the value and filled state of the control. */
+  /**
+   * Each control supplies its value and filled state from its mount.
+   * The first control also supplies `data-filled` for the server.
+   */
   watchValue(read: () => [value: unknown, filled: boolean]): void;
   /** The user changed the value. */
   onEdit(): void;

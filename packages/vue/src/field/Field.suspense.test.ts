@@ -5,9 +5,10 @@ import FieldControlId from '../../test/fixtures/FieldControlId.vue';
 import FieldInitialValue from '../../test/fixtures/FieldInitialValue.vue';
 import FieldLabelDiscard from '../../test/fixtures/FieldLabelDiscard.vue';
 import FieldPendingChange from '../../test/fixtures/FieldPendingChange.vue';
+import FieldPendingFirst from '../../test/fixtures/FieldPendingFirst.vue';
 import FieldSuspense from '../../test/fixtures/FieldSuspense.vue';
 import { mount } from '../../test/render';
-import { mountPending, suspenseTest } from '../../test/suspense';
+import { mountPending, showPending, suspenseTest } from '../../test/suspense';
 import { waitFor } from '../../test/waitFor';
 
 suspenseTest('the input drops the description and error that Suspense discards', async () => {
@@ -22,7 +23,7 @@ suspenseTest('labels forget the ids of controls that Suspense discards', async (
   const { discard, root } = await mountPending(FieldControlId);
   const labels = root.querySelectorAll('label');
   expect(labels[0]).toHaveAttribute('for', 'old');
-  expect(labels[0]).toHaveAttribute('data-filled');
+  expect(labels[0]).not.toHaveAttribute('data-filled');
   expect(labels[1]).toHaveAttribute('for', 'item');
   await discard();
   expect(labels[0]).not.toHaveAttribute('for', 'old');
@@ -82,3 +83,42 @@ suspenseTest('the slider drops the id of a field label that Suspense discards', 
   await discard();
   expect(root.querySelector('[role=group]')).not.toHaveAttribute('aria-labelledby');
 });
+
+suspenseTest(
+  'the first input to mount supplies the initial value if another waits for reveal',
+  async () => {
+    const changes: boolean[] = [];
+    const scene = reactive({ pending: true, value: 'old', live: true });
+    const { root } = mount(FieldPendingFirst, {
+      scene,
+      'onUpdate:dirty': (dirty: boolean) => changes.push(dirty),
+    });
+    const discard = await showPending(scene);
+    expect(root.querySelector('input')).toHaveValue('fresh');
+    await discard();
+    expect(root.querySelector('output')).toHaveTextContent('fresh / fresh');
+    expect(root.firstElementChild).toHaveAttribute('data-filled');
+    expect(changes).toEqual([]);
+  },
+);
+
+suspenseTest(
+  'a change before the first input mounts does not mark the field dirty or validate',
+  async () => {
+    const changes: boolean[] = [];
+    const validated: unknown[] = [];
+    const scene = reactive({ pending: true, value: 'first' });
+    const { root } = mount(FieldPendingFirst, {
+      scene,
+      'onUpdate:dirty': (dirty: boolean) => changes.push(dirty),
+      ...recordValidate(validated),
+    });
+    const discard = await showPending(scene);
+    scene.value = 'second';
+    await nextTick();
+    expect(root.querySelector('output')!.textContent?.trim()).toBe('/');
+    await discard();
+    expect(changes).toEqual([]);
+    expect(validated).toEqual([]);
+  },
+);

@@ -92,6 +92,11 @@ const value = shallowRef<unknown>();
 const filled = ref(false);
 const firstValue = shallowRef<unknown>();
 let hasValue = false;
+let needsInitialFill = true;
+onMounted(() => {
+  needsInitialFill = false;
+  if (!hasValue) filled.value = false;
+});
 // From a native reset until the parent answers the update of the control, in its next render.
 let resetting = false;
 const ownTouched = ref(false);
@@ -233,23 +238,12 @@ provide(fieldKey, {
     };
   },
   watchValue(read) {
-    const start = () => watch(read, setValue, { immediate: true });
-    if (hasValue) {
-      // Suspense can discard the new control while the old one is still live.
-      onMounted(start);
-      return;
+    // The server needs `data-filled` on the control and the parts after it.
+    if (needsInitialFill) {
+      needsInitialFill = false;
+      filled.value = read()[1];
     }
-    // The server needs the first value in setup. A control that never mounts leaves no initial value.
-    let mounted = false;
-    onMounted(() => (mounted = true));
-    onScopeDispose(() => {
-      if (mounted) return;
-      hasValue = false;
-      firstValue.value = undefined;
-      value.value = undefined;
-      filled.value = false;
-    });
-    start();
+    onMounted(() => watch(read, setValue, { immediate: true }));
   },
   onEdit,
   onLeave(left) {
