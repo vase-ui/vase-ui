@@ -36,7 +36,6 @@ test('measures the packed release and each public browser import', async (t) => 
           default: './dist/index.js',
         },
         './nuxt': './dist/nuxt.js',
-        './common/*': null,
         './*': {
           types: './dist/*/index.d.ts',
           browser: { production: './dist/*/index.js', default: './dist/*/dev.js' },

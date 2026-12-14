@@ -1,6 +1,6 @@
 import { server } from 'vitest/browser';
 import { expect, describe, it } from 'vitest';
-import { platform } from './index';
+import { platform } from '../platform';
 
 describe('platform.engine', () => {
   it('names the engine that runs the test', () => {

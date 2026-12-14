@@ -38,7 +38,7 @@ interface Manifest {
 function publicEntries(manifest: Manifest, files: { path: string }[]): Set<string> {
   const entries = new Set<string>();
   for (const key of Object.keys(manifest.exports)) {
-    if (key === './package.json' || manifest.exports[key] === null) continue;
+    if (key === './package.json') continue;
     const name = manifest.name + key.slice(1);
     if (!key.includes('*')) {
       entries.add(name);

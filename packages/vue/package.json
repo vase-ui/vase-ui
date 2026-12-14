@@ -35,7 +35,6 @@
       "types": "./dist/nuxt.d.ts",
       "default": "./dist/nuxt.js"
     },
-    "./common/*": null,
     "./*": {
       "types": "./dist/*/index.d.ts",
       "vapor": "./vapor/*/index.ts",

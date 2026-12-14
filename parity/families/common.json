@@ -328,6 +328,13 @@
   "notApplicableCommits": [],
   "relocations": [
     {
+      "upstream": "packages/utils/src/platform/index.ts",
+      "relation": "merged-into",
+      "destination": "packages/vue/src/common/platform.ts",
+      "behavior": "The platform namespace gives the flags of the browser engine.",
+      "witness": "packages/vue/src/common/platform/engine.test.ts"
+    },
+    {
       "upstream": "packages/utils/src/useScrollLock.ts",
       "relation": "merged-into",
       "destination": "packages/vue/src/popup/useScrollLock.ts",

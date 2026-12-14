@@ -104,7 +104,11 @@ function checkVapor(exports: PathConditionsMap, packed: string[]) {
     assert.ok(packed.includes(`vapor/${entry}.ts`), `Missing Vapor entry: ${entry}`);
   }
   assert.deepEqual(resolveExports(exports, 'nuxt', ['vapor']), ['./dist/nuxt.js']);
-  assert.throws(() => resolveExports(exports, 'common/platform', ['vapor']), /NOT_EXPORTED/);
+  assert.deepEqual(
+    packed.filter((path) => path.startsWith('vapor/') && path.endsWith('/index.ts')).sort(),
+    entries.map((entry) => `vapor/${entry}.ts`).sort(),
+    'Each index.ts in vapor must be the barrel or a family.',
+  );
   const parts = globSync('**/*.vue', { cwd: 'src', exclude: ['**/*.{test,spec}.vue'] });
   for (const file of parts) {
     const path = `vapor/${file}`;
