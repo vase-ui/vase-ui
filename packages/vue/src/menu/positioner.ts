@@ -1,4 +1,4 @@
-import { computed, onUnmounted, provide, watch, type Ref } from 'vue';
+import { computed, onScopeDispose, provide, watch, type Ref } from 'vue';
 import { usePlacement, type CollisionAvoidance, type PlacementProps } from '../popup/placement';
 import { sizeVariables } from '../popup/viewport';
 import { injectMenu, injectPortal, positionerKey } from './root';
@@ -78,7 +78,7 @@ export function useMenuPositioner(
     },
     { flush: 'sync', immediate: true },
   );
-  onUnmounted(() => {
+  onScopeDispose(() => {
     context.positioner.value = null;
     context.placed.value = false;
   });

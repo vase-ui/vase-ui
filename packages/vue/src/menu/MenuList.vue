@@ -41,7 +41,7 @@ watch(
       if (menu.ids.list === listId) menu.ids.list = undefined;
     });
   },
-  { flush: 'sync' },
+  { flush: 'post' },
 );
 
 function elementProps() {

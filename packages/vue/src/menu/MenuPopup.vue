@@ -57,7 +57,7 @@ watch(
       if (menu.ids.popup === popupId) menu.ids.popup = undefined;
     });
   },
-  { flush: 'sync' },
+  { flush: 'post' },
 );
 watch(
   () => props.finalFocus,
