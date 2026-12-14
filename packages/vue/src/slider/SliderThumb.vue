@@ -3,7 +3,7 @@ import {
   computed,
   inject,
   mergeProps,
-  onUnmounted,
+  onScopeDispose,
   useAttrs,
   useId,
   type CSSProperties,
@@ -77,10 +77,8 @@ const entry: SliderThumbEntry = {
     return isDisabled.value;
   },
 };
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the
-// part registers before the call.
 const unregister = slider.addThumb(entry);
-onUnmounted(unregister);
+onScopeDispose(unregister);
 
 const valueIndex = computed(() => slider.thumbs.indexOf(entry));
 const value = computed(() => slider.state.values[valueIndex.value]);
