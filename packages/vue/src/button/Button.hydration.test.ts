@@ -7,6 +7,7 @@ import ButtonInSlot from '../../test/fixtures/ButtonInSlot.vue';
 import Buttons from '../../test/fixtures/Buttons.vue';
 import ButtonsInFieldset from '../../test/fixtures/ButtonsInFieldset.vue';
 import ButtonLazyHydration from '../../test/fixtures/ButtonLazyHydration.vue';
+import VaporButtonLazyHydration from '../../test/fixtures/VaporButtonLazyHydration.vue';
 import { hydrate, renderOnServer, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
@@ -96,25 +97,21 @@ describe('server render and hydration', () => {
     },
   );
 
-  // A Vapor app needs `vaporInteropPlugin` for the virtual DOM wrapper of `defineAsyncComponent`
-  // (https://github.com/vuejs/core/issues/14692).
-  test.skipIf(inject('app') === 'vapor')(
-    'VUE-233: before a lazy hydration, Tab reaches a <div> component in `as`, and its focus starts the hydration',
-    async () => {
-      const root = await renderOnServer('ButtonLazyHydration');
-      hydrate(ButtonLazyHydration, {}, root);
-      // The loader of the async component resolves, and the component waits for a focus.
-      await settle();
-      const button = root.querySelector('div')!;
-      // The mount removes `type` from a <div>.
-      expect(button).toHaveAttribute('type', 'button');
-      root.querySelector<HTMLInputElement>('.Before')!.focus();
-      await userEvent.keyboard('{Tab}');
-      expect(document.activeElement).toBe(button);
-      await waitFor(() => expect(button.getAttributeNames().sort()).toEqual(['role', 'tabindex']));
-      expect(document.activeElement).toBe(button);
-    },
-  );
+  test('VUE-233: before a lazy hydration, Tab reaches a <div> component in `as`, and its focus starts the hydration', async () => {
+    const vapor = inject('app') === 'vapor';
+    const root = await renderOnServer(vapor ? 'VaporButtonLazyHydration' : 'ButtonLazyHydration');
+    hydrate(vapor ? VaporButtonLazyHydration : ButtonLazyHydration, {}, root);
+    // The loader of the async component resolves, and the component waits for a focus.
+    await settle();
+    const button = root.querySelector('div')!;
+    // The mount removes `type` from a <div>.
+    expect(button).toHaveAttribute('type', 'button');
+    root.querySelector<HTMLInputElement>('.Before')!.focus();
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(button);
+    await waitFor(() => expect(button.getAttributeNames().sort()).toEqual(['role', 'tabindex']));
+    expect(document.activeElement).toBe(button);
+  });
 
   test('an <input> in `as` has the attributes of a native button in the server HTML, and hydrates with no message', async () => {
     const props = { disabled: true };
