@@ -4,7 +4,7 @@ export interface PopupContentReading {
   focused: boolean;
 }
 
-export type PopupContentMode = 'onMounted' | 'directive';
+export type PopupContentMode = 'onMounted' | 'directive' | 'vaporDirective';
 
 export function focusAtMount(element: HTMLInputElement): PopupContentReading {
   element.focus();

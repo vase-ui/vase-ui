@@ -1,7 +1,8 @@
-import { describe, expect, inject, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { h, nextTick, reactive } from 'vue';
 import ComboboxValueScene from '../../test/fixtures/ComboboxValueScene.vue';
 import { mount } from '../../test/render';
+import { vaporLabels } from '../../test/vaporLabels';
 
 type Props = Record<string, unknown>;
 
@@ -13,10 +14,6 @@ async function mountValue(props: Props = {}) {
   await nextTick();
   return result;
 }
-
-// A Vapor app needs `vaporInteropPlugin` for vnodes from a label or placeholder function
-// (https://github.com/vuejs/core/issues/14692).
-const pureVapor = inject('app') === 'vapor';
 
 describe('the default slot', () => {
   test('gets the value: a string, `null` with no value, and an object', async () => {
@@ -147,26 +144,27 @@ describe('the label of the value', () => {
     expect(valueText()).toBe('serif, mono');
   });
 
-  test.skipIf(pureVapor)(
-    'VUE-36: a label function of a value, of the items and of each value of `multiple` renders its content',
-    async () => {
-      const own = { value: 'test', label: () => h('span', { 'data-testid': 'node' }, 'Label') };
-      const first = await mountValue({ root: { defaultValue: own } });
-      expect(byTestId('node')).toHaveTextContent('Label');
-      first.unmount();
-      const items = [
-        { value: 'bold', label: () => h('strong', 'Bold Text') },
-        { value: 'italic', label: () => h('em', 'Italic Text') },
-      ];
-      const second = await mountValue({ items, root: { defaultValue: items[0] } });
-      expect(byTestId('value').querySelector('strong')).toHaveTextContent('Bold Text');
-      second.unmount();
-      await mountValue({ items, root: { multiple: true, defaultValue: items } });
-      expect(byTestId('value').querySelector('strong')).toHaveTextContent('Bold Text');
-      expect(byTestId('value').querySelector('em')).toHaveTextContent('Italic Text');
-      expect(valueText()).toBe('Bold Text, Italic Text');
-    },
-  );
+  test('VUE-36: a label function of a value, of the items and of each value of `multiple` renders its content', async () => {
+    const labels = vaporLabels();
+    const own = {
+      value: 'test',
+      label: labels?.label ?? (() => h('span', { 'data-testid': 'node' }, 'Label')),
+    };
+    const first = await mountValue({ root: { defaultValue: own } });
+    expect(byTestId('node')).toHaveTextContent('Label');
+    first.unmount();
+    const items = [
+      { value: 'bold', label: labels?.bold ?? (() => h('strong', 'Bold Text')) },
+      { value: 'italic', label: labels?.italic ?? (() => h('em', 'Italic Text')) },
+    ];
+    const second = await mountValue({ items, root: { defaultValue: items[0] } });
+    expect(byTestId('value').querySelector('strong')).toHaveTextContent('Bold Text');
+    second.unmount();
+    await mountValue({ items, root: { multiple: true, defaultValue: items } });
+    expect(byTestId('value').querySelector('strong')).toHaveTextContent('Bold Text');
+    expect(byTestId('value').querySelector('em')).toHaveTextContent('Italic Text');
+    expect(valueText()).toBe('Bold Text, Italic Text');
+  });
 });
 
 describe('the placeholder', () => {
@@ -225,9 +223,13 @@ describe('the placeholder', () => {
     expect(valueText()).toBe('Select options');
   });
 
-  test.skipIf(pureVapor)('VUE-36: a placeholder function renders its content', async () => {
+  test('VUE-36: a placeholder function renders its content', async () => {
     await mountValue({
-      value: { placeholder: () => h('span', { 'data-testid': 'placeholder' }, 'Select one') },
+      value: {
+        placeholder:
+          vaporLabels()?.select ??
+          (() => h('span', { 'data-testid': 'placeholder' }, 'Select one')),
+      },
     });
     expect(byTestId('placeholder')).toHaveTextContent('Select one');
   });
