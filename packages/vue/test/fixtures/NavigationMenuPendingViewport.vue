@@ -2,7 +2,7 @@
 import { NavigationMenu } from '../../src/navigation-menu';
 import PendingBranch from './PendingBranch.vue';
 
-defineProps<{ scene: { pending: boolean } }>();
+defineProps<{ scene: { pending: boolean; live?: boolean } }>();
 </script>
 
 <template>
@@ -13,6 +13,7 @@ defineProps<{ scene: { pending: boolean } }>();
         <NavigationMenu.Content id="first">Text</NavigationMenu.Content>
       </NavigationMenu.Item>
     </NavigationMenu.List>
+    <NavigationMenu.Viewport v-if="scene.live" id="viewport" />
     <PendingBranch v-if="scene.pending">
       <NavigationMenu.Viewport />
     </PendingBranch>

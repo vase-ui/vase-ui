@@ -4,14 +4,15 @@ import {
   inject,
   mergeProps,
   nextTick,
-  onBeforeUnmount,
-  onUnmounted,
+  onMounted,
+  onScopeDispose,
   shallowRef,
   useAttrs,
   watch,
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { usePopupPart } from '../popup/portal';
+import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge, usePopupSizes } from '../popup/viewport';
 import { injectNavigationMenuRoot, injectPositioner, sizesKey } from './root';
 import type { NavigationMenuPopupProps, NavigationMenuPopupState } from './types';
@@ -38,12 +39,7 @@ const state = computed<NavigationMenuPopupState>(() => ({
   anchorHidden: placement.anchorHidden.value,
 }));
 
-watch(element, (current) => popup.setPopup(current), { flush: 'sync' });
-// Vue stops the watcher before it removes the element of the part, so the part clears the popup of
-// the root. The popup of a part that mounted first stays.
-onBeforeUnmount(() => {
-  if (popup.popup === element.value) popup.setPopup(null);
-});
+usePopupElement(popup, element);
 
 // `v-show` removes `display: none` in the post flush in which `entered` becomes `true`, and the
 // content renders in the update after it. The tick waits for that update. In a `disabled` portal,
@@ -59,8 +55,8 @@ watch(
 const sizes = usePopupSizes(() => (popup.open && ready.value ? element.value : null));
 const slot = inject(sizesKey, null);
 if (slot) {
-  slot.value = sizes;
-  onUnmounted(() => {
+  onMounted(() => (slot.value = sizes));
+  onScopeDispose(() => {
     if (slot.value === sizes) slot.value = null;
   });
 }

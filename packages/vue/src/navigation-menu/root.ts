@@ -63,12 +63,12 @@ export interface NavigationMenuRoot {
   /** The element is in the popup, or in a popup above it. */
   inside(element: Element): boolean;
   setElement(element: HTMLElement | null): void;
-  setTarget(element: HTMLElement | null): void;
+  setTarget(element: HTMLElement): () => void;
   setShownContent(element: HTMLElement | null): () => void;
   /** Adds a `Portal` with its target and its sentinels. */
   addPortal(portal: { readonly target: PortalTarget; readonly sentinels: Sentinels }): () => void;
   /** Sets the sentinels of the inline viewport. */
-  setSentinels(sentinels: Sentinels | null): void;
+  setSentinels(sentinels: Sentinels): () => void;
   onSentinelFocus(place: 'before' | 'after', event: FocusEvent): void;
 }
 
@@ -340,6 +340,9 @@ export function useNavigationMenuRoot(
     },
     setTarget(value) {
       viewport.value = value;
+      return () => {
+        if (viewport.value === value) viewport.value = null;
+      };
     },
     setShownContent(value) {
       shownContent.value = value;
@@ -353,6 +356,9 @@ export function useNavigationMenuRoot(
     },
     setSentinels(value) {
       inlineSentinels.value = value;
+      return () => {
+        if (inlineSentinels.value === value) inlineSentinels.value = null;
+      };
     },
     onSentinelFocus,
   };
