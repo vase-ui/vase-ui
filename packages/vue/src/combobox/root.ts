@@ -705,9 +705,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   );
 
   // The field.
-  watch([value, hasValue], ([current, filled]) => field?.setValue(current, filled), {
-    immediate: true,
-  });
+  field?.watchValue(() => [value.value, hasValue.value]);
 
   // The commands.
   function setText(next: string, details: ComboboxRootChangeEventDetails) {

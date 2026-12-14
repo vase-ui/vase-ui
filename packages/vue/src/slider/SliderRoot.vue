@@ -135,7 +135,7 @@ if (process.env.NODE_ENV !== 'production') {
   );
 }
 
-watch(values, (next) => field?.setValue(asValue(next), true), { immediate: true });
+field?.watchValue(() => [asValue(values.value), true]);
 
 // A parent that adds or removes a value during a press makes its last change stale, so the end of
 // the press commits only a later change.

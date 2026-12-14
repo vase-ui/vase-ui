@@ -343,9 +343,7 @@ export function useSelectRoot(
     { flush: 'post' },
   );
 
-  watch([value, hasValue], ([current, filled]) => field?.setValue(current, filled), {
-    immediate: true,
-  });
+  field?.watchValue(() => [value.value, hasValue.value]);
 
   const context: SelectContext = {
     root,

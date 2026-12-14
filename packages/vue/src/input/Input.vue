@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, useAttrs, useId, watch } from 'vue';
+import { computed, inject, mergeProps, useAttrs, useId } from 'vue';
 import { useAfterRender } from '../common/afterRender';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { useDeferredServerRender } from '../common/deferredServerRender';
@@ -65,7 +65,7 @@ const ownProps = computed(() => ({
   onBlur,
 }));
 
-watch(value, (next) => field?.setValue(next, next !== ''), { immediate: true });
+field?.watchValue(() => [value.value, value.value !== '']);
 
 useFormReset(element, () => {
   const reset = resetValue(String(props.defaultValue ?? ''));

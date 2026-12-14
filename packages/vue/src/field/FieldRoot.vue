@@ -232,38 +232,24 @@ provide(fieldKey, {
       dropValidation();
     };
   },
-  setValue(next, nextFilled) {
-    filled.value = nextFilled;
-    // The value of the mount, or the value that holds after a native reset.
-    if (!hasValue) {
-      // The first control supplies its value in setup. Only a control that mounts sets the
-      // initial value for later controls.
-      let mounted = false;
-      onMounted(() => (mounted = true));
-      onScopeDispose(() => {
-        if (mounted) return;
-        hasValue = false;
-        firstValue.value = undefined;
-        value.value = undefined;
-        filled.value = false;
-      });
-    }
-    if (!hasValue || resetting) {
-      hasValue = true;
-      firstValue.value = next;
-      value.value = next;
+  watchValue(read) {
+    const start = () => watch(read, setValue, { immediate: true });
+    if (hasValue) {
+      // Suspense can discard the new control while the old one is still live.
+      onMounted(start);
       return;
     }
-    if (same(next, value.value)) return;
-    value.value = next;
-    if (validatesOnChange.value) validateAfterChange();
-    // A change of the parent takes back an error of a validation as an edit does, after the render
-    // that shows the value. A validation that waits after a leave validates the new value.
-    else if (result.value?.errors.length) {
-      void nextTick(() => {
-        if (!waiting) takeBackError();
-      });
-    }
+    // The server needs the first value in setup. A control that never mounts leaves no initial value.
+    let mounted = false;
+    onMounted(() => (mounted = true));
+    onScopeDispose(() => {
+      if (mounted) return;
+      hasValue = false;
+      firstValue.value = undefined;
+      value.value = undefined;
+      filled.value = false;
+    });
+    start();
   },
   onEdit,
   onLeave(left) {
@@ -356,6 +342,26 @@ defineExpose({
 
 function elementProps() {
   return mergeProps(fieldStateAttributes(state.value, isDisabled.value), attrs);
+}
+
+function setValue([next, nextFilled]: [unknown, boolean]) {
+  filled.value = nextFilled;
+  if (!hasValue || resetting) {
+    hasValue = true;
+    firstValue.value = next;
+    value.value = next;
+    return;
+  }
+  if (same(next, value.value)) return;
+  value.value = next;
+  if (validatesOnChange.value) validateAfterChange();
+  // A change of the parent takes back an error of a validation as an edit does, after the render
+  // that shows the value. A validation that waits after a leave validates the new value.
+  else if (result.value?.errors.length) {
+    void nextTick(() => {
+      if (!waiting) takeBackError();
+    });
+  }
 }
 
 function dropValidation() {

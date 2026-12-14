@@ -1,4 +1,4 @@
-import { computed, nextTick, watch, type Ref } from 'vue';
+import { computed, nextTick, type Ref } from 'vue';
 import { controlAttributes, type FieldForControl } from '../field/control';
 import { createChangeEventDetails, type ChangeEventDetails } from './changeEventDetails';
 import { useFormListener, useFormReset } from './formEvents';
@@ -73,7 +73,7 @@ export function useChecked(options: {
   const owner = () => options.owner?.();
   const checked = computed(() => owner()?.checked ?? own.value.value);
 
-  watch(checked, (next) => field?.setValue(next, next), { immediate: true });
+  field?.watchValue(() => [checked.value, checked.value]);
 
   useFormReset(options.element, (event) => {
     const group = owner();

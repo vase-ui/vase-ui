@@ -78,7 +78,7 @@ provide(fieldKey, {
     control.value = added;
     return () => (control.value = undefined);
   },
-  setValue: (value, filled) => field?.setValue(value, filled),
+  watchValue: (read) => field?.watchValue(read),
   onEdit: () => field?.onEdit(),
   onLeave: (left) => field?.onLeave(left),
   onReset: () => field?.onReset(),
