@@ -1,7 +1,9 @@
 import { expect } from 'vitest';
+import { reactive } from 'vue';
 import ScrollAreaPendingContent from '../../test/fixtures/ScrollAreaPendingContent.vue';
 import ScrollAreaSuspense from '../../test/fixtures/ScrollAreaSuspense.vue';
-import { mountPending, suspenseTest } from '../../test/suspense';
+import { mount } from '../../test/render';
+import { mountPending, showPending, suspenseTest } from '../../test/suspense';
 import { waitFor } from '../../test/waitFor';
 
 suspenseTest(
@@ -25,3 +27,21 @@ suspenseTest('the viewport detects overflow after Suspense discards Content', as
   row.style.height = '300px';
   await waitFor(() => expect(root.querySelector('.viewport')).toHaveAttribute('tabindex', '0'));
 });
+
+suspenseTest(
+  'the visible thumb follows a resize while another viewport waits for reveal',
+  async () => {
+    const scene = reactive({ pending: false });
+    const { root } = mount(ScrollAreaSuspense, { scene });
+    const thumb = root.querySelector<HTMLElement>('.thumb')!;
+    const height = () => thumb.style.getPropertyValue('--scroll-area-thumb-height');
+    await waitFor(() => expect(height()).toBe('50px'));
+    const discard = await showPending(scene);
+    root.querySelector<HTMLElement>('.row')!.style.height = '400px';
+    await waitFor(() => expect(height()).toBe('25px'));
+    const area = root.querySelector<HTMLElement>('.area')!;
+    expect(area.style.getPropertyValue('--scroll-area-corner-width')).toBe('0px');
+    await discard();
+    expect(height()).toBe('25px');
+  },
+);

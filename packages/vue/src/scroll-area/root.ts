@@ -1,6 +1,10 @@
-import { inject, type InjectionKey } from 'vue';
+import { inject, watchPostEffect, type InjectionKey } from 'vue';
 import { createError } from '../common/createError';
 import type { ScrollAreaRootState } from './types';
+
+export function useScrollAreaPart(register: () => () => void) {
+  watchPostEffect((onCleanup) => onCleanup(register()));
+}
 
 export type Orientation = 'vertical' | 'horizontal';
 

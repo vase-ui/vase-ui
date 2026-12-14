@@ -1,18 +1,9 @@
 <script setup lang="ts">
-import {
-  mergeProps,
-  onMounted,
-  onScopeDispose,
-  onUnmounted,
-  provide,
-  shallowRef,
-  useAttrs,
-  watch,
-} from 'vue';
+import { mergeProps, onMounted, onUnmounted, provide, shallowRef, useAttrs, watch } from 'vue';
 import { isElement, useElement, type ElementSlotProps } from '../common/element';
 import { styleDisableScrollbar } from '../common/styles';
 import { hasTabStop } from '../common/tabbable';
-import { injectScrollArea, stateAttributes, viewportKey } from './root';
+import { useScrollAreaPart, injectScrollArea, stateAttributes, viewportKey } from './root';
 import type { ScrollAreaViewportProps, ScrollAreaViewportState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -79,15 +70,16 @@ function readContent(fromFrame = false) {
   }
 }
 
-const remove = root.addViewport({
-  get element() {
-    return element.value;
-  },
-  measured() {
-    if (readLater) readContent();
-  },
-});
-onScopeDispose(remove);
+useScrollAreaPart(() =>
+  root.addViewport({
+    get element() {
+      return element.value;
+    },
+    measured() {
+      if (readLater) readContent();
+    },
+  }),
+);
 
 watch(
   element,

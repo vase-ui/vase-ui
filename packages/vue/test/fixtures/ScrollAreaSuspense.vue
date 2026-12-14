@@ -8,7 +8,7 @@ defineProps<{ scene: { pending: boolean } }>();
 <template>
   <ScrollArea.Root class="area" style="width: 100px; height: 100px">
     <ScrollArea.Viewport style="width: 100%; height: 100%">
-      <div style="height: 200px; width: 200px" />
+      <div class="row" style="height: 200px; width: 200px" />
     </ScrollArea.Viewport>
     <ScrollArea.Scrollbar style="width: 10px; height: 100px" keep-mounted>
       <ScrollArea.Thumb class="thumb" />
