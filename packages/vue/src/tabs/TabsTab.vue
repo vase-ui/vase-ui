@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Value = any">
-import { computed, mergeProps, onUnmounted, useAttrs, useId } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { givenId } from '../common/id';
@@ -45,10 +45,7 @@ const tab: RootTab = {
     return mounted.value ? element.value : null;
   },
 };
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part
-// registers before the call.
-const unregister = root.addTab(tab);
-onUnmounted(unregister);
+onScopeDispose(root.addTab(tab));
 
 defineExpose({ element });
 
