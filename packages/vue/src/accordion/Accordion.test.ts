@@ -542,9 +542,7 @@ describe('animation', () => {
     });
     await press('b');
     expect(log).toEqual(['leave a', 'enter b']);
-    await waitFor(() =>
-      expect(log).toEqual(['leave a', 'enter b', 'after-leave a', 'after-enter b']),
-    );
+    await waitFor(() => expect(log.slice(2).sort()).toEqual(['after-enter b', 'after-leave a']));
   });
 });
 

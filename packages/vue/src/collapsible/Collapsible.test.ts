@@ -411,24 +411,22 @@ describe('animation', () => {
     expect(panel()).toBeNull();
   });
 
-  test('an open during a leave renders one element at each moment; the new element enters after the old one goes', async () => {
-    const { root, panel, panels, press, log } = await mountCollapsible({
+  test('the panel enters at once when it opens again during its leave', async () => {
+    const { panel, panels, press, log } = await mountCollapsible({
       transition: 'collapsible-fade',
     });
     await press();
     await waitFor(() => expect(log).toContain('after-enter Panel'));
-    let most = 0;
-    const observer = new MutationObserver(() => (most = Math.max(most, panels().length)));
-    observer.observe(root, { childList: true, subtree: true });
     await press();
     const old = panel();
     await press();
-    expect(panels()).toEqual([old]);
+    expect(log.at(-1)).toBe(
+      'enter Panel collapsible-fade-enter-from collapsible-fade-enter-active',
+    );
     await waitFor(() =>
       expect(log.filter((entry) => entry.startsWith('after-enter'))).toHaveLength(2),
     );
-    observer.disconnect();
-    expect(most).toBe(1);
+    await waitFor(() => expect(panels()).toHaveLength(1));
     expect(panel()).not.toBe(old);
     expect(panel()!.className).toBe('Panel');
   });
@@ -443,24 +441,22 @@ describe('animation', () => {
     await waitFor(() => expect(log.at(-1)).toMatch(/^after-leave /));
     expect(panel()).toBeNull();
     for (let count = 0; count < 3; count++) await press();
-    await waitFor(() => expect(log.at(-1)).toBe('after-enter Panel'));
-    expect(panels()).toHaveLength(1);
-    expect(panel()!.className).toBe('Panel');
+    await waitFor(() => expect(panels().map((element) => element.className)).toEqual(['Panel']));
+    expect(log).toContain('after-enter Panel');
     for (let count = 0; count < 3; count++) await press();
-    await waitFor(() => expect(log.at(-1)).toMatch(/^after-leave /));
-    await settle();
-    expect(panel()).toBeNull();
+    await waitFor(() => expect(panels()).toHaveLength(0));
+    expect(log.at(-1)).toMatch(/^after-leave /);
   });
 
-  test('an open during a leave of JavaScript hooks waits for the call of done', async () => {
+  test('an open during a JavaScript leave starts the enter before the leave calls done', async () => {
     const { panel, panels, press, log } = await mountCollapsible({ transition: 'js' });
     await press();
     await press();
     const old = panel();
     await press();
-    expect(panels()).toEqual([old]);
+    expect(log).toEqual(['enter Panel', 'leave Panel', 'enter Panel']);
     await waitFor(() =>
-      expect(log).toEqual(['enter Panel', 'leave Panel', 'done Panel', 'enter Panel']),
+      expect(log).toEqual(['enter Panel', 'leave Panel', 'enter Panel', 'done Panel']),
     );
     expect(panels()).toHaveLength(1);
     expect(panel()).not.toBe(old);
@@ -505,23 +501,20 @@ describe('size variables', () => {
   });
 
   test('after an open during a leave, the new element has the variables before v-enter-to', async () => {
-    const { panel, press, log, root } = await mountCollapsible({
+    const { press, log, root } = await mountCollapsible({
       transition: 'collapsible-size',
       scene: { lines: 3 },
     });
     await press();
     await waitFor(() => expect(log).toContain('after-enter Panel'));
     await press();
-    const old = panel();
-    await press();
     const heights: string[] = [];
     const observer = new MutationObserver(() => {
-      const element = panel();
-      if (element !== old && element?.classList.contains('collapsible-size-enter-to')) {
-        heights.push(element.style.getPropertyValue('--collapsible-panel-height'));
-      }
+      const element = root.querySelector<HTMLElement>('.collapsible-size-enter-to');
+      if (element) heights.push(element.style.getPropertyValue('--collapsible-panel-height'));
     });
     observer.observe(root, { attributeFilter: ['class'], subtree: true });
+    await press();
     await waitFor(() =>
       expect(log.filter((entry) => entry.startsWith('after-enter'))).toHaveLength(2),
     );

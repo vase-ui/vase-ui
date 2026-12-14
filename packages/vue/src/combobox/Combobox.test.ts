@@ -1368,9 +1368,11 @@ describe('more rules', () => {
     expect(first.className).toContain('fade-leave-active');
     root.modelValue = 'Banana';
     await nextTick();
+    const clear = document.querySelector('[data-testid="clear"].fade-enter-active');
+    expect(clear).not.toBeNull();
     await waitFor(() => expect(first.isConnected).toBe(false));
-    await waitFor(() => expect(byTestId('clear')).not.toBe(null));
-    expect(byTestId('clear')!.className).toContain('fade-enter');
+    expect(byTestId('clear')).toBe(clear);
+    await waitFor(() => expect(clear!.className).toBe(''));
   });
 
   test('typed text puts the list at its top', async () => {

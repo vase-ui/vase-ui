@@ -1,6 +1,5 @@
 import { computed, mergeProps, onUnmounted, useId, watch, type Ref } from 'vue';
 import { givenId } from '../common/id';
-import { useEnterAfterLeave } from '../common/useEnterAfterLeave';
 import type { CollapsiblePart } from './part';
 
 // With `normal`, no alignment moves the content out of a box of height 0, so the scroll size is the
@@ -31,7 +30,6 @@ export function useCollapsiblePanel(
   onUnmounted(unregister);
 
   watch(() => part.open, writeSize);
-  const { waiting } = useEnterAfterLeave(() => part.open, options.element);
   // A new element, and a kept element that shows, get the size that they have at their closed style.
   watch(
     [options.element, () => part.open],
@@ -70,9 +68,7 @@ export function useCollapsiblePanel(
 
   return {
     /** The element is in the DOM. */
-    shown: computed(
-      () => (part.open && !waiting.value) || options.keepMounted() || options.hiddenUntilFound(),
-    ),
+    shown: computed(() => part.open || options.keepMounted() || options.hiddenUntilFound()),
     elementProps(own: Record<string, unknown>, attrs: Record<string, unknown>) {
       const closed = !part.open;
       const untilFound = options.hiddenUntilFound();

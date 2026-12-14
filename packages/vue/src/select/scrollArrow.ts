@@ -1,5 +1,4 @@
 import { computed, onUnmounted, type Ref } from 'vue';
-import { useEnterAfterLeave } from '../common/useEnterAfterLeave';
 import { useTimeout } from '../common/useTimeout';
 import { getMaxScrollOffset, normalizeScrollOffset } from '../common/scrollEdges';
 import type { ListItem } from '../list/list';
@@ -66,7 +65,6 @@ export function useScrollArrow(
       context.scrollable.value[direction] &&
       context.root.interaction !== 'touch',
   );
-  const { waiting } = useEnterAfterLeave(() => visible.value, element);
   const state = computed<SelectScrollArrowState>(() => ({
     direction,
     visible: visible.value,
@@ -94,7 +92,7 @@ export function useScrollArrow(
 
   return {
     state,
-    rendered: computed(() => (visible.value && !waiting.value) || keepMounted()),
+    rendered: computed(() => visible.value || keepMounted()),
     listeners: {
       onPointerover(event: PointerEvent) {
         position = { x: event.clientX, y: event.clientY };

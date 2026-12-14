@@ -1,7 +1,7 @@
 import { computed, onMounted, shallowRef } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
 
-// Vue has no public API that tells a hydration from a client-only mount in `setup`.
+// Vue 3.5 has no public API that tells a hydration from a client-only mount in `setup`.
 // The lifecycle gives two facts. A server render never calls `onMounted`.
 // An app that hydrates calls it after the hydration of the component.
 // https://vuejs.org/api/composition-api-lifecycle.html#onmounted

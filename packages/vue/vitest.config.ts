@@ -7,7 +7,7 @@ import { playwright } from '@vitest/browser-playwright';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { postcssFollowSiteTheme } from '../../docs/.vitepress/postcssFollowSiteTheme.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
-import expectations from './test/vaporParts/expectedFailures.json' with { type: 'json' };
+import { failuresFor, files } from './test/vaporParts/failures.ts';
 import { lockClipboard, unlockClipboard } from './test/server/clipboard.ts';
 import { collectGarbage } from './test/server/collectGarbage.ts';
 import { inspectBrowserFrame } from './test/server/inspectBrowserFrame.ts';
@@ -27,8 +27,11 @@ const browserOptions = {
     unlockClipboard,
   },
 };
-const vaporPartsFiles = Object.keys(expectations.files);
-for (const file of vaporPartsFiles) {
+const vaporPartsFiles = [];
+for (const [file, { fails }] of Object.entries(files)) {
+  if (!Object.keys(fails).length || Object.keys(failuresFor(file, 'vapor-parts')).length) {
+    vaporPartsFiles.push(file);
+  }
   const path = resolve(import.meta.dirname, file);
   if (!existsSync(path) || !statSync(path).isFile()) {
     throw new Error(`expectedFailures.json lists a path that is not a file: ${file}`);
@@ -93,6 +96,7 @@ export default defineConfig({
               {
                 browser: 'chromium',
                 name: 'vapor',
+                setupFiles: [resolve(import.meta.dirname, 'test/vaporParts/expectFailures.ts')],
                 provide: { testApp: 'vapor', app: 'vdom' },
               },
             ],

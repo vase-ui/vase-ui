@@ -1,6 +1,6 @@
 import { appendFileSync } from 'node:fs';
 import type { Reporter, TestCase, TestModule, TestResult } from 'vitest/node';
-import expectations from './expectedFailures.json' with { type: 'json' };
+import { causes, failuresFor } from './failures.ts';
 
 export function actualPass(result: TestResult, expectsFailure: boolean): boolean | undefined {
   if (result.state === 'pending' || result.state === 'skipped') return undefined;
@@ -29,25 +29,25 @@ export function* resultsForFile(
 
 export default class CauseReporter implements Reporter {
   onTestRunEnd(modules: readonly TestModule[]) {
-    const counts = new Map(
-      Object.keys(expectations.causes).map((cause) => [cause, { passed: 0, failed: 0, absent: 0 }]),
-    );
-    const tests = new Map(modules.map((file) => [file.relativeModuleId, file.children.allTests()]));
-    for (const [file, { fails }] of Object.entries(expectations.files)) {
-      for (const [cause, passed] of resultsForFile(fails, tests.get(file) ?? [])) {
-        const count = counts.get(cause);
-        if (!count) continue;
+    const counts = new Map<string, { passed: number; failed: number; absent: number }>();
+    for (const file of modules) {
+      const fails = failuresFor(file.relativeModuleId, file.project.name);
+      for (const [cause, passed] of resultsForFile(fails, file.children.allTests())) {
+        const count = counts.get(cause) ?? { passed: 0, failed: 0, absent: 0 };
+        counts.set(cause, count);
         if (passed === undefined) count.absent++;
         else if (passed) count.passed++;
         else count.failed++;
       }
     }
+    if (!counts.size) return;
     const table = [
       '| Vue cause | Passed | Failed | Did not run |',
       '| --- | ---: | ---: | ---: |',
       ...Array.from(
         counts,
-        ([cause, { passed, failed, absent }]) => `| ${cause} | ${passed} | ${failed} | ${absent} |`,
+        ([cause, { passed, failed, absent }]) =>
+          `| [${cause}](${causes[cause].link}) | ${passed} | ${failed} | ${absent} |`,
       ),
     ].join('\n');
     console.log(table);

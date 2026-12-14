@@ -258,8 +258,8 @@ describe('the hydration', () => {
     expect(server.at('h1')).toHaveAttribute('aria-valuenow', '60');
   });
 
-  // Vue 3.6 runs no `<Suspense>` in a Vapor app with Vapor parts, and the fixture has an async
-  // `setup` in a `<Suspense>`.
+  // The async panel needs `<Suspense>`, which pure Vapor lacks
+  // (https://github.com/vuejs/core/pull/16387).
   test.skipIf(inject('app') === 'vapor')(
     'a panel below an async setup: the server HTML of the panels beside it lacks it, and after the hydration each panel has the layout of all',
     async () => {

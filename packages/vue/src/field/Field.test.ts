@@ -850,7 +850,7 @@ describe('Field.Error', () => {
     { name: 'its own element', error: {}, tag: 'div' },
     { name: 'an element of as', error: { as: 'p' }, tag: 'p' },
   ])(
-    'in a <Transition>, a show during the leave renders one element at each moment; the new element enters after the old one goes, and the input names it: $name',
+    'the error enters at once when it shows again during its leave, and the input names it: $name',
     async ({ error, tag }) => {
       const root = reactive({ invalid: true });
       const { root: element } = mount(ErrorInTransition, { root, error });
@@ -859,21 +859,16 @@ describe('Field.Error', () => {
       const errors = () => [...field.querySelectorAll(`:scope > ${tag}`)];
       const input = field.querySelector('input')!;
       const [old] = errors();
-      let most = 0;
-      const observer = new MutationObserver(() => (most = Math.max(most, errors().length)));
-      observer.observe(field, { childList: true });
       root.invalid = false;
       await nextTick();
       root.invalid = true;
       await nextTick();
-      expect(errors()).toEqual([old]);
+      expect(errors().find((element) => element !== old)).toHaveClass('error-enter-active');
       await waitFor(() => {
         expect(errors()).toHaveLength(1);
         expect(errors()[0]).not.toBe(old);
         expect(errors()[0]!.className).toBe('');
       });
-      observer.disconnect();
-      expect(most).toBe(1);
       expect(input).toHaveAttribute('aria-describedby', errors()[0]!.id);
     },
   );

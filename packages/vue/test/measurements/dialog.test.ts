@@ -350,7 +350,7 @@ describe('a component that replaces another one', () => {
     },
   );
 
-  // Vue 3.6 runs no `<Suspense>` in a Vapor app with Vapor parts.
+  // Pure Vapor has no `<Suspense>` (https://github.com/vuejs/core/pull/16387).
   describe.skipIf(inject('app') === 'vapor')('in a <Suspense>', () => {
     test('the new Vapor page has the order of no wrapper; else the new page runs `setup` first, and the old one unmounts last', async () => {
       const { log } = await swap('Suspense');
@@ -369,8 +369,8 @@ describe('a component that replaces another one', () => {
       );
     });
 
-    // In a Vapor template, the `<Suspense>` of Vue 3.6 gets no pending branch: the new Vapor page
-    // replaces the old one before its async `setup` ends.
+    // Even with interop, `<Suspense>` has no pending branch for a Vapor page in a Vapor template
+    // (https://github.com/vuejs/core/pull/16387).
     test.skipIf(vaporFixtures())(
       'the effect of a new page that waits runs after the wait, and never when the old page comes back',
       async () => {

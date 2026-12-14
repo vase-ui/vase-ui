@@ -2,7 +2,6 @@
 import { computed, mergeProps, useAttrs } from 'vue';
 import { useButton } from '../common/button';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
-import { useEnterAfterLeave } from '../common/useEnterAfterLeave';
 import { hasContent, useHasSlot } from './label';
 import { injectToastRoot } from './root';
 import type { ToastActionProps, ToastActionState } from './types';
@@ -27,11 +26,9 @@ const button = useButton({
 const hasSlot = useHasSlot();
 // The content of the toast wins over the slot.
 const content = computed(() => root.toast.actionProps?.children);
-const needed = computed(() =>
+const shown = computed(() =>
   content.value === undefined ? hasSlot.value : hasContent(content.value),
 );
-const { waiting } = useEnterAfterLeave(() => needed.value, element);
-const shown = computed(() => needed.value && !waiting.value);
 
 const state = computed<ToastActionState>(() => ({ type: root.toast.type }));
 

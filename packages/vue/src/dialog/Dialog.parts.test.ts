@@ -148,7 +148,8 @@ describe('the open state', () => {
     expect(trigger()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  // Vue 3.6 runs no `<Suspense>` in a Vapor app with Vapor parts.
+  // The async popup content needs `<Suspense>`, which pure Vapor lacks
+  // (https://github.com/vuejs/core/pull/16387).
   test.skipIf(inject('app') === 'vapor')(
     'an async component in the popup of an open dialog in a <Suspense> shows when it loads',
     async () => {

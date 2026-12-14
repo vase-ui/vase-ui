@@ -25,7 +25,7 @@
     "test:size": "node --test \"scripts/size/*.test.ts\"",
     "test:repo": "node --test \"scripts/repo/*.test.ts\"",
     "test:benchmarks": "node --test \"benchmarks/**/*.test.ts\"",
-    "install:vue-3.6": "pnpm --filter @vase-ui/vue --filter @vase-ui/vite-fixture update --save-exact vue@3.6.0-rc.15",
+    "install:vue-3.6": "pnpm --filter @vase-ui/vue --filter @vase-ui/vite-fixture update --save-exact vue@3.6.0-rc.19",
     "thanks:render": "node scripts/thanks/render.ts",
     "docs:dev": "pnpm --filter @vase-ui/docs dev",
     "docs:build": "pnpm --filter @vase-ui/docs build",
@@ -59,11 +59,11 @@
     "marked": "18.2.0",
     "prettier": "3.9.10",
     "resolve-pkg-maps": "1.0.0",
-    "tsdown": "0.23.7",
+    "tsdown": "0.23.10",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.2",
     "vue": "3.5.46",
-    "vue-component-meta": "3.3.14",
+    "vue-component-meta": "3.4.1",
     "vue-eslint-parser": "10.4.2"
   }
 }

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { useEnterAfterLeave } from '../common/useEnterAfterLeave';
 import { injectCalendar, stateAttributes } from './root';
 import type { CalendarMonthsProps, CalendarMonthsState, CalendarPage } from './types';
 
@@ -21,8 +20,7 @@ defineSlots<{
 const calendar = injectCalendar();
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-const { waiting } = useEnterAfterLeave(() => calendar.view === 'day', element);
-const shown = computed(() => calendar.view === 'day' && !waiting.value);
+const shown = computed(() => calendar.view === 'day');
 const state = computed<CalendarMonthsState>(() => ({
   ...calendar.state,
   navigationDirection: calendar.navigationDirection,

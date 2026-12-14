@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, provide, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { useEnterAfterLeave } from '../common/useEnterAfterLeave';
 import { gridKey } from './cell';
 import { formatFieldName, getRows } from './pages';
 import { injectCalendar, stateAttributes } from './root';
@@ -23,8 +22,7 @@ defineSlots<{
 const calendar = injectCalendar();
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-const { waiting } = useEnterAfterLeave(() => calendar.view === 'year', element);
-const shown = computed(() => calendar.view === 'year' && !waiting.value);
+const shown = computed(() => calendar.view === 'year');
 const columnCount = computed(() => Math.max(1, Math.floor(props.columns)));
 const rows = computed(() => getRows(calendar.yearCells, columnCount.value));
 

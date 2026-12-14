@@ -86,27 +86,22 @@ async function nextFrame() {
 }
 
 describe('<Tabs.Indicator />', () => {
-  test('in a <Transition>, a value during the leave renders one indicator at each moment; the new indicator enters after the old one goes', async () => {
+  test('the indicator enters at once when a tab becomes active during its leave', async () => {
     const root = reactive<{ modelValue: string | null }>({ modelValue: 'a' });
     const { root: host } = mount(TabsInTransition, { root });
     await nextTick();
     const indicators = () => [...host.querySelectorAll('.Indicator')];
     const [old] = indicators();
-    let most = 0;
-    const observer = new MutationObserver(() => (most = Math.max(most, indicators().length)));
-    observer.observe(host, { childList: true, subtree: true });
     root.modelValue = null;
     await nextTick();
     root.modelValue = 'b';
     await nextTick();
-    expect(indicators()).toEqual([old]);
+    expect(indicators().find((element) => element !== old)).toHaveClass('panel-enter-active');
     await waitFor(() => {
       expect(indicators()).toHaveLength(1);
       expect(indicators()[0]).not.toBe(old);
       expect(indicators()[0]!.className).toBe('Indicator');
     });
-    observer.disconnect();
-    expect(most).toBe(1);
   });
 
   test('exposes null active tab state when the selected value has no matching tab', async () => {

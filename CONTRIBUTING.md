@@ -45,7 +45,7 @@ pnpm --filter @vase-ui/vue exec playwright install chromium firefox webkit
 | `pnpm docs:search-focus` | Checks the focus of the search box of the built site in Chromium and Firefox, and on macOS also in WebKit. Run `pnpm docs:build` first. |
 | `pnpm docs:ios-backdrop` | Opens the first demo of the Dialog, Alert Dialog and Drawer pages on the built site, with the page scrolled. It applies the rules that only Safari on iOS applies, and it fails when the backdrop does not cover the view. It runs in Chromium, Firefox and WebKit. Run `pnpm docs:build` first. |
 | `pnpm test:vapor` | Runs the browser tests in Chromium. `createRenderer` of `#test-utils` then mounts each test in a Vapor app. It needs Vue 3.6. |
-| `pnpm test:vapor-parts` | Compiles the parts as Vapor components and runs the files of `packages/vue/test/vaporParts/expectedFailures.json` in Chromium. It needs Vue 3.6, and it runs alone. |
+| `pnpm test:vapor-parts` | Compiles the parts as Vapor components and runs the files for `vapor-parts` in `packages/vue/test/vaporParts/expectedFailures.json` in Chromium. It needs Vue 3.6, and it runs alone. |
 | `pnpm --filter @vase-ui/vue test:vue-3.6` | Runs the browser tests of the `.test.ts` files of `src` and `test/measurements`, and of `test/as.test.ts`, with Vue 3.6. Each file runs in four setups: a virtual DOM app or a Vapor app, with the parts compiled in either mode. |
 | `pnpm test:nuxt` | Tests the Nuxt fixture, `fixtures/nuxt`, which uses the Nuxt module of the package. It runs a production build, then the development server, in Chromium. Then it runs a production build with no `Temporal` in Chromium, Firefox and WebKit. Run `pnpm build` first. |
 | `pnpm --filter @vase-ui/nuxt-fixture typecheck` | Runs `nuxt prepare`, then the vue-tsc of `packages/vue` on the app of the Nuxt fixture. Run `pnpm build` first. |
@@ -76,9 +76,7 @@ Each pnpm patch in `patches` corrects a fault of a dependency. When a release of
 | Patch | Fault | Check |
 | --- | --- | --- |
 | `vue-component-meta` | The package lists no exposed member of an SFC that has `generic`. | `pnpm test:parity` |
-| `@vue/language-core` | The package changes `//` in an attribute value of a component into a comment ([vuejs/language-tools#6241](https://github.com/vuejs/language-tools/pull/6241)). | `docs/examples/type-check/AbsoluteUrlAttribute.vue` in `pnpm docs:typecheck` |
 | `@vitest/browser-playwright` | A real click, key press or drag that is the first browser command of a test file can fail ([vitest-dev/vitest#11876](https://github.com/vitest-dev/vitest/issues/11876), [vitest-dev/vitest#11928](https://github.com/vitest-dev/vitest/issues/11928)). | `test/browserFrame.test.ts`. Delete it, `test/server/inspectBrowserFrame.ts` and the command `inspectBrowserFrame` of `vitest.config.ts` with the patch. |
-| `rolldown-plugin-dts` | A bundled declaration file loses its `/// <reference lib="…" />` line, so a date or time entry point loses the `Temporal` types. Remove the patch when `tsdown` uses a release with the correction. | "Check the declarations that name Temporal" in `pnpm check:package` |
 | `vitepress` | The search box returns the focus to `<body>` when it closes, and the Tab key of some browsers leaves the open box. | `pnpm docs:search-focus` |
 | `@floating-ui/dom` and `@floating-ui/core` | A CSS `zoom` on `<html>` or `<body>`, or on an ancestor with `positionMethod: 'fixed'`, moves the popup away from its anchor. The patches hold [floating-ui/floating-ui#3492](https://github.com/floating-ui/floating-ui/pull/3492). Remove them with the 1.8.1 releases ([floating-ui/floating-ui#3495](https://github.com/floating-ui/floating-ui/pull/3495)). | The cases of a `zoom` on `<html>` and `<body>` in `src/popover/Popover.test.ts` and `src/navigation-menu/NavigationMenu.test.ts` |
 
@@ -87,7 +85,6 @@ For a release without the correction, make the patch again. pnpm refuses an inst
 When you change the version of a tool, do these checks too:
 
 - `vitepress`: compare the two expressions of `localSearchPlugin.ts` with their copy in `scripts/docs/searchIndex.test.ts`. When they differ, change the copy and the headings that `apiReferenceSearchHtml` writes. Then run `pnpm docs:dev`, open a component page and edit a JSDoc description of its API reference in `packages/vue/src`. The open page must show the new text, through `docs/.vitepress/viteFollowSource.ts`.
-- `vitest`: search the `dist` folder of the new version for `VITEST_CHROMIUM_GC_DISK_THRESHOLD_GB`. When the version does not read the variable, find another way to collect the garbage of Chromium after each test file. [Where a test runs](#where-a-test-runs) gives the reason. When a release keeps the modules in the cache of the browser ([vitest-dev/vitest#11914](https://github.com/vitest-dev/vitest/pull/11914)), delete the variable from `.github/workflows/ci.yml`.
 - Node.js: `common/date-time-field/layout.node.test.ts` makes the layouts of `my`, `ksh` and `sc` in Node.js. When `.node-version` names a release with the correction of [nodejs/node#67076](https://github.com/nodejs/node/issues/67076), its cases and `test/measurements/date-time-field.node.test.ts` fail. Change those cases and each page of the docs that gives these layouts. Keep the check of `getSegmentLayout`, because Firefox and WebKit have no `year` in `resolvedOptions()` for these formats either.
 
 ## Pull requests
@@ -435,7 +432,7 @@ A production build has no error texts:
 - A file `*.test.ts` or `*.test.tsx` runs in Chromium, Firefox and WebKit. A file `*.node.test.ts` or `*.node.test.tsx` runs in Node.js with no DOM, for the server render and for logic with no DOM. There is no jsdom.
 - A file `*.spec.ts`, `*.spec.tsx` or `*.spec.vue` is a type test. vue-tsc checks it, and no test runner runs it. A `.spec.vue` file starts with `<!-- @strictTemplates true -->`, so vue-tsc reports an unknown prop as it does for a consumer that sets `strictTemplates`.
 - [Setup](#setup) gives the commands that run the tests with Vue 3.6. Only an SFC compiles in Vapor mode, so a test of a family mounts SFC fixtures.
-- Each file of `test/vaporParts/expectedFailures.json` lists the cases that fail in the project `vapor-parts` for a cause in Vue. Each cause has an issue link. A fault of Vase UI gets no entry.
+- `test/vaporParts/expectedFailures.json` lists each expected Vue failure by file, case and setup. Use `vapor`, `vapor-parts` or a setup name from `vitest.vue-3.6.config.ts` without the browser. An empty `fails` runs the file in `vapor-parts` with no expected failure. Link each cause to a Vue issue, pull request or commit. Set `fixedOnMinor` when the case must pass on the pinned Vue commit. A fault of Vase UI gets no entry.
 - The jobs that run Vue 3.6 install a prerelease, so `required` does not need them.
 - `test/server/engineInstances.ts` runs the test files of Firefox one at a time, because Firefox has one mouse for all its windows. Its comments give the reasons for the preferences of Firefox.
 - The job `test-browser` of CI runs the Firefox tests and the WebKit tests in shards. To run one shard on your machine, add its flag: `pnpm test:firefox --shard=1/3`. Add a WebKit shard when the files of a shard pass about 400.
@@ -443,7 +440,6 @@ A production build has no error texts:
 - A test can read a file by its path and not import it. Keep such a file in the folder of the test or below it. For a file elsewhere, add its path to the files of `scripts/ci/selectTests.ts` that run each test file.
 - Set the `timeout-minutes` of a job to 1.5 times the 95th percentile of its passed runs in the merge queue. Round it up to a multiple of 5 minutes. For a job with a matrix, use the slowest entry. When a passed run takes more than two thirds of the limit, measure the job again.
 - On macOS, `test/server/engineInstances.ts` starts WebKit with full keyboard access through `test/webkitFullKeyboardAccess.sh`. Full keyboard access does not put a link in the order of the Tab key. So a case that tabs to a link fails in WebKit on macOS.
-- On Linux, Chromium keeps a block of shared memory for each module that a new test frame loads, until a garbage collection. CI sets `VITEST_CHROMIUM_GC_DISK_THRESHOLD_GB`, so Vitest collects the garbage after each test file. Without it, a long run loses its connection with `Browser connection was closed`.
 - The tests of `fixtures/nuxt` run in Node and read the pages of the Nuxt app in Chromium. The cases of an engine with no `Temporal` also run in Firefox and WebKit. The job `test-nuxt` runs them, and `required` needs that job.
 
 ### Test helpers
