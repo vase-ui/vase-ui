@@ -70,6 +70,9 @@ function setup(
           ? [
               ...Object.keys(files).filter((file) => Object.keys(failuresFor(file, name)).length),
               'src/**/*.suspense.test.ts',
+              'src/navigation-menu/NavigationMenu.test.ts',
+              'test/as.test.ts',
+              'test/measurements/as.test.ts',
               'test/measurements/dialog.test.ts',
             ]
           : ['src/**/*.test.ts', 'test/measurements/*.test.ts', 'test/as.test.ts'],

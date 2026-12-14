@@ -7,6 +7,7 @@ import { createAppOf } from './render';
 export interface AppSupport {
   suspense: boolean;
   replacement: boolean;
+  routerLink: boolean;
 }
 
 declare module 'vitest/browser' {
@@ -19,7 +20,7 @@ declare module 'vitest/browser' {
 const fixtures = import.meta.glob<{ default: Component }>('/test/fixtures/Probe*.vue');
 
 async function probe(
-  name: 'Suspense' | 'Replacement',
+  name: 'Suspense' | 'Replacement' | 'RouterLink',
   props: Record<string, unknown>,
   check: (root: Element) => boolean | Promise<boolean>,
 ) {
@@ -62,7 +63,13 @@ async function probeApp(): Promise<AppSupport> {
     return !!kept && root.textContent === 'New';
   });
 
-  const support = { suspense, replacement };
+  const routerLink = await probe(
+    'RouterLink',
+    {},
+    (root) => root.querySelector('a[href="/"]')?.textContent === 'Home',
+  );
+
+  const support = { suspense, replacement, routerLink };
   await commands.appSupport(support);
   return support;
 }

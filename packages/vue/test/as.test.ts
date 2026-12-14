@@ -2,6 +2,7 @@ import { describe, expect, inject, onTestFinished, test } from 'vitest';
 import { nextTick, version } from 'vue';
 import AsParts from './fixtures/AsParts.vue';
 import MeasureRegisteredButton from './fixtures/MeasureRegisteredButton.vue';
+import { supports } from './probes';
 import { createAppOf, hydrate, mount, renderOnServer, type Exposed } from './render';
 import { waitFor } from './waitFor';
 
@@ -68,11 +69,9 @@ const PARTS = Object.keys(TAGS);
 const SECTIONS = Object.fromEntries(PARTS.map((part) => [part, 'section']));
 
 const app = inject('app');
-// A Vapor part renders a virtual DOM component, and a virtual DOM part renders a Vapor component,
-// only with the interop plugin. With Vue 3.5, `<script setup vapor>` compiles as virtual DOM.
 const COMPONENTS = [
   // The root element of `RouterLink`, which exposes nothing.
-  ...(app === 'vapor' ? [] : [{ name: 'RouterLink', element: 'a' }]),
+  ...(supports.routerLink ? [{ name: 'RouterLink', element: 'a' }] : []),
   // The `<span>` that the component exposes in a `<div>`.
   { name: 'ExposedInner', element: 'span' },
   // The `<button>` that a Vapor component exposes.

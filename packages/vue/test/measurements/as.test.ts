@@ -10,6 +10,7 @@ import MeasureComponentIs from '../fixtures/MeasureComponentIs.vue';
 import MeasureComponentIsVapor from '../fixtures/MeasureComponentIsVapor.vue';
 import MeasureGlobalButton from '../fixtures/MeasureGlobalButton.vue';
 import MeasureRegisteredButton from '../fixtures/MeasureRegisteredButton.vue';
+import { supports } from '../probes';
 import { createAppOf, hydrate, mount, renderOnServer } from '../render';
 
 type Is = 'h2' | 'router-link' | 'vapor';
@@ -40,10 +41,9 @@ function read(value: unknown) {
   return { instance: { $el: localName(instance.$el), element: localName(instance.element) } };
 }
 
-/** Whether the parent can render `is`: a virtual DOM component in a Vapor app needs interop. */
 function renders(is: Is, fixture: Component) {
+  if (is === 'router-link') return supports.routerLink;
   const vaporParent = fixture === MeasureComponentIsVapor || (vue36 && vaporApp);
-  if (is === 'router-link') return !vaporParent || interop;
   if (is === 'vapor') return !vue36 || vaporParent || interop;
   return true;
 }

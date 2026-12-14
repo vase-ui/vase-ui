@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, inject, onTestFinished, test } from 'vitest';
+import { afterEach, describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { NavigationMenuRootChangeEventDetails } from '@vase-ui/vue/navigation-menu';
@@ -17,6 +17,7 @@ import {
   shownOpacity,
 } from '../../test/animation';
 import { movePointerThrough, touchDrag } from '../../test/pointer';
+import { supports } from '../../test/probes';
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { readAfter, readWhen } from '../../test/wait';
@@ -721,9 +722,7 @@ describe('the keys', () => {
     expect(document.activeElement).toBe(tabs[1]);
   });
 
-  // A Vapor app needs `vaporInteropPlugin` for the virtual DOM component `RouterLink`
-  // (https://github.com/vuejs/router/pull/2509).
-  test.skipIf(inject('app') === 'vapor')(
+  test.runIf(supports.routerLink)(
     'ArrowDown moves the focus between two router links in a content',
     async () => {
       mount(NavigationMenuRouterLinks);
