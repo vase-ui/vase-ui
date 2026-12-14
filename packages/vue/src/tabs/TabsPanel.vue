@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Value = any">
-import { computed, mergeProps, onUnmounted, useAttrs, useId, watch } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { injectTabsRoot, rootStateAttributes } from './root';
@@ -23,8 +23,6 @@ const open = computed(() => root.value === props.value);
 const shown = computed(() => open.value || props.keepMounted);
 const state = computed<TabsPanelState>(() => ({ ...root.state, hidden: !open.value }));
 
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part
-// registers before the call.
 const unregister = root.addPanel({
   get value() {
     return props.value;
@@ -36,7 +34,7 @@ const unregister = root.addPanel({
     return shown.value;
   },
 });
-onUnmounted(unregister);
+onScopeDispose(unregister);
 
 // Vue does not patch an element that leaves in a `<Transition>`. A style of the leave then reads
 // the side of the new tab.
