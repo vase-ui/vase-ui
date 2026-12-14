@@ -29,8 +29,8 @@ const viewport = () => document.querySelector<HTMLElement>('[data-testid="viewpo
 const toastRoot = (id: string) => document.querySelector<HTMLElement>(`[data-id="${id}"]`);
 const byId = (id: string) => document.getElementById(id)!;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-// A label that is a function gives virtual DOM content. A Vapor app renders it only with the
-// interop plugin.
+// A Vapor app needs `vaporInteropPlugin` to render a label function as a virtual DOM component
+// (https://github.com/vuejs/core/issues/14692).
 const rendersVnodes = inject('app') !== 'vapor';
 
 async function mountToasts(props: Props = {}) {

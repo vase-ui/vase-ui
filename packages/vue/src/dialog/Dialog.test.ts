@@ -514,7 +514,8 @@ describe('the handle', () => {
     await waitFor(() => expect(byTestId('payload')).toHaveTextContent('second'));
   });
 
-  // Vue 3.6 runs no `<Suspense>` in a Vapor app with Vapor parts.
+  // The page swap needs `<Suspense>`, which pure Vapor lacks
+  // (https://github.com/vuejs/core/pull/16387).
   test.skipIf(inject('app') === 'vapor')(
     'a <Suspense> that replaces a page by a page with the same handle gives the handle to the new page',
     async () => {

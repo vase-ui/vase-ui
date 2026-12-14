@@ -1,4 +1,4 @@
-import { describe, expect, inject, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { SelectRootOpenChangeEventDetails } from '@vase-ui/vue/select';
@@ -610,7 +610,7 @@ describe.skipIf(server.browser !== 'chromium')('a touch open', () => {
   });
 });
 
-describe.runIf(inject('app') === 'vdom')('the renders', () => {
+describe('the renders', () => {
   test('a direct open renders the content of the popup once', async () => {
     const renders: Record<string, number> = {};
     const count = (part: string) => {

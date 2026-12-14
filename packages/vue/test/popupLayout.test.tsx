@@ -128,6 +128,8 @@ it('updates the positioner when the controlled Navigation Menu value changes', a
   await waitFor(() => expect(style.getPropertyValue('--positioner-width')).toBe('120px'));
 });
 
+// A virtual DOM app needs `vaporInteropPlugin` to render `VaporPopupLayout`
+// (https://github.com/vuejs/core/pull/15990).
 it.runIf(isVaporApp)(
   'gives the size of the popup of a Vapor element slot to the positioner',
   async () => {

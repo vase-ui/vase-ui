@@ -721,8 +721,8 @@ describe('the keys', () => {
     expect(document.activeElement).toBe(tabs[1]);
   });
 
-  // `RouterLink` is a virtual DOM component, and a Vapor app renders one only with the interop
-  // plugin.
+  // A Vapor app needs `vaporInteropPlugin` for the virtual DOM component `RouterLink`
+  // (https://github.com/vuejs/router/pull/2509).
   test.skipIf(inject('app') === 'vapor')(
     'ArrowDown moves the focus between two router links in a content',
     async () => {
