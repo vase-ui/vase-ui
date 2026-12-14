@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, onUnmounted, useAttrs, useId } from 'vue';
+import { computed, inject, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { useElement } from '../common/element';
 import { givenId } from '../common/id';
 import { legendKey } from './root';
@@ -25,14 +25,12 @@ const defaultId = root?.firstLegendId ?? generatedId;
 const elementId = computed(() => givenId(props.id) ?? defaultId);
 
 if (root) {
-  // Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the
-  // part registers before the call.
   const unregister = root.addLegend({
     get id() {
       return elementId.value;
     },
   });
-  onUnmounted(unregister);
+  onScopeDispose(unregister);
 }
 
 defineExpose({ element });
