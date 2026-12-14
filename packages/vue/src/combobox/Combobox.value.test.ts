@@ -1,8 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { h, nextTick, reactive } from 'vue';
+import BoldLabel from '../../test/fixtures/BoldLabel.vue';
+import ComboboxParts from '../../test/fixtures/ComboboxParts.vue';
 import ComboboxValueScene from '../../test/fixtures/ComboboxValueScene.vue';
+import ItalicLabel from '../../test/fixtures/ItalicLabel.vue';
+import SelectOne from '../../test/fixtures/SelectOne.vue';
+import ValueLabel from '../../test/fixtures/ValueLabel.vue';
 import { mount } from '../../test/render';
-import { vaporLabels } from '../../test/vaporLabels';
+import { vnodeLabelCases } from '../../test/vnodeLabelCases';
 
 type Props = Record<string, unknown>;
 
@@ -144,26 +149,40 @@ describe('the label of the value', () => {
     expect(valueText()).toBe('serif, mono');
   });
 
-  test('VUE-36: a label function of a value, of the items and of each value of `multiple` renders its content', async () => {
-    const labels = vaporLabels();
-    const own = {
-      value: 'test',
-      label: labels?.label ?? (() => h('span', { 'data-testid': 'node' }, 'Label')),
-    };
-    const first = await mountValue({ root: { defaultValue: own } });
-    expect(byTestId('node')).toHaveTextContent('Label');
-    first.unmount();
-    const items = [
-      { value: 'bold', label: labels?.bold ?? (() => h('strong', 'Bold Text')) },
-      { value: 'italic', label: labels?.italic ?? (() => h('em', 'Italic Text')) },
-    ];
-    const second = await mountValue({ items, root: { defaultValue: items[0] } });
-    expect(byTestId('value').querySelector('strong')).toHaveTextContent('Bold Text');
-    second.unmount();
-    await mountValue({ items, root: { multiple: true, defaultValue: items } });
-    expect(byTestId('value').querySelector('strong')).toHaveTextContent('Bold Text');
-    expect(byTestId('value').querySelector('em')).toHaveTextContent('Italic Text');
-    expect(valueText()).toBe('Bold Text, Italic Text');
+  test.each([
+    { name: 'component', label: ValueLabel, bold: BoldLabel, italic: ItalicLabel },
+    ...vnodeLabelCases({
+      name: 'function',
+      label: () => h('span', { 'data-testid': 'node' }, 'Label'),
+      bold: () => h('strong', 'Bold Text'),
+      italic: () => h('em', 'Italic Text'),
+    }),
+  ])(
+    'VUE-36: a $name labels a value, an item and each value of `multiple`',
+    async ({ label, bold, italic }) => {
+      const own = { value: 'test', label };
+      const first = await mountValue({ root: { defaultValue: own } });
+      expect(byTestId('node')).toHaveTextContent('Label');
+      first.unmount();
+      const items = reactive([
+        { value: 'bold', label: bold },
+        { value: 'italic', label: italic },
+      ]);
+      const second = await mountValue({ items, root: { defaultValue: items[0] } });
+      expect(byTestId('value').querySelector('strong')).toHaveTextContent('Bold Text');
+      second.unmount();
+      await mountValue({ items, root: { multiple: true, defaultValue: items } });
+      expect(byTestId('value').querySelector('strong')).toHaveTextContent('Bold Text');
+      expect(byTestId('value').querySelector('em')).toHaveTextContent('Italic Text');
+      expect(valueText()).toBe('Bold Text, Italic Text');
+    },
+  );
+
+  test('VUE-36: the input shows the value of an item with a component label', async () => {
+    const item = { value: 'bold', label: BoldLabel };
+    mount(ComboboxParts, { items: [item], root: { defaultValue: item } });
+    await nextTick();
+    expect(byTestId('input')).toHaveValue('bold');
   });
 });
 
@@ -223,14 +242,14 @@ describe('the placeholder', () => {
     expect(valueText()).toBe('Select options');
   });
 
-  test('VUE-36: a placeholder function renders its content', async () => {
-    await mountValue({
-      value: {
-        placeholder:
-          vaporLabels()?.select ??
-          (() => h('span', { 'data-testid': 'placeholder' }, 'Select one')),
-      },
-    });
+  test.each([
+    { name: 'component', placeholder: SelectOne },
+    ...vnodeLabelCases({
+      name: 'function',
+      placeholder: () => h('span', { 'data-testid': 'placeholder' }, 'Select one'),
+    }),
+  ])('VUE-36: a $name renders the placeholder', async ({ placeholder }) => {
+    await mountValue({ value: { placeholder } });
     expect(byTestId('placeholder')).toHaveTextContent('Select one');
   });
 });

@@ -1,5 +1,6 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, VNodeChild } from 'vue';
+import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes } from 'vue';
 import type { AsProps } from '../common/element';
+import type { RichLabel } from '../common/label';
 import type { FieldState } from '../field/control';
 import type { Group } from '../common/resolveValueLabel';
 import type { FocusTarget } from '../popup/focus';
@@ -80,7 +81,9 @@ export type ComboboxItems<Item, Value> =
 export interface ComboboxSharedRootProps<Item> {
   /**
    * The data of the items. With `items`, the root filters the data, and the `item` slot of
-   * `List` renders each item that the filter keeps.
+   * `List` renders each item that the filter keeps. An item's `label` can be text, a number,
+   * a component or a function that returns the content. A component gets no props.
+   * For a component or function label, the default text comes from the item's `value`.
    */
   items?: ComboboxItems<Item, any> | undefined;
   /** The items to show, in place of the result of `filter`. Keep the form of `items`. */
@@ -186,7 +189,7 @@ export interface ComboboxRootProps<
   multiple?: (Multiple & boolean) | undefined;
   /** Compares the value of an item with a selected value. The default is `Object.is`. */
   isItemEqualToValue?: ((itemValue: Value, value: Value) => boolean) | undefined;
-  /** The label of a value. An object with `label` gives its `label`. */
+  /** The text of a value. This text also replaces the label in `Combobox.Value`. */
   itemToStringLabel?: ((itemValue: Value) => string) | undefined;
   /** The text of a value in the form data. An object with `value` and `label` gives its `value`. */
   itemToStringValue?: ((itemValue: Value) => string) | undefined;
@@ -318,8 +321,11 @@ export interface ComboboxTriggerProps
 export interface ComboboxTriggerState extends ComboboxInputGroupState {}
 
 export interface ComboboxValueProps {
-  /** The text with no value, or a function that gives nodes. */
-  placeholder?: string | (() => VNodeChild) | undefined;
+  /**
+   * The content when the combobox has no value. Use text, a component or a function that
+   * returns the content. The component gets no props.
+   */
+  placeholder?: string | RichLabel | undefined;
 }
 
 export interface ComboboxValueState {}
