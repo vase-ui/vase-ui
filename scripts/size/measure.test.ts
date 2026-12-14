@@ -28,7 +28,7 @@ test('measures the packed release and each public browser import', async (t) => 
       name: '@fixture/ui',
       version: '1.0.0',
       type: 'module',
-      files: ['dist', 'NOTICE'],
+      files: ['dist', 'vapor', 'NOTICE'],
       exports: {
         '.': {
           types: './dist/index.d.ts',
@@ -36,6 +36,7 @@ test('measures the packed release and each public browser import', async (t) => 
           default: './dist/index.js',
         },
         './nuxt': './dist/nuxt.js',
+        './common/*': null,
         './*': {
           types: './dist/*/index.d.ts',
           browser: { production: './dist/*/index.js', default: './dist/*/dev.js' },
@@ -52,6 +53,8 @@ test('measures the packed release and each public browser import', async (t) => 
     'release.mjs',
     "import { writeFileSync } from 'node:fs'; writeFileSync('NOTICE', 'notice');",
   );
+  write('vapor/index.ts', "export { default } from './Button.vue';");
+  write('vapor/Button.vue', '<script setup vapor></script>');
   write('dist/index.js', "export const target = 'server';");
   write('dist/client.js', "export * from './dialog/index.js';");
   write(
@@ -106,6 +109,11 @@ test('measures the packed release and each public browser import', async (t) => 
     }),
   );
   assert.ok(pack.files.some((file) => file.path === 'NOTICE'));
+  assert.equal(
+    base.vaporSource,
+    statSync(join(directory, 'vapor/index.ts')).size +
+      statSync(join(directory, 'vapor/Button.vue')).size,
+  );
   assert.equal(base.packed, statSync(join(directory, pack.filename)).size);
   assert.equal(
     base.unpacked,

@@ -6,10 +6,14 @@ import {
   writeBarrel,
   writeModuleManifest,
 } from './scripts/build.ts';
+import { writeVaporSource } from './scripts/vapor.ts';
 
 writeBarrel('src/index.ts', ['src']);
 
 export default defineConfig({
   ...buildOptions({ index: 'src/index.ts', ...NUXT_MODULE_ENTRY, ...familyEntries('src') }, 'dist'),
-  onSuccess: () => writeModuleManifest('dist'),
+  onSuccess: async () => {
+    await writeModuleManifest('dist');
+    writeVaporSource();
+  },
 });

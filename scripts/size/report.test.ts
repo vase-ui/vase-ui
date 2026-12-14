@@ -6,6 +6,7 @@ import { sizeReport } from './report.ts';
 const base: PackageSize = {
   packed: 100,
   unpacked: 400,
+  vaporSource: 0,
   entries: {
     '@fixture/ui': { raw: 50, gzip: 30, brotli: 20 },
     '@fixture/ui/button': { raw: 40, gzip: 20, brotli: 0 },
@@ -16,6 +17,7 @@ const base: PackageSize = {
 const merge: PackageSize = {
   packed: 110,
   unpacked: 380,
+  vaporSource: 70,
   entries: {
     '@fixture/ui': { raw: 50, gzip: 30, brotli: 21 },
     '@fixture/ui/button': { raw: 44, gzip: 15, brotli: 1 },
@@ -31,6 +33,7 @@ test('compares tarballs and independent entries in bytes and percent', () => {
     '| Measure | Base (B) | Merge (B) | Change (B) | Change (%) |',
     '| Packed tarball | 100 | 110 | +10 | +10% |',
     '| Unpacked tarball | 400 | 380 | -20 | -5% |',
+    '| Vapor sources (unpacked) | 0 | 70 | +70 | — |',
     '| Sum of entries (Raw) | 120 | 120 | 0 | 0% |',
     '| Sum of entries (gzip) | 68 | 60 | -8 | -11.76% |',
     '| Sum of entries (Brotli) | 32 | 32 | 0 | 0% |',

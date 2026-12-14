@@ -22,19 +22,23 @@
   "sideEffects": false,
   "files": [
     "dist",
+    "vapor",
     "THIRD_PARTY_NOTICES.md"
   ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "vapor": "./vapor/index.ts",
       "default": "./dist/index.js"
     },
     "./nuxt": {
       "types": "./dist/nuxt.d.ts",
       "default": "./dist/nuxt.js"
     },
+    "./common/*": null,
     "./*": {
       "types": "./dist/*/index.d.ts",
+      "vapor": "./vapor/*/index.ts",
       "default": "./dist/*/index.js"
     },
     "./package.json": "./package.json"

@@ -23,6 +23,7 @@ function summary(size: PackageSize): string {
   const sum = entrySum(size);
   return (
     `Packed ${bytes.format(size.packed)} B, unpacked ${bytes.format(size.unpacked)} B. ` +
+    (size.vaporSource ? `Vapor sources ${bytes.format(size.vaporSource)} B unpacked. ` : '') +
     `Entries total ${bytes.format(sum.raw)} B raw, ${bytes.format(sum.gzip)} B gzip and ${bytes.format(sum.brotli)} B Brotli.`
   );
 }
@@ -55,7 +56,13 @@ export function sizeReport(base: PackageSize | undefined, merge: PackageSize | u
     else changed.push(name);
   }
 
-  if (!changed.length && base.packed === merge.packed && base.unpacked === merge.unpacked) {
+  const sameSources = base.vaporSource === merge.vaporSource;
+  if (
+    sameSources &&
+    !changed.length &&
+    base.packed === merge.packed &&
+    base.unpacked === merge.unpacked
+  ) {
     return `No size change. ${summary(merge)}`;
   }
 
@@ -69,12 +76,15 @@ export function sizeReport(base: PackageSize | undefined, merge: PackageSize | u
     `| Packed tarball | ${comparison(base.packed, merge.packed)} |`,
     `| Unpacked tarball | ${comparison(base.unpacked, merge.unpacked)} |`,
   ];
+  if (base.vaporSource || merge.vaporSource) {
+    rows.push(`| Vapor sources (unpacked) | ${comparison(base.vaporSource, merge.vaporSource)} |`);
+  }
   const baseSum = entrySum(base);
   const mergeSum = entrySum(merge);
   for (const key of formats) {
     rows.push(`| Sum of entries (${metrics[key]}) | ${comparison(baseSum[key], mergeSum[key])} |`);
   }
-  if (!changed.length && base.unpacked === merge.unpacked) {
+  if (sameSources && !changed.length && base.unpacked === merge.unpacked) {
     rows.push(
       '',
       'Only the packed size changed. Declaration order can vary between builds of the same source.',

@@ -803,6 +803,7 @@ const noEmptyPart = {
 export default defineConfig([
   globalIgnores([
     '**/dist/',
+    'packages/vue/vapor/',
     '**/.nuxt/',
     '**/.output/',
     '**/.package-check/',

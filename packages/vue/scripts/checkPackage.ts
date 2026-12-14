@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  globSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveExports, type PathConditionsMap } from 'resolve-pkg-maps';
 import { build as buildPackage } from 'tsdown';
 import { build as bundle } from 'vite';
 import {
@@ -82,6 +92,27 @@ function expectContent(file: string, code: string, text: string, expected: boole
   const found = code.includes(text);
   console.log(`  ${file}: ${found ? 'has' : 'has no'} ${text}`);
   assert.equal(found, expected, `${file} must ${expected ? 'contain' : 'not contain'} ${text}`);
+}
+
+function checkVapor(exports: PathConditionsMap, packed: string[]) {
+  const entries = ['index', ...Object.keys(familyEntries('src'))];
+  for (const entry of entries) {
+    const name = entry === 'index' ? '' : dirname(entry);
+    assert.deepEqual(resolveExports(exports, name, ['vapor']), [`./vapor/${entry}.ts`]);
+    assert.deepEqual(resolveExports(exports, name, ['vapor', 'types']), [`./dist/${entry}.d.ts`]);
+    assert.deepEqual(resolveExports(exports, name, []), [`./dist/${entry}.js`]);
+    assert.ok(packed.includes(`vapor/${entry}.ts`), `Missing Vapor entry: ${entry}`);
+  }
+  assert.deepEqual(resolveExports(exports, 'nuxt', ['vapor']), ['./dist/nuxt.js']);
+  assert.throws(() => resolveExports(exports, 'common/platform', ['vapor']), /NOT_EXPORTED/);
+  const parts = globSync('**/*.vue', { cwd: 'src', exclude: ['**/*.{test,spec}.vue'] });
+  for (const file of parts) {
+    const path = `vapor/${file}`;
+    assert.ok(packed.includes(path), `Missing Vapor part: ${file}`);
+    assert.match(readFileSync(path, 'utf8'), /^<script\s+setup vapor\b/m, path);
+  }
+  assert.ok(!packed.some((path) => /\.(test|spec)\./.test(path)));
+  console.log(`  vapor: ${entries.length} entries, ${parts.length} parts`);
 }
 
 async function main(): Promise<void> {
@@ -174,6 +205,9 @@ async function main(): Promise<void> {
     'dist/module.json must be packed, with the Nuxt versions and the address of the documentation. The module list of nuxt.com reads them.',
   );
   console.log('  dist/module.json: packed, with the Nuxt versions and the documentation');
+
+  checkVapor(manifest.exports, packedPaths);
+  cpSync('vapor', `${PACKAGE_DIRECTORY}/vapor`, { recursive: true });
 
   console.log('[6/10] Run publint');
   runBin('publint', ['run', '--strict', '--pack', 'npm', PACKAGE_DIRECTORY]);
