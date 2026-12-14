@@ -1182,6 +1182,29 @@ describe('a real tap on an element that leaves at its `pointerup`', () => {
   );
 });
 
+// Only Chromium can send a real touch through the test protocol.
+test.skipIf(server.browser !== 'chromium')(
+  'a touch release sends `pointerleave` to the page while the mouse stays on the button',
+  async () => {
+    html('<button id="trigger">Menu</button>');
+    const trigger = element('trigger');
+    trigger.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
+    let mouse: number | undefined;
+    let left: number | undefined;
+    trigger.addEventListener('pointermove', (event) => (mouse = event.pointerId));
+    document.documentElement.addEventListener('pointerleave', (event) => (left = event.pointerId), {
+      once: true,
+    });
+
+    const point = centerOf(trigger);
+    await touchDrag(point, point, 0, () => userEvent.hover(trigger));
+    expect(trigger.matches(':hover')).toBe(true);
+    expect(mouse).toBeDefined();
+    expect(left).toBeDefined();
+    expect(left).not.toBe(mouse);
+  },
+);
+
 describe('a mouse that moves from a trigger across a gap to a popup', () => {
   test('sends `pointerleave` of the trigger and `pointermove` of the element under the gap before the `pointerenter` of the popup, with the pointer type `mouse`', async () => {
     html(`<button id="trigger" style="position: fixed; left: 0; top: 0; width: 100px; height: 40px">Trigger</button>
