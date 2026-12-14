@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, useAttrs } from 'vue';
+import { computed, onScopeDispose, useAttrs } from 'vue';
 import { useButton } from '../common/button';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { injectPopoverRoot } from './root';
@@ -24,10 +24,8 @@ const button = useButton({
 });
 const state = computed<PopoverCloseState>(() => ({ disabled: button.disabled.value }));
 
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part
-// registers before the call.
 const unregister = context.addClose();
-onUnmounted(unregister);
+onScopeDispose(unregister);
 
 function elementProps() {
   return button.mergeAttributes(

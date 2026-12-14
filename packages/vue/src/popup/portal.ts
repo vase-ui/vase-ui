@@ -3,6 +3,7 @@ import {
   computed,
   inject,
   onMounted,
+  onScopeDispose,
   onUnmounted,
   provide,
   shallowRef,
@@ -96,12 +97,6 @@ export function usePopupPortal(
   const { target, mounted, rendered: placed } = usePortalTarget(props);
   provide(portalMountedKey, mounted);
 
-  watch(
-    () => !!props.keepMounted,
-    (keep) => root.setKeepMounted(keep),
-    { immediate: true },
-  );
-
   const rendered = computed(() => placed.value && (root.open || root.leaving || root.keepMounted));
   // The server HTML of a disabled portal has no sentinels and no block, because the server has no
   // popup element and no layer. In place, a popup with no trap has the order of the document.
@@ -152,11 +147,12 @@ export function usePopupPortal(
   const before = shallowRef<HTMLElement | null>(null);
   const after = shallowRef<HTMLElement | null>(null);
   const removals = [
+    root.addPortal(() => !!props.keepMounted),
     root.addPortalElement(() => blockElement.value),
     root.addPortalElement(() => before.value),
     root.addPortalElement(() => after.value),
   ];
-  onUnmounted(() => {
+  onScopeDispose(() => {
     for (const remove of removals) remove();
   });
 

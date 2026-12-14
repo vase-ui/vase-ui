@@ -1,5 +1,12 @@
-import { nextTick, onUnmounted, shallowRef, watch, type CSSProperties, type ShallowRef } from 'vue';
-import type { PopupRoot } from './root';
+import {
+  nextTick,
+  onScopeDispose,
+  shallowRef,
+  watch,
+  type CSSProperties,
+  type ShallowRef,
+} from 'vue';
+import { whenTriggersMount, type PopupRoot } from './root';
 
 type Size = { width: number; height: number };
 
@@ -218,7 +225,7 @@ export function usePopupViewport(
     },
   };
   slot.value = sizes;
-  onUnmounted(() => {
+  onScopeDispose(() => {
     if (slot.value === sizes) slot.value = null;
   });
 
@@ -226,13 +233,16 @@ export function usePopupViewport(
   // close during the animations of a move ends that move, and the popup gets no instant state.
   watch(
     () => (root.open ? root.activeTrigger : null),
-    async (trigger, previous, onCleanup) => {
+    (trigger, previous, onCleanup) => {
       if (!trigger || !previous || !root.popup) return;
       let stopped = false;
       onCleanup(() => (stopped = true));
-      direction.value = directionBetween(previous, trigger);
-      const ended = await steps.resize();
-      if (ended && !stopped && options.triggerChange) root.setInstant('trigger-change');
+      whenTriggersMount(root, previous, trigger, () => {
+        direction.value = directionBetween(previous, trigger);
+        void steps.resize().then((ended) => {
+          if (ended && !stopped && options.triggerChange) root.setInstant('trigger-change');
+        });
+      });
     },
   );
 

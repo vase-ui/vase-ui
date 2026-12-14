@@ -33,7 +33,7 @@ const state = computed<PopoverPopupState>(() => ({
   instant: root.instant,
 }));
 
-watch(element, (popup) => root.setPopup(popup), { flush: 'sync' });
+watch(element, (popup) => root.setPopup(popup), { flush: 'post' });
 // Vue stops the watcher before it removes the element of the part, so the part clears the popup of
 // the root. The popup of a part that mounted first stays.
 onBeforeUnmount(() => {

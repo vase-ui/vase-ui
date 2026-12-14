@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, provide, useAttrs, watch } from 'vue';
+import { computed, mergeProps, onScopeDispose, provide, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { usePlacement } from '../popup/placement';
 import { sizeVariables } from '../popup/viewport';
@@ -43,7 +43,7 @@ watch(
   },
   { flush: 'sync', immediate: true },
 );
-onUnmounted(() => {
+onScopeDispose(() => {
   context.positioner.value = null;
   context.placed.value = false;
 });
