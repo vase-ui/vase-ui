@@ -11,7 +11,7 @@ packages:
 patchedDependencies:
   '@floating-ui/core@1.8.0': patches/@floating-ui__core@1.8.0.patch
   '@floating-ui/dom@1.8.0': patches/@floating-ui__dom@1.8.0.patch
-  '@vitest/browser-playwright@5.1.0': patches/@vitest__browser-playwright@5.1.0.patch
+  '@vitest/browser-playwright@5.1.2': patches/@vitest__browser-playwright@5.1.2.patch
   vitepress@2.0.0-alpha.21: patches/vitepress@2.0.0-alpha.21.patch
   vue-component-meta@3.4.1: patches/vue-component-meta@3.4.1.patch
 permissions:

@@ -85,7 +85,6 @@ For a release without the correction, make the patch again. pnpm refuses an inst
 When you change the version of a tool, do these checks too:
 
 - `vitepress`: compare the two expressions of `localSearchPlugin.ts` with their copy in `scripts/docs/searchIndex.test.ts`. When they differ, change the copy and the headings that `apiReferenceSearchHtml` writes. Then run `pnpm docs:dev`, open a component page and edit a JSDoc description of its API reference in `packages/vue/src`. The open page must show the new text, through `docs/.vitepress/viteFollowSource.ts`.
-- `vitest`: search the `dist` folder of the new version for `VITEST_CHROMIUM_GC_DISK_THRESHOLD_GB`. When the version does not read the variable, find another way to collect the garbage of Chromium after each test file. [Where a test runs](#where-a-test-runs) gives the reason. When a release keeps the modules in the cache of the browser ([vitest-dev/vitest#11914](https://github.com/vitest-dev/vitest/pull/11914)), delete the variable from `.github/workflows/ci.yml`.
 - Node.js: `common/date-time-field/layout.node.test.ts` makes the layouts of `my`, `ksh` and `sc` in Node.js. When `.node-version` names a release with the correction of [nodejs/node#67076](https://github.com/nodejs/node/issues/67076), its cases and `test/measurements/date-time-field.node.test.ts` fail. Change those cases and each page of the docs that gives these layouts. Keep the check of `getSegmentLayout`, because Firefox and WebKit have no `year` in `resolvedOptions()` for these formats either.
 
 ## Pull requests
@@ -441,7 +440,6 @@ A production build has no error texts:
 - A test can read a file by its path and not import it. Keep such a file in the folder of the test or below it. For a file elsewhere, add its path to the files of `scripts/ci/selectTests.ts` that run each test file.
 - Set the `timeout-minutes` of a job to 1.5 times the 95th percentile of its passed runs in the merge queue. Round it up to a multiple of 5 minutes. For a job with a matrix, use the slowest entry. When a passed run takes more than two thirds of the limit, measure the job again.
 - On macOS, `test/server/engineInstances.ts` starts WebKit with full keyboard access through `test/webkitFullKeyboardAccess.sh`. Full keyboard access does not put a link in the order of the Tab key. So a case that tabs to a link fails in WebKit on macOS.
-- On Linux, Chromium keeps a block of shared memory for each module that a new test frame loads, until a garbage collection. CI sets `VITEST_CHROMIUM_GC_DISK_THRESHOLD_GB`, so Vitest collects the garbage after each test file. Without it, a long run loses its connection with `Browser connection was closed`.
 - The tests of `fixtures/nuxt` run in Node and read the pages of the Nuxt app in Chromium. The cases of an engine with no `Temporal` also run in Firefox and WebKit. The job `test-nuxt` runs them, and `required` needs that job.
 
 ### Test helpers
