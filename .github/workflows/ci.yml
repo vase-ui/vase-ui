@@ -392,7 +392,7 @@ jobs:
         id: vue
         shell: bash
         env:
-          VUE_REVISION: e9310d601
+          VUE_REVISION: ca578217b
         run: |
           # Local tarballs also pin the peers. pnpm rejects URLs in transitive dependencies.
           tarballs="$RUNNER_TEMP/vue-core"
@@ -412,6 +412,10 @@ jobs:
           project: vapor
       - if: ${{ !cancelled() && steps.vue.outcome == 'success' }}
         run: pnpm test:vapor-parts --mode vue-minor --reporter default --reporter ./test/vaporParts/reportCauses.ts
+      - if: ${{ !cancelled() && steps.vue.outcome == 'success' }}
+        run: >-
+          pnpm --filter @vase-ui/vue test:vue-3.6 --mode vue-minor --project '*chromium*'
+          --reporter default --reporter ./test/vaporParts/reportCauses.ts
 
   required:
     # Do not use `always()`. It starts this job in a cancelled run. The job waits for a runner

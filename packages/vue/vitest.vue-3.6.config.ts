@@ -11,6 +11,7 @@ import { lockClipboard, unlockClipboard } from './test/server/clipboard.ts';
 import { collectGarbage } from './test/server/collectGarbage.ts';
 import { contextOptions, engineInstances } from './test/server/engineInstances.ts';
 import { renderOnServer } from './test/server/renderOnServer.ts';
+import { failuresFor, files } from './test/vaporParts/failures.ts';
 import type { AppKind } from './test/render.ts';
 
 /**
@@ -47,7 +48,12 @@ class RoundRobinSequencer extends BaseSequencer {
   }
 }
 
-function setup(name: string, app: AppKind, vapor?: RegExp): TestProjectInlineConfiguration {
+function setup(
+  mode: string,
+  name: string,
+  app: AppKind,
+  vapor?: RegExp,
+): TestProjectInlineConfiguration {
   return {
     plugins: [vaporMode(vapor), vue()],
     define: {
@@ -58,7 +64,10 @@ function setup(name: string, app: AppKind, vapor?: RegExp): TestProjectInlineCon
     optimizeDeps: { include: ['axe-core'] },
     test: {
       name,
-      include: ['src/**/*.test.ts', 'test/measurements/*.test.ts', 'test/as.test.ts'],
+      include:
+        mode === 'vue-minor'
+          ? Object.keys(files).filter((file) => Object.keys(failuresFor(file, name)).length)
+          : ['src/**/*.test.ts', 'test/measurements/*.test.ts', 'test/as.test.ts'],
       exclude: [...configDefaults.exclude, '**/*.node.test.{ts,tsx}'],
       retry: 0,
       setupFiles: ['./test/setup.ts', './test/vaporParts/expectFailures.ts'],
@@ -75,7 +84,7 @@ function setup(name: string, app: AppKind, vapor?: RegExp): TestProjectInlineCon
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   test: {
     // The file cache of Vitest identifies a transformed module by the names of the plugins and not
     // by their options. With the cache, the server render of one project can get a fixture that
@@ -83,10 +92,10 @@ export default defineConfig({
     fsModuleCache: false,
     sequence: { sequencer: RoundRobinSequencer },
     projects: [
-      setup('vdom app, vdom parts', 'vdom'),
-      setup('vapor app, vdom parts', 'vapor-interop', /\/test\/fixtures\/\w+\.vue$/),
-      setup('vapor app, vapor parts', 'vapor', /\.vue$/),
-      setup('vdom app, vapor parts', 'vdom-interop', /\/src\/[\w-]+\/\w+\.vue$/),
+      setup(mode, 'vdom app, vdom parts', 'vdom'),
+      setup(mode, 'vapor app, vdom parts', 'vapor-interop', /\/test\/fixtures\/\w+\.vue$/),
+      setup(mode, 'vapor app, vapor parts', 'vapor', /\.vue$/),
+      setup(mode, 'vdom app, vapor parts', 'vdom-interop', /\/src\/[\w-]+\/\w+\.vue$/),
     ],
   },
-});
+}));
