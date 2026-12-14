@@ -1,4 +1,5 @@
 import { expect, onTestFinished } from 'vitest';
+import { readWhen } from './wait';
 import { waitFor } from './waitFor';
 
 const EVENT_FRAMES = 180;
@@ -106,6 +107,26 @@ export function nextEvent(
       }
     };
   });
+}
+
+/**
+ * A close can reverse an enter and end the leave before the command returns. Run the check in
+ * the task that starts the leave. If the element goes without a leave, fail the class check.
+ */
+export async function duringLeave(
+  element: Element,
+  activeClass: string,
+  close: () => Promise<void>,
+  check: () => void | Promise<void>,
+) {
+  const atLeave = readWhen(
+    () => element.classList.contains(activeClass) || !element.isConnected,
+    async () => {
+      expect(element).toHaveClass(activeClass);
+      await check();
+    },
+  );
+  await Promise.all([atLeave, close()]);
 }
 
 /**
