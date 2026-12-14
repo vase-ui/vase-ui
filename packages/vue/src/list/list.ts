@@ -116,6 +116,7 @@ export function useList(options: ListOptions): List {
     const itemHighlight = item && itemHighlights.get(item);
     if (itemHighlight) itemHighlight.value = on;
   };
+  const empty = computed(() => added.size === 0);
   const virtual = computed(() => !!options.owner?.());
 
   // The place of the pointer, from the `pointermove` events of the document of the owner, else of
@@ -327,7 +328,7 @@ export function useList(options: ListOptions): List {
 
   const list: List = {
     get empty() {
-      return added.size === 0;
+      return empty.value;
     },
     get highlighted() {
       return highlighted.value;
