@@ -1,6 +1,6 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
-import { nextTick, reactive } from 'vue';
+import { nextTick, reactive, watchEffect } from 'vue';
 import ComboboxGrid from '../../test/fixtures/ComboboxGrid.vue';
 import ListFixture from '../../test/fixtures/ListFixture.vue';
 import { mount } from '../../test/render';
@@ -152,6 +152,24 @@ describe('virtual mode', () => {
     await userEvent.click(item('l'), { position: { x: 5, y: 5 } }).catch(() => undefined);
     expect(document.activeElement).toBe(owner);
   });
+});
+
+test('an effect that reads `empty` runs again only when the last item leaves', async () => {
+  const items = reactive(keys('a', 'b'));
+  const { exposed } = await mountList({ items });
+  const states: boolean[] = [];
+  const stop = watchEffect(() => {
+    states.push(exposed.list.empty);
+  });
+  onTestFinished(stop);
+  expect(states).toEqual([false]);
+
+  items.pop();
+  await nextTick();
+  expect(states).toEqual([false]);
+  items.pop();
+  await nextTick();
+  expect(states).toEqual([false, true]);
 });
 
 describe('the work of a step', () => {
