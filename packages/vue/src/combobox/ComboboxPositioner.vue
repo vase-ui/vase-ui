@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, provide, useAttrs, watch } from 'vue';
+import { computed, mergeProps, provide, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { usePlacement } from '../popup/placement';
+import { usePositioner, usePlacement } from '../popup/placement';
 import { injectComboboxRoot, injectPortal, positionerKey } from './root';
 import type { ComboboxPositionerProps, ComboboxPositionerState } from './types';
 
@@ -41,20 +41,7 @@ const placement = usePlacement(context.root, placementProps, {
   // A filter that makes the popup smaller does not flip it back.
   lazyFlip: () => true,
 });
-watch(
-  [element, placement.placed, placement.side],
-  ([positioner, placed, side]) => {
-    context.positioner.value = positioner;
-    context.placed.value = placed;
-    context.side.value = positioner ? side : null;
-  },
-  { flush: 'sync', immediate: true },
-);
-onScopeDispose(() => {
-  context.positioner.value = null;
-  context.placed.value = false;
-  context.side.value = null;
-});
+usePositioner(context, element, placement.placed, placement.side);
 provide(positionerKey, placement);
 
 const state = computed<ComboboxPositionerState>(() => ({

@@ -1,11 +1,13 @@
 import { expect } from 'vitest';
-import { nextTick } from 'vue';
+import { nextTick, reactive } from 'vue';
 import ComboboxPendingEmpty from '../../test/fixtures/ComboboxPendingEmpty.vue';
 import ComboboxPendingList from '../../test/fixtures/ComboboxPendingList.vue';
 import ComboboxPendingPopup from '../../test/fixtures/ComboboxPendingPopup.vue';
 import ComboboxPendingPositioner from '../../test/fixtures/ComboboxPendingPositioner.vue';
 import ComboboxSuspense from '../../test/fixtures/ComboboxSuspense.vue';
-import { mountPending, suspenseTest } from '../../test/suspense';
+import { mount } from '../../test/render';
+import { checkFocusReturn, mountPending, showPending, suspenseTest } from '../../test/suspense';
+import { waitFor } from '../../test/waitFor';
 
 suspenseTest(
   'the trigger and list recover their names and roles after Suspense discards an input and labels',
@@ -37,9 +39,9 @@ suspenseTest('the input controls the remaining list after a discard', async () =
   expect(root.querySelector('input')).toHaveAttribute('aria-controls', 'current');
 });
 
-suspenseTest('a trigger drops the popup side after Suspense discards the positioner', async () => {
+suspenseTest('a trigger has no popup side before reveal', async () => {
   const { discard, root } = await mountPending(ComboboxPendingPositioner);
-  expect(root.querySelector('button')).toHaveAttribute('data-popup-side');
+  expect(root.querySelector('button')).not.toHaveAttribute('data-popup-side');
   await discard();
   expect(root.querySelector('button')).not.toHaveAttribute('data-popup-side');
 });
@@ -49,3 +51,21 @@ suspenseTest('the trigger still controls the visible popup after a discard', asy
   await discard();
   expect(root.querySelector('button')).toHaveAttribute('aria-controls', 'live');
 });
+
+suspenseTest('Escape returns focus to the trigger after a popup discard', () =>
+  checkFocusReturn(ComboboxPendingPopup),
+);
+
+suspenseTest(
+  'a trigger keeps the side of the visible popup after a positioner discard',
+  async () => {
+    const scene = reactive({ pending: false, live: true });
+    const { root } = mount(ComboboxPendingPositioner, { scene });
+    const trigger = root.querySelector('button')!;
+    await waitFor(() => expect(trigger).toHaveAttribute('data-popup-side'));
+    const side = trigger.getAttribute('data-popup-side');
+    const discard = await showPending(scene);
+    await discard();
+    expect(trigger).toHaveAttribute('data-popup-side', side);
+  },
+);
