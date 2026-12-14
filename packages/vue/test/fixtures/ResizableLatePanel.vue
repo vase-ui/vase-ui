@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { Resizable } from '../../src/resizable';
 import ResizableAsyncPanel from './ResizableAsyncPanel.vue';
+import { defineVaporAsyncComponent } from './defineVaporAsyncComponent';
+
+const props = defineProps({ vapor: Boolean });
+const LatePanel = props.vapor && defineVaporAsyncComponent(() => Promise.resolve(Resizable.Panel));
 </script>
 
 <template>
@@ -9,7 +13,8 @@ import ResizableAsyncPanel from './ResizableAsyncPanel.vue';
       <Resizable.Panel id="a" />
       <Resizable.Handle aria-label="Resize a" />
       <Resizable.Panel id="b" />
-      <Suspense>
+      <LatePanel v-if="LatePanel" id="late" />
+      <Suspense v-else>
         <ResizableAsyncPanel />
       </Suspense>
     </Resizable.Root>

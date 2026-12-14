@@ -35,10 +35,8 @@ const CONTENT_FAMILIES = [
   'navigation-menu-content',
 ] as const;
 
-// Vapor accepts only function directives, which have no `mounted` hook
-// (https://github.com/vuejs/core/pull/15489).
 const MODES = inject('app').startsWith('vapor')
-  ? (['onMounted'] as const)
+  ? (['onMounted', 'vaporDirective'] as const)
   : (['onMounted', 'directive'] as const);
 
 function mountFamily(

@@ -80,22 +80,23 @@ describe('server render and hydration', () => {
     await waitFor(() => expect(first).toHaveAttribute('aria-expanded', 'true'));
   });
 
-  // The late trigger needs `<Suspense>`, which pure Vapor lacks
-  // (https://github.com/vuejs/core/pull/16387).
-  test.skipIf(inject('app') === 'vapor').each([true, false])(
+  test.each([true, false])(
     'a trigger with a handle that hydrates after its root, open=%s at that time, hydrates with no message and shows the state of the root',
     async (open) => {
       const handle = Dialog.createHandle();
       let resume = () => {};
       const gate = new Promise<void>((resolve) => (resume = resolve));
-      const root = await renderOnServer('DialogLateTrigger');
+      const vapor = inject('app') === 'vapor';
+      const root = await renderOnServer('DialogLateTrigger', { vapor });
       const trigger = root.querySelector('#trigger')!;
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
-      hydrate(DialogLateTrigger, { handle, gate }, root);
+      const exposed = hydrate(DialogLateTrigger, { vapor, handle, gate }, root);
       await waitFor(() => expect(handle.isOpen).toBe(true));
+      if (vapor) expect(exposed.trigger).toBe(null);
       if (!open) handle.close();
       resume();
       await gate;
+      if (vapor) await waitFor(() => expect(exposed.trigger?.element).toBe(trigger));
       await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', String(open)));
       expect(root.querySelector('#trigger')).toBe(trigger);
     },
