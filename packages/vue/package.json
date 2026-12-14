@@ -73,10 +73,14 @@
   },
   "peerDependencies": {
     "nuxt": ">=3.0.0",
+    "typescript": "^5.0.0 || ^6.0.0",
     "vue": "^3.5.46 || ^3.6.0-0"
   },
   "peerDependenciesMeta": {
     "nuxt": {
+      "optional": true
+    },
+    "typescript": {
       "optional": true
     }
   },

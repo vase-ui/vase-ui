@@ -169,6 +169,8 @@ Put a `<Transition>` in the portal, around the part that it animates. See [Anima
 
 Use Vue 3.6.0-rc.19 or later. With the `vapor` export condition, your app compiles the parts from `<script setup vapor>` files with its own Vue. Keep the same imports and types.
 
+Install `typescript` (version 5 or 6) as a dev dependency, even in a JavaScript app. The Vue compiler needs it to resolve the types that the parts import.
+
 Use `createVaporApp` with a Vapor root component. The Vapor parts need no `vaporInteropPlugin` in this app. Without the condition, the package gives you virtual DOM parts. A Vapor app needs the plugin for those parts.
 
 ### Vite
