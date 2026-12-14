@@ -96,7 +96,8 @@ describe('server render and hydration', () => {
     },
   );
 
-  // Without the interop plugin, Vapor cannot hydrate the async component.
+  // A Vapor app needs `vaporInteropPlugin` for the virtual DOM wrapper of `defineAsyncComponent`
+  // (https://github.com/vuejs/core/issues/14692).
   test.skipIf(inject('app') === 'vapor')(
     'VUE-233: before a lazy hydration, Tab reaches a <div> component in `as`, and its focus starts the hydration',
     async () => {
