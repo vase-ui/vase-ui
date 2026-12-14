@@ -1,4 +1,4 @@
-import { computed, mergeProps, onUnmounted, useId, watch, type Ref } from 'vue';
+import { computed, mergeProps, onScopeDispose, useId, watch, type Ref } from 'vue';
 import { givenId } from '../common/id';
 import type { CollapsiblePart } from './part';
 
@@ -20,14 +20,12 @@ export function useCollapsiblePanel(
 ) {
   const generatedId = useId();
   const id = computed(() => givenId(options.id()) ?? generatedId);
-  // Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part
-  // registers before the call.
   const unregister = part.addPanel({
     get id() {
       return id.value;
     },
   });
-  onUnmounted(unregister);
+  onScopeDispose(unregister);
 
   watch(() => part.open, writeSize);
   // A new element, and a kept element that shows, get the size that they have at their closed style.
