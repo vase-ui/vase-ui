@@ -96,9 +96,9 @@ describe('server render and hydration', () => {
     },
   );
 
-  // In a Vapor app, Vue 3.6 does not hydrate this async component at the focus, and the unmount of
-  // the app throws.
-  test.skipIf(inject('app').startsWith('vapor'))(
+  // A Vapor app needs `vaporInteropPlugin` for the virtual DOM wrapper of `defineAsyncComponent`
+  // (https://github.com/vuejs/core/issues/14692).
+  test.skipIf(inject('app') === 'vapor')(
     'VUE-233: before a lazy hydration, Tab reaches a <div> component in `as`, and its focus starts the hydration',
     async () => {
       const root = await renderOnServer('ButtonLazyHydration');

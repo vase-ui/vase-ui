@@ -6,8 +6,6 @@ import { highlighted, item, mountTree, openWithKey } from '../../test/menuFilter
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
-// The counts are renders of the virtual DOM: a Vapor component updates each binding alone.
-
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 /** Counts the renders of each part, and the `MutationObserver` objects that the page makes. */
@@ -41,6 +39,8 @@ function counter() {
   };
 }
 
+// These counts need virtual DOM renders because Vapor updates each binding separately
+// (https://github.com/vuejs/core/blob/v3.6.0-rc.19/packages/runtime-vapor/src/renderEffect.ts).
 describe.runIf(inject('app') === 'vdom')('the work of an open', () => {
   test('a key on the trigger renders each part only for a change, and makes no observer for a fieldset that is not there', async () => {
     const spy = counter();

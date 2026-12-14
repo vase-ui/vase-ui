@@ -35,8 +35,8 @@ const CONTENT_FAMILIES = [
   'navigation-menu-content',
 ] as const;
 
-// A Vapor template takes only a function directive, which runs when the template creates its
-// element. So only a virtual DOM fixture has a directive with a `mounted` hook.
+// Vapor accepts only function directives, which have no `mounted` hook
+// (https://github.com/vuejs/core/pull/15489).
 const MODES = inject('app').startsWith('vapor')
   ? (['onMounted'] as const)
   : (['onMounted', 'directive'] as const);
@@ -86,8 +86,7 @@ describe.each(FAMILIES)('the parts of $family', ({ family, parts, popupTag }) =>
     },
   );
 
-  // The counts are renders of the virtual DOM: a Vapor component updates each binding alone.
-  test.runIf(inject('app') === 'vdom').each([{ as: undefined }, { as: 'section' }])(
+  test.each([{ as: undefined }, { as: 'section' }])(
     'renders the content of each part once at an open, with `as` $as',
     async ({ as }) => {
       const renders: Record<string, number> = {};

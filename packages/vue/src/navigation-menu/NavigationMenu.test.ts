@@ -30,7 +30,6 @@ const get = (id: string, root: ParentNode = document) => byTestId(id, root)!;
 const byId = (id: string) => document.getElementById(id)!;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-const isVaporParts = ['vapor', 'vdom-interop'].includes(inject('app'));
 
 async function mountMenu(setup: Props = {}) {
   const result = mount(NavigationMenuParts, setup);
@@ -722,8 +721,8 @@ describe('the keys', () => {
     expect(document.activeElement).toBe(tabs[1]);
   });
 
-  // `RouterLink` is a virtual DOM component, and a Vapor app renders one only with the interop
-  // plugin.
+  // A Vapor app needs `vaporInteropPlugin` for the virtual DOM component `RouterLink`
+  // (https://github.com/vuejs/router/pull/2509).
   test.skipIf(inject('app') === 'vapor')(
     'ArrowDown moves the focus between two router links in a content',
     async () => {
@@ -875,9 +874,7 @@ describe('the content', () => {
     expect(content).toHaveAttribute('hidden');
   });
 
-  // A Vapor part has no instance that tells a client-only mount from a hydration, so it mounts a
-  // kept content again after its own mount.
-  test.skipIf(isVaporParts)('a kept content mounts the components in it one time', async () => {
+  test('a kept content mounts the components in it one time', async () => {
     let count = 0;
     const mounts = { add: () => (count += 1) };
     await mountMenu({ contents: { one: { keepMounted: true } }, mounts });

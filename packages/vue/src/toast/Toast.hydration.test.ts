@@ -24,8 +24,8 @@ describe('server render and hydration', () => {
     expect(root.querySelector('[role="region"]')).toBe(null);
   });
 
-  // A Vapor app without the interop plugin renders no virtual DOM content of a label that is a
-  // function.
+  // A Vapor app needs `vaporInteropPlugin` for the vnode from the title function
+  // (https://github.com/vuejs/core/issues/14692).
   test.skipIf(inject('app') === 'vapor')(
     'hydrates with no message; the alert of the toast of high priority comes after the mount, with the component of its title',
     async () => {

@@ -308,8 +308,8 @@ describe('Select.Value', () => {
     expect(valueText()).toBe('Green apple');
   });
 
-  // A Vapor app with no interop plugin has no virtual DOM, so a label function that returns vnodes
-  // renders nothing in a part that compiles as Vapor.
+  // A Vapor app needs `vaporInteropPlugin` for vnodes from a label or placeholder function
+  // (https://github.com/vuejs/core/issues/14692).
   const pureVapor = inject('app') === 'vapor';
 
   test.skipIf(pureVapor)(

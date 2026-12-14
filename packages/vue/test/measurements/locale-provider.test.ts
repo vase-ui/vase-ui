@@ -10,8 +10,8 @@ import { hydrate, mount, renderOnServer } from '../render';
 
 const texts = (root: Element) => [...root.querySelectorAll('span')].map((span) => span.textContent);
 
-// Only an app with the interop plugin of Vue 3.6 renders a virtual DOM component and a Vapor
-// component together: the setups "vapor app, vdom parts" and "vdom app, vapor parts".
+// An app needs `vaporInteropPlugin` to render virtual DOM and Vapor components together
+// (https://github.com/vuejs/core/issues/14692).
 describe.runIf(inject('app').endsWith('interop'))('provide and inject across modes', () => {
   test('the components have the modes that the cases name', () => {
     const isVapor = (component: object) => (component as { __vapor?: boolean }).__vapor === true;

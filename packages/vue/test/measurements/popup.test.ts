@@ -895,8 +895,8 @@ describe('an unplaced positioner before its first place', () => {
 });
 
 describe('a directive object in a Vapor template', () => {
-  // A Vapor directive is a function, so it has no `beforeUpdate` hook: a part cannot show its element
-  // before the update of its children with a directive and still compile in both modes.
+  // Only a Vapor template rejects an object directive with a `beforeUpdate` hook
+  // (https://github.com/vuejs/core/pull/15489).
   test.runIf(inject('app').startsWith('vapor'))(
     'gets a warning that a Vapor directive must be a function',
     () => {
