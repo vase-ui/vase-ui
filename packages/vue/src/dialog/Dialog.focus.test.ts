@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
-import { nextTick, reactive } from 'vue';
+import { nextTick, reactive, watch } from 'vue';
 import DialogFieldFocusedAtMount from '../../test/fixtures/DialogFieldFocusedAtMount.vue';
 import DialogFocusTargets from '../../test/fixtures/DialogFocusTargets.vue';
 import DialogFromItem from '../../test/fixtures/DialogFromItem.vue';
@@ -8,6 +8,7 @@ import DialogOpensDialog from '../../test/fixtures/DialogOpensDialog.vue';
 import DialogParts from '../../test/fixtures/DialogParts.vue';
 import DialogRemovedChild from '../../test/fixtures/DialogRemovedChild.vue';
 import DialogTabStopAfterMount from '../../test/fixtures/DialogTabStopAfterMount.vue';
+import PopupFocusReturn from '../../test/fixtures/PopupFocusReturn.vue';
 import { mount } from '../../test/render';
 import { waitSingleFrame } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
@@ -300,6 +301,63 @@ describe('the focus of a dialog', () => {
     await closed();
     await waitSingleFrame();
     expect(trigger).toHaveFocus();
+  });
+
+  test('uses the new element of a template ref bound to `finalFocus` when the close replaces it', async () => {
+    mount(PopupFocusReturn, { family: 'dialog', give: 'element' });
+    await nextTick();
+    await userEvent.click(get('opener'));
+    await waitFor(() => expect(byTestId('decide')).toHaveFocus());
+    await userEvent.click(get('decide'));
+    await closed();
+    expect(get('target')).toHaveTextContent('Target 1');
+    expect(get('target')).toHaveFocus();
+  });
+
+  test('Escape uses the `finalFocus` element that the `open-change` listener sets', async () => {
+    const popup = reactive<Props>({});
+    mount(DialogParts, {
+      root: {
+        defaultOpen: true,
+        onOpenChange(open: boolean) {
+          if (!open) popup.finalFocus = document.getElementById('after');
+        },
+      },
+      popup,
+    });
+    await waitFor(() => expect(byTestId('field')).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    expect(document.getElementById('after')).toHaveFocus();
+  });
+
+  test('keeps the new `finalFocus` when a watcher removes the popup after the close update', async () => {
+    const root = reactive({ open: true });
+    const popup = reactive<Props>({});
+    const scene = reactive({ popup: true });
+    mount(DialogParts, { root, popup, scene });
+    await waitFor(() => expect(byTestId('field')).toHaveFocus());
+    watch(
+      () => root.open,
+      () => (scene.popup = false),
+      { flush: 'post', once: true },
+    );
+    root.open = false;
+    popup.finalFocus = document.getElementById('after');
+    await closed();
+    expect(document.getElementById('after')).toHaveFocus();
+  });
+
+  test('a kept popup moves no focus when the parent sets `finalFocus` and `open` to false together', async () => {
+    const root = reactive({ open: true });
+    const popup = reactive<Props>({ finalFocus: () => document.getElementById('after') });
+    mount(DialogParts, { root, popup, portal: { keepMounted: true } });
+    await waitFor(() => expect(byTestId('field')).toHaveFocus());
+    root.open = false;
+    popup.finalFocus = false;
+    await waitFor(() => expect(get('popup')).toHaveAttribute('hidden'));
+    await waitSingleFrame();
+    expect(document.activeElement).toBe(document.body);
   });
 
   test('leaves the focus on an element that code focuses after the close', async () => {

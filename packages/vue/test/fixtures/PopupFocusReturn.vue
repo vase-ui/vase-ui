@@ -21,7 +21,7 @@ type Family =
 // Vue patches the page in the update of the close, and replaces `target` with a new element.
 const props = defineProps({
   family: { type: String as PropType<Family>, required: true },
-  give: { type: String as PropType<'target' | 'box' | 'fallback'>, required: true },
+  give: { type: String as PropType<'target' | 'element' | 'box' | 'fallback'>, required: true },
   modal: Boolean,
 });
 const open = ref(false);
@@ -36,6 +36,7 @@ function decide() {
 }
 
 const finalFocus = computed(() => {
+  if (props.give === 'element') return target.value;
   if (props.give === 'target') return () => target.value;
   if (props.give === 'box') return () => box.value;
   return () => {

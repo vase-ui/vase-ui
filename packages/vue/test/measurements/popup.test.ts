@@ -4,7 +4,7 @@
 // an element that leaves in a `<Transition>`: see `tabs.test.ts`.
 import { afterEach, describe, expect, inject, onTestFinished, test, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
-import { nextTick, reactive } from 'vue';
+import { createApp, defineComponent, h, nextTick, reactive, watch } from 'vue';
 import MeasureFirstFrame from '../fixtures/MeasureFirstFrame.vue';
 import MeasureFirstPlace from '../fixtures/MeasureFirstPlace.vue';
 import MeasureObjectDirective from '../fixtures/MeasureObjectDirective.vue';
@@ -256,6 +256,31 @@ describe('a press in a same-origin frame', () => {
     await new Promise((resolve) => setTimeout(resolve));
     expect(log).toEqual(['focusout null hover']);
   });
+});
+
+test('a close in the virtual DOM patches the popup prop between the sync and post watchers', async () => {
+  const scene = reactive({ open: true, target: 'trigger' });
+  const reads: string[] = [];
+  const Popup = defineComponent({
+    props: { target: String },
+    setup(props) {
+      for (const flush of ['sync', 'post'] as const) {
+        watch(
+          () => scene.open,
+          () => reads.push(`${flush} ${props.target}`),
+          { flush },
+        );
+      }
+      return () => h('div', { hidden: !scene.open });
+    },
+  });
+  const app = createApp({ render: () => h(Popup, { target: scene.target }) });
+  app.mount(html(''));
+  onTestFinished(() => app.unmount());
+  scene.target = 'next';
+  scene.open = false;
+  await nextTick();
+  expect(reads).toEqual(['sync trigger', 'post next']);
 });
 
 describe('a focused element that leaves', () => {
