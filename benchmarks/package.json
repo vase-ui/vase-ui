@@ -33,6 +33,6 @@
     "playwright": "1.65.0",
     "typescript": "6.0.3",
     "vite": "8.3.7",
-    "vue-tsc": "3.3.14"
+    "vue-tsc": "3.4.1"
   }
 }
