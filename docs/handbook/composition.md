@@ -167,11 +167,55 @@ Put a `<Transition>` in the portal, around the part that it animates. See [Anima
 
 ## Vapor mode
 
-Vase UI parts are Vue components. An application in Vapor mode renders them with the `vaporInteropPlugin` of Vue.
+Use Vue 3.6.0-rc.19 or later. With the `vapor` export condition, your app compiles the parts from `<script setup vapor>` files with its own Vue. Keep the same imports and types.
 
+Use `createVaporApp` with a Vapor root component. The Vapor parts need no `vaporInteropPlugin` in this app. Without the condition, the package gives you virtual DOM parts. A Vapor app needs the plugin for those parts.
+
+### Vite
+
+Add `vapor` to the conditions of the client and the server in `vite.config.ts`. Let the Vue plugin compile the package on both sides.
+
+```ts
+import vue from '@vitejs/plugin-vue';
+import { defaultClientConditions, defaultServerConditions, defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [vue()],
+  resolve: { conditions: ['vapor', ...defaultClientConditions] },
+  optimizeDeps: { exclude: ['@vase-ui/vue'] },
+  ssr: {
+    noExternal: ['@vase-ui/vue'],
+    resolve: { conditions: ['vapor', ...defaultServerConditions] },
+  },
+});
+```
+
+### Nuxt
+
+In `nuxt.config.ts`, enable Vapor and give Vite the same conditions. Nuxt uses the interop plugin for its virtual DOM app. The [Nuxt module](/quick-start#nuxt) registers the parts from the package.
+
+```ts
+export default defineNuxtConfig({
+  vue: { vapor: true },
+  modules: ['@vase-ui/vue/nuxt'],
+  vite: {
+    resolve: { conditions: ['vapor', 'module', 'browser', 'development|production'] },
+    optimizeDeps: { exclude: ['@vase-ui/vue'] },
+    ssr: {
+      noExternal: ['@vase-ui/vue'],
+      resolve: { conditions: ['vapor', 'module', 'node', 'development|production'] },
+    },
+  },
+});
+```
+
+### Limits
+
+- In a Vapor app without the interop plugin, `<Suspense>` needs support from Vue. See [the proposal for stable Suspense](https://github.com/vuejs/rfcs/pull/838).
+- A virtual DOM component such as `RouterLink` needs the interop plugin in a Vapor app. Without the plugin, use an `<a>` or a Vapor component.
 - In the `element` slot, bind `elementRef` with `:ref`. Vapor ignores a `ref` key in the object of `v-bind`.
-- A Vapor component that you give to `as`, or render in the `element` slot, must expose its element: `defineExpose({ element })`, with `element` a template ref of its root element. A Vapor component has no root element that the part can read. [useElement](/utils/use-element) gives such a component its `element`.
-- A label function of Select or Combobox that returns vnodes needs the virtual DOM runtime of Vue, which the `vaporInteropPlugin` gives. With no plugin, a label is text, and the slot of `Select.Value`, of `Combobox.Value` or of the item gives other content.
+- A Vapor component has no `$el`. For `as` or the `element` slot, expose a template ref to its root element with `defineExpose({ element })`. See [useElement](/utils/use-element).
+- A label function that returns vnodes needs the interop plugin. Without it, use text for labels in Select, Combobox and Toast. For other content, use a slot, for example on `Select.Value` or `Combobox.Value`.
 
 ## Differences from Base UI
 
