@@ -50,7 +50,7 @@ const state = computed<DrawerPopupState>(() => ({
   swiping: drawer.swiping,
 }));
 
-watch(element, (popup) => root.setPopup(popup), { flush: 'sync' });
+watch(element, (popup) => root.setPopup(popup), { flush: 'post' });
 // `v-show` removes `display: none` and applies `enter-from` in the post flush, after this watcher.
 const visible = computed(() => root.open && shown.value);
 watch(
