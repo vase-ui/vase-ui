@@ -21,8 +21,7 @@ export type { FocusTarget, ItemLabel };
 
 /**
  * The items of a select, for the label of a value: a record of labels by value, an array of
- * `{ label, value }`, or an array of groups of them. A label is a text, a number, or a function
- * that gives the content.
+ * `{ label, value }`, or an array of groups of them.
  */
 export type SelectItems =
   | Record<string, ItemLabel>
@@ -96,7 +95,8 @@ export interface SelectRootProps<Value = any, Multiple extends boolean | undefin
   highlightItemOnHover?: boolean | undefined;
   /**
    * The items, so that `Select.Value` shows the label of a value. The closed select needs no
-   * mounted popup for it.
+   * mounted popup for it. A label can be text, a number, a component or a function that returns
+   * the content. The component gets no props.
    */
   items?: SelectItems;
   /** The text of an object value, for `Select.Value`. The default is its `label`. */
@@ -207,8 +207,8 @@ export interface SelectTriggerState<Value = any> extends SelectFieldState {
 export interface SelectValueProps
   extends AsProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as' | 'placeholder'> {
   /**
-   * The content while the select has no value: a text, a number, or a function that gives the
-   * content. An item of `items` for `null` wins over it.
+   * The content when the select has no value. Use text, a number, a component or a function
+   * that returns the content. The component gets no props. The label of a `null` item takes precedence.
    */
   placeholder?: ItemLabel;
 }

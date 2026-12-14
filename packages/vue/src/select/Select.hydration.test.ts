@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick } from 'vue';
 import SelectInField from '../../test/fixtures/SelectInField.vue';
+import SelectLabels from '../../test/fixtures/SelectLabels.vue';
 import SelectParts from '../../test/fixtures/SelectParts.vue';
 import { within } from '../../test/queries';
 import { hydrate, renderOnServer } from '../../test/render';
@@ -10,6 +11,23 @@ import { waitFor } from '../../test/waitFor';
 const listboxOf = (root: ParentNode) => root.querySelector('[role="listbox"]');
 
 describe('server render and hydration', () => {
+  test.each([
+    { name: 'item label', value: 'apple', selector: 'b', text: 'Apple' },
+    {
+      name: 'placeholder',
+      value: undefined,
+      selector: '[data-testid="placeholder"]',
+      text: 'Pick one',
+    },
+  ])('hydrates the component of the $name in place', async ({ value, selector, text }) => {
+    const root = await renderOnServer('SelectLabels', { value });
+    const label = root.querySelector(selector);
+    expect(label).toHaveTextContent(text);
+    hydrate(SelectLabels, { value }, root);
+    await nextTick();
+    expect(root.querySelector(selector)).toBe(label);
+  });
+
   test.each([
     { name: 'a closed root', props: { root: { defaultValue: 'banana', name: 'fruit' } } },
     { name: 'an open root', props: { root: { defaultOpen: true, name: 'fruit' } } },

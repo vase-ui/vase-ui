@@ -1,9 +1,7 @@
-import type { VNodeChild } from 'vue';
+import { isRichLabel, type RichLabel } from './label';
 import { serializeValue } from './serializeValue';
 
-// Rich content is a function and not a vnode: a vnode must be unique in the tree, and a label
-// shows in the value part and in its item at the same time.
-export type ItemLabel = string | number | null | undefined | (() => VNodeChild);
+export type ItemLabel = string | number | null | undefined | RichLabel;
 
 type ItemRecord = Record<string, ItemLabel>;
 type ItemsInput = ItemRecord | readonly LabeledItem[] | readonly Group[] | undefined;
@@ -71,7 +69,7 @@ export function stringifyAsLabel(item: any, itemToStringLabel?: (item: any) => s
     return itemToStringLabel(item) ?? '';
   }
   if (item && typeof item === 'object') {
-    if ('label' in item && item.label != null && typeof item.label !== 'function') {
+    if ('label' in item && item.label != null && !isRichLabel(item.label)) {
       return String(item.label);
     }
     if ('value' in item) {
