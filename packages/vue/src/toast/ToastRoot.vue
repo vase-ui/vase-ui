@@ -4,6 +4,7 @@ import {
   mergeProps,
   onBeforeUnmount,
   onMounted,
+  onScopeDispose,
   onUnmounted,
   shallowRef,
   useAttrs,
@@ -93,8 +94,6 @@ const context: ToastRootForParts = {
 };
 provideToastRoot(context);
 
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part
-// registers before the call.
 const removeRoot = provider.addRoot({
   get id() {
     return props.toast.id;
@@ -103,11 +102,12 @@ const removeRoot = provider.addRoot({
     return element.value;
   },
 });
+onScopeDispose(removeRoot);
+
 // Vue clears the ref before `onUnmounted`.
 let unmountedElement: HTMLElement | null = null;
 onBeforeUnmount(() => (unmountedElement = element.value));
 onUnmounted(() => {
-  removeRoot();
   const root = unmountedElement;
   const { toast } = props;
   if (!root) return;
