@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onMounted, onUnmounted, useAttrs, watch } from 'vue';
+import { computed, mergeProps, onMounted, onScopeDispose, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { injectAvatarRoot } from './root';
 import type {
@@ -99,7 +99,7 @@ watch(
   { flush: 'post' },
 );
 
-onUnmounted(() => {
+onScopeDispose(() => {
   unmounted = true;
   root.setStatus('idle');
 });
