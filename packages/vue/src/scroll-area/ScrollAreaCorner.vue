@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, onUnmounted, useAttrs } from 'vue';
 import { useElement } from '../common/element';
-import { useEnterAfterLeave } from '../common/useEnterAfterLeave';
 import { injectScrollArea } from './root';
 import type { ScrollAreaCornerProps } from './types';
 
@@ -20,8 +19,7 @@ const root = injectScrollArea('Corner');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 
-const { waiting } = useEnterAfterLeave(() => !root.state.cornerHidden, element);
-const shown = computed(() => !root.state.cornerHidden && !waiting.value);
+const shown = computed(() => !root.state.cornerHidden);
 
 const remove = root.addCorner();
 onUnmounted(remove);

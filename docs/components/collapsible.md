@@ -71,7 +71,7 @@ Put the panel in a `<Transition>`. The panel enters when it opens and leaves whe
 
 <<< ./collapsible/AnimatedPanel.vue{8,19-26}
 
-At rest, the panel has the height of its content, so a change of the content while it is open needs no code. The panel reads the variables at its closed size. In a flex column, an item that can shrink then gives its shrunk size, so put a flex layout on a child of the panel. When the user opens the panel again during its leave, the new panel enters after the leave ends.
+At rest, the panel has the height of its content, so a change of the content while it is open needs no code. The panel reads the variables at its closed size. In a flex column, an item that can shrink then gives its shrunk size, so put a flex layout on a child of the panel.
 
 ## API reference
 

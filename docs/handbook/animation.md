@@ -63,8 +63,6 @@ When one of these popups opens again during its leave, it is the same element. V
 
 While an element leaves, the element that takes its place can already be in the DOM. To remove the element that leaves from the flow, give the `leave-active` class `position: absolute`.
 
-When a panel opens again during its leave, the new panel enters after the leave ends.
-
 Do not put a `<Transition>` around a part that renders the `element` slot. The root of the part is then the fragment of the slot, and Vue warns that it cannot animate it. Give the part `keepMounted`, and animate your element from its `state`, as in [Animate a popup that stays in the DOM](#animate-a-popup-that-stays-in-the-dom).
 
 ## CSS animations

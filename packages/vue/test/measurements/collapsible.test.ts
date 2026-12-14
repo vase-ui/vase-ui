@@ -3,7 +3,7 @@
 // where they do not do it. Where the browsers differ, the measurement states each one.
 import { afterEach, describe, expect, inject, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
-import { nextTick, reactive, version } from 'vue';
+import { nextTick, reactive } from 'vue';
 import MeasureInjectedPanel from '../fixtures/MeasureInjectedPanel.vue';
 import MeasureKeptHeight from '../fixtures/MeasureKeptHeight.vue';
 import MeasureUntilFound from '../fixtures/MeasureUntilFound.vue';
@@ -44,17 +44,9 @@ async function waitFrames(count: number) {
   }
 }
 
-// The parts that call `useEnterAfterLeave` render their element in this way. `Avatar.Image` removes
-// its element only in an update of its own props, which renders its `<Transition>` again.
 describe('a <Transition> around a component that renders its root element by injected state', () => {
-  // In a Vapor component, `<Transition>` takes the old element back. Vue 3.6.0-rc.15 and earlier
-  // keep the enter classes of the second element (https://github.com/vuejs/core/issues/16359).
-  // Vue 3.5.46 gives it its enter.
-  const vapor = inject('app').startsWith('vapor');
-  const rcOf36 = /^3\.6\.0-rc\.(\d+)$/.exec(version);
-  const keepsEnterClasses = !vapor && rcOf36 !== null && Number(rcOf36[1]) <= 15;
-
-  test('an open during a leave gives a second element, which keeps the enter classes after the leave ends with Vue 3.6.0-rc.15 or earlier; Vapor gives one element', async () => {
+  test('an open during a leave gives a second element in the virtual DOM and one in Vapor, with no enter classes at the end', async () => {
+    const vapor = inject('app').startsWith('vapor');
     const scene = reactive({ open: false });
     const { root: host } = mount(MeasureInjectedPanel, { scene });
     const panels = () => [...host.querySelectorAll('.MeasurePanel')];
@@ -67,11 +59,7 @@ describe('a <Transition> around a component that renders its root element by inj
     await nextTick();
     expect(panels()).toHaveLength(vapor ? 1 : 2);
     await wait(500);
-    expect(panels().map((panel) => panel.className)).toEqual([
-      keepsEnterClasses
-        ? 'MeasurePanel measure-panel-enter-from measure-panel-enter-active'
-        : 'MeasurePanel',
-    ]);
+    expect(panels().map((panel) => panel.className)).toEqual(['MeasurePanel']);
   });
 
   test('a close that also renders the <Transition> again, and an open during the leave, end the leave at once and give the new element its enter', async () => {

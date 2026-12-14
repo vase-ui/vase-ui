@@ -2,7 +2,6 @@
 import { computed, onUnmounted, useAttrs } from 'vue';
 import { useButton } from '../common/button';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
-import { useEnterAfterLeave } from '../common/useEnterAfterLeave';
 import { createComboboxDetails, injectComboboxRoot } from './root';
 import type { ComboboxClearProps, ComboboxClearState } from './types';
 
@@ -32,9 +31,7 @@ const button = useButton({
 
 /** There is a value or a text to clear. */
 const visible = computed(() => (context.mode === 'none' ? context.text !== '' : context.hasValue));
-// A new button waits while the old one leaves in a `<Transition>`.
-const { waiting } = useEnterAfterLeave(() => visible.value, element);
-const shown = computed(() => props.keepMounted || (visible.value && !waiting.value));
+const shown = computed(() => props.keepMounted || visible.value);
 
 const state = computed<ComboboxClearState>(() => ({
   open: context.root.open,

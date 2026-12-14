@@ -200,7 +200,7 @@ describe('the parts', () => {
     expect(root.querySelector('.corner')).toHaveClass('v-enter-active');
   });
 
-  test('in a <Transition>, an overflow that comes back during the leave renders one scrollbar and one corner at each moment; each new element enters after the old one goes', async () => {
+  test('the scrollbar and corner enter again when the overflow returns during their leave', async () => {
     const scene = reactive({ height: 1000 });
     const { root } = mount(ScrollAreaInTransition, { scene });
     const viewport = root.querySelector<HTMLElement>('.viewport')!;
@@ -210,21 +210,18 @@ describe('the parts', () => {
     );
     await settle();
     const old = parts();
-    let most = 0;
-    const observer = new MutationObserver(() => (most = Math.max(most, parts().length)));
-    observer.observe(root, { childList: true, subtree: true });
     scene.height = 100;
     await waitFor(() => expect(old[0]).toHaveClass('v-leave-active'));
     await settle();
     scene.height = 1000;
     await waitFor(() => expect(viewport).toHaveAttribute('data-has-overflow-y'));
-    expect(parts()).toEqual(old);
+    const current = parts().filter((part) => !old.includes(part));
+    expect(current).toHaveLength(2);
+    for (const part of current) expect(part).toHaveClass('v-enter-active');
     await waitFor(() => {
       expect(parts().map((part) => part.className)).toEqual(['vertical', 'corner']);
       expect(parts().filter((part) => old.includes(part))).toEqual([]);
     });
-    observer.disconnect();
-    expect(most).toBe(2);
   });
 });
 

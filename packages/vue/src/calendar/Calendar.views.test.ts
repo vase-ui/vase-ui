@@ -70,29 +70,24 @@ describe('the view trigger', () => {
     expect(trigger()).toBeDisabled();
   });
 
-  test('in a <Transition>, a return to the days during the leave of the months renders one months element at each moment; the new element enters after the old one goes', async () => {
+  test('the months enter at once on a return to the day view during their leave', async () => {
     const { root: container } = mount(CalendarViewsInTransition, {
       root: { today, locale: 'en-US' },
     });
     await nextTick();
     const months = () => [...container.querySelectorAll('[data-testid=months]')];
     const [old] = months();
-    let most = 0;
-    const observer = new MutationObserver(() => (most = Math.max(most, months().length)));
-    observer.observe(container, { childList: true, subtree: true });
     const trigger = container.querySelector<HTMLElement>('[aria-live=polite][type=button]')!;
     trigger.click();
     await nextTick();
     trigger.click();
     await nextTick();
-    expect(months()).toEqual([old]);
+    expect(months().find((element) => element !== old)).toHaveClass('page-enter-active');
     await waitFor(() => {
       expect(months()).toHaveLength(1);
       expect(months()[0]).not.toBe(old);
       expect(months()[0]!.className).toBe('');
     });
-    observer.disconnect();
-    expect(most).toBe(1);
   });
 });
 
