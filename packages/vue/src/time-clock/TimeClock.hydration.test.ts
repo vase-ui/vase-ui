@@ -63,9 +63,7 @@ describe('server render and hydration', () => {
     },
   );
 
-  // A locale that the browser lacks can give another hour cycle than on the server. Vue logs one
-  // message for the other count of numbers, as for the segments of a field. It logs the message one
-  // time for each copy of its module, so each run hydrates in a frame of its own.
+  // A locale that the browser lacks can give another hour cycle than on the server.
   test('a server with another hour cycle: the elements of a client render after the mount', async () => {
     const root = await renderOnServer('TimeClockOnServer', { value: '13:45', hourCycle: 24 });
     expect(root.querySelectorAll('[style*="--time-clock-number-angle"]')).toHaveLength(24);

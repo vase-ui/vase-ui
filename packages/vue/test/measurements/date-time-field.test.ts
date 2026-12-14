@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, inject, test } from 'vitest';
 import { cdp, server, userEvent } from 'vitest/browser';
 import MeasureHydratedList, { type MeasuredItem } from '../fixtures/MeasureHydratedList.vue';
-import { hydrateInFrame } from '../hydrateInFrame';
+import { extraItemMessages, hydrateInFrame } from '../hydrateInFrame';
 import { hydrate, renderOnServer, settle } from '../render';
 import { takeReportedMessages } from '../reportedMessages';
 
@@ -256,9 +256,7 @@ describe('Vue hydrates a list of inputs and spans that differs from the server H
     },
   );
 
-  // Vue logs this message one time for each copy of its module (`hasLoggedMismatchError`), so each
-  // run hydrates in a frame of its own.
-  test('another count: the DOM of the browser, and one message of a virtual DOM component also under `data-allow-mismatch`', async () => {
+  test('another count: the DOM of the browser with `data-allow-mismatch`', async () => {
     const [serverItems, clientItems] = CASES['another count']!;
     const props = { allow: true, write: true };
     const serverRoot = await renderOnServer('MeasureHydratedList', {
@@ -271,9 +269,7 @@ describe('Vue hydrates a list of inputs and spans that differs from the server H
       serverRoot,
     );
     expect(shownItems(container)).toEqual(rightItems(clientItems));
-    expect(takeReportedMessages()).toEqual(
-      isVaporFixture ? [] : ['console.error: Hydration completed but contains mismatches.'],
-    );
+    expect(takeReportedMessages()).toEqual(extraItemMessages(isVaporFixture));
   });
 
   test('without `data-allow-mismatch`, Vue warns for a text', async () => {

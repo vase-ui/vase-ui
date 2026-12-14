@@ -1,11 +1,46 @@
 {
-  "causes": {},
+  "causes": {
+    "iframeAnchor": {
+      "summary": "Vapor reads an iframe node as a fragment when it places a hydration anchor.",
+      "link": "https://github.com/vuejs/core/commit/01a7b02c1cdfab96c13377f74f63638fca7d69ab",
+      "fixedOnMinor": true
+    },
+    "iframeVNode": {
+      "summary": "A virtual DOM app reads an iframe node as a fragment when it locates the first node of a Vapor component.",
+      "link": "https://github.com/vuejs/core/commit/9b39bd6aad990f69e370617dadb54af8d76c4d28",
+      "fixedOnMinor": false
+    },
+    "slotAnchor": {
+      "summary": "Vapor puts the v-if anchor after the end of the virtual DOM slot.",
+      "link": "https://github.com/vuejs/core/commit/e8e6088e7a7ae9ee63f823b436e9e69ebb9f53a8",
+      "fixedOnMinor": true
+    }
+  },
   "files": {
     "src/common/shadowDom.test.ts": {
       "fails": {}
     },
     "src/common/styles.test.tsx": {
       "fails": {}
+    },
+    "src/dialog/Dialog.hydration.test.ts": {
+      "fails": {
+        "server render and hydration > VUE-128: a disabled portal of a dialog with modal=true renders the shown popup in place with its role and id, with no fixed element and no sentinel; the popup gets its name after the mount": {
+          "vapor app, vdom parts": "slotAnchor"
+        },
+        "server render and hydration > VUE-128: a disabled portal of a dialog with modal=false renders the shown popup in place with its role and id, with no fixed element and no sentinel; the popup gets its name after the mount": {
+          "vapor app, vdom parts": "slotAnchor"
+        }
+      }
+    },
+    "src/input/Input.hydration.test.ts": {
+      "fails": {
+        "server render and hydration > hydrates server HTML in the document of an iframe, and the template ref has the element": {
+          "vapor app, vapor parts": "iframeAnchor",
+          "vapor app, vdom parts": "iframeAnchor",
+          "vdom app, vapor parts": "iframeVNode"
+        }
+      }
     },
     "test/modelOwnership.test.tsx": {
       "fails": {}

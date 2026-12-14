@@ -1,7 +1,7 @@
 import { describe, expect, inject, test } from 'vitest';
 import { nextTick } from 'vue';
 import DateTimeFieldsOnServer from '../../test/fixtures/DateTimeFieldsOnServer.vue';
-import { hydrateInFrame } from '../../test/hydrateInFrame';
+import { extraItemMessages, hydrateInFrame } from '../../test/hydrateInFrame';
 import { hydrate, renderOnServer } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 
@@ -27,9 +27,8 @@ describe('server render and hydration', () => {
 
   // The server renders `de-DE` with a 24-hour cycle: hour, minute and zone name. The browser renders
   // `ja-JP` with a 12-hour cycle: day period, hour, minute, and a literal where the server had the
-  // zone name. Vue logs the mismatch message one time for each copy of its module, so each run
-  // hydrates in a frame of its own.
-  test('a server with another count of segments: the segments and literals of the browser, with their attributes, and one message of a virtual DOM part', async () => {
+  // zone name.
+  test('a server with another count of segments: the segments and literals of the browser, with their attributes', async () => {
     const value = '2026-11-14T15:04[America/New_York]';
     const root = await renderOnServer('DateTimeFieldsOnServer', {
       family: 'time',
@@ -59,8 +58,6 @@ describe('server render and hydration', () => {
       [' ', 'literal', 'true'],
       ['GMT-5', 'timeZoneName', null],
     ]);
-    expect(takeReportedMessages()).toEqual(
-      isVaporParts ? [] : ['console.error: Hydration completed but contains mismatches.'],
-    );
+    expect(takeReportedMessages()).toEqual(extraItemMessages(isVaporParts));
   });
 });

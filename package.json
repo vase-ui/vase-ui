@@ -25,7 +25,7 @@
     "test:size": "node --test \"scripts/size/*.test.ts\"",
     "test:repo": "node --test \"scripts/repo/*.test.ts\"",
     "test:benchmarks": "node --test \"benchmarks/**/*.test.ts\"",
-    "install:vue-3.6": "pnpm --filter @vase-ui/vue --filter @vase-ui/vite-fixture update --save-exact vue@3.6.0-rc.15",
+    "install:vue-3.6": "pnpm --filter @vase-ui/vue --filter @vase-ui/vite-fixture update --save-exact vue@3.6.0-rc.19",
     "thanks:render": "node scripts/thanks/render.ts",
     "docs:dev": "pnpm --filter @vase-ui/docs dev",
     "docs:build": "pnpm --filter @vase-ui/docs build",
