@@ -30,7 +30,7 @@ const RUN_EACH_TEST_PATHS = [
   'fixtures/nuxt/package.json',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
-  'patches/rolldown-plugin-dts@0.30.1.patch',
+  'patches/vitepress@2.0.0-alpha.21.patch',
   '.node-version',
   'tsconfig.json',
   'docs/tsconfig.json',
