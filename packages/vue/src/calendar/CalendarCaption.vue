@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, useAttrs, useId } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { injectRequiredMonth } from './month';
@@ -27,14 +27,12 @@ const { element, setElement } = useElement<HTMLElement>();
 const elementId = computed(() => givenId(props.id) ?? generatedId);
 const text = computed(() => formatPage(month.page, calendar.locale, props.format));
 
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part
-// registers before the call.
 const unregister = month.addCaption({
   get id() {
     return elementId.value;
   },
 });
-onUnmounted(unregister);
+onScopeDispose(unregister);
 
 defineExpose({ element });
 
