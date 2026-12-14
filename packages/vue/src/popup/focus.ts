@@ -210,6 +210,9 @@ export function usePopupFocus(
     });
   }
 
+  // Vue patches the props after the sync watcher (test/measurements/popup.test.ts).
+  // A `v-if` can remove the popup before that patch or before the focus returns.
+  let lastFinalFocus: FocusTarget | undefined;
   let pending: ReturnType<typeof returnFocus> = null;
   const closes = shallowRef(0);
   // A post-flush effect runs only on the client, so a server render adds no entry to the map. It
@@ -228,6 +231,7 @@ export function usePopupFocus(
         enter();
         return;
       }
+      lastFinalFocus = options.finalFocus();
       pending = returnFocus();
       if (chain) {
         chain.closing = true;
@@ -245,6 +249,7 @@ export function usePopupFocus(
     closes,
     () => {
       if (root.open) return;
+      if (root.popup) lastFinalFocus = options.finalFocus();
       const given = pending;
       pending = null;
       openedFrom = null;
@@ -369,11 +374,15 @@ export function usePopupFocus(
     return null;
   }
 
+  function resolveFinalFocus() {
+    return resolve(root.popup ? options.finalFocus() : lastFinalFocus, root.closeInteraction);
+  }
+
   // A focus of an element that left the DOM, is hidden, `inert` or disabled does nothing, so the
   // next target gets the focus. An element in the popup that closes is no target, also while the
   // popup leaves.
   function moveFocus(popup: HTMLElement): HTMLElement | null {
-    const target = resolve(options.finalFocus(), root.closeInteraction);
+    const target = resolveFinalFocus();
     if (target === false) return null;
     const doc = ownerDocument(popup);
     const moved = focusFirst(doc, popup, [
@@ -403,7 +412,7 @@ export function usePopupFocus(
     if (now && now !== doc.body && now !== active && !popup.contains(now)) return;
     if (chain) chain.settled = true;
     if (onlyFinalFocus) {
-      const target = resolve(options.finalFocus(), root.closeInteraction);
+      const target = resolveFinalFocus();
       if (typeof target === 'object') focusAs(target, root.closeInteraction);
       return;
     }

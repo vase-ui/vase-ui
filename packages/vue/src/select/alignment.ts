@@ -238,7 +238,8 @@ export function useItemAlignment(
     anchored: () => boolean;
   },
 ) {
-  const { root, aligned } = context;
+  const { root } = context;
+  const aligned = shallowRef(false);
   const place = shallowRef<CSSProperties | null>(null);
   let pinned: 'top' | 'bottom' | null = null;
   let full = true;
@@ -389,6 +390,7 @@ export function useItemAlignment(
   );
 
   return {
+    aligned,
     /** The place for `usePlacement`: none while the popup is anchored. */
     place: computed(() => (aligned.value ? place.value : undefined)),
     /** The popup that covers the trigger has its height and its scroll. */

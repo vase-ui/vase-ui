@@ -2650,15 +2650,23 @@ describe('the hover', () => {
     await opened();
   });
 
-  test('a popover that a hover opened closes when the pointer leaves the page', async () => {
+  test('only the pointer that opened the popover by hover closes it when it leaves the page', async () => {
     const { trigger } = await mountPopover({
       triggers: [{ key: 't', attrs: { openOnHover: true, delay: 0 } }],
     });
+    let pointerId = 0;
+    trigger().addEventListener('pointerenter', (event) => (pointerId = event.pointerId));
+    const leave = (id: number) =>
+      document.documentElement.dispatchEvent(
+        new PointerEvent('pointerleave', { pointerType: 'mouse', pointerId: id }),
+      );
+
     await userEvent.hover(trigger());
-    await opened();
-    document.documentElement.dispatchEvent(
-      new PointerEvent('pointerleave', { pointerType: 'mouse' }),
-    );
+    const element = await opened();
+    leave(pointerId + 1);
+    await userEvent.hover(element);
+    expect(popup()).toBe(element);
+    leave(pointerId);
     await closed();
   });
 

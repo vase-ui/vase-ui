@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, useAttrs } from 'vue';
+import { computed, mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { dragPosition } from './geometry';
-import { injectScrollArea, injectScrollbar, readTrack } from './root';
+import { useScrollAreaPart, injectScrollArea, injectScrollbar, readTrack } from './root';
 import type { ScrollAreaThumbProps, ScrollAreaThumbState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -19,15 +19,16 @@ const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const vertical = computed(() => scrollbar.orientation === 'vertical');
 
-const remove = root.addThumb({
-  get orientation() {
-    return scrollbar.orientation;
-  },
-  get element() {
-    return element.value;
-  },
-});
-onUnmounted(remove);
+useScrollAreaPart(() =>
+  root.addThumb({
+    get orientation() {
+      return scrollbar.orientation;
+    },
+    get element() {
+      return element.value;
+    },
+  }),
+);
 
 const state = computed<ScrollAreaThumbState>(() => ({
   scrolling: vertical.value ? root.scrollingY : root.scrollingX,

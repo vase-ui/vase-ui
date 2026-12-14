@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="Value = any">
-import { computed, mergeProps, onUnmounted, useAttrs, useId } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
+import { useIsHydrated } from '../common/hydration';
 import { givenId } from '../common/id';
 import { injectTabsList } from './list';
 import { injectTabsRoot, rootStateAttributes, type RootTab } from './root';
@@ -29,6 +30,7 @@ const state = computed<TabsTabState>(() => ({
   disabled: props.disabled,
 }));
 
+const mounted = useIsHydrated();
 const tab: RootTab = {
   get value() {
     return props.value;
@@ -40,13 +42,10 @@ const tab: RootTab = {
     return props.disabled;
   },
   get element() {
-    return element.value;
+    return mounted.value ? element.value : null;
   },
 };
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part
-// registers before the call.
-const unregister = root.addTab(tab);
-onUnmounted(unregister);
+onScopeDispose(root.addTab(tab));
 
 defineExpose({ element });
 

@@ -472,6 +472,22 @@ describe('the popup', () => {
     await waitFor(() => expect(document.activeElement).toBe(document.getElementById('outside')));
   });
 
+  test('a pick moves focus from the input to the `finalFocus` element that the item sets', async () => {
+    const popupProps = reactive<Props>({});
+    await mountCombobox({
+      popup: popupProps,
+      itemProps: {
+        Apple: { onClick: () => (popupProps.finalFocus = document.getElementById('outside')) },
+      },
+    });
+    await userEvent.click(input());
+    await waitFor(() => expect(byTestId('item-Apple')).toBeInTheDocument());
+    expect(input()).toHaveFocus();
+    await userEvent.click(byTestId('item-Apple')!);
+    await waitFor(() => expect(popup()).toBe(null));
+    expect(document.getElementById('outside')).toHaveFocus();
+  });
+
   test('an element of `finalFocus` gets no focus at a close by a focus that leaves or by a press outside', async () => {
     const popupProps = reactive<Props>({});
     await mountCombobox({ popup: popupProps });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject, mergeProps, onUnmounted, useAttrs, useId } from 'vue';
+import { inject, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { createError } from '../common/createError';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
@@ -28,7 +28,7 @@ const label = {
   },
 };
 const removeLabel = group.addLabel(label);
-onUnmounted(removeLabel);
+onScopeDispose(removeLabel);
 
 function elementProps() {
   // The group has the name, so the label is not read a second time.

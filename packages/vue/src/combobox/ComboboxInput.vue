@@ -3,7 +3,7 @@ import {
   computed,
   inject,
   mergeProps,
-  onUnmounted,
+  onScopeDispose,
   provide,
   shallowRef,
   useAttrs,
@@ -51,7 +51,6 @@ const { element, setElement } = useElement<TextElement>();
 const afterRender = useAfterRender();
 const { root, list } = context;
 
-// Nuxt removes `onUnmounted` from its server build, with its arguments.
 const removeInput = context.addInput({
   insidePopup: inPopup,
   get element() {
@@ -60,7 +59,7 @@ const removeInput = context.addInput({
   attrs,
   showText,
 });
-onUnmounted(removeInput);
+onScopeDispose(removeInput);
 
 const isControl = computed(() => !inPopup || context.inline);
 const isDisabled = computed(() => context.disabled || props.disabled);

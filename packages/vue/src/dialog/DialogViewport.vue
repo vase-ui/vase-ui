@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, useAttrs } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { keepFocus } from '../popup/portal';
 import { injectDialog, injectDialogPortal } from './root';
@@ -26,8 +26,7 @@ const state = computed<DialogViewportState>(() => ({
 }));
 
 // The viewport is in the layer of its dialog, so a modal dialog does not hide it from itself.
-const removePortalElement = root.addPortalElement(() => element.value);
-onUnmounted(removePortalElement);
+onScopeDispose(root.addPortalElement(() => element.value));
 
 function elementProps() {
   const closed = !root.open;

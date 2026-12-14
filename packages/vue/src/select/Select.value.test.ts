@@ -1,9 +1,10 @@
-import { describe, expect, inject, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { h, nextTick, reactive } from 'vue';
 import type { SelectRootChangeEventDetails } from '@vase-ui/vue/select';
 import SelectParts from '../../test/fixtures/SelectParts.vue';
 import { mount } from '../../test/render';
+import { vaporLabels } from '../../test/vaporLabels';
 import { wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
 
@@ -308,35 +309,32 @@ describe('Select.Value', () => {
     expect(valueText()).toBe('Green apple');
   });
 
-  // A Vapor app needs `vaporInteropPlugin` for vnodes from a label or placeholder function
-  // (https://github.com/vuejs/core/issues/14692).
-  const pureVapor = inject('app') === 'vapor';
-
-  test.skipIf(pureVapor)(
-    'VUE-36: a label function renders its content for a value, and for each value of `multiple`',
-    async () => {
-      const root = reactive<Props>({
-        items: {
-          apple: () => h('b', 'Apple'),
-          banana: () => h('i', 'Banana'),
-        },
-        defaultValue: 'apple',
-      });
-      const { unmount } = await mountSelect({ root });
-      expect(byTestId('value').querySelector('b')).toHaveTextContent('Apple');
-      expect(valueText()).toBe('Apple');
-      unmount();
-      await mountSelect({
-        root: { ...root, multiple: true, defaultValue: ['apple', 'banana'] },
-      });
-      expect(byTestId('value').querySelector('b')).toHaveTextContent('Apple');
-      expect(byTestId('value').querySelector('i')).toHaveTextContent('Banana');
-    },
-  );
-
-  test.skipIf(pureVapor)('VUE-36: a placeholder function renders its content', async () => {
+  test('VUE-36: a label function renders its content for a value, and for each value of `multiple`', async () => {
+    const labels = vaporLabels();
+    const root = reactive<Props>({
+      items: {
+        apple: labels?.apple ?? (() => h('b', 'Apple')),
+        banana: labels?.banana ?? (() => h('i', 'Banana')),
+      },
+      defaultValue: 'apple',
+    });
+    const { unmount } = await mountSelect({ root });
+    expect(byTestId('value').querySelector('b')).toHaveTextContent('Apple');
+    expect(valueText()).toBe('Apple');
+    unmount();
     await mountSelect({
-      value: { placeholder: () => h('span', { 'data-testid': 'placeholder' }, 'Pick one') },
+      root: { ...root, multiple: true, defaultValue: ['apple', 'banana'] },
+    });
+    expect(byTestId('value').querySelector('b')).toHaveTextContent('Apple');
+    expect(byTestId('value').querySelector('i')).toHaveTextContent('Banana');
+  });
+
+  test('VUE-36: a placeholder function renders its content', async () => {
+    await mountSelect({
+      value: {
+        placeholder:
+          vaporLabels()?.pick ?? (() => h('span', { 'data-testid': 'placeholder' }, 'Pick one')),
+      },
     });
     expect(byTestId('placeholder')).toHaveTextContent('Pick one');
     expect(byTestId('value')).toHaveAttribute('data-placeholder', '');

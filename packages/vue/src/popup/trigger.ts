@@ -30,6 +30,7 @@ export function useHandleRoot<Payload>(handle: () => PopupHandle<Payload> | unde
 
 /** Adds the trigger to its root, from its `setup` to its unmount. */
 export function useTriggerEntry(root: () => PopupRoot | null, entry: PopupTrigger) {
+  const trigger = Object.assign(entry, { mounted: useIsHydrated() });
   // The server and the first render know the root of the setup. A server stops a sync watcher
   // only after the render, so the trigger stays in its root for the whole render. The trigger
   // moves at once when the root changes, such as when a handle gives it at the mount, so that
@@ -37,7 +38,7 @@ export function useTriggerEntry(root: () => PopupRoot | null, entry: PopupTrigge
   watch(
     root,
     (current, _, onCleanup) => {
-      if (current) onCleanup(current.addTrigger(entry));
+      if (current) onCleanup(current.addTrigger(trigger));
     },
     { immediate: true, flush: 'sync' },
   );

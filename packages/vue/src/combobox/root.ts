@@ -34,7 +34,7 @@ import { flattenLeafItems, stringifyAsLabel, type Group } from '../common/resolv
 import { useList, type List, type ListItem } from '../list/list';
 import { listNameFromControl } from '../list/name';
 import { useLocale } from '../locale-provider/part';
-import { usePopupFocus, type FocusTarget } from '../popup/focus';
+import { usePopupFocus } from '../popup/focus';
 import { isInPopup, useLayer, type Layer } from '../popup/layer';
 import { useFullWidth, type Side, type usePlacement } from '../popup/placement';
 import { usePopupPress } from '../popup/press';
@@ -182,7 +182,6 @@ export interface ComboboxRootContext {
   side: ShallowRef<Side | null>;
   /** The side of the open popup, else `null`. */
   readonly popupSide: Side | null;
-  popupFocus: ShallowRef<{ initialFocus?: FocusTarget; finalFocus?: FocusTarget }>;
   isSelected(value: unknown): boolean;
   /** The text of a value in the input. */
   labelOf(value: unknown): string;
@@ -407,11 +406,10 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   const filteredValues = computed(() =>
     flattenLeafItems(filteredItems.value as unknown[]).map(toValue),
   );
-  const mountedItems = shallowRef(0);
   const empty = computed(() =>
     data.value !== undefined || source.filteredItems
       ? filteredValues.value.length === 0
-      : mountedItems.value === 0,
+      : list.empty,
   );
 
   // The parts.
@@ -504,12 +502,11 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     () => root.open && layer.lockScroll,
     () => root.activeTrigger,
   );
-  const popupFocus = shallowRef<{ initialFocus?: FocusTarget; finalFocus?: FocusTarget }>({});
   const focus = usePopupFocus(root, layer, {
     takesFocus: () => !inputIsControl.value,
     placed: () => placed.value,
-    initialFocus: () => popupFocus.value.initialFocus,
-    finalFocus: () => popupFocus.value.finalFocus,
+    initialFocus: () => root.popupFocus?.initialFocus,
+    finalFocus: () => root.popupFocus?.finalFocus,
     tabIntoPopup: () => inputIsControl.value,
     inputKeepsFocus: () => inputIsControl.value && !source.inline,
   });
@@ -705,9 +702,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   );
 
   // The field.
-  watch([value, hasValue], ([current, filled]) => field?.setValue(current, filled), {
-    immediate: true,
-  });
+  field?.watchValue(() => [value.value, hasValue.value]);
 
   // The commands.
   function setText(next: string, details: ComboboxRootChangeEventDetails) {
@@ -1099,7 +1094,6 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     get popupSide() {
       return root.open ? side.value : null;
     },
-    popupFocus,
     isSelected,
     labelOf,
     get labelFunction() {
@@ -1159,7 +1153,6 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     setLabel: (label) => add(labels, label),
     addItem(element, item) {
       itemEntries.set(element, item);
-      mountedItems.value += 1;
       // The item of the value that a key reached in a virtual window gets the highlight.
       if (source.virtualized && lastHighlight.index !== -1) {
         const listItem = list.find((each) => each.element === element);
@@ -1167,7 +1160,6 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
       }
       return () => {
         if (itemEntries.get(element) === item) itemEntries.delete(element);
-        mountedItems.value -= 1;
       };
     },
     addInside: (element) => add(insideGetters, element),

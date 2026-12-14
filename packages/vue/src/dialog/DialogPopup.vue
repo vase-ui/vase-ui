@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, useAttrs, useId, watch } from 'vue';
+import { computed, mergeProps, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { usePopupPart } from '../popup/portal';
+import { usePopupElement } from '../popup/root';
 import { injectDialog, injectDialogPortal } from './root';
 import type { DialogPopupProps, DialogPopupState } from './types';
 
@@ -31,17 +32,7 @@ const state = computed<DialogPopupState>(() => ({
   nestedDialogOpen: context.dialogsAbove > 0,
 }));
 
-watch(element, (popup) => root.setPopup(popup), { flush: 'sync' });
-// Vue stops the watcher before it removes the element of the part, so the part clears the popup of
-// the root. The popup of a part that mounted first stays.
-onBeforeUnmount(() => {
-  if (root.popup === element.value) root.setPopup(null);
-});
-watch(
-  () => [props.initialFocus, props.finalFocus] as const,
-  ([initialFocus, finalFocus]) => (context.popupFocus.value = { initialFocus, finalFocus }),
-  { immediate: true },
-);
+usePopupElement(root, element, props);
 function elementProps() {
   const closed = !root.open;
   return mergeProps(

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onMounted, onUnmounted, useAttrs, watch } from 'vue';
+import { computed, mergeProps, onMounted, onScopeDispose, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { useIsHydrated } from '../common/hydration';
 import { injectAvatarRoot } from './root';
 import type {
   AvatarImageEmits,
@@ -25,6 +26,8 @@ const REQUEST_OPTIONS = ['crossorigin', 'referrerpolicy'] as const;
 const SOURCES = ['sizes', 'srcset', 'src'] as const;
 
 const root = injectAvatarRoot('Image');
+const mounted = useIsHydrated();
+const owner = Symbol();
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLImageElement>();
 const shows = computed(() => props.keepMounted || root.state.imageLoadingStatus === 'loaded');
@@ -34,9 +37,10 @@ const shows = computed(() => props.keepMounted || root.state.imageLoadingStatus 
 let unmounted = false;
 
 function setStatus(status: ImageLoadingStatus) {
-  if (unmounted || status === root.state.imageLoadingStatus) return;
-  root.setStatus(status);
-  emit('loadingStatusChange', status);
+  if (unmounted) return;
+  const changed = status !== root.state.imageLoadingStatus;
+  root.setStatus(owner, status);
+  if (changed) emit('loadingStatusChange', status);
 }
 
 function readStatus(image: HTMLImageElement): ImageLoadingStatus {
@@ -99,9 +103,9 @@ watch(
   { flush: 'post' },
 );
 
-onUnmounted(() => {
+onScopeDispose(() => {
   unmounted = true;
-  root.setStatus('idle');
+  root.setStatus(owner, 'idle');
 });
 
 // The listener reads the element of the part: Firefox sends the `load` event of a source after a
@@ -110,6 +114,7 @@ onUnmounted(() => {
 // load after the new one. A component that gives the part no element gives the target of the
 // event.
 function onLoadOrError(event: Event) {
+  if (!mounted.value) return;
   setStatus(readStatus(element.value ?? (event.currentTarget as HTMLImageElement)));
 }
 

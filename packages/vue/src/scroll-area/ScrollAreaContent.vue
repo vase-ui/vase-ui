@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mergeProps, onUnmounted, useAttrs, watch } from 'vue';
+import { mergeProps, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { injectScrollArea, injectViewport, stateAttributes } from './root';
 import type { ScrollAreaContentProps, ScrollAreaContentState } from './types';
@@ -17,14 +17,13 @@ const root = injectScrollArea('Content');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 
-const remove = viewport.addContent();
-onUnmounted(remove);
-
 // The content can change its size with no change of the size of the viewport.
 watch(
   element,
   (target, _, onCleanup) => {
-    if (target) onCleanup(root.observe(target));
+    if (!target) return;
+    onCleanup(viewport.addContent());
+    onCleanup(root.observe(target));
   },
   { flush: 'post' },
 );

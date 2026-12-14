@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, provide, useAttrs, watch } from 'vue';
+import { computed, mergeProps, provide, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { usePlacement } from '../popup/placement';
+import { usePositioner, usePlacement } from '../popup/placement';
 import { sizeVariables } from '../popup/viewport';
 import { injectPopoverRoot, injectPortal, positionerKey } from './root';
 import type { PopoverPositionerProps, PopoverPositionerState } from './types';
@@ -35,18 +35,7 @@ const placement = usePlacement(context.root, props, {
   positioner: element,
   insets: () => !!context.viewport.value,
 });
-watch(
-  [element, placement.placed],
-  ([positioner, placed]) => {
-    context.positioner.value = positioner;
-    context.placed.value = placed;
-  },
-  { flush: 'sync', immediate: true },
-);
-onUnmounted(() => {
-  context.positioner.value = null;
-  context.placed.value = false;
-});
+usePositioner(context, element, placement.placed);
 provide(positionerKey, placement);
 
 const state = computed<PopoverPositionerState>(() => ({

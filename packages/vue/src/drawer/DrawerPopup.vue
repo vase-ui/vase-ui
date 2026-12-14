@@ -1,19 +1,11 @@
 <script setup lang="ts">
-import {
-  computed,
-  inject,
-  mergeProps,
-  nextTick,
-  onBeforeUnmount,
-  useAttrs,
-  useId,
-  watch,
-} from 'vue';
+import { computed, inject, mergeProps, nextTick, useAttrs, useId, watch } from 'vue';
 import { createError } from '../common/createError';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { injectDialogPortal } from '../dialog/root';
 import { usePopupPart } from '../popup/portal';
+import { usePopupElement } from '../popup/root';
 import { injectDrawer, viewportKey } from './root';
 import type { DrawerPopupProps, DrawerPopupState } from './types';
 
@@ -50,54 +42,50 @@ const state = computed<DrawerPopupState>(() => ({
   swiping: drawer.swiping,
 }));
 
-watch(element, (popup) => root.setPopup(popup), { flush: 'sync' });
-// `v-show` removes `display: none` and applies `enter-from` in the post flush, after this watcher.
-const visible = computed(() => root.open && shown.value);
+// A text field can open the software keyboard. The drawer takes the focus by default.
+usePopupElement(root, element, {
+  get initialFocus() {
+    return props.initialFocus ?? (() => element.value);
+  },
+  get finalFocus() {
+    return props.finalFocus;
+  },
+});
 watch(
-  visible,
-  (isVisible) => {
-    if (!isVisible) {
-      drawer.setPopupVisible(false);
-      return;
-    }
+  [element, () => root.open && shown.value],
+  ([popup, visible], _, onCleanup) => {
+    if (!popup || root.popup !== popup) return;
+    onCleanup(() => {
+      if (!root.popup || root.popup === popup) drawer.setPopupVisible(false);
+    });
+    // `v-show` removes `display: none` after this watcher.
+    if (!visible) return;
     void nextTick(() => {
-      if (visible.value) drawer.setPopupVisible(true);
+      if (root.popup === popup && root.open && shown.value) drawer.setPopupVisible(true);
     });
   },
-  { immediate: true, flush: 'post' },
+  { flush: 'post' },
 );
-// Vue stops the watcher before it removes the element of the part, so the part clears the popup of
-// the root. The popup of a part that mounted first stays.
-onBeforeUnmount(() => {
-  if (root.popup === element.value) {
-    root.setPopup(null);
-    drawer.setPopupVisible(false);
-  }
-});
 watch(
-  () => [props.initialFocus, props.finalFocus] as const,
-  ([initialFocus, finalFocus]) =>
-    // A text field that gets the focus opens the software keyboard, so the popup takes it.
-    (dialog.popupFocus.value = { initialFocus: initialFocus ?? (() => element.value), finalFocus }),
-  { immediate: true },
+  element,
+  (popup, _, onCleanup) => {
+    if (!popup) return;
+    const measure = () => drawer.setSizes({ popup: popup.offsetHeight });
+    measure();
+    let frame = 0;
+    // A size change in the observer can resize the parent drawer and cause a ResizeObserver loop error.
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
+    observer.observe(popup);
+    onCleanup(() => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    });
+  },
+  { flush: 'post' },
 );
-watch(element, (popup, _, onCleanup) => {
-  if (!popup) return;
-  const measure = () => drawer.setSizes({ popup: popup.offsetHeight });
-  measure();
-  let frame = 0;
-  // A size change during observer delivery can resize a parent drawer popup and cause a
-  // ResizeObserver loop error.
-  const observer = new ResizeObserver(() => {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(measure);
-  });
-  observer.observe(popup);
-  onCleanup(() => {
-    observer.disconnect();
-    cancelAnimationFrame(frame);
-  });
-});
 // Direct writes keep a `ResizeObserver` update from a second slot render at an open and keep
 // height updates from a reset of keyboard styles inside the popup. Vue keeps an unbound style
 // property (`test/measurements/drawer.test.ts`).

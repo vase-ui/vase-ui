@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, useAttrs, watch } from 'vue';
+import { computed, onScopeDispose, useAttrs, watch } from 'vue';
 import { createError } from '../common/createError';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { platform } from '../common/platform';
@@ -54,7 +54,7 @@ const removeTrigger = root.addTrigger({
     return item.disabled.value;
   },
 });
-onUnmounted(removeTrigger);
+onScopeDispose(removeTrigger);
 watch(
   element,
   (el, _, onCleanup) => {

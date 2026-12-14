@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, shallowRef, useAttrs, watch } from 'vue';
+import { computed, mergeProps, shallowRef, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { visuallyHidden } from '../common/visuallyHidden';
@@ -32,16 +32,6 @@ let entry: Element | null = null;
  * focus does not come into the viewport from outside.
  */
 let activeAtWindowBlur: Element | null = null;
-
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part
-// registers before the call.
-const removeViewport = provider.setViewport({
-  get element() {
-    return element.value;
-  },
-  returnFocus: () => returnFocus(origin.value ?? entry),
-});
-onUnmounted(removeViewport);
 
 /**
  * Moves the focus to the target, which is the origin for a key. Gives `true` when the focus is then
@@ -139,6 +129,12 @@ watch(
   element,
   (viewport, _, onCleanup) => {
     if (!viewport) return;
+    onCleanup(
+      provider.setViewport({
+        element: viewport,
+        returnFocus: () => returnFocus(origin.value ?? entry),
+      }),
+    );
     const doc = viewport.ownerDocument;
     const win = doc.defaultView;
     if (!win) return;

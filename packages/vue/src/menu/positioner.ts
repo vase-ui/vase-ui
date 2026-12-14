@@ -1,5 +1,10 @@
-import { computed, onUnmounted, provide, watch, type Ref } from 'vue';
-import { usePlacement, type CollisionAvoidance, type PlacementProps } from '../popup/placement';
+import { computed, provide, type Ref } from 'vue';
+import {
+  usePositioner,
+  usePlacement,
+  type CollisionAvoidance,
+  type PlacementProps,
+} from '../popup/placement';
 import { sizeVariables } from '../popup/viewport';
 import { injectMenu, injectPortal, positionerKey } from './root';
 import type { MenuPositionerState } from './types';
@@ -70,18 +75,7 @@ export function useMenuPositioner(
     shiftInLayoutViewport: kind() === 'context',
     shiftAcross: () => kind() === 'context' && props.collisionAvoidance?.side !== 'flip',
   });
-  watch(
-    [element, placement.placed],
-    ([positioner, placed]) => {
-      context.positioner.value = positioner;
-      context.placed.value = placed;
-    },
-    { flush: 'sync', immediate: true },
-  );
-  onUnmounted(() => {
-    context.positioner.value = null;
-    context.placed.value = false;
-  });
+  usePositioner(context, element, placement.placed);
   provide(positionerKey, placement);
 
   const state = computed<MenuPositionerState>(() => ({

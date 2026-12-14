@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mergeProps, onUnmounted, provide, shallowReactive, useAttrs } from 'vue';
+import { mergeProps, onScopeDispose, provide, shallowReactive, useAttrs } from 'vue';
 import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
 import { ownerWindow } from '../common/owner';
 import { chipsKey, injectComboboxRoot, pressAroundInput, type ChipsContext } from './root';
@@ -16,9 +16,7 @@ defineSlots<{
 const context = injectComboboxRoot('Chips');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-// Nuxt removes `onUnmounted` from its server build, with its arguments.
-const removeInside = context.addInside(() => element.value);
-onUnmounted(removeInside);
+onScopeDispose(context.addInside(() => element.value));
 const chips = shallowReactive<HTMLElement[]>([]);
 const state: ComboboxChipsState = {};
 

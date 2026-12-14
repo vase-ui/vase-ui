@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, onUnmounted, useAttrs, useId } from 'vue';
+import { computed, inject, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { fieldKey, fieldStateAttributes } from '../field/control';
@@ -20,13 +20,12 @@ const attrs = useAttrs();
 const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
 const elementId = computed(() => givenId(props.id) ?? generatedId);
-// Nuxt removes `onUnmounted` from its server build, with its arguments.
 const removeLabel = context.setLabel({
   get id() {
     return elementId.value;
   },
 });
-onUnmounted(removeLabel);
+onScopeDispose(removeLabel);
 
 const state = computed<ComboboxLabelState>(() => ({
   disabled: context.disabled,

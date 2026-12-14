@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Value = any">
-import { computed, mergeProps, nextTick, provide, shallowReactive, useAttrs, watch } from 'vue';
+import { computed, mergeProps, nextTick, provide, shallowReactive, useAttrs } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { keepClickForChange } from '../common/checked';
 import { useDeferredServerRender } from '../common/deferredServerRender';
@@ -79,7 +79,7 @@ const state = computed<RadioGroupState>(() => ({
   filled: field?.state.filled ?? false,
 }));
 
-watch(value, (next) => field?.setValue(next, next != null), { immediate: true });
+field?.watchValue(() => [value.value, value.value != null]);
 
 provide(radioGroupKey, {
   get value() {

@@ -34,11 +34,13 @@ watch(
       context.listId.value = undefined;
     });
   },
-  { flush: 'sync', immediate: true },
+  { flush: 'post' },
 );
 
 const hidesScrollbar = computed(
-  () => (context.arrows.value > 0 && context.root.interaction !== 'touch') || context.aligned.value,
+  () =>
+    (context.arrows.value > 0 && context.root.interaction !== 'touch') ||
+    positioner.side.value === 'none',
 );
 useStyleDisableScrollbar(() => (hidesScrollbar.value ? element.value : null));
 
@@ -54,16 +56,17 @@ function elementProps() {
       class: hidesScrollbar.value ? styleDisableScrollbar.className : undefined,
       // The list scrolls in a popup that covers the trigger, in the height that the other children
       // of the popup leave.
-      style: context.aligned.value
-        ? {
-            position: 'relative',
-            flex: '1',
-            minHeight: '0',
-            maxHeight: '100%',
-            overflowX: 'hidden',
-            overflowY: 'auto',
-          }
-        : undefined,
+      style:
+        positioner.side.value === 'none'
+          ? {
+              position: 'relative',
+              flex: '1',
+              minHeight: '0',
+              maxHeight: '100%',
+              overflowX: 'hidden',
+              overflowY: 'auto',
+            }
+          : undefined,
       onScroll: (event: Event) => positioner.onScroll(event.currentTarget as HTMLElement),
     },
     attrs,

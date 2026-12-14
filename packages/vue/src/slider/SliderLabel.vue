@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, useAttrs, useId } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { injectSlider, stateAttributes } from './root';
@@ -19,14 +19,12 @@ const generatedId = useId();
 const { element, setElement } = useElement<HTMLLabelElement>();
 const elementId = computed(() => givenId(props.id) ?? generatedId);
 
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the
-// part registers before the call.
 const unregister = slider.addLabel({
   get id() {
     return elementId.value;
   },
 });
-onUnmounted(unregister);
+onScopeDispose(unregister);
 
 defineExpose({ element });
 

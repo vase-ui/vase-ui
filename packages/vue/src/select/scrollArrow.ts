@@ -1,4 +1,4 @@
-import { computed, onUnmounted, type Ref } from 'vue';
+import { computed, onScopeDispose, type Ref } from 'vue';
 import { useTimeout } from '../common/useTimeout';
 import { getMaxScrollOffset, normalizeScrollOffset } from '../common/scrollEdges';
 import type { ListItem } from '../list/list';
@@ -56,7 +56,7 @@ export function useScrollArrow(
   let position: { x: number; y: number } | null = null;
 
   context.arrows.value += 1;
-  onUnmounted(() => (context.arrows.value -= 1));
+  onScopeDispose(() => (context.arrows.value -= 1));
 
   // A hover scrolls, so a touch open shows no arrow.
   const visible = computed(

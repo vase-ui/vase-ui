@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, onUnmounted, useAttrs } from 'vue';
+import { computed, inject, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { fieldKey, fieldStateAttributes } from '../field/control';
 import { injectComboboxRoot, pressAroundInput } from './root';
@@ -18,14 +18,8 @@ const field = inject(fieldKey, null);
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 // The group is inside the layer. The group around the input that is the control is the anchor.
-// Nuxt removes `onUnmounted` from its server build, with its arguments.
-const removals = [
-  context.addInside(() => element.value),
-  context.addInputGroup(() => element.value),
-];
-onUnmounted(() => {
-  for (const remove of removals) remove();
-});
+onScopeDispose(context.addInside(() => element.value));
+onScopeDispose(context.addInputGroup(() => element.value));
 
 const state = computed<ComboboxInputGroupState>(() => ({
   open: context.root.open,

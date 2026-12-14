@@ -41,6 +41,7 @@ const list = useList({
 const typeahead = useTypeahead(list);
 provide('list', list);
 provide('highlightNotice', props.onHighlightNotice);
+defineExpose({ list });
 
 function onKeydown(event: KeyboardEvent) {
   if (!typeahead.onKeydown(event)) list.onKeydown(event);

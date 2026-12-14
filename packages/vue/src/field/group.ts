@@ -78,7 +78,7 @@ export function useFieldGroup(group: {
         return field.state;
       },
       setControl: () => () => {},
-      setValue() {},
+      watchValue() {},
       onEdit() {},
       onLeave() {},
       onReset() {},

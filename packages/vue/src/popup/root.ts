@@ -4,18 +4,22 @@ import {
   nextTick,
   onMounted,
   onScopeDispose,
+  onWatcherCleanup,
   shallowReactive,
   shallowRef,
   watch,
   watchPostEffect,
+  type Ref,
   type ShallowRef,
 } from 'vue';
 import { addEventListener } from '../common/addEventListener';
 import type { ChangeEventDetails } from '../common/changeEventDetails';
 import { createError } from '../common/createError';
+import { useIsHydrated } from '../common/hydration';
 import { useModel } from '../common/model';
 import { ownerDocument } from '../common/owner';
 import { warn } from '../common/warn';
+import type { FocusTarget } from './focus';
 
 export type InteractionType = 'mouse' | 'touch' | 'pen' | 'keyboard' | '';
 
@@ -34,10 +38,61 @@ export interface PopupChangeEventDetails<
 
 /** A trigger of a root, from its `setup` to its unmount. The properties are reactive. */
 export interface PopupTrigger {
+  readonly mounted?: Readonly<Ref<boolean>>;
   readonly id: string;
   readonly element: Element | null;
   readonly payload: unknown;
   readonly disabled: boolean;
+}
+
+// Suspense can delay one trigger until after the other trigger leaves the document.
+export function whenTriggersMount(
+  root: PopupRoot,
+  from: Element,
+  to: Element,
+  measure: () => void,
+) {
+  const pair = root.triggers.filter(
+    (trigger) => trigger.element === from || trigger.element === to,
+  );
+  const ready = () => pair.every((trigger) => trigger.mounted?.value !== false);
+  if (ready()) {
+    measure();
+    return;
+  }
+  const present = () => pair.every((trigger) => root.triggers.includes(trigger));
+  onWatcherCleanup(
+    watch(
+      () => ready() || !present(),
+      () => {
+        if (present()) measure();
+      },
+      { once: true },
+    ),
+  );
+}
+
+interface PopupFocus {
+  readonly initialFocus?: FocusTarget | undefined;
+  readonly finalFocus?: FocusTarget | undefined;
+}
+
+export function usePopupElement(
+  root: PopupRoot,
+  element: Readonly<Ref<HTMLElement | null>>,
+  focus?: PopupFocus,
+) {
+  watch(
+    element,
+    (popup, _, onCleanup) => {
+      if (!popup) return;
+      root.setPopup(popup, focus);
+      onCleanup(() => {
+        if (root.popup === popup) root.setPopup(null);
+      });
+    },
+    { flush: 'post' },
+  );
 }
 
 /** What a root gives to its parts. The properties are reactive. */
@@ -67,6 +122,7 @@ export interface PopupRoot<Payload = unknown> {
   readonly payload: Payload | undefined;
   /** The popup element, while its part renders it. */
   readonly popup: HTMLElement | null;
+  readonly popupFocus: PopupFocus | undefined;
   /** The sentinels, the fixed element and the viewport, while they are in the document. */
   readonly portalElements: readonly Element[];
   /** The elements of the popup and the backdrop, while their parts render them. */
@@ -99,8 +155,8 @@ export interface PopupRoot<Payload = unknown> {
    */
   openWithPayload(payload: Payload, event: Event): PopupChangeEventDetails;
   addTrigger(trigger: PopupTrigger): () => void;
-  setPopup(element: HTMLElement | null): void;
-  setKeepMounted(keepMounted: boolean): void;
+  setPopup(element: HTMLElement | null, focus?: PopupFocus): void;
+  usePortal(keepMounted: () => boolean, inline: boolean): void;
   setInstant(instant: string | undefined): void;
   /** Adds an element that can leave in a `<Transition>`: the popup, the backdrop. */
   addLeaving(element: () => Element | null): () => void;
@@ -325,8 +381,13 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
     title: shallowReactive<{ readonly id: string }[]>([]),
     description: shallowReactive<{ readonly id: string }[]>([]),
   };
-  const popup = shallowRef<HTMLElement | null>(null);
-  const keepMounted = shallowRef(false);
+  const popup = shallowRef<{ element: HTMLElement; focus: PopupFocus | undefined }>();
+  const portals = shallowReactive<(() => boolean)[]>([]);
+  const mounted = useIsHydrated();
+  const inlineKeepMounted = shallowRef(false);
+  const keepMounted = computed(() =>
+    mounted.value ? (portals.at(-1)?.() ?? false) : inlineKeepMounted.value,
+  );
   const leaving = shallowRef(false);
   const reason = shallowRef<string>();
   const interaction = shallowRef<InteractionType>('');
@@ -528,7 +589,10 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
       return !open.value && closedPayload.value ? closedPayload.value.value : openPayload.value;
     },
     get popup() {
-      return popup.value;
+      return popup.value?.element ?? null;
+    },
+    get popupFocus() {
+      return popup.value?.focus;
     },
     get portalElements() {
       return portalElements
@@ -555,11 +619,13 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
       return change(true, 'imperative-action', event, null, { value: payload });
     },
     addTrigger: (trigger) => add(triggers, trigger),
-    setPopup(element) {
-      popup.value = element;
+    setPopup(element, focus) {
+      popup.value = element ? { element, focus } : undefined;
     },
-    setKeepMounted(value) {
-      keepMounted.value = value;
+    usePortal(keep, inline) {
+      // Only a disabled portal can have content in the server HTML.
+      if (inline && !mounted.value) inlineKeepMounted.value = keep();
+      watchPostEffect((onCleanup) => onCleanup(add(portals, keep)));
     },
     setInstant(value) {
       instant.value = value;
