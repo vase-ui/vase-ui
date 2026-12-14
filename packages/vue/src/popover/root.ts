@@ -1,6 +1,6 @@
 import { computed, inject, provide, shallowRef, type InjectionKey, type ShallowRef } from 'vue';
 import { createError } from '../common/createError';
-import { usePopupFocus, type FocusTarget } from '../popup/focus';
+import { usePopupFocus } from '../popup/focus';
 import { isInPopup, type Layer } from '../popup/layer';
 import { useModalLayer } from '../popup/modal';
 import { PopupHandle, usePopupRoot, type PopupRoot } from '../popup/root';
@@ -40,8 +40,6 @@ export interface PopoverRootContext<Payload = unknown> {
    * next place.
    */
   placed: ShallowRef<boolean>;
-  /** The focus props of the popup. */
-  popupFocus: ShallowRef<{ initialFocus?: FocusTarget; finalFocus?: FocusTarget }>;
   viewport: ShallowRef<ViewportSizes | null>;
 }
 
@@ -109,12 +107,11 @@ export function usePopoverRoot<Payload>(
     };
   });
 
-  const popupFocus = shallowRef<{ initialFocus?: FocusTarget; finalFocus?: FocusTarget }>({});
   const focus = usePopupFocus(root, layer, {
     takesFocus: () => !hoverOpen.value,
     placed: () => placed.value,
-    initialFocus: () => popupFocus.value.initialFocus,
-    finalFocus: () => popupFocus.value.finalFocus,
+    initialFocus: () => root.popupFocus?.initialFocus,
+    finalFocus: () => root.popupFocus?.finalFocus,
   });
 
   const context: PopoverRootContext<Payload> = {
@@ -134,7 +131,6 @@ export function usePopoverRoot<Payload>(
     },
     positioner,
     placed,
-    popupFocus,
     viewport: shallowRef(null),
   };
   contexts.set(root, context);

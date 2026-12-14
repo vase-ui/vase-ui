@@ -11,6 +11,7 @@ defineProps<{ scene: { pending: boolean } }>();
     <Popover.Portal>
       <Popover.Positioner id="placed">
         <Popover.Popup style="width: 120px; height: 80px">
+          <Popover.Viewport>Visible</Popover.Viewport>
           <PendingBranch v-if="scene.pending">
             <Popover.Viewport>Old</Popover.Viewport>
           </PendingBranch>

@@ -6,9 +6,9 @@ import PopoverPendingPositioner from '../../test/fixtures/PopoverPendingPosition
 import PopoverPendingViewport from '../../test/fixtures/PopoverPendingViewport.vue';
 import PopoverReveal from '../../test/fixtures/PopoverReveal.vue';
 import PopoverSuspense from '../../test/fixtures/PopoverSuspense.vue';
-import { mount } from '../../test/render';
 import { isScrollLocked } from '../../test/fixtures/scrollDocument';
-import { mountPending, suspenseTest } from '../../test/suspense';
+import { mount } from '../../test/render';
+import { checkFocusReturn, mountPending, showPending, suspenseTest } from '../../test/suspense';
 import { waitFor } from '../../test/waitFor';
 
 suspenseTest('the popup drops the focus trap and the labels that Suspense discards', async () => {
@@ -23,25 +23,28 @@ suspenseTest('the popup drops the focus trap and the labels that Suspense discar
   expect(popup).not.toHaveAttribute('aria-modal');
 });
 
-suspenseTest('a discarded positioner releases the page for scroll and clicks', async () => {
+suspenseTest('a positioner permits page scroll and clicks before reveal', async () => {
   const { discard } = await mountPending(PopoverPendingPositioner);
-  expect(document.querySelector('body > div[role=presentation]')).toBeInTheDocument();
-  expect(isScrollLocked()).toBe(true);
+  expect(document.querySelector('body > div[role=presentation]')).toBeNull();
+  expect(isScrollLocked()).toBe(false);
   await discard();
   expect(document.querySelector('body > div[role=presentation]')).toBeNull();
   expect(isScrollLocked()).toBe(false);
 });
 
-suspenseTest('the positioner drops the size of a discarded viewport', async () => {
+suspenseTest('the positioner keeps the size of the visible viewport after a discard', async () => {
   const { discard } = await mountPending(PopoverPendingViewport);
   const element = document.querySelector<HTMLElement>('#placed')!;
   await waitFor(() => expect(element.style.getPropertyValue('--positioner-width')).toBe('120px'));
   await discard();
-  expect(element.style.getPropertyValue('--positioner-width')).toBe('');
+  expect(element.style.getPropertyValue('--positioner-width')).toBe('120px');
 });
 
-async function moveBeforeReveal() {
-  const scene = reactive<{ value: string | null; discard?: boolean }>({ value: 'a' });
+async function moveBeforeReveal(first?: boolean) {
+  const scene = reactive<{ value: string | null; discard?: boolean; first?: boolean }>({
+    value: 'a',
+    first,
+  });
   const { promise, resolve } = Promise.withResolvers<void>();
   const { root } = mount(PopoverReveal, { scene, gate: promise });
   await nextTick();
@@ -89,5 +92,62 @@ suspenseTest(
     await discard();
     root.querySelector('button')!.click();
     await waitFor(() => expect(document.querySelector('#main')).toBeNull());
+  },
+);
+
+suspenseTest('Escape returns focus to the trigger after a popup discard', () =>
+  checkFocusReturn(PopoverPendingPopup),
+);
+
+suspenseTest(
+  'a modal popup keeps the scroll lock and click block after a positioner discard',
+  async () => {
+    const scene = reactive({ pending: false, live: true });
+    mount(PopoverPendingPositioner, { scene });
+    await waitFor(() => expect(isScrollLocked()).toBe(true));
+    const discard = await showPending(scene);
+    await discard();
+    expect(document.querySelector('body > div[role=presentation]')).toBeInTheDocument();
+    expect(isScrollLocked()).toBe(true);
+  },
+);
+
+suspenseTest('a second positioner keeps the page locked when the first leaves', async () => {
+  const scene = reactive({ pending: false, live: true, replacement: false });
+  mount(PopoverPendingPositioner, { scene });
+  await waitFor(() => expect(isScrollLocked()).toBe(true));
+  scene.replacement = true;
+  await waitFor(() => expect(document.querySelector('#replacement')).toBeInTheDocument());
+  scene.live = false;
+  await nextTick();
+  expect(document.querySelector('body > div[role=presentation]')).toBeInTheDocument();
+  expect(isScrollLocked()).toBe(true);
+});
+
+suspenseTest.each([false, true])(
+  'a closed popup keeps its input while another portal waits for reveal (disabled=%s)',
+  async (inline) => {
+    const scene = reactive({ pending: false, keep: true, inline });
+    mount(PopoverPendingPortal, { scene });
+    await waitFor(() => expect(document.querySelector('#main input')).toBeInTheDocument());
+    const input = document.querySelector<HTMLInputElement>('#main input')!;
+    input.value = 'draft';
+    const discard = await showPending(scene);
+    expect(document.querySelector('#main input')).toBe(input);
+    await discard();
+    expect(document.querySelector('#main input')).toHaveValue('draft');
+  },
+);
+
+suspenseTest(
+  'the viewport has no direction if the first trigger leaves before reveal',
+  async () => {
+    const { root, scene, resolve } = await moveBeforeReveal(true);
+    scene.first = false;
+    await nextTick();
+    expect(root.querySelector('#a')).toBeNull();
+    resolve();
+    await waitFor(() => expect(root.querySelector('#b')).toBeInTheDocument());
+    expect(root.querySelector('#viewport')).not.toHaveAttribute('data-activation-direction');
   },
 );
