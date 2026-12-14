@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { mergeProps, onMounted, onUnmounted, provide, shallowRef, useAttrs, watch } from 'vue';
+import {
+  mergeProps,
+  onMounted,
+  onScopeDispose,
+  onUnmounted,
+  provide,
+  shallowRef,
+  useAttrs,
+  watch,
+} from 'vue';
 import { isElement, useElement, type ElementSlotProps } from '../common/element';
 import { styleDisableScrollbar } from '../common/styles';
 import { hasTabStop } from '../common/tabbable';
@@ -70,8 +79,6 @@ function readContent(fromFrame = false) {
   }
 }
 
-// Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part
-// registers before the call.
 const remove = root.addViewport({
   get element() {
     return element.value;
@@ -80,7 +87,7 @@ const remove = root.addViewport({
     if (readLater) readContent();
   },
 });
-onUnmounted(remove);
+onScopeDispose(remove);
 
 watch(
   element,

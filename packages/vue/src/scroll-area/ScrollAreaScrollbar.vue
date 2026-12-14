@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, nextTick, onUnmounted, provide, useAttrs } from 'vue';
+import { computed, mergeProps, nextTick, onScopeDispose, provide, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { trackPressPosition, wheelPosition } from './geometry';
 import { injectScrollArea, readTrack, scrollbarKey, stateAttributes } from './root';
@@ -29,7 +29,7 @@ const remove = root.addScrollbar({
     return element.value;
   },
 });
-onUnmounted(remove);
+onScopeDispose(remove);
 provide(scrollbarKey, {
   get orientation() {
     return props.orientation;

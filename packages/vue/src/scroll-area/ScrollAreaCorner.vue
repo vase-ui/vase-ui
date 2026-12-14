@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, useAttrs } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement } from '../common/element';
 import { injectScrollArea } from './root';
 import type { ScrollAreaCornerProps } from './types';
@@ -22,7 +22,7 @@ const { element, setElement } = useElement<HTMLElement>();
 const shown = computed(() => !root.state.cornerHidden);
 
 const remove = root.addCorner();
-onUnmounted(remove);
+onScopeDispose(remove);
 
 defineExpose({ element });
 
