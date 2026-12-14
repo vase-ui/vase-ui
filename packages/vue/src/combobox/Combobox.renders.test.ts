@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, inject, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { nextTick } from 'vue';
 import ComboboxRenders from '../../test/fixtures/ComboboxRenders.vue';
@@ -8,8 +8,8 @@ import { waitFor } from '../../test/waitFor';
 // A highlight step renders only the items whose highlight changes (discussion #665). Each part
 // renders only for a change of what it shows. A count reads the scope of its slot, where the part
 // gives one. A virtual DOM part calls its slot again at each render. A Vapor part keeps an object
-// of the scope while its values stay the same, and the count runs again for each new object. So
-// the counts are the same in each mode.
+// of the scope while its values stay the same. Only the virtual DOM calls the slot again for
+// each item that a filter keeps with no state change.
 
 function counter() {
   const renders: Record<string, number> = {};
@@ -71,6 +71,18 @@ describe('the renders', () => {
     expect(spy.renders.item).toBe(undefined);
     expect(spy.renders.list).toBe(undefined);
   });
+
+  test.runIf(inject('app') === 'vdom')(
+    'a filter that removes most items renders each item it keeps once',
+    async () => {
+      const spy = await openList();
+      await userEvent.keyboard('9');
+      await nextTick();
+      const items = document.querySelectorAll('[role="option"]');
+      expect(items).toHaveLength(57);
+      expect(spy.renders.item).toBe(items.length);
+    },
+  );
 
   // In Chromium, a comparison of two siblings walks their siblings. A sort of the items with this
   // comparison then costs more than the square of the count of items.

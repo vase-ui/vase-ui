@@ -1,4 +1,13 @@
-import { computed, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from 'vue';
+import {
+  computed,
+  shallowReactive,
+  shallowRef,
+  toRaw,
+  watch,
+  type ComputedRef,
+  type Ref,
+  type ShallowRef,
+} from 'vue';
 import { addEventListener } from '../common/addEventListener';
 import { inDocumentOrder } from '../common/element';
 import { mergeCleanups } from '../common/mergeCleanups';
@@ -21,6 +30,8 @@ export interface ListItem {
 
 /** A list of items with one highlighted item. The properties are reactive. */
 export interface List {
+  /** No item is mounted, even a hidden one. */
+  readonly empty: boolean;
   readonly highlighted: ListItem | null;
   /** One other element keeps the focus, and names the highlighted item. */
   readonly virtual: boolean;
@@ -97,10 +108,8 @@ const same = (a: Point | null, event: PointerEvent) =>
 
 export function useList(options: ListOptions): List {
   // The items by element. An item leaves in constant time, so a filter that removes many items of a
-  // long list stays linear. A walk of the container finds the item of each element here. A reader
-  // of the items reads `addedVersion`, which changes at each add and each removal.
-  const added = new Map<Element, ListItem>();
-  const addedVersion = shallowRef(0);
+  // long list stays linear. A walk of the container finds the item of each element here.
+  const added = shallowReactive(new Map<Element, ListItem>());
   const highlighted = shallowRef<ListItem | null>(null);
   const itemHighlights = new WeakMap<ListItem, ShallowRef<boolean>>();
   const setItemHighlight = (item: ListItem | null, on: boolean) => {
@@ -179,7 +188,6 @@ export function useList(options: ListOptions): List {
   // place in the same update.
   watch(
     () => {
-      void addedVersion.value;
       const item = highlighted.value;
       return !!item && added.get(item.element) !== item;
     },
@@ -196,7 +204,6 @@ export function useList(options: ListOptions): List {
 
   // The items in the document, in the order of the document.
   function connected() {
-    void addedVersion.value;
     const inDocument = [...added.values()].filter(({ element }) => element.isConnected);
     return inDocumentOrder(inDocument, (item) => item.element, options.container());
   }
@@ -319,6 +326,9 @@ export function useList(options: ListOptions): List {
         : (options.interaction?.() ?? '');
 
   const list: List = {
+    get empty() {
+      return added.size === 0;
+    },
     get highlighted() {
       return highlighted.value;
     },
@@ -328,11 +338,11 @@ export function useList(options: ListOptions): List {
     add(item) {
       itemHighlights.set(item, shallowRef(false));
       added.set(item.element, item);
-      addedVersion.value += 1;
       return () => {
-        if (added.get(item.element) !== item) return;
+        // Vue can stop the item watcher in the parent render. A tracked read here would make
+        // the deletion schedule that render again.
+        if (toRaw(added).get(item.element) !== item) return;
         added.delete(item.element);
-        addedVersion.value += 1;
       };
     },
     isHighlighted(item) {
