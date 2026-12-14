@@ -4,6 +4,8 @@ import {
   inject,
   mergeProps,
   nextTick,
+  onMounted,
+  onScopeDispose,
   provide,
   ref,
   shallowReactive,
@@ -201,6 +203,9 @@ provide(fieldKey, {
   },
   setGivenId(id) {
     givenControlId.value = id;
+    onScopeDispose(() => {
+      if (givenControlId.value === id) givenControlId.value = undefined;
+    });
   },
   onIdChange() {
     // `control.id` can read the `id` of the element, which Vue does not track.
@@ -230,6 +235,19 @@ provide(fieldKey, {
   setValue(next, nextFilled) {
     filled.value = nextFilled;
     // The value of the mount, or the value that holds after a native reset.
+    if (!hasValue) {
+      // The first control supplies its value in setup. Only a control that mounts sets the
+      // initial value for later controls.
+      let mounted = false;
+      onMounted(() => (mounted = true));
+      onScopeDispose(() => {
+        if (mounted) return;
+        hasValue = false;
+        firstValue.value = undefined;
+        value.value = undefined;
+        filled.value = false;
+      });
+    }
     if (!hasValue || resetting) {
       hasValue = true;
       firstValue.value = next;
