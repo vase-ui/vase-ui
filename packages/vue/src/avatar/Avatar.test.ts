@@ -610,7 +610,7 @@ test('in a <Transition>, an image that leaves after a failed source has no statu
   expect(notLoadedAttributes(element)).toEqual([]);
 });
 
-test('in a <Transition>, a fallback that shows during its leave renders one element at each moment; the new element enters after the old one goes', async () => {
+test('the fallback enters at once when it shows again during its leave', async () => {
   const { onLoadingStatusChange, next } = recordStatus();
   const image = reactive({ src: await pictureThatMustLoad(), onLoadingStatusChange });
   const { root } = mount(AvatarInTransition, { image });
@@ -618,21 +618,16 @@ test('in a <Transition>, a fallback that shows during its leave renders one elem
   const avatar = root.firstElementChild!;
   const fallbacks = () => [...avatar.querySelectorAll('span')];
   const [old] = fallbacks();
-  let most = 0;
-  const observer = new MutationObserver(() => (most = Math.max(most, fallbacks().length)));
-  observer.observe(avatar, { childList: true });
   await next('loaded');
   expect(old).toHaveClass('v-leave-active');
   image.src = pictureThatFails();
   await nextTick();
-  expect(fallbacks()).toEqual([old]);
+  expect(fallbacks().find((element) => element !== old)).toHaveClass('v-enter-active');
   await waitFor(() => {
     expect(fallbacks()).toHaveLength(1);
     expect(fallbacks()[0]).not.toBe(old);
     expect(fallbacks()[0]!.className).toBe('');
   });
-  observer.disconnect();
-  expect(most).toBe(1);
 });
 
 describe('lifetime', () => {

@@ -2432,7 +2432,7 @@ describe('the names and the announcements', () => {
     expect(root).toHaveAttribute('aria-labelledby', root.querySelector('p')!.id);
   });
 
-  test('in a <Transition>, a description that shows during its leave renders one element at each moment; the new element enters after the old one goes, and the root names it', async () => {
+  test('the description enters at once when it shows again during its leave, and the root names it', async () => {
     const { exposed } = mount(ToastLabelInTransition);
     await nextTick();
     const manager = exposed.manager as Manager;
@@ -2440,21 +2440,18 @@ describe('the names and the announcements', () => {
     const root = toastRoot('a')!;
     const descriptions = () => [...root.querySelectorAll('p')];
     const [old] = descriptions();
-    let most = 0;
-    const observer = new MutationObserver(() => (most = Math.max(most, descriptions().length)));
-    observer.observe(root, { childList: true });
     manager.update('a', { description: '' });
     await nextTick();
     manager.update('a', { description: 'New' });
     await nextTick();
-    expect(descriptions()).toEqual([old]);
+    expect(descriptions().find((element) => element !== old)).toHaveClass(
+      'description-enter-active',
+    );
     await waitFor(() => {
       expect(descriptions()).toHaveLength(1);
       expect(descriptions()[0]).not.toBe(old);
       expect(descriptions()[0]!.className).toBe('');
     });
-    observer.disconnect();
-    expect(most).toBe(1);
     expect(descriptions()[0]).toHaveTextContent('New');
     expect(root).toHaveAttribute('aria-labelledby', descriptions()[0]!.id);
   });

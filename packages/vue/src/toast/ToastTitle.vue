@@ -2,7 +2,6 @@
 import { computed, mergeProps, onUnmounted, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
-import { useEnterAfterLeave } from '../common/useEnterAfterLeave';
 import { hasContent, useHasContent, useHasSlot } from './label';
 import { injectToastRoot } from './root';
 import type { ToastTitleProps, ToastTitleState } from './types';
@@ -22,9 +21,7 @@ const { element, setElement } = useElement<HTMLElement>();
 const elementId = computed(() => givenId(props.id) ?? generatedId);
 const hasSlot = useHasSlot();
 const label = computed(() => root.toast.title);
-const needed = computed(() => hasSlot.value || hasContent(label.value));
-const { waiting } = useEnterAfterLeave(() => needed.value, element);
-const shown = computed(() => needed.value && !waiting.value);
+const shown = computed(() => hasSlot.value || hasContent(label.value));
 const filled = useHasContent(element);
 
 // Nuxt removes the call of `onUnmounted` from its server build, with its arguments, so the part

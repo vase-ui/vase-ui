@@ -2,7 +2,6 @@
 import { computed, mergeProps, onMounted, shallowRef, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrating } from '../common/hydration';
-import { useEnterAfterLeave } from '../common/useEnterAfterLeave';
 import PrehydrationScript from './PrehydrationScript.vue';
 import { injectTabsList } from './list';
 import { measureActiveTab, type ActiveTabMeasure } from './measure';
@@ -23,8 +22,7 @@ const list = injectTabsList();
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const isHydrating = useIsHydrating();
-const { waiting } = useEnterAfterLeave(() => root.value !== null, element);
-const shown = computed(() => root.value !== null && !waiting.value);
+const shown = computed(() => root.value !== null);
 
 // The server HTML and the first client render have no measure.
 const measure = shallowRef<ActiveTabMeasure | null>(null);

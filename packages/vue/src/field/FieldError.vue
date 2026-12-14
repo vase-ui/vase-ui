@@ -2,7 +2,6 @@
 import { computed, mergeProps, onUnmounted, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
-import { useEnterAfterLeave } from '../common/useEnterAfterLeave';
 import { fieldStateAttributes } from './control';
 import { injectFieldRoot } from './root';
 import type { FieldErrorProps, FieldErrorState } from './types';
@@ -28,11 +27,9 @@ const attrs = useAttrs();
 const generatedId = useId();
 const { element, setElement } = useElement<HTMLDivElement>();
 const elementId = computed(() => givenId(props.id) ?? generatedId);
-const invalid = computed(() =>
+const shown = computed(() =>
   props.match ? field.validity[props.match] : field.state.valid === false,
 );
-const { waiting } = useEnterAfterLeave(() => invalid.value, element);
-const shown = computed(() => invalid.value && !waiting.value);
 const messages = computed(() =>
   !props.match && field.formErrors.length > 0 ? field.formErrors : field.errors,
 );

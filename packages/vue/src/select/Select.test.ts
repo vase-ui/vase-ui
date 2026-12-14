@@ -5,6 +5,7 @@ import type {
   SelectRootChangeEventDetails,
   SelectRootOpenChangeEventDetails,
 } from '@vase-ui/vue/select';
+import { nextEvent } from '../../test/animation';
 import SelectArrowsInTransition from '../../test/fixtures/SelectArrowsInTransition.vue';
 import SelectInPopover from '../../test/fixtures/SelectInPopover.vue';
 import SelectInTransition from '../../test/fixtures/SelectInTransition.vue';
@@ -1504,26 +1505,23 @@ describe('scroll arrows', () => {
     await waitFor(() => expect(byTestId('up')).not.toBe(null));
   });
 
-  test('in a <Transition>, an arrow that comes back during its leave is one element at each moment, and the new one enters after the old one goes', async () => {
-    const { root } = mount(SelectArrowsInTransition);
+  test('the scroll arrow enters again when the list scrolls back during its leave', async () => {
+    mount(SelectArrowsInTransition);
     const arrows = () => [...document.querySelectorAll('.down')];
     await waitFor(() => expect(arrows()).toHaveLength(1));
     await settle();
-    const old = arrows();
-    let most = 0;
-    const observer = new MutationObserver(() => (most = Math.max(most, arrows().length)));
-    observer.observe(document.body, { childList: true, subtree: true });
+    const [old] = arrows();
+    const down = nextEvent(popup(), 'scroll');
     popup().scrollTop = popup().scrollHeight;
-    await waitFor(() => expect(old[0]).toHaveClass('v-leave-active'));
+    await down;
+    await nextTick();
+    expect(old).toHaveClass('v-leave-active');
+    const up = nextEvent(popup(), 'scroll');
     popup().scrollTop = 0;
-    await waitFor(() => {
-      expect(arrows()).toHaveLength(1);
-      expect(arrows()[0]).not.toBe(old[0]);
-      expect(arrows()[0]!.className).toBe('down');
-    });
-    observer.disconnect();
-    expect(most).toBe(1);
-    expect(root).not.toBe(null);
+    await up;
+    await nextTick();
+    expect(arrows().find((arrow) => arrow !== old)).toHaveClass('v-enter-active');
+    await waitFor(() => expect(arrows().map((arrow) => arrow.className)).toEqual(['down']));
   });
 
   test('a kept arrow stays with hidden while the list cannot scroll', async () => {

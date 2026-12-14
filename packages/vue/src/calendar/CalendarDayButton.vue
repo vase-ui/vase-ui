@@ -2,7 +2,6 @@
 import { computed, useAttrs, watch } from 'vue';
 import { useButton } from '../common/button';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
-import { useEnterAfterLeave } from '../common/useEnterAfterLeave';
 import { formatText } from '../common/date-time/text';
 import { isSameDay } from '../common/date-time/temporal';
 import { dayAttributes } from './days';
@@ -33,8 +32,6 @@ const calendar = injectCalendar();
 const day = injectDay();
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-const { waiting } = useEnterAfterLeave(() => !day.state.hidden, element);
-const shown = computed(() => !day.state.hidden && !waiting.value);
 // An unavailable day keeps the focus and takes no press.
 const button = useButton({
   element,
@@ -73,7 +70,7 @@ function elementProps() {
 </script>
 
 <template>
-  <template v-if="shown">
+  <template v-if="!day.state.hidden">
     <slot
       v-if="$slots.element"
       name="element"

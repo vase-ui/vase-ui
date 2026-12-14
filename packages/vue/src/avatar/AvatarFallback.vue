@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef, useAttrs, watchEffect } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { useEnterAfterLeave } from '../common/useEnterAfterLeave';
 import { injectAvatarRoot } from './root';
 import type { AvatarFallbackProps, AvatarFallbackState } from './types';
 
@@ -17,9 +16,7 @@ const root = injectAvatarRoot('Fallback');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLSpanElement>();
 const waited = shallowRef(false);
-const needed = computed(() => waited.value && root.state.imageLoadingStatus !== 'loaded');
-const { waiting } = useEnterAfterLeave(() => needed.value, element);
-const shown = computed(() => needed.value && !waiting.value);
+const shown = computed(() => waited.value && root.state.imageLoadingStatus !== 'loaded');
 
 // A server stops the effect after its first run, and the cleanup clears the timer.
 watchEffect((onCleanup) => {
