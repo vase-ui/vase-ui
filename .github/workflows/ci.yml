@@ -329,12 +329,14 @@ jobs:
       - if: ${{ matrix.config == 'vue-3.6' }}
         env:
           VITEST_SHARD: ${{ matrix.shard }}
-        run: pnpm --filter @vase-ui/vue test:vue-3.6 --shard="$VITEST_SHARD"
+        run: >-
+          pnpm --filter @vase-ui/vue test:vue-3.6 --shard="$VITEST_SHARD"
+          --reporter default --reporter ./test/vaporParts/reportCauses.ts
 
   # The project `vapor-parts` compiles each part as a Vapor component, with the Vue of `test-vue-rc`.
   # A prerelease of a dependency must not block a merge, so `required` does not need this job.
   # The job has no `continue-on-error`, so a failure shows on the pull request.
-  # When CI selects package tests, run each file in `expectedFailures.json`. An entry can change
+  # Run each file for `vapor-parts` in `expectedFailures.json`. An entry can change
   # the result of a test file that does not import the list.
   test-vapor-parts:
     needs: select

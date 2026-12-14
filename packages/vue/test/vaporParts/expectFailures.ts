@@ -1,7 +1,7 @@
-import { afterAll, beforeAll } from 'vitest';
+import { afterAll, beforeAll, inject } from 'vitest';
 import type { RunnerTask, RunnerTestCase } from 'vitest';
 import { checkFragmentChildren } from './checkFragmentChildren';
-import expectations from './expectedFailures.json' with { type: 'json' };
+import { causes, failuresFor } from './failures';
 import { isVueMinor } from './isVueMinor';
 
 declare module 'vitest' {
@@ -10,10 +10,8 @@ declare module 'vitest' {
   }
 }
 
-const files: Record<string, { fails: Record<string, string> }> = expectations.files;
-
 // A suite can create a fixture vnode while Vitest collects its cases.
-afterAll(checkFragmentChildren());
+if (inject('testParts') === 'vapor') afterAll(checkFragmentChildren());
 
 /** The titles of the suites of a case and its own title, with ` > ` between them. */
 function nameOf(task: RunnerTask): string {
@@ -37,7 +35,8 @@ function casesOf(tasks: readonly RunnerTask[]): RunnerTestCase[] {
 // unselected case.
 // eslint-disable-next-line no-empty-pattern -- Vitest reads the first parameter as a fixture pattern, and the file is the second parameter.
 beforeAll(({}, file) => {
-  const fails = files[file.file.name]?.fails ?? {};
+  const fails = failuresFor(file.file.name, file.file.projectName ?? '');
+  if (!Object.keys(fails).length) return;
   const cases = Map.groupBy(casesOf(file.tasks), nameOf);
   const missing = Object.keys(fails).filter((name) => !cases.has(name));
   if (missing.length > 0) {
@@ -45,12 +44,10 @@ beforeAll(({}, file) => {
       `expectedFailures.json lists cases that ${file.file.name} does not have:\n${missing.join('\n')}`,
     );
   }
-  for (const name of Object.keys(fails)) {
+  for (const [name, cause] of Object.entries(fails)) {
     for (const task of cases.get(name) ?? []) {
-      task.fails = true;
-      if (isVueMinor) {
-        task.meta.vaporExpectation = { name, fails: true };
-      }
+      task.fails = !isVueMinor || !causes[cause].fixedOnMinor;
+      task.meta.vaporExpectation = { name, fails: task.fails };
     }
   }
 });

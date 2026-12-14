@@ -3,10 +3,7 @@ import { expect, it, TestRunner } from 'vitest';
 import type { RunnerTestCase } from 'vitest';
 import { createCommentVNode, Fragment, h } from 'vue';
 import { isVaporParts } from '#test-utils';
-import expectations from './expectedFailures.json' with { type: 'json' };
-
-const files: Record<string, { fails: Record<string, string> }> = expectations.files;
-const causes: Record<string, { summary: string; link: string }> = expectations.causes;
+import { causes, files } from './failures';
 
 let collectionError: unknown;
 try {
@@ -55,23 +52,27 @@ it('accepts a comment vnode for an empty branch of a Fragment', () => {
 
 it('each expected failure names a cause of the list', () => {
   for (const [file, { fails }] of Object.entries(files)) {
-    for (const [name, cause] of Object.entries(fails)) {
-      expect(Object.hasOwn(causes, cause), `${file} > ${name}`).toBe(true);
+    for (const [name, setups] of Object.entries(fails)) {
+      for (const cause of Object.values(setups)) {
+        expect(Object.hasOwn(causes, cause), `${file} > ${name}`).toBe(true);
+      }
     }
   }
 });
 
 it('each cause of the list has an expected failure', () => {
-  const usedCauses = new Set(Object.values(files).flatMap(({ fails }) => Object.values(fails)));
+  const usedCauses = new Set(
+    Object.values(files).flatMap(({ fails }) => Object.values(fails).flatMap(Object.values)),
+  );
   expect([...usedCauses].sort()).toEqual(Object.keys(causes).sort());
 });
 
-it('each cause has a summary, and its link is a URL of an issue', () => {
+it('each cause has a summary and a Vue issue, pull request or commit link', () => {
   for (const cause of Object.values(causes)) {
     expect(cause.summary.trim().length).toBeGreaterThan(0);
     const link = new URL(cause.link);
     expect(link.protocol).toBe('https:');
     expect(link.hostname).toBe('github.com');
-    expect(link.pathname).toMatch(/^\/vuejs\/core\/issues\/\d+$/);
+    expect(link.pathname).toMatch(/^\/vuejs\/core\/(?:(?:issues|pull)\/\d+|commit\/[a-f0-9]{40})$/);
   }
 });
