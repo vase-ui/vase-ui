@@ -2,8 +2,6 @@
 import type { PropType } from 'vue';
 import { focusAtMount, type PopupContentReading } from './popupContent';
 
-// A Vapor template takes only a function directive, which runs when the template creates its
-// element, so the fixture is for a virtual DOM app.
 const props = defineProps({
   log: { type: Object as PropType<{ add(entry: PopupContentReading): void }>, required: true },
 });

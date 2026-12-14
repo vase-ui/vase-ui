@@ -1,5 +1,5 @@
 import axe from 'axe-core';
-import { afterEach, describe, expect, inject, onTestFinished, test, vi } from 'vitest';
+import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { h, nextTick, reactive, watchEffect, type Component } from 'vue';
 import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
@@ -20,6 +20,7 @@ import { expectNoAxeViolations } from '../../test/axe';
 import { clientCenter, firePointer, touchDrag } from '../../test/pointer';
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
+import { vaporLabels } from '../../test/vaporLabels';
 import { waitFor } from '../../test/waitFor';
 
 type Manager = UseToastManagerReturnValue<{ note?: string }>;
@@ -29,9 +30,6 @@ const viewport = () => document.querySelector<HTMLElement>('[data-testid="viewpo
 const toastRoot = (id: string) => document.querySelector<HTMLElement>(`[data-id="${id}"]`);
 const byId = (id: string) => document.getElementById(id)!;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-// A Vapor app needs `vaporInteropPlugin` to render a label function as a virtual DOM component
-// (https://github.com/vuejs/core/issues/14692).
-const rendersVnodes = inject('app') !== 'vapor';
 
 async function mountToasts(props: Props = {}) {
   const { exposed, unmount } = mount(ToastParts, props);
@@ -2389,9 +2387,9 @@ describe('the names and the announcements', () => {
     },
   );
 
-  test.runIf(rendersVnodes)('a label that is a function renders as a component', async () => {
+  test('a label that is a function renders as a component', async () => {
     const { manager } = await mountToasts();
-    await added(manager, { id: 'a', title: () => h('strong', 'Bold') });
+    await added(manager, { id: 'a', title: vaporLabels()?.title ?? (() => h('strong', 'Bold')) });
     expect(toastRoot('a')!.querySelector('h2 > strong')).toHaveTextContent('Bold');
   });
 
@@ -2570,23 +2568,20 @@ describe('the names and the announcements', () => {
       },
     );
 
-    test.runIf(rendersVnodes)(
-      'an add with a function label is announced once while the focus is in the viewport, with the same function and with a new function',
-      async () => {
-        const label = () => 'Save failed';
-        const manager = await mountToast({ ...save, title: label });
-        await focusViewport();
-        expect(await announcedBy(() => manager.add({ ...save, title: label }))).toEqual([
-          'Save failed',
-        ]);
-        expect(alerts()).toHaveLength(1);
-        // A new function mounts its content again, and the viewport announces that.
-        expect(
-          await announcedBy(() => manager.add({ ...save, title: () => 'Save failed' })),
-        ).toEqual(['Save failed']);
-        expect(alerts()).toHaveLength(0);
-      },
-    );
+    test('an add with a function label is announced once while the focus is in the viewport, with the same function and with a new function', async () => {
+      const label = vaporLabels()?.failure ?? (() => 'Save failed');
+      const manager = await mountToast({ ...save, title: label });
+      await focusViewport();
+      expect(await announcedBy(() => manager.add({ ...save, title: label }))).toEqual([
+        'Save failed',
+      ]);
+      expect(alerts()).toHaveLength(1);
+      // A new function mounts its content again, and the viewport announces that.
+      expect(await announcedBy(() => manager.add({ ...save, title: () => label() }))).toEqual([
+        'Save failed',
+      ]);
+      expect(alerts()).toHaveLength(0);
+    });
 
     test('an update that changes the text after an add in the viewport is announced once, and the alert of the add goes', async () => {
       const manager = await mountToast();

@@ -17,6 +17,7 @@ import DialogWithLiveRegions from '../../test/fixtures/DialogWithLiveRegions.vue
 import DialogWithPopovers from '../../test/fixtures/DialogWithPopovers.vue';
 import DialogWithScrub from '../../test/fixtures/DialogWithScrub.vue';
 import DialogWithSelect from '../../test/fixtures/DialogWithSelect.vue';
+import VaporDialogPages from '../../test/fixtures/VaporDialogPages.vue';
 import { isScrollLocked } from '../../test/fixtures/scrollDocument';
 import { sendTouch, touchDrag } from '../../test/pointer';
 import { mount, mountError } from '../../test/render';
@@ -514,14 +515,15 @@ describe('the handle', () => {
     await waitFor(() => expect(byTestId('payload')).toHaveTextContent('second'));
   });
 
-  // The page swap needs `<Suspense>`, which pure Vapor lacks
-  // (https://github.com/vuejs/core/pull/16387).
-  test.skipIf(inject('app') === 'vapor')(
-    'a <Suspense> that replaces a page by a page with the same handle gives the handle to the new page',
+  const vapor = inject('app') === 'vapor';
+  test(
+    vapor
+      ? 'an async page that replaces a page with the same handle gets the handle'
+      : 'a <Suspense> that replaces a page by a page with the same handle gives the handle to the new page',
     async () => {
       const handle = Dialog.createHandle();
       const scene = reactive({ page: 'a' });
-      const { root } = mount(DialogPages, { handle, scene });
+      const { root } = mount(vapor ? VaporDialogPages : DialogPages, { handle, scene });
       await nextTick();
       scene.page = 'b';
       for (let tick = 0; tick < 4; tick += 1) await nextTick();

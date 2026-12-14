@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { h } from 'vue';
+import { h, type Slot } from 'vue';
 import { Toast } from '../../src/toast';
 
+const props = defineProps<{ title?: Slot }>();
 const manager = Toast.useToastManager();
 manager.add({
   id: 'a',
-  title: () => h('strong', 'Bold'),
+  title: props.title ?? (() => h('strong', 'Bold')),
   description: 'Saved',
   priority: 'high',
   timeout: 0,

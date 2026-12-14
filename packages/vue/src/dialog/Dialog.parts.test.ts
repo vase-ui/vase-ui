@@ -5,6 +5,7 @@ import type { DialogRootChangeEventDetails } from '@vase-ui/vue/dialog';
 import DialogAsyncContent from '../../test/fixtures/DialogAsyncContent.vue';
 import DialogParts from '../../test/fixtures/DialogParts.vue';
 import DialogWithMenus from '../../test/fixtures/DialogWithMenus.vue';
+import VaporDialogAsyncContent from '../../test/fixtures/VaporDialogAsyncContent.vue';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
@@ -148,15 +149,17 @@ describe('the open state', () => {
     expect(trigger()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  // The async popup content needs `<Suspense>`, which pure Vapor lacks
-  // (https://github.com/vuejs/core/pull/16387).
-  test.skipIf(inject('app') === 'vapor')(
-    'an async component in the popup of an open dialog in a <Suspense> shows when it loads',
+  const vapor = inject('app') === 'vapor';
+  test(
+    vapor
+      ? 'an async component in the popup of an open dialog shows when it loads'
+      : 'an async component in the popup of an open dialog in a <Suspense> shows when it loads',
     async () => {
       let load = () => {};
       const loaded = new Promise<void>((resolve) => (load = resolve));
-      mount(DialogAsyncContent, { loaded });
+      mount(vapor ? VaporDialogAsyncContent : DialogAsyncContent, { loaded });
       await opened();
+      if (vapor) expect(popup()).not.toHaveTextContent('Greetings');
       load();
       await waitFor(() => expect(popup()).toHaveTextContent('Greetings'));
     },

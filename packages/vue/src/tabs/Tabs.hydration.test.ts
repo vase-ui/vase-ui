@@ -2,6 +2,7 @@ import { describe, expect, inject, onTestFinished, test } from 'vitest';
 import { nextTick } from 'vue';
 import TabsIndicatorLayouts from '../../test/fixtures/TabsIndicatorLayouts.vue';
 import TabsParts from '../../test/fixtures/TabsParts.vue';
+import VaporTabsLateIndicator from '../../test/fixtures/VaporTabsLateIndicator.vue';
 import { renderOnServer as renderHtmlOnServer } from '../../test/hydration';
 import { hydrate, mount, renderOnServer, settle } from '../../test/render';
 import { script } from './prehydrationScript.min';
@@ -209,20 +210,19 @@ describe('the indicator', () => {
     expect(readVariables(indicator)).toEqual(variables);
   });
 
-  // The late indicator needs `<Suspense>`, which pure Vapor lacks
-  // (https://github.com/vuejs/core/pull/16387).
-  test.skipIf(inject('app') === 'vapor')(
-    'hydrates with no message when its list is mounted before it',
-    async () => {
-      const props = { ...layout, late: true };
-      const root = await renderOnServer('TabsIndicatorLayouts', props);
-      const indicator = root.querySelector<HTMLElement>('.Indicator')!;
-      hydrate(TabsIndicatorLayouts, props, root);
-      for (let tick = 0; tick < 10 && indicator.hasAttribute('hidden'); tick++) await settle();
-      expect(readVariables(indicator)).toEqual(variables);
-      expect(root.querySelector('.Indicator')).toBe(indicator);
-    },
-  );
+  test('hydrates with no message when its list is mounted before it', async () => {
+    const vapor = inject('app') === 'vapor';
+    const props = vapor ? layout : { ...layout, late: true };
+    const root = await renderOnServer(
+      vapor ? 'VaporTabsLateIndicator' : 'TabsIndicatorLayouts',
+      props,
+    );
+    const indicator = root.querySelector<HTMLElement>('.Indicator')!;
+    hydrate(vapor ? VaporTabsLateIndicator : TabsIndicatorLayouts, props, root);
+    for (let tick = 0; tick < 10 && indicator.hasAttribute('hidden'); tick++) await settle();
+    expect(readVariables(indicator)).toEqual(variables);
+    expect(root.querySelector('.Indicator')).toBe(indicator);
+  });
 
   test('renders no indicator and no script for a value of null', async () => {
     const props = {

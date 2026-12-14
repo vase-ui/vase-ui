@@ -258,20 +258,16 @@ describe('the hydration', () => {
     expect(server.at('h1')).toHaveAttribute('aria-valuenow', '60');
   });
 
-  // The async panel needs `<Suspense>`, which pure Vapor lacks
-  // (https://github.com/vuejs/core/pull/16387).
-  test.skipIf(inject('app') === 'vapor')(
-    'a panel below an async setup: the server HTML of the panels beside it lacks it, and after the hydration each panel has the layout of all',
-    async () => {
-      const container = await renderOnServer('ResizableLatePanel');
-      const panel = container.querySelector<HTMLElement>('#a')!;
-      expect(grows(container)).toEqual(['50', '50', '33.333']);
-      hydrate(ResizableLatePanel, {}, container);
-      await waitFor(() => expect(panel.style.flexGrow).toBe('33.334'));
-      expect(grows(container)).toEqual(['33.334', '33.333', '33.333']);
-      expect(container.querySelector('#a')).toBe(panel);
-    },
-  );
+  test('a panel below an async setup: the server HTML of the panels beside it lacks it, and after the hydration each panel has the layout of all', async () => {
+    const vapor = inject('app') === 'vapor';
+    const container = await renderOnServer('ResizableLatePanel', { vapor });
+    const panel = container.querySelector<HTMLElement>('#a')!;
+    expect(grows(container)).toEqual(['50', '50', '33.333']);
+    hydrate(ResizableLatePanel, { vapor }, container);
+    await waitFor(() => expect(panel.style.flexGrow).toBe('33.334'));
+    expect(grows(container)).toEqual(['33.334', '33.333', '33.333']);
+    expect(container.querySelector('#a')).toBe(panel);
+  });
 });
 
 describe('a client mount', () => {
