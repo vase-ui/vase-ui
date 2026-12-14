@@ -192,19 +192,24 @@ export default defineConfig({
 
 ### Nuxt
 
-In `nuxt.config.ts`, enable Vapor and give Vite the same conditions. Nuxt uses the interop plugin for its virtual DOM app. The [Nuxt module](/quick-start#nuxt) registers the parts from the package.
+Use the same Vue version for Nuxt and your app. Otherwise, Nitro can ship a server renderer from Vue 3.5. With pnpm, set the override in `pnpm-workspace.yaml` to the Vue version of your app. Then run `pnpm install`.
+
+```yaml
+overrides:
+  vue: '3.6.0-rc.19'
+```
+
+In `nuxt.config.ts`, enable Vapor. Set `vapor` in `vite.resolve.conditions` for the client and in `nitro.exportConditions` for the server. Nuxt uses the interop plugin for its virtual DOM app. The [Nuxt module](/quick-start#nuxt) registers the parts from the package.
 
 ```ts
 export default defineNuxtConfig({
   vue: { vapor: true },
   modules: ['@vase-ui/vue/nuxt'],
+  nitro: { exportConditions: ['vapor'] },
   vite: {
     resolve: { conditions: ['vapor', 'module', 'browser', 'development|production'] },
     optimizeDeps: { exclude: ['@vase-ui/vue'] },
-    ssr: {
-      noExternal: ['@vase-ui/vue'],
-      resolve: { conditions: ['vapor', 'module', 'node', 'development|production'] },
-    },
+    ssr: { noExternal: ['@vase-ui/vue'] },
   },
 });
 ```
