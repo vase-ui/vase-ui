@@ -55,7 +55,7 @@ watch(
       if (context.popupId.value === current) context.popupId.value = undefined;
     });
   },
-  { flush: 'sync', immediate: true },
+  { flush: 'post' },
 );
 watch(
   () => props.finalFocus,

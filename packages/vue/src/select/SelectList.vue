@@ -34,7 +34,7 @@ watch(
       context.listId.value = undefined;
     });
   },
-  { flush: 'sync', immediate: true },
+  { flush: 'post' },
 );
 
 const hidesScrollbar = computed(

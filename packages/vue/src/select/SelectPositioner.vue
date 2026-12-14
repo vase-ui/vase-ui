@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, provide, reactive, toRefs, useAttrs, watch } from 'vue';
+import {
+  computed,
+  mergeProps,
+  onScopeDispose,
+  provide,
+  reactive,
+  toRefs,
+  useAttrs,
+  watch,
+} from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { usePlacement } from '../popup/placement';
 import { useItemAlignment } from './alignment';
@@ -57,7 +66,7 @@ watch(
   },
   { flush: 'sync', immediate: true },
 );
-onUnmounted(() => {
+onScopeDispose(() => {
   context.positioner.value = null;
   context.placed.value = false;
   context.side.value = null;

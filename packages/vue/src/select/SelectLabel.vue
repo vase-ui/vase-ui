@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, useAttrs, useId } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { fieldStateAttributes } from '../field/control';
@@ -24,7 +24,7 @@ const label = {
   },
 };
 const removeLabel = context.addLabel(label);
-onUnmounted(removeLabel);
+onScopeDispose(removeLabel);
 
 const state = computed<SelectLabelState>(() => ({
   disabled: context.disabled,
