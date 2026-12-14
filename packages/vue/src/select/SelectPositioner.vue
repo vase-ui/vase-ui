@@ -1,16 +1,7 @@
 <script setup lang="ts">
-import {
-  computed,
-  mergeProps,
-  onScopeDispose,
-  provide,
-  reactive,
-  toRefs,
-  useAttrs,
-  watch,
-} from 'vue';
+import { computed, mergeProps, provide, reactive, toRefs, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { usePlacement } from '../popup/placement';
+import { usePositioner, usePlacement } from '../popup/placement';
 import { useItemAlignment } from './alignment';
 import { injectPortal, injectSelectRoot, selectPositionerKey } from './root';
 import type { SelectPositionerProps, SelectPositionerState } from './types';
@@ -39,7 +30,7 @@ defineSlots<{
 
 const context = injectSelectRoot('Positioner');
 injectPortal('Positioner');
-const { root, aligned } = context;
+const { root } = context;
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const placement = usePlacement(
@@ -47,7 +38,7 @@ const placement = usePlacement(
   // The popup that covers the trigger stays at its place.
   reactive({
     ...toRefs(props),
-    disableAnchorTracking: computed(() => props.disableAnchorTracking || aligned.value),
+    disableAnchorTracking: computed(() => props.disableAnchorTracking || alignment.aligned.value),
   }),
   { positioner: element, insets: () => false, place: () => alignment.place.value },
 );
@@ -56,21 +47,13 @@ const alignment = useItemAlignment(context, {
   popupShown: () => context.popupShown.value,
   anchored: () => placement.anchored.value,
 });
-const placedSide = computed(() => (aligned.value ? 'none' : placement.side.value));
-watch(
-  [element, () => placement.placed.value && alignment.ready.value, placedSide],
-  ([positioner, placed, current]) => {
-    context.positioner.value = positioner;
-    context.placed.value = placed;
-    context.side.value = current;
-  },
-  { flush: 'sync', immediate: true },
+const placedSide = computed(() => (alignment.aligned.value ? 'none' : placement.side.value));
+usePositioner(
+  context,
+  element,
+  computed(() => placement.placed.value && alignment.ready.value),
+  placedSide,
 );
-onScopeDispose(() => {
-  context.positioner.value = null;
-  context.placed.value = false;
-  context.side.value = null;
-});
 provide(selectPositionerKey, {
   side: placedSide,
   align: placement.align,

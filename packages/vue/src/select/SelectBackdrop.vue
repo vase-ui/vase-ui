@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onUnmounted, useAttrs } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { usePopupShow } from '../popup/portal';
 import { injectPortal, injectSelectRoot } from './root';
@@ -17,8 +17,7 @@ const { root } = injectSelectRoot('Backdrop');
 injectPortal('Backdrop');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-const removeLeaving = root.addLeaving(() => element.value);
-onUnmounted(removeLeaving);
+onScopeDispose(root.addLeaving(() => element.value));
 
 // As `Select.Popup`: the element shows one update after an open mount, and its content follows.
 const { mounted, entered } = usePopupShow(!root.open);

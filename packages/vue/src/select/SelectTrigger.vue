@@ -90,7 +90,7 @@ function onFocus(event: FocusEvent) {
   context.keep();
   if (!root.open) return;
   // An aligned popup covers the trigger.
-  if (context.aligned.value) root.request(false, 'none', event);
+  if (context.side.value === 'none') root.request(false, 'none', event);
   // The highlight follows the focus, and the trigger has the focus.
   else if (context.list.highlighted) context.list.highlight(null, 'none');
 }

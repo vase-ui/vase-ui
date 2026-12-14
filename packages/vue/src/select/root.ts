@@ -19,7 +19,7 @@ import { stringifyAsValue } from '../common/resolveValueLabel';
 import { useList, type List, type ListItem } from '../list/list';
 import { listNameFromControl } from '../list/name';
 import { useTypeahead } from '../list/typeahead';
-import { usePopupFocus, type FocusTarget } from '../popup/focus';
+import { usePopupFocus } from '../popup/focus';
 import { isInPopup, useLayer, type Layer } from '../popup/layer';
 import type { Align, Side, usePlacement } from '../popup/placement';
 import { usePopupPress } from '../popup/press';
@@ -72,8 +72,6 @@ export interface SelectContext {
   readonly positioner: ShallowRef<HTMLElement | null>;
   /** The positioner has its place for this open. */
   readonly placed: ShallowRef<boolean>;
-  /** The popup covers the trigger for this open. */
-  readonly aligned: ShallowRef<boolean>;
   /** The side of the trigger that the popup is on, while a positioner is mounted. */
   readonly side: ShallowRef<Side | 'none' | null>;
   /** The popup element shows. */
@@ -85,7 +83,6 @@ export interface SelectContext {
   readonly scrollable: ShallowRef<{ up: boolean; down: boolean }>;
   /** The number of mounted scroll arrows. */
   readonly arrows: ShallowRef<number>;
-  readonly finalFocus: ShallowRef<FocusTarget | undefined>;
   /** The element that scrolls and takes the focus with no highlight: the list, else the popup. */
   container(): HTMLElement | null;
   isSelected(value: unknown): boolean;
@@ -183,14 +180,12 @@ export function useSelectRoot(
   const listElement = shallowRef<HTMLElement | null>(null);
   const valueElement = shallowRef<HTMLElement | null>(null);
   const placed = shallowRef(false);
-  const aligned = shallowRef(false);
   const side = shallowRef<Side | 'none' | null>(null);
   const popupShown = shallowRef(false);
   const popupId = shallowRef<string>();
   const listId = shallowRef<string>();
   const scrollable = shallowRef({ up: false, down: false });
   const arrows = shallowRef(0);
-  const finalFocus = shallowRef<FocusTarget>();
   const itemValues = shallowReactive(new Map<Element, unknown>());
   const itemTexts = shallowReactive(new Map<Element, HTMLElement>());
   const labels = shallowReactive<{ readonly id: string }[]>([]);
@@ -214,7 +209,10 @@ export function useSelectRoot(
     block: props.modal && !!positioner.value,
     hide: false,
     trap: false,
-    lockScroll: (props.modal || aligned.value) && (root.interaction !== 'touch' || fullWidth.value),
+    lockScroll:
+      !!positioner.value &&
+      (props.modal || side.value === 'none') &&
+      (root.interaction !== 'touch' || fullWidth.value),
     triggerInUse: true,
   }));
   useScrollLock(
@@ -248,14 +246,14 @@ export function useSelectRoot(
       let target = list.find((item) => isSelected(itemValues.get(item.element)));
       if (!target && root.interaction === 'keyboard') {
         target = list.edge(openKey === 'ArrowUp' ? 'last' : 'first');
-      } else if (!target && aligned.value && props.highlightItemOnHover) {
+      } else if (!target && side.value === 'none' && props.highlightItemOnHover) {
         target = list.find();
       }
       openKey = undefined;
       list.highlight(target ?? null, 'none');
       return target ? false : container();
     },
-    finalFocus: () => finalFocus.value,
+    finalFocus: () => root.popupFocus?.finalFocus,
     closeBefore: true,
     lostFocus: container,
   });
@@ -404,14 +402,12 @@ export function useSelectRoot(
     listElement,
     positioner,
     placed,
-    aligned,
     side,
     popupShown,
     popupId,
     listId,
     scrollable,
     arrows,
-    finalFocus,
     container,
     isSelected,
     select,
