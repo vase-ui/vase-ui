@@ -21,16 +21,16 @@ const state = computed<MenuListState>(() => ({}));
 
 const elementId = computed(() => givenId(props.id) ?? generatedId);
 
-// The cleanup runs also at the unmount, where Vue stops the watcher before it clears the ref.
 watch(
   element,
   (list, _, onCleanup) => {
+    if (!list) return;
     menu.listElement.value = list;
     onCleanup(() => {
       if (menu.listElement.value === list) menu.listElement.value = null;
     });
   },
-  { flush: 'sync' },
+  { flush: 'post' },
 );
 watch(
   [element, elementId],
