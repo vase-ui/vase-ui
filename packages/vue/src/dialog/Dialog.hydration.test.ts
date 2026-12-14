@@ -1,9 +1,10 @@
-import { describe, expect, inject, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
 import { Dialog } from '@vase-ui/vue/dialog';
 import DialogHandles from '../../test/fixtures/DialogHandles.vue';
 import DialogLateTrigger from '../../test/fixtures/DialogLateTrigger.vue';
 import DialogParts from '../../test/fixtures/DialogParts.vue';
+import { supports } from '../../test/probes';
 import { hydrate, renderOnServer } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
@@ -86,7 +87,7 @@ describe('server render and hydration', () => {
       const handle = Dialog.createHandle();
       let resume = () => {};
       const gate = new Promise<void>((resolve) => (resume = resolve));
-      const vapor = inject('app') === 'vapor';
+      const vapor = !supports.suspense;
       const root = await renderOnServer('DialogLateTrigger', { vapor });
       const trigger = root.querySelector('#trigger')!;
       expect(trigger).toHaveAttribute('aria-expanded', 'false');

@@ -13,8 +13,10 @@ import MeasureMountOrder from '../fixtures/MeasureMountOrder.vue';
 import MeasurePageSwap from '../fixtures/MeasurePageSwap.vue';
 import MeasureWrappedDialog from '../fixtures/MeasureWrappedDialog.vue';
 import VaporMeasurePageSwap from '../fixtures/VaporMeasurePageSwap.vue';
+import { supports } from '../probes';
 import { hydrate, mount, renderOnServer } from '../render';
 import { takeReportedMessages } from '../reportedMessages';
+import { replacementTest } from '../suspense';
 import { waitFor } from '../waitFor';
 
 let root: HTMLElement | undefined;
@@ -354,9 +356,9 @@ describe('a component that replaces another one', () => {
     },
   );
 
-  describe(vapor ? 'with an async page' : 'in a <Suspense>', () => {
+  describe(supports.suspense ? 'in a <Suspense>' : 'with an async page', () => {
     test('the new Vapor page has the order of no wrapper; else the new page runs `setup` first, and the old one unmounts last', async () => {
-      const { log } = await swap(vapor ? 'async' : 'Suspense');
+      const { log } = await swap(supports.suspense ? 'Suspense' : 'async');
       expect(log).toEqual(
         vaporFixtures()
           ? order
@@ -399,9 +401,7 @@ describe('a component that replaces another one', () => {
       },
     );
 
-    // Even with interop, `<Suspense>` has no pending branch for a Vapor page in a Vapor template
-    // (https://github.com/vuejs/core/pull/16387).
-    test.skipIf(vaporFixtures())(
+    replacementTest(
       'the effect of a new page that waits runs after the wait, and never when the old page comes back',
       async () => {
         let open = () => {};

@@ -8,6 +8,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 import { postcssFollowSiteTheme } from '../../docs/.vitepress/postcssFollowSiteTheme.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
 import { failuresFor, files } from './test/vaporParts/failures.ts';
+import { appSupport, compileProbe } from './test/server/appSupport.ts';
 import { lockClipboard, unlockClipboard } from './test/server/clipboard.ts';
 import { collectGarbage } from './test/server/collectGarbage.ts';
 import { inspectBrowserFrame } from './test/server/inspectBrowserFrame.ts';
@@ -20,6 +21,8 @@ const browserOptions = {
   headless: true,
   screenshotFailures: false,
   commands: {
+    appSupport,
+    compileProbe,
     collectGarbage,
     inspectBrowserFrame,
     lockClipboard,
