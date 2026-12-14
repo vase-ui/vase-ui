@@ -1,5 +1,6 @@
 import {
   nextTick,
+  onMounted,
   onScopeDispose,
   shallowRef,
   watch,
@@ -224,7 +225,7 @@ export function usePopupViewport(
       return steps.transitioning.value;
     },
   };
-  slot.value = sizes;
+  onMounted(() => (slot.value = sizes));
   onScopeDispose(() => {
     if (slot.value === sizes) slot.value = null;
   });

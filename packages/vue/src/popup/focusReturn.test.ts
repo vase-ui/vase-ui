@@ -86,6 +86,7 @@ describe('the focus after a dialog with a content that takes the focus at its mo
 
 describe.each([
   { name: 'a modal dialog', family: 'dialog', hides: true },
+  { name: 'a dialog with `v-if` on the portal', family: 'dialog-if', hides: true },
   { name: 'an uncontrolled modal dialog', family: 'dialog-uncontrolled', hides: true },
   { name: 'an alert dialog', family: 'alert-dialog', hides: true },
   { name: 'a drawer', family: 'drawer', hides: true },

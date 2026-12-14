@@ -8,7 +8,14 @@ import { Menu } from '../../src/menu';
 import { Popover } from '../../src/popover';
 
 type Family =
-  'dialog' | 'dialog-uncontrolled' | 'alert-dialog' | 'drawer' | 'popover' | 'menu' | 'combobox';
+  | 'dialog'
+  | 'dialog-if'
+  | 'dialog-uncontrolled'
+  | 'alert-dialog'
+  | 'drawer'
+  | 'popover'
+  | 'menu'
+  | 'combobox';
 
 // The `decide` item of each popup changes the page and closes the popup in one handler, so that
 // Vue patches the page in the update of the close, and replaces `target` with a new element.
@@ -49,8 +56,8 @@ const finalFocus = computed(() => {
     <button data-testid="box-2">Two</button>
   </div>
 
-  <Dialog.Root v-if="family === 'dialog'" v-model:open="open">
-    <Dialog.Portal>
+  <Dialog.Root v-if="family === 'dialog' || family === 'dialog-if'" v-model:open="open">
+    <Dialog.Portal v-if="family === 'dialog' || open">
       <Dialog.Backdrop style="position: fixed; inset: 0" />
       <Dialog.Popup
         data-testid="popup"

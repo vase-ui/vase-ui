@@ -4,7 +4,6 @@ import {
   inject,
   onMounted,
   onScopeDispose,
-  onUnmounted,
   provide,
   shallowRef,
   watch,
@@ -146,8 +145,8 @@ export function usePopupPortal(
 
   const before = shallowRef<HTMLElement | null>(null);
   const after = shallowRef<HTMLElement | null>(null);
+  root.usePortal(() => !!props.keepMounted, !!props.disabled);
   const removals = [
-    root.addPortal(() => !!props.keepMounted),
     root.addPortalElement(() => blockElement.value),
     root.addPortalElement(() => before.value),
     root.addPortalElement(() => after.value),
@@ -202,8 +201,7 @@ export function usePopupShow(immediate = false) {
  */
 export function usePopupPart(root: PopupRoot, element: Readonly<Ref<Element | null>>) {
   const { mounted, entered } = usePopupShow();
-  const removeLeaving = root.addLeaving(() => element.value);
-  onUnmounted(removeLeaving);
+  onScopeDispose(root.addLeaving(() => element.value));
   return { entered, shown: computed(() => root.keepMounted || (root.open && mounted.value)) };
 }
 
