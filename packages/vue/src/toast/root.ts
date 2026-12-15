@@ -3,6 +3,12 @@ import { createError } from '../common/createError';
 import type { usePlacement } from '../popup/placement';
 import type { ToastObject } from './types';
 
+export interface ToastLabelPart {
+  readonly id: string;
+  readonly shown: boolean;
+  text(): string;
+}
+
 /** What `Toast.Root` gives to its parts. The properties are reactive. */
 export interface ToastRootForParts {
   readonly toast: ToastObject;
@@ -10,15 +16,12 @@ export interface ToastRootForParts {
   readonly expanded: boolean;
   /** A newer toast is in front of the toast. */
   readonly behind: boolean;
-  /** The root has `aria-hidden`, so each part in it leaves the tab order. */
-  readonly ariaHidden: boolean;
+  /** The viewport takes the tab stop of this toast and its controls. */
+  readonly skipTab: boolean;
   /** The focus is in the root, from the keyboard or from a press. */
   readonly focusWithin: boolean;
   /** Adds a title or a description. The root names the last one that shows. */
-  addLabel(
-    kind: 'title' | 'description',
-    label: { readonly id: string; readonly shown: boolean },
-  ): () => void;
+  addLabel(kind: 'title' | 'description', label: ToastLabelPart): () => void;
   /** Measures the natural height of the root. */
   measure(): void;
 }

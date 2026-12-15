@@ -3,6 +3,7 @@ import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { h, nextTick, reactive, watchEffect, type Component } from 'vue';
 import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
+import { isInaccessible, within } from '../../test';
 import { finishAnimations } from '../../test/animation';
 import { expectNoAxeViolations } from '../../test/axe';
 import BoldTitle from '../../test/fixtures/BoldTitle.vue';
@@ -17,6 +18,7 @@ import ToastConformance from '../../test/fixtures/ToastConformance.vue';
 import ToastElementSlots from '../../test/fixtures/ToastElementSlots.vue';
 import ToastLabelInTransition from '../../test/fixtures/ToastLabelInTransition.vue';
 import ToastLabelSlots, { type LabelSlot } from '../../test/fixtures/ToastLabelSlots.vue';
+import ToastLink from '../../test/fixtures/ToastLink.vue';
 import ToastPartAlone from '../../test/fixtures/ToastPartAlone.vue';
 import ToastParts from '../../test/fixtures/ToastParts.vue';
 import ToastTwoProviders from '../../test/fixtures/ToastTwoProviders.vue';
@@ -68,9 +70,7 @@ function style(css: string) {
 }
 
 /**
- * Records what a screen reader announces: an element with `role="alert"` that gets content, and
- * the text that a live region gets. Content under `aria-hidden="true"` is silent. The result of the
- * function lists each announcement.
+ * Records additions and text changes in live regions. The NVDA tests check actual speech.
  */
 function listenForAnnouncements() {
   const heard: string[] = [];
@@ -84,8 +84,10 @@ function listenForAnnouncements() {
           (node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.TEXT_NODE) &&
           text &&
           element &&
-          !element.closest('[aria-hidden="true"]') &&
-          element.closest('[role="alert"], [aria-live="polite"], [aria-live="assertive"]')
+          !element.closest('[aria-hidden="true"], [aria-live="off"]') &&
+          element.closest(
+            '[role="status"], [role="alert"], [aria-live="polite"], [aria-live="assertive"]',
+          )
         ) {
           heard.push(text);
         }
@@ -127,7 +129,10 @@ afterEach(() => {
 describe('the parts', () => {
   test('render their elements with their roles; a template ref of the viewport has element; the attributes of the developer win', async () => {
     const { exposed } = mount(ToastParts, {
-      list: { viewport: { 'aria-relevant': 'additions' }, root: { 'aria-modal': 'true' } },
+      list: {
+        viewport: { 'aria-relevant': 'additions' },
+        root: { role: 'dialog', 'aria-modal': 'true' },
+      },
     });
     await nextTick();
     const manager = exposed.manager as Manager;
@@ -142,8 +147,8 @@ describe('the parts', () => {
     expect(region.parentElement).toBe(document.body);
     expect(region).toHaveAttribute('role', 'region');
     expect(region).toHaveAttribute('tabindex', '-1');
-    expect(region).toHaveAttribute('aria-live', 'polite');
-    expect(region).toHaveAttribute('aria-atomic', 'false');
+    expect(region).not.toHaveAttribute('aria-live');
+    expect(region).not.toHaveAttribute('aria-atomic');
     expect(region).toHaveAttribute('aria-relevant', 'additions');
     const root = toastRoot('a')!;
     expect(root.localName).toBe('div');
@@ -184,7 +189,7 @@ describe('the parts', () => {
     const region = document.querySelector<HTMLElement>('section[role="region"]')!;
     const root = toastRoot('a')!;
     expect(root.localName).toBe('article');
-    expect(root).toHaveAttribute('role', 'dialog');
+    expect(root).toHaveAttribute('role', 'group');
     expect(root).toHaveAttribute('aria-labelledby', root.querySelector('h2')!.id);
     expect(region).toHaveAttribute('data-expanded-state', 'false');
     byId('toast-before').focus();
@@ -194,6 +199,7 @@ describe('the parts', () => {
     expect(region.nextElementSibling).toHaveAttribute('tabindex', '0');
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(root);
+    expect(root).toHaveAttribute('role', 'group');
   });
 });
 
@@ -254,7 +260,7 @@ describe('the API of each part', () => {
       expect(exposed.parts[name].element, name).toBe(part(name));
     }
     expect(part('Viewport')).toHaveAttribute('role', 'region');
-    expect(part('Root')).toHaveAttribute('role', 'dialog');
+    expect(part('Root')).toHaveAttribute('role', 'group');
     expect(part('Root')).toHaveAttribute('aria-labelledby', part('Title').id);
     expect(part('Root')).toHaveAttribute('aria-describedby', part('Description').id);
     // A collapsed stack takes Close out of the tab order.
@@ -962,7 +968,7 @@ describe('enter and leave', () => {
         expect(document.activeElement).toHaveTextContent('Undo');
         const stopListening = listenForAnnouncements();
         await userEvent.keyboard('{Enter}');
-        expect(document.activeElement).toBe(byId('toast-before'));
+        expect(document.activeElement).toBe(f6 ? byId('toast-before') : viewport());
         await userEvent.keyboard('{Tab}');
         expect(leaving.isConnected).toBe(true);
         expect(document.activeElement).toBe(byId('toast-after'));
@@ -1244,6 +1250,7 @@ describe('the keys', () => {
     await pressF6();
     expect(document.activeElement).toBe(viewport());
     expect(viewport().matches(':focus-visible')).toBe(true);
+    expect(viewport()).toHaveAccessibleName('Notifications');
     await pressF6();
     expect(document.activeElement).toBe(byId('toast-before'));
     await pressF6();
@@ -1439,7 +1446,7 @@ describe('the keys', () => {
     await added(manager, { id: 'a', title: 'A', priority: 'high' }, { id: 'b', title: 'B' });
     await userEvent.click(viewport(), { position: { x: 5, y: 5 } });
     expect(document.activeElement).toBe(viewport());
-    expect(toastRoot('a')).toHaveAttribute('aria-hidden', 'true');
+    expect(toastRoot('a')).not.toHaveAttribute('aria-hidden');
     await userEvent.click(toastRoot('b')!, { position: { x: 5, y: 5 } });
     expect(document.activeElement).toBe(toastRoot('b'));
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
@@ -1457,7 +1464,7 @@ describe('the keys', () => {
     });
     const root = toastRoot('a')!;
     const [action, close] = root.querySelectorAll('button');
-    expect(root).toHaveAttribute('aria-hidden', 'true');
+    expect(root).not.toHaveAttribute('aria-hidden');
     await userEvent.click(root, { position: { x: 5, y: 5 } });
     expect(document.activeElement).toBe(root);
     expect(root).not.toHaveAttribute('aria-hidden');
@@ -1598,14 +1605,12 @@ describe('the keys', () => {
   });
 
   describe('a close with no F6', () => {
-    test('returns the focus to the button that had it before Tab came into the viewport, with no scroll; the next Tab goes on from there', async () => {
+    test('keeps focus on the empty viewport without scroll and lets Tab continue', async () => {
       style(
         'body { height: 5000px } [data-testid="viewport"] { position: fixed; right: 0; bottom: 0 }',
       );
       const { manager } = await mountToasts({ inPlace: true });
       await addedWithAction(manager, { id: 'a' });
-      // In Firefox on Linux, the page scrolls to a text field that gets the focus at the close. So
-      // the element before the viewport is a button.
       const before = document.createElement('button');
       before.textContent = 'Button before';
       byId('toast-before').after(before);
@@ -1619,7 +1624,7 @@ describe('the keys', () => {
       expect(scrolled).toBeGreaterThan(0);
       await userEvent.keyboard('{Enter}');
       expect(manager.toasts.value).toEqual([]);
-      expect(document.activeElement).toBe(before);
+      expect(document.activeElement).toBe(viewport());
       await waitFor(() => expect(toastRoot('a')).toBe(null));
       // WebKit scrolls to a focus a few milliseconds after the call.
       await wait(100);
@@ -1635,7 +1640,7 @@ describe('the keys', () => {
         change: (element: HTMLElement) => ((element as HTMLInputElement).disabled = true),
       },
     ])(
-      'leaves the focus on <body> when the element that had it before is $name',
+      'keeps the focus on the viewport when the element that had it before is $name',
       async ({ change }) => {
         const { manager } = await mountToasts({ inPlace: true });
         await addedWithAction(manager, { id: 'a' });
@@ -1645,11 +1650,11 @@ describe('the keys', () => {
         change(byId('toast-before'));
         await userEvent.keyboard('{Enter}');
         expect(manager.toasts.value).toEqual([]);
-        expect(document.activeElement).toBe(document.body);
+        expect(document.activeElement).toBe(viewport());
       },
     );
 
-    test('moves the focus to the other toast, and the close of the last toast returns it to the element that had it before the viewport', async () => {
+    test('moves focus to the other toast and then to the empty viewport', async () => {
       const { manager } = await mountToasts({ inPlace: true });
       await addedWithAction(manager, { id: 'a' }, { id: 'b' });
       byId('toast-before').focus();
@@ -1660,7 +1665,7 @@ describe('the keys', () => {
       expect(toastRoot('a')!.matches(':focus-visible')).toBe(true);
       await userEvent.keyboard('{Tab}{Enter}');
       expect(manager.toasts.value).toEqual([]);
-      expect(document.activeElement).toBe(byId('toast-before'));
+      expect(document.activeElement).toBe(viewport());
     });
 
     test.each([
@@ -1672,24 +1677,21 @@ describe('the keys', () => {
           await userEvent.keyboard('{Tab}');
         },
       },
-    ])(
-      'returns the focus to the element that had it at the last focus into the viewport, with $name',
-      async ({ enter }) => {
-        style('[data-id] { padding: 40px }');
-        const { manager } = await mountToasts({ inPlace: true });
-        await addedWithAction(manager, { id: 'a' });
-        byId('toast-before').focus();
-        await userEvent.keyboard('{Tab}');
-        expect(document.activeElement).toBe(toastRoot('a'));
-        byId('toast-after').focus();
-        await enter();
-        expect(document.activeElement).toHaveTextContent('Undo');
-        await userEvent.keyboard('{Enter}');
-        expect(document.activeElement).toBe(byId('toast-after'));
-      },
-    );
+    ])('keeps focus on the empty viewport after entry with $name', async ({ enter }) => {
+      style('[data-id] { padding: 40px }');
+      const { manager } = await mountToasts({ inPlace: true });
+      await addedWithAction(manager, { id: 'a' });
+      byId('toast-before').focus();
+      await userEvent.keyboard('{Tab}');
+      expect(document.activeElement).toBe(toastRoot('a'));
+      byId('toast-after').focus();
+      await enter();
+      expect(document.activeElement).toHaveTextContent('Undo');
+      await userEvent.keyboard('{Enter}');
+      expect(document.activeElement).toBe(viewport());
+    });
 
-    test('leaves the focus on <body> when the focus came into the viewport from no element', async () => {
+    test('keeps the focus on the viewport when the focus came into the viewport from no element', async () => {
       const { manager } = await mountToasts({ inPlace: true });
       await addedWithAction(manager, { id: 'a' });
       byId('toast-before').focus();
@@ -1700,10 +1702,10 @@ describe('the keys', () => {
       expect(document.activeElement).toHaveTextContent('Undo');
       await userEvent.keyboard('{Enter}');
       expect(manager.toasts.value).toEqual([]);
-      expect(document.activeElement).toBe(document.body);
+      expect(document.activeElement).toBe(viewport());
     });
 
-    test('returns the focus to the element that had it before the viewport, after the window lost the focus and got it back', async () => {
+    test('keeps focus on the empty viewport after the window regains focus', async () => {
       const { manager } = await mountToasts({ inPlace: true });
       await addedWithAction(manager, { id: 'a' });
       byId('toast-before').focus();
@@ -1718,10 +1720,10 @@ describe('the keys', () => {
       action.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       await userEvent.keyboard('{Enter}');
       expect(manager.toasts.value).toEqual([]);
-      expect(document.activeElement).toBe(byId('toast-before'));
+      expect(document.activeElement).toBe(viewport());
     });
 
-    test('returns the focus to the element that had it before the viewport, when the viewport has the tab stop of a toast of high priority', async () => {
+    test('keeps focus on the viewport after Tab to a high priority toast', async () => {
       const { manager } = await mountToasts({ inPlace: true });
       await addedWithAction(manager, { id: 'a', priority: 'high' });
       expect(viewport()).toHaveAttribute('tabindex', '0');
@@ -1732,7 +1734,7 @@ describe('the keys', () => {
       expect(document.activeElement).toHaveTextContent('Undo');
       await userEvent.keyboard('{Enter}');
       expect(manager.toasts.value).toEqual([]);
-      expect(document.activeElement).toBe(byId('toast-before'));
+      expect(document.activeElement).toBe(viewport());
     });
 
     test('returns the focus to the origin of F6, and not to the element that had it at the last focus into the viewport', async () => {
@@ -1748,14 +1750,25 @@ describe('the keys', () => {
       expect(document.activeElement).toBe(byId('toast-before'));
     });
 
-    test('a close from a press on the action moves no focus to the element that had it before', async () => {
+    test('a press that closes the last toast preserves focus if the button took it', async () => {
       const { manager } = await mountToasts({ inPlace: true });
       await addedWithAction(manager, { id: 'a' });
       byId('toast-before').focus();
-      await userEvent.click(toastRoot('a')!.querySelector('button')!);
+      const button = toastRoot('a')!.querySelector('button')!;
+      let expected: Element | null = null;
+      button.addEventListener(
+        'click',
+        () => {
+          expected = viewport().contains(document.activeElement)
+            ? viewport()
+            : document.activeElement;
+        },
+        true,
+      );
+      await userEvent.click(button);
       await waitFor(() => expect(toastRoot('a')).toBe(null));
       expect(manager.toasts.value).toEqual([]);
-      expect(document.activeElement).toBe(document.body);
+      expect(document.activeElement).toBe(expected);
     });
   });
 });
@@ -2418,7 +2431,7 @@ describe('the names and the announcements', () => {
     expect(root.querySelector('p > em')).toHaveTextContent('Saved');
     expect(root.querySelector('button > span')).toHaveTextContent('Save failed');
     await waitFor(() =>
-      expect(document.querySelector('[role="alert"]')).toHaveTextContent('BoldSaved'),
+      expect(document.querySelector('[role="alert"]')).toHaveTextContent('Bold Saved'),
     );
   });
 
@@ -2491,7 +2504,241 @@ describe('the names and the announcements', () => {
     expect(toastRoot('a')).toHaveAttribute('aria-labelledby', title.id);
   });
 
-  test('a toast of high priority is an `alertdialog`, hidden from a screen reader and out of the tab order until the focus comes; an alert in the parent of the viewport announces it', async () => {
+  describe.each(['high', 'low'] as const)('%s priority toast events', (priority) => {
+    const file = {
+      id: 'file',
+      priority,
+      timeout: 0,
+      title: 'Upload failed',
+      description: 'Disk full',
+    };
+    const rows = () => [...document.querySelectorAll('[aria-atomic="true"]')];
+    const messages = () => rows().map((row) => row.textContent);
+
+    test('the group stays readable outside the viewport before and after F6', async () => {
+      const { manager } = await mountToasts();
+      byId('toast-before').focus();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      manager.add(file);
+      await nextTick();
+      const root = toastRoot(file.id)!;
+      expect(rows()).toHaveLength(1);
+      expect(root).not.toHaveAttribute('aria-hidden');
+      expect(root).toHaveAttribute('role', 'group');
+      expect(root).not.toHaveAttribute('aria-modal');
+      expect(root.closest('[aria-live]')).toBe(null);
+      expect(root).toHaveAccessibleName(file.title);
+      expect(root).toHaveAccessibleDescription(file.description);
+      expect(within(root).getByRole('button', { name: 'Close' })).toBeVisible();
+      const checkLabels = () => {
+        expect(viewport().contains(document.activeElement)).toBe(false);
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const visible: Node[] = [];
+        while (walker.nextNode()) {
+          if (!isInaccessible(walker.currentNode.parentElement!)) visible.push(walker.currentNode);
+        }
+        for (const text of [file.title, file.description]) {
+          const labels = visible.filter((node) => node.textContent?.includes(text));
+          expect(labels).toHaveLength(1 + rows().length);
+          expect(labels.filter((node) => root.contains(node))).toHaveLength(1);
+          for (const row of rows()) expect(labels.some((node) => row.contains(node))).toBe(true);
+        }
+      };
+      checkLabels();
+      vi.advanceTimersByTime(1000);
+      await nextTick();
+      vi.useRealTimers();
+      expect(rows()).toHaveLength(0);
+      checkLabels();
+      await pressF6();
+      expect(document.activeElement).toBe(viewport());
+      await pressF6();
+      expect(document.activeElement).toBe(byId('toast-before'));
+      checkLabels();
+      manager.close(file.id);
+      await waitFor(() => expect(root.isConnected).toBe(false));
+      expect(within(document.body).queryByText(file.title)).toBe(null);
+    });
+
+    test('one temporary row for each add, repeat and edit in the same flush as another toast', async () => {
+      const { manager } = await mountToasts();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const other = { ...file, id: 'other', title: 'Copy failed' };
+      async function check(change: () => void, expected: string[]) {
+        const previous = rows();
+        const stop = listenForAnnouncements();
+        change();
+        await nextTick();
+        expect(stop()).toEqual(expected);
+        expect(messages()).toEqual(expected);
+        for (const row of rows()) {
+          expect(previous).not.toContain(row);
+          expect(row).toHaveAttribute('role', priority === 'high' ? 'alert' : 'status');
+          expect(isInaccessible(row)).toBe(false);
+        }
+        vi.advanceTimersByTime(500);
+      }
+      for (let i = 0; i < 2; i++) {
+        await check(() => {
+          manager.add(file);
+          manager.add(other);
+        }, ['Upload failed Disk full', 'Copy failed Disk full']);
+      }
+      await check(() => {
+        manager.update(file.id, { title: 'Retrying' });
+        manager.update(other.id, { title: 'Copied', description: 'File saved' });
+        manager.update(file.id, { title: 'Complete', description: 'Document saved' });
+      }, ['Complete Document saved', 'Copied File saved']);
+      const previous = rows();
+      manager.update(file.id, { title: 'Complete' });
+      await nextTick();
+      expect(rows()).toEqual(previous);
+      vi.advanceTimersByTime(500);
+      await nextTick();
+      expect(rows()).toHaveLength(0);
+      expect(toastRoot(file.id)).toHaveTextContent('Document saved');
+    });
+
+    test('default slots supply both labels even when only the manager title exists', async () => {
+      const list = reactive({ titleText: 'Card rejected', descriptionText: 'User 123' });
+      const { manager } = await mountToasts({ list });
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      manager.add({ id: 'card', priority, timeout: 0, title: 'Payment OK' });
+      await nextTick();
+      expect(messages()).toEqual(['Card rejected User 123']);
+      vi.advanceTimersByTime(1000);
+      await nextTick();
+      expect(rows()).toHaveLength(0);
+      list.titleText = 'Card accepted';
+      list.descriptionText = 'User 456';
+      await waitFor(() => expect(messages()).toEqual(['Card accepted User 456']));
+      const previous = rows();
+      manager.update('card', { title: 'Ignored' });
+      await nextTick();
+      expect(rows()).toEqual(previous);
+    });
+
+    test('an element slot and its child supply the text after each render', async () => {
+      const heading = reactive({ text: 'Ready' });
+      const { exposed } = mount(ToastLabelSlots, {
+        slots: { title: 'component', description: 'text' },
+        heading,
+      });
+      const stop = listenForAnnouncements();
+      (exposed.manager as Manager).add({ id: 'card', priority, timeout: 0 });
+      await nextTick();
+      expect(stop()).toEqual(['Ready Own description']);
+      expect(messages()).toEqual(['Ready Own description']);
+      heading.text = 'Saved';
+      await waitFor(() => expect(messages()).toEqual(['Saved Own description']));
+    });
+
+    test('the row has only text and Shift+Tab reaches the only link in the group', async () => {
+      const { manager } = await mountToasts({ inPlace: true });
+      await added(manager, { ...file, title: 0, description: ToastLink });
+      const link = toastRoot(file.id)!.querySelector('a')!;
+      const [row] = rows();
+      byId('toast-after').focus();
+      // WebKit on macOS needs Option to include links in the tab order.
+      await userEvent.keyboard(
+        server.browser === 'webkit' ? '{Alt>}{Shift>}{Tab}{/Shift}{/Alt}' : '{Shift>}{Tab}{/Shift}',
+      );
+      expect(document.activeElement).toBe(link);
+      expect(document.querySelectorAll('a')).toHaveLength(1);
+      expect(row.childElementCount).toBe(0);
+      expect(row.textContent).toBe('0 Read details');
+      link.textContent = 'Step two';
+      await waitFor(() => expect(messages()).toEqual(['0 Read Step two']));
+    });
+
+    test.each(['withoutRoots', 'withoutViewport'])(
+      'teardown with %s retires the row without replay',
+      async (part) => {
+        const list = reactive({ [part]: false });
+        const { manager } = await mountToasts({ list });
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        manager.add(file);
+        await nextTick();
+        expect(rows()).toHaveLength(1);
+        list[part] = true;
+        await nextTick();
+        expect(rows()).toHaveLength(0);
+        vi.advanceTimersByTime(1300);
+        list[part] = false;
+        await nextTick();
+        expect(toastRoot(file.id)).toBeInTheDocument();
+        expect(rows()).toHaveLength(0);
+        manager.add(file);
+        await nextTick();
+        expect(rows()).toHaveLength(1);
+        list[part] = true;
+        await nextTick();
+        manager.add(file);
+        await nextTick();
+        list[part] = false;
+        await nextTick();
+        expect(rows()).toHaveLength(0);
+      },
+    );
+
+    test('an edit survives focus exit before the render', async () => {
+      const { manager } = await mountToasts();
+      await added(manager, file);
+      byId('toast-before').focus();
+      await pressF6();
+      await userEvent.keyboard('{Tab}');
+      expect(document.activeElement).toBe(toastRoot(file.id));
+      const stop = listenForAnnouncements();
+      manager.update(file.id, { title: 'Retrying' });
+      byId('toast-before').focus();
+      await nextTick();
+      expect(stop()).toEqual(['Retrying Disk full']);
+      expect(messages()).toEqual(['Retrying Disk full']);
+    });
+
+    test.each([false, true])(
+      'a repeat in the focused viewport makes one row with keyedByUpdate=%s',
+      async (keyedByUpdate) => {
+        const { manager } = await mountToasts({
+          list: { keyedByUpdate, group: { duration: 200 } },
+        });
+        await added(manager, file);
+        byId('toast-before').focus();
+        await pressF6();
+        const stop = listenForAnnouncements();
+        manager.add(file);
+        await nextTick();
+        expect(stop()).toEqual(['Upload failed Disk full']);
+        expect(messages()).toEqual(['Upload failed Disk full']);
+        expect(viewport()).not.toHaveAttribute('aria-live');
+        const [repeat] = rows();
+        manager.update(file.id, { title: 'Recovered' });
+        await nextTick();
+        expect(messages()).toEqual(['Recovered Disk full']);
+        expect(repeat.isConnected).toBe(false);
+      },
+    );
+
+    test.each(['file', undefined])(
+      'the last close(%s) after F6 restores focus or keeps it on the viewport',
+      async (id) => {
+        const { manager } = await mountToasts();
+        const origin = byId('toast-before') as HTMLInputElement;
+        for (const disabled of [false, true]) {
+          await added(manager, file);
+          origin.focus();
+          await pressF6();
+          if (disabled) await userEvent.keyboard('{Tab}');
+          origin.disabled = disabled;
+          manager.close(id);
+          await nextTick();
+          expect(document.activeElement).toBe(disabled ? viewport() : origin);
+        }
+      },
+    );
+  });
+
+  test('a high priority group stays readable outside the tab order and its alert is beside the viewport', async () => {
     const { manager } = await mountToasts();
     await added(manager, {
       id: 'a',
@@ -2502,14 +2749,14 @@ describe('the names and the announcements', () => {
     });
     const root = toastRoot('a')!;
     const [action, close] = root.querySelectorAll('button');
-    expect(root).toHaveAttribute('role', 'alertdialog');
-    expect(root).toHaveAttribute('aria-hidden', 'true');
+    expect(root).toHaveAttribute('role', 'group');
+    expect(root).not.toHaveAttribute('aria-hidden');
     for (const element of [root, action, close]) expect(element).toHaveAttribute('tabindex', '-1');
     await waitFor(() => expect(document.querySelector('[role="alert"]')).not.toBe(null));
     const alert = document.querySelector('[role="alert"]')!;
     expect(alert.parentElement).toBe(viewport().parentElement);
     expect(alert).toHaveAttribute('aria-atomic', 'true');
-    expect(alert.textContent).toBe('AlertNow');
+    expect(alert.textContent).toBe('Alert Now');
     byId('toast-before').focus();
     await pressF6();
     await userEvent.keyboard('{Tab}');
@@ -2524,7 +2771,7 @@ describe('the names and the announcements', () => {
     const { manager } = await mountToasts();
     await added(manager, { id: 'a', title: 'Alert', priority: 'high' });
     await waitFor(() => expect(document.querySelector('[role="alert"]')).not.toBe(null));
-    expect(toastRoot('a')).toHaveAttribute('aria-modal', 'false');
+    expect(toastRoot('a')).not.toHaveAttribute('aria-modal');
     manager.close('a');
     await waitFor(() => expect(document.querySelector('[role="alert"]')).toBe(null));
   });
@@ -2532,8 +2779,6 @@ describe('the names and the announcements', () => {
   describe('the alerts of a toast of high priority', () => {
     const save = { id: 'save', title: 'Save failed', priority: 'high', timeout: 0 } as const;
     const alerts = () => [...document.querySelectorAll('[role="alert"]')];
-    // The viewport announces a new toast with its Close button.
-    const viewportText = (text: string) => `${text}Close`;
 
     async function mountToast(toast: Props = save) {
       const { manager } = await mountToasts();
@@ -2568,29 +2813,28 @@ describe('the names and the announcements', () => {
     );
 
     test.each([
-      { name: 'the same text', again: {}, heard: 'Save failed', alertCount: 1 },
-      { name: 'another text', again: { title: 'Timed out' }, heard: 'Timed out', alertCount: 0 },
+      { name: 'the same text', again: {}, heard: 'Save failed' },
+      { name: 'another text', again: { title: 'Timed out' }, heard: 'Timed out' },
       {
         name: 'another description',
         again: { description: 'Try again' },
         heard: 'Try again',
-        alertCount: 0,
       },
     ])(
       'an add with $name and the id of the open toast is announced once while the focus is in the viewport, and a new toast is announced once',
-      async ({ again, heard, alertCount }) => {
+      async ({ again, heard }) => {
         const manager = await mountToast();
         await focusViewport();
         expect(alerts()).toHaveLength(0);
         const announced = await announcedBy(() => manager.add({ ...save, ...again }));
         expect(announced).toHaveLength(1);
         expect(announced[0]).toContain(heard);
-        expect(alerts()).toHaveLength(alertCount);
+        expect(alerts()).toHaveLength(1);
         expect(
           await announcedBy(() =>
             manager.add({ id: 'saved', title: 'Saved', priority: 'high', timeout: 0 }),
           ),
-        ).toEqual([viewportText('Saved')]);
+        ).toEqual(['Saved']);
       },
     );
 
@@ -2602,7 +2846,7 @@ describe('the names and the announcements', () => {
         replacement: () => 'Save failed',
       }),
     ])(
-      'the focused viewport announces an add once with the same $name and with another $name',
+      'an add with focus in the viewport produces one alert with the same $name and with another $name',
       async ({ label, replacement }) => {
         const manager = await mountToast(reactive({ ...save, title: label }));
         await focusViewport();
@@ -2613,7 +2857,7 @@ describe('the names and the announcements', () => {
         expect(await announcedBy(() => manager.add({ ...save, title: replacement }))).toEqual([
           'Save failed',
         ]);
-        expect(alerts()).toHaveLength(0);
+        expect(alerts()).toHaveLength(1);
       },
     );
 
@@ -2633,10 +2877,12 @@ describe('the names and the announcements', () => {
       manager.add({ ...save });
       await nextTick();
       expect(alerts()).toHaveLength(1);
+      const [first] = alerts();
       const announced = await announcedBy(() => manager.update('save', { title: 'Timed out' }));
       expect(announced).toHaveLength(1);
       expect(announced[0]).toContain('Timed out');
-      expect(alerts()).toHaveLength(0);
+      expect(alerts()).toHaveLength(1);
+      expect(alerts()).not.toContain(first);
     });
 
     test.each([
@@ -2688,7 +2934,6 @@ describe('the names and the announcements', () => {
       expect(row).toBeDefined();
       await userEvent.keyboard('{Tab}');
       expect(document.activeElement).toBe(toastRoot('save'));
-      // The alerts render again at a change of the list.
       manager.update('save', { data: { note: 'again' } });
       await nextTick();
       expect(alerts()).toEqual([row]);
@@ -2697,7 +2942,7 @@ describe('the names and the announcements', () => {
           byId('toast-after').focus();
         }),
       ).toEqual([]);
-      await waitFor(() => expect(toastRoot('save')).toHaveAttribute('aria-hidden', 'true'));
+      await waitFor(() => expect(toastRoot('save')).not.toHaveAttribute('aria-hidden'));
       expect(alerts()).toEqual([row]);
       await focusViewport();
       await waitFor(() => expect(alerts()).toHaveLength(0));
@@ -2713,12 +2958,9 @@ describe('the names and the announcements', () => {
       expect(alerts()).toHaveLength(1);
       manager.close('save');
       await waitFor(() => expect(toastRoot('save')).toBe(null));
-      expect(await announcedBy(() => manager.add({ ...save }))).toEqual([
-        viewportText('Save failed'),
-      ]);
+      expect(await announcedBy(() => manager.add({ ...save }))).toEqual(['Save failed']);
     });
 
-    /** Moves the keyboard focus out of the viewport. The toasts of high priority hide again. */
     async function leaveViewport() {
       byId('toast-after').focus();
       await waitFor(() => expect(viewport()).toHaveAttribute('tabindex', '0'));
@@ -2735,7 +2977,7 @@ describe('the names and the announcements', () => {
         await leaveViewport();
         expect(stop()).toEqual([]);
         expect(alerts()).toHaveLength(0);
-        expect(toastRoot('save')).toHaveAttribute('aria-hidden', 'true');
+        expect(toastRoot('save')).not.toHaveAttribute('aria-hidden');
       }
     });
 
@@ -2746,12 +2988,12 @@ describe('the names and the announcements', () => {
         await announcedBy(() =>
           manager.add({ id: 'saved', title: 'Saved', priority: 'high', timeout: 0 }),
         ),
-      ).toEqual([viewportText('Saved')]);
+      ).toEqual(['Saved']);
       const stop = listenForAnnouncements();
       await leaveViewport();
       expect(stop()).toEqual([]);
-      expect(alerts()).toHaveLength(0);
-      expect(toastRoot('saved')).toHaveAttribute('aria-hidden', 'true');
+      expect(alerts().map((row) => row.textContent)).toEqual(['Saved']);
+      expect(toastRoot('saved')).not.toHaveAttribute('aria-hidden');
     });
 
     test('after the focus went into the viewport and out again, an update that changes the text and an add with the id of the open toast are each announced once', async () => {
@@ -2790,15 +3032,14 @@ describe('the names and the announcements', () => {
         change: (manager: Manager) => manager.add({ ...save, title: 'Timed out' }),
       },
     ])(
-      'a change of the text of a toast that a press gave the focus is announced once, by $name, and the alert of the toast goes',
+      'a change of the text of a toast that a press gave the focus is announced once, by $name, in a fresh alert',
       async ({ change }) => {
         const manager = await mountToast();
         await pressToast('save');
         const announced = await announcedBy(() => change(manager));
         expect(announced).toHaveLength(1);
         expect(announced[0]).toContain('Timed out');
-        expect(alerts()).toHaveLength(0);
-        // The viewport is silent for the same text, so an add with it gets an alert.
+        expect(alerts().map((row) => row.textContent)).toEqual(['Timed out']);
         expect(await announcedBy(() => manager.add({ ...save, title: 'Timed out' }))).toEqual([
           'Timed out',
         ]);
@@ -2814,7 +3055,7 @@ describe('the names and the announcements', () => {
           manager.add({ id: 'other', title: 'Other', priority: 'high', timeout: 0 }),
         ),
       ).toEqual(['Other']);
-      expect(toastRoot('other')).toHaveAttribute('aria-hidden', 'true');
+      expect(toastRoot('other')).not.toHaveAttribute('aria-hidden');
       expect(await announcedBy(() => manager.update('other', { title: 'Another' }))).toEqual([
         'Another',
       ]);
@@ -2829,16 +3070,18 @@ describe('the names and the announcements', () => {
       const manager = await mountToast();
       manager.add({ id: 'other', title: 'Other', priority: 'high', timeout: 0 });
       await waitFor(() => expect(alerts()).toHaveLength(2));
-      const [other] = alerts();
+      const other = alerts().find((row) => row.textContent === 'Other');
       await pressToast('save');
       expect(alerts()).toEqual([other]);
       manager.update('save', { title: 'Timed out' });
       await nextTick();
+      const edited = alerts().find((row) => row.textContent === 'Timed out');
+      expect(edited).toBeDefined();
       const stop = listenForAnnouncements();
       byId('toast-after').focus();
-      await waitFor(() => expect(toastRoot('save')).toHaveAttribute('aria-hidden', 'true'));
+      await waitFor(() => expect(toastRoot('save')).not.toHaveAttribute('aria-hidden'));
       expect(stop()).toEqual([]);
-      expect(alerts()).toEqual([other]);
+      expect(alerts()).toEqual([other, edited]);
       expect(await announcedBy(() => manager.update('save', { title: 'Saved again' }))).toEqual([
         'Saved again',
       ]);
@@ -2855,7 +3098,7 @@ describe('the names and the announcements', () => {
       manager.update('save', { title: 'Timed out' });
       await waitFor(() => expect(alerts()).toHaveLength(1));
       await waitFor(() => expect(root.isConnected).toBe(false));
-      expect(toastRoot('save')).toHaveAttribute('aria-hidden', 'true');
+      expect(toastRoot('save')).not.toHaveAttribute('aria-hidden');
       expect(stop()).toEqual(['Timed out']);
     });
 
@@ -2867,8 +3110,6 @@ describe('the names and the announcements', () => {
       for (const title of ['Retrying', 'Retrying again']) {
         const stop = listenForAnnouncements();
         manager.update('save', { title, actionProps: undefined });
-        await nextTick();
-        // A toast with a root that has `aria-hidden` after the render gets its alert one tick later.
         await nextTick();
         expect(stop()).toEqual([title]);
       }
@@ -2883,7 +3124,7 @@ describe('the names and the announcements', () => {
       list.withoutRoots = true;
       await waitFor(() => expect(toastRoot('save')).toBe(null));
       list.withoutRoots = false;
-      await waitFor(() => expect(toastRoot('save')).toHaveAttribute('aria-hidden', 'true'));
+      await waitFor(() => expect(toastRoot('save')).not.toHaveAttribute('aria-hidden'));
       expect(await announcedBy(() => manager.update('save', { title: 'Timed out' }))).toEqual([
         'Timed out',
       ]);
@@ -2924,6 +3165,7 @@ describe('the names and the announcements', () => {
         byId('toast-before').focus();
         await pressF6();
         expect(document.activeElement).toBe(viewport());
+        expect(viewport()).toHaveAccessibleName('Notifications');
         for (const id of ['a', 'b']) {
           await waitFor(() => expect(toastRoot(id)).not.toHaveAttribute('aria-hidden'));
           expect(toastRoot(id)).toHaveAttribute('tabindex', '0');
@@ -2931,16 +3173,16 @@ describe('the names and the announcements', () => {
         await userEvent.keyboard('{Tab}');
         expect(document.activeElement).toBe(toastRoot('b'));
         await leaveViewport();
-        for (const id of ['a', 'b']) expect(toastRoot(id)).toHaveAttribute('aria-hidden', 'true');
+        for (const id of ['a', 'b']) expect(toastRoot(id)).not.toHaveAttribute('aria-hidden');
       }
     });
   });
 
-  test('Close has `aria-hidden` and no tab stop while the stack is collapsed and the focus is not in its toast; Tab reaches it from its toast', async () => {
+  test('Close stays readable with no tab stop while the stack is collapsed and the focus is not in its toast; Tab reaches it from its toast', async () => {
     const { manager } = await mountToasts();
     await added(manager, { id: 'a', title: 'A' });
     const close = toastRoot('a')!.querySelector('button')!;
-    expect(close).toHaveAttribute('aria-hidden', 'true');
+    expect(close).not.toHaveAttribute('aria-hidden');
     expect(close).toHaveAttribute('tabindex', '-1');
     close.focus();
     await nextTick();
@@ -2975,8 +3217,6 @@ describe('the names and the announcements', () => {
       { id: 'a', title: 'A', actionProps: { children: 'Undo' } },
       { id: 'b', title: 'B', priority: 'high', actionProps: { children: 'Undo' } },
     );
-    // A toast is a `dialog`, so axe-core counts an open modal and gives such an element as a result
-    // to review, not as a violation.
     const results = async () => {
       const { violations, incomplete } = await axe.run(viewport(), {
         runOnly: ['aria-hidden-focus'],
@@ -2987,6 +3227,19 @@ describe('the names and the announcements', () => {
     await userEvent.hover(toastRoot('a')!);
     await waitFor(() => expect(viewport()).toHaveAttribute('data-expanded'));
     expect(await results()).toEqual([]);
+  });
+
+  test('a viewport that mounts under an open modal stays in use without a live region', async () => {
+    const list = reactive({ withoutViewport: true });
+    const { manager } = await mountToasts({ inPlace: true, list });
+    mount(PopoverParts, { root: { modal: true, defaultOpen: true }, close: {} });
+    await waitFor(() => expect(byId('toast-before').closest('[inert]')).not.toBe(null));
+    list.withoutViewport = false;
+    await nextTick();
+    expect(viewport().closest('[inert]')).toBe(null);
+    expect(viewport()).not.toHaveAttribute('aria-live');
+    await added(manager, { id: 'a', title: 'Ready' });
+    expect(document.querySelector('[role="status"]')!.closest('[inert]')).toBe(null);
   });
 
   test('under a modal popup, a viewport deep in the application has no inert ancestor, and the rest of the application is inert', async () => {

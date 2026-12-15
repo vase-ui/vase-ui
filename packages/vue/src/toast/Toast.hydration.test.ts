@@ -9,7 +9,11 @@ describe('server render and hydration', () => {
   test('a viewport in place is in the server HTML with the toasts of a setup: the variables with no height, no sentinel and no alert', async () => {
     const root = await renderOnServer('ToastServer');
     const viewport = root.querySelector('[role="region"]')!;
-    expect(viewport).toHaveAttribute('aria-live', 'polite');
+    expect(viewport).not.toHaveAttribute('aria-live');
+    for (const toast of viewport.querySelectorAll('[data-id]')) {
+      expect(toast).toHaveAttribute('role', 'group');
+      expect(toast).not.toHaveAttribute('aria-hidden');
+    }
     const toast = root.querySelector<HTMLElement>('[data-id="b"]')!;
     expect(toast.style.getPropertyValue('--toast-index')).toBe('0');
     expect(toast.style.getPropertyValue('--toast-offset-y')).toBe('0px');
@@ -29,7 +33,7 @@ describe('server render and hydration', () => {
     { name: 'component', props: {} },
     ...vnodeLabelCases({ name: 'function', props: { functionTitle: true } }),
   ])(
-    'hydrates a title $name in place and renders the high-priority labels again in the alert after mount',
+    'hydrates a title $name in place and announces the setup add as plain text',
     async ({ props }) => {
       const root = await renderOnServer('ToastServer', props);
       const toast = root.querySelector('[data-id="a"]')!;
@@ -50,9 +54,8 @@ describe('server render and hydration', () => {
         expect(found).not.toBe(null);
         return found!;
       });
-      expect(alert.querySelector('strong')).toHaveTextContent('Bold');
-      expect(alert.querySelector('em')).toHaveTextContent('Saved');
-      expect(alert.textContent).toBe('BoldSaved');
+      expect(alert.childElementCount).toBe(0);
+      expect(alert.textContent).toBe('Bold Saved');
     },
   );
 

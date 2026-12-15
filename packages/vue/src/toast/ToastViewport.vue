@@ -3,7 +3,7 @@ import { computed, mergeProps, shallowRef, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { visuallyHidden } from '../common/visuallyHidden';
-import { isComposing } from '../popup/layer';
+import { isComposing, toastViewports } from '../popup/layer';
 import { injectToastProvider } from './provider';
 import type { ToastViewportProps, ToastViewportState } from './types';
 
@@ -21,10 +21,7 @@ const { element, setElement } = useElement<HTMLElement>();
 const mounted = useIsHydrated();
 /** The element that had the focus before F6. */
 const origin = shallowRef<Element | null>(null);
-/**
- * The element that had the focus when the focus came into the viewport from outside. A close of the
- * last toast returns the focus to it when F6 gave no origin.
- */
+/** The last entry point for a move past a toast that is still inert. */
 let entry: Element | null = null;
 /**
  * The active element when the window lost the focus. When the window gets the focus back, Chromium
@@ -87,12 +84,7 @@ watch(
   },
 );
 
-/**
- * A toast of high priority can have `aria-hidden` and no tab stop while the keyboard focus is
- * outside the viewport, so the viewport takes the tab stop. `inert` would also stop a press on the
- * toast (test/measurements/popup.test.ts, "a press on inert content has the element under it that
- * is not inert as its target, and no listener of the content runs").
- */
+// One tab stop leads to the stack while a toast of high priority has no tab stop of its own.
 const tabStop = computed(
   () => !provider.focused && provider.toasts.some((toast) => toast.priority === 'high'),
 );
@@ -106,7 +98,7 @@ function onFocusin(event: FocusEvent) {
   if (related ? !viewport?.contains(related) : target !== activeAtWindowBlur) entry = related;
   // A press gives no `:focus-visible` focus, so it does not keep the stack expanded
   // (test/measurements/toast.test.ts).
-  if (!target.matches(':focus-visible')) return;
+  if (!provider.toasts.length || !target.matches(':focus-visible')) return;
   // A focus that comes from no element, such as the focus that the window gets back, stays.
   const passOn =
     target === viewport && tabStop.value && !focusByF6 && !!related && !viewport.contains(related);
@@ -129,10 +121,17 @@ watch(
   element,
   (viewport, _, onCleanup) => {
     if (!viewport) return;
+    toastViewports.add(viewport);
+    onCleanup(() => toastViewports.delete(viewport));
     onCleanup(
       provider.setViewport({
         element: viewport,
-        returnFocus: () => returnFocus(origin.value ?? entry),
+        returnFocus: () => {
+          const target = origin.value ?? (provider.toasts.length ? entry : null);
+          if (target !== viewport.ownerDocument.body && returnFocus(target)) return true;
+          if (!provider.toasts.length) origin.value = null;
+          return false;
+        },
       }),
     );
     const doc = viewport.ownerDocument;
@@ -258,9 +257,6 @@ function elementProps() {
     {
       role: 'region',
       tabindex: tabStop.value ? 0 : -1,
-      'aria-live': 'polite',
-      'aria-atomic': 'false',
-      'aria-relevant': 'additions text',
       'data-expanded': state.value.expanded ? '' : undefined,
       style: { '--toast-frontmost-height': height ? `${height}px` : undefined },
       onMouseenter: enter,

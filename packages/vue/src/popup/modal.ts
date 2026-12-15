@@ -1,6 +1,14 @@
 import { effectScope, watch, type EffectScope } from 'vue';
 import { isShadowRoot } from '@floating-ui/utils/dom';
-import { LIVE, layerElements, openLayers, useLayer, type Layer, type LayerRules } from './layer';
+import {
+  LIVE,
+  layerElements,
+  openLayers,
+  toastViewports,
+  useLayer,
+  type Layer,
+  type LayerRules,
+} from './layer';
 import type { PopupRoot } from './root';
 import { useScrollLock } from './useScrollLock';
 
@@ -44,6 +52,9 @@ function startHide() {
           hide: top.hide,
           whole: [
             root.popup,
+            ...[...toastViewports].filter(
+              (viewport) => viewport.ownerDocument === root.popup?.ownerDocument,
+            ),
             top.triggerInUse ? root.activeTrigger : null,
             ...layers.slice(index + 1).flatMap(layerElements),
           ],

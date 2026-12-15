@@ -10,7 +10,7 @@ import ToastList from './ToastList.vue';
     <Toast.Portal>
       <Toast.Viewport
         aria-label="Notifications"
-        class="fixed top-auto right-[1rem] bottom-[1rem] z-1 mx-auto w-[calc(100vw-2rem)] sm:right-[2rem] sm:bottom-[2rem] sm:w-[22.5rem]"
+        class="fixed h-(--toast-frontmost-height) focus-visible:min-h-4 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-neutral-950 dark:focus-visible:outline-white top-auto right-[1rem] bottom-[1rem] z-1 mx-auto w-[calc(100vw-2rem)] sm:right-[2rem] sm:bottom-[2rem] sm:w-[22.5rem]"
       >
         <ToastList />
       </Toast.Viewport>
