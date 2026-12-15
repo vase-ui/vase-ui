@@ -141,7 +141,7 @@ Without `keepMounted`, the popup of [Popover](/components/popover) is in the DOM
 
 ### Animate a popup that stays in the DOM
 
-With `keepMounted` on `Popover.Portal`, the popup stays in the DOM. Render `motion.div` in the `element` slot of `Popover.Popup`, and compute `animate` from `state.open`. Give `initial` the value `false`, because the popup mounts closed. A rule of the style sheet keeps the closed popup visible while its exit runs.
+With `keepMounted` on `Popover.Portal`, the popup stays in the DOM. Give the element in the `element` slot its closed style. Use a template ref on `Popover.Popup` to get its element. In the `update:open` listener, call `animate` on that element. A rule of the style sheet keeps the closed popup visible during its exit.
 
 <DemoFrame>
   <MotionKeepMounted />
@@ -149,7 +149,7 @@ With `keepMounted` on `Popover.Portal`, the popup stays in the DOM. Render `moti
 
 ::: code-group
 
-<<< ../demos/handbook-animation/animated-popover-motion-keep-mounted-true/css-modules/index.vue{13-19}
+<<< ../demos/handbook-animation/animated-popover-motion-keep-mounted-true/css-modules/index.vue{7-12,16,20-22}
 
 <<< ../demos/handbook-animation/animated-popover-motion-keep-mounted-true/css-modules/index.module.css
 
