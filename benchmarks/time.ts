@@ -133,6 +133,8 @@ async function runSteps(
     case 'list': {
       await openAndCloseToWarmUp(page, scenario);
       const openLong = await open(page, scenario);
+      // After a long list opens, WebKit can delay the first check by a frame even without a key press.
+      await page.evaluate(() => window.benchmarkDriver.nextFrames());
       const highlight = await measure(page, { kind: 'arrowDown' }, { kind: 'highlight' });
       if (scenario !== 'Combobox') {
         return { openLong, highlight };

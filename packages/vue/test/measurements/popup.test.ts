@@ -7,6 +7,7 @@ import { page, server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureFirstFrame from '../fixtures/MeasureFirstFrame.vue';
 import MeasureFirstPlace from '../fixtures/MeasureFirstPlace.vue';
+import MeasureFunctionDirective from '../fixtures/MeasureFunctionDirective.vue';
 import MeasureObjectDirective from '../fixtures/MeasureObjectDirective.vue';
 import MeasurePopupClose from '../fixtures/MeasurePopupClose.vue';
 import MeasurePortalOrder from '../fixtures/MeasurePortalOrder.vue';
@@ -903,6 +904,12 @@ describe('an unplaced positioner before its first place', () => {
       relativeOffsetParent: 'relative',
     });
   });
+});
+
+test('a function directive can focus a connected input in a post effect at mount', async () => {
+  const { root } = mount(MeasureFunctionDirective);
+  await nextTick();
+  expect(root.querySelector('input')).toHaveFocus();
 });
 
 describe('a directive object in a Vapor template', () => {

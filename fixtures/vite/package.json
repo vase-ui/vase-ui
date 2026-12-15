@@ -6,7 +6,7 @@
     "typecheck": "vue-tsc -p tsconfig.json",
     "test:published:floor": "vue-tsc -p published/tsconfig.floor.json && vite build --config published/vite.config.ts --mode floor && vitest run --config published/vite.config.ts --mode floor",
     "test:published:heroes": "vite build --config published/heroes.config.ts --mode vapor && vitest run --config published/heroes.config.ts --mode vapor && vite build --config published/heroes.config.ts --mode dist && vitest run --config published/heroes.config.ts --mode dist",
-    "test:published:vapor": "vite build --config published/vite.config.ts --mode vapor && vitest run --config published/vite.config.ts --mode vapor"
+    "test:published:vapor": "vite build --config published/vite.config.ts --mode dist && vitest run --config published/vite.config.ts --mode dist && vite build --config published/vite.config.ts --mode vapor && vitest run --config published/vite.config.ts --mode vapor"
   },
   "dependencies": {
     "@vase-ui/vue": "workspace:*",

@@ -4,8 +4,7 @@ import { Dialog } from '@vase-ui/vue/dialog';
 import DialogHandles from '../../test/fixtures/DialogHandles.vue';
 import DialogLateTrigger from '../../test/fixtures/DialogLateTrigger.vue';
 import DialogParts from '../../test/fixtures/DialogParts.vue';
-import { supports } from '../../test/probes';
-import { hydrate, renderOnServer } from '../../test/render';
+import { hydrate, renderOnServer, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
 const popupOf = (root: ParentNode) => root.querySelector('[data-testid="popup"]');
@@ -85,18 +84,16 @@ describe('server render and hydration', () => {
     'a trigger with a handle that hydrates after its root, open=%s at that time, hydrates with no message and shows the state of the root',
     async (open) => {
       const handle = Dialog.createHandle();
-      let resume = () => {};
-      const gate = new Promise<void>((resolve) => (resume = resolve));
-      const vapor = !supports.suspense;
-      const root = await renderOnServer('DialogLateTrigger', { vapor });
+      const gate = Promise.withResolvers<void>();
+      const root = await renderOnServer('DialogLateTrigger');
       const trigger = root.querySelector('#trigger')!;
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
-      const exposed = hydrate(DialogLateTrigger, { vapor, handle, gate }, root);
-      await waitFor(() => expect(handle.isOpen).toBe(true));
+      const exposed = hydrate(DialogLateTrigger, { handle, gate: gate.promise }, root);
+      await settle();
+      expect(handle.isOpen).toBe(true);
       expect(exposed.trigger).toBe(null);
       if (!open) handle.close();
-      resume();
-      await gate;
+      gate.resolve();
       await waitFor(() => expect(exposed.trigger?.element).toBe(trigger));
       await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', String(open)));
       expect(root.querySelector('#trigger')).toBe(trigger);

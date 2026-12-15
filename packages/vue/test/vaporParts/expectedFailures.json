@@ -17,7 +17,16 @@
     }
   },
   "files": {
+    "src/button/Button.hydration.test.ts": {
+      "fails": {}
+    },
+    "src/common/hydration.test.ts": {
+      "fails": {}
+    },
     "src/common/shadowDom.test.ts": {
+      "fails": {}
+    },
+    "src/common/styles.target.test.ts": {
       "fails": {}
     },
     "src/common/styles.test.tsx": {
@@ -42,7 +51,25 @@
         }
       }
     },
+    "src/menu/Menu.renders.test.ts": {
+      "fails": {}
+    },
+    "src/popup/portal.test.ts": {
+      "fails": {}
+    },
+    "src/popup/viewport.test.ts": {
+      "fails": {}
+    },
+    "src/resizable/Resizable.hydration.test.ts": {
+      "fails": {}
+    },
+    "src/select/Select.test.ts": {
+      "fails": {}
+    },
     "test/measurements/combobox.test.ts": {
+      "fails": {}
+    },
+    "test/measurements/locale-provider.test.ts": {
       "fails": {}
     },
     "test/measurements/popup.test.ts": {

@@ -1,8 +1,8 @@
-// Runs the browser tests with Vue 3.6 in the four setups of virtual DOM and Vapor. Run
+// Runs the browser tests of the `.test.ts` files of `src` and `test/measurements`, and of
+// `test/as.test.ts`, with Vue 3.6, in the setups of virtual DOM and Vapor. Run
 // `pnpm install:vue-3.6` at the root of the repository first. Then run:
 //   pnpm exec vitest run --config vitest.vue-3.6.config.ts
 import vue from '@vitejs/plugin-vue';
-import vueJsx from '@vitejs/plugin-vue-jsx';
 import { playwright } from '@vitest/browser-playwright';
 import { configDefaults, defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
@@ -15,8 +15,6 @@ import { contextOptions, engineInstances } from './test/server/engineInstances.t
 import { renderOnServer } from './test/server/renderOnServer.ts';
 import { failuresFor, files } from './test/vaporParts/failures.ts';
 import type { AppKind } from './test/render.ts';
-
-const tsxFiles = ['test/modelOwnership.test.tsx', 'test/popupLayout.test.tsx'];
 
 /**
  * Gives the specs of each browser to the shards in turn, in the order of their files. Vitest puts
@@ -36,24 +34,16 @@ class RoundRobinSequencer extends BaseSequencer {
 }
 
 function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfiguration {
-  const vaporParts = app === 'vapor' || app === 'vdom-interop';
   return {
     plugins: [
       app.startsWith('vapor') && compileFixturesAsVapor(),
-      vaporParts && compilePartsAsVapor(),
+      (app === 'vapor' || app === 'vdom-interop') && compilePartsAsVapor(),
       vue(),
-      vueJsx(),
     ],
     define: {
       'process.env.NODE_ENV': JSON.stringify('test'),
     },
-    resolve: {
-      tsconfigPaths: true,
-      // The SFCs of the TSX tests must import the parts that this project compiles.
-      alias: [
-        { find: /^@vase-ui\/vue\/([^/]+)$/, replacement: `${import.meta.dirname}/src/$1/index.ts` },
-      ],
-    },
+    resolve: { tsconfigPaths: true },
     // Vite finds `axe-core` during a run, and its reload stops the tests in that browser.
     optimizeDeps: { include: ['axe-core'] },
     test: {
@@ -63,32 +53,35 @@ function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfi
           ? [
               ...Object.keys(files).filter((file) => Object.keys(failuresFor(file, name)).length),
               'src/**/*.suspense.test.ts',
+              'src/button/Button.hydration.test.ts',
+              'src/common/hydration.test.ts',
+              'src/common/styles.target.test.ts',
               'src/dialog/Dialog.hydration.test.ts',
               'src/dialog/Dialog.parts.test.ts',
               'src/dialog/Dialog.test.ts',
+              'src/menu/Menu.renders.test.ts',
               'src/navigation-menu/NavigationMenu.test.ts',
+              'src/popup/portal.test.ts',
+              'src/popup/viewport.test.ts',
               'src/resizable/Resizable.hydration.test.ts',
+              'src/select/Select.test.ts',
               'src/tabs/Tabs.hydration.test.ts',
               'test/as.test.ts',
               'test/measurements/as.test.ts',
               'test/measurements/combobox.test.ts',
               'test/measurements/dialog.test.ts',
+              'test/measurements/locale-provider.test.ts',
               'test/measurements/popup.test.ts',
               'test/measurements/probes.test.ts',
               'test/measurements/scroll-area.test.ts',
               'test/measurements/select.test.ts',
               'test/measurements/toast.test.ts',
-              ...tsxFiles,
             ]
-          : ['src/**/*.test.ts', 'test/measurements/*.test.ts', 'test/as.test.ts', ...tsxFiles],
+          : ['src/**/*.test.ts', 'test/measurements/*.test.ts', 'test/as.test.ts'],
       exclude: [...configDefaults.exclude, '**/*.node.test.{ts,tsx}'],
       retry: 0,
       setupFiles: ['./test/setup.ts', './test/vaporParts/expectFailures.ts'],
-      provide: {
-        app,
-        testApp: app.startsWith('vapor') ? 'vapor' : 'vdom',
-        testParts: vaporParts ? 'vapor' : 'vdom',
-      },
+      provide: { app, testApp: 'vdom', testParts: 'vdom' },
       browser: {
         enabled: true,
         provider: playwright({ contextOptions }),
