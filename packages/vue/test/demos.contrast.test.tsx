@@ -1,10 +1,9 @@
 /// <reference types="vite/client" />
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { h } from 'vue';
 import type { Component } from 'vue';
-import { createRenderer, holdPress, screen, waitFor, waitForLaterMillisecond } from '#test-utils';
-import DemoFrame from '../../../docs/.vitepress/components/DemoFrame.vue';
+import { holdPress, screen, waitFor, waitForLaterMillisecond } from '#test-utils';
+import { mountFramedDemo } from './mountDemo';
 import '../../../docs/.vitepress/theme/tokens.css';
 import '../../../docs/.vitepress/theme/look.css';
 import '../../../docs/demos/tailwind.css';
@@ -345,8 +344,6 @@ const cases = rows.flatMap((row) =>
 );
 
 describe('the text of a demo has a contrast of 4.5:1 or more', () => {
-  const { render } = createRenderer();
-
   afterEach(() => {
     document.documentElement.classList.remove('dark');
   });
@@ -355,19 +352,7 @@ describe('the text of a demo has a contrast of 4.5:1 or more', () => {
     document.documentElement.classList.toggle('dark', row.theme === 'dark');
     // As on a page, the frame is in `.Layout`. `look.css` gives the selection highlight of the site
     // to the elements in it, and `tokens.css` gives that highlight its color.
-    await render(
-      h(
-        'div',
-        { class: 'Layout' },
-        h(
-          DemoFrame,
-          null,
-          row.variant === 'tailwind'
-            ? { tailwind: () => h(row.Demo) }
-            : { default: () => h(row.Demo) },
-        ),
-      ),
-    );
+    await mountFramedDemo(row.Demo, row.variant);
 
     const lowest = lowestContrastIn(await row.reach());
 

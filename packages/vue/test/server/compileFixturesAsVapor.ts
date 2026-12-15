@@ -11,7 +11,8 @@ export function compileFixturesAsVapor(): Plugin {
     enforce: 'pre',
     transform(code, id) {
       return /\/test\/fixtures\/\w+\.vue$/.test(id) ||
-        /\/docs\/demos\/handbook-forms\/(components|hero)\/.*\.vue$/.test(id)
+        /\/docs\/(demos|examples)\/.*\.vue$/.test(id) ||
+        /\/docs\/\.vitepress\/components\/Demo(Frame|Source)\.vue$/.test(id)
         ? code.replace(/<script\b[^>]*\bsetup\b(?! vapor)/, (tag) => `${tag} vapor`)
         : undefined;
     },

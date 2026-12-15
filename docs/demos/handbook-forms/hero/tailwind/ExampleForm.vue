@@ -82,23 +82,27 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
         <div class="relative text-sm leading-5 font-bold text-neutral-950 dark:text-white">
           <Field.Label class="mb-1 block">Region</Field.Label>
           <Combobox.InputGroup>
-            <Combobox.Input placeholder="e.g. eu-central-1" />
-            <div
-              class="absolute right-0 bottom-0 inline-flex h-full items-center justify-center text-neutral-500 dark:text-neutral-400"
-            >
-              <Combobox.Clear />
-              <Combobox.Trigger>
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 16 16"
-                  style="display: block"
-                  fill="currentColor"
+            <template #element="{ props: attrs, elementRef: setElement }">
+              <div v-bind="attrs" :ref="setElement">
+                <Combobox.Input placeholder="e.g. eu-central-1" />
+                <div
+                  class="absolute right-0 bottom-0 inline-flex h-full items-center justify-center text-neutral-500 dark:text-neutral-400"
                 >
-                  <path d="M12 6H4l4 4.5z" />
-                </svg>
-              </Combobox.Trigger>
-            </div>
+                  <Combobox.Clear />
+                  <Combobox.Trigger>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      style="display: block"
+                      fill="currentColor"
+                    >
+                      <path d="M12 6H4l4 4.5z" />
+                    </svg>
+                  </Combobox.Trigger>
+                </div>
+              </div>
+            </template>
           </Combobox.InputGroup>
         </div>
         <Combobox.Portal>
@@ -318,26 +322,30 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
       <Fieldset.Root>
         <template #element="{ props, elementRef }">
           <CheckboxGroup v-bind="props" :ref="elementRef" :default-value="[]">
-            <Fieldset.Legend class="mb-2">Allowed network protocols</Fieldset.Legend>
-            <div class="flex gap-4">
-              <Field.Item v-for="protocol in protocols" :key="protocol">
-                <Field.Label class="uppercase">
-                  <span class="relative flex shrink-0"
-                    ><Checkbox :value="protocol" /><svg
-                      class="pointer-events-none absolute inset-0 hidden text-white peer-checked:block dark:text-neutral-950"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      style="display: block"
-                      fill="none"
-                      stroke="currentColor"
-                    >
-                      <path d="m2.5 8.5 4 4 7-9" /></svg
-                  ></span>
-                  {{ protocol }}
-                </Field.Label>
-              </Field.Item>
-            </div>
+            <template #element="{ props: attrs, elementRef: setElement }">
+              <div v-bind="attrs" :ref="setElement">
+                <Fieldset.Legend class="mb-2">Allowed network protocols</Fieldset.Legend>
+                <div class="flex gap-4">
+                  <Field.Item v-for="protocol in protocols" :key="protocol">
+                    <Field.Label class="uppercase">
+                      <span class="relative flex shrink-0"
+                        ><Checkbox :value="protocol" /><svg
+                          class="pointer-events-none absolute inset-0 hidden text-white peer-checked:block dark:text-neutral-950"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 16 16"
+                          style="display: block"
+                          fill="none"
+                          stroke="currentColor"
+                        >
+                          <path d="m2.5 8.5 4 4 7-9" /></svg
+                      ></span>
+                      {{ protocol }}
+                    </Field.Label>
+                  </Field.Item>
+                </div>
+              </div>
+            </template>
           </CheckboxGroup>
         </template>
       </Fieldset.Root>
