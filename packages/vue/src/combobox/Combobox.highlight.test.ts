@@ -6,6 +6,7 @@ import ComboboxChipScene from '../../test/fixtures/ComboboxChipScene.vue';
 import ComboboxInlineScene from '../../test/fixtures/ComboboxInlineScene.vue';
 import ComboboxParts from '../../test/fixtures/ComboboxParts.vue';
 import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
+import ComboboxTeleport from '../../test/fixtures/ComboboxTeleport.vue';
 import { fireEvent } from '../../test/fireEvent';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
@@ -575,6 +576,37 @@ describe('the highlight of a multiple combobox', () => {
 });
 
 describe('the index of a highlight', () => {
+  test('a virtual item that mounts for the highlight needs no full walk of the list', async () => {
+    const items = reactive(['a', 'b']);
+    mount(ComboboxStatic, { items, root: { virtualized: true, items: ['a', 'b', 'c', 'd'] } });
+    await userEvent.click(input());
+    await opened();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await expectHighlight(null);
+    const walk = vi.spyOn(byTestId('list')!, 'getElementsByTagName');
+    onTestFinished(() => walk.mockRestore());
+    items.push('c', 'd');
+    await expectHighlight('c');
+    expect(walk).not.toHaveBeenCalled();
+  });
+
+  test('counts an item that a Teleport moves before the list after the first highlight', async () => {
+    const log: string[] = [];
+    const { exposed } = mount(ComboboxTeleport, { root: logHighlights(log) });
+    await nextTick();
+    input().focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await expectHighlight('a');
+    expect(log.at(-1)).toBe('a 0 keyboard');
+    const x = item('x');
+    exposed.outside = true;
+    await nextTick();
+    expect(document.querySelector('#before-list [role="option"]')).toBe(x);
+    await userEvent.keyboard('{ArrowDown}');
+    await expectHighlight('b');
+    expect(log.at(-1)).toBe('b 2 keyboard');
+  });
+
   test('counts the items of the groups before the item', async () => {
     const log: string[] = [];
     mount(ComboboxParts, {

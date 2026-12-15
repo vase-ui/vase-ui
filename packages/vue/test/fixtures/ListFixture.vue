@@ -31,7 +31,6 @@ const props = defineProps({
 const emit = defineEmits<{ highlight: [entry: string] }>();
 const container = shallowRef<HTMLElement | null>(null);
 const outerBox = shallowRef<HTMLElement | null>(null);
-// The container is the box around the items of `before` and the box of `items`.
 const outer = shallowRef(false);
 const input = shallowRef<HTMLElement | null>(null);
 const list = useList({

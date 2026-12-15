@@ -141,57 +141,40 @@ describe('the renders', () => {
     }
   });
 
-  test('a highlight step over 300 items checks the visibility of the next item, and of the items up to it for the index of its event', async () => {
-    await openList();
-    await userEvent.keyboard('{ArrowDown}');
-    await waitFor(() =>
-      expect(document.querySelector('[data-highlighted]')).toHaveTextContent('Item 0'),
-    );
-    await nextTick();
-    const read = vi.spyOn(Element.prototype, 'checkVisibility');
-    try {
-      await userEvent.keyboard('{ArrowDown}');
-      await waitFor(() =>
-        expect(document.querySelector('[data-highlighted]')).toHaveTextContent('Item 1'),
-      );
-      await nextTick();
-      expect(read).toHaveBeenCalledTimes(3);
-    } finally {
-      read.mockRestore();
-    }
-  });
-
-  test('a highlight step over 300 items reads no element after the next item', async () => {
+  test('a second ArrowDown over 300 items checks only the first two options for the highlight and its index', async () => {
     await openList();
     const highlighted = () => document.querySelector('[data-highlighted]');
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(highlighted()).toHaveTextContent('Item 0'));
     await nextTick();
-    const read: Node[] = [];
-    const steps = (['nextNode', 'previousNode'] as const).map((step) => {
-      const original = TreeWalker.prototype[step];
-      return vi.spyOn(TreeWalker.prototype, step).mockImplementation(function (this: TreeWalker) {
-        const node = original.call(this);
-        if (node) read.push(node);
-        return node;
-      });
-    });
+    const [first, next, ...later] = document.querySelectorAll('[role="option"]');
+    const visibility = vi.spyOn(Element.prototype, 'checkVisibility');
+    const contains = vi.spyOn(Node.prototype, 'contains');
+    const forward = vi.spyOn(TreeWalker.prototype, 'nextNode');
+    const backward = vi.spyOn(TreeWalker.prototype, 'previousNode');
     const walk = vi.spyOn(Element.prototype, 'getElementsByTagName');
     try {
       await userEvent.keyboard('{ArrowDown}');
       await waitFor(() => expect(highlighted()).toHaveTextContent('Item 1'));
       await nextTick();
+      expect(visibility).toHaveBeenCalledTimes(3);
+      expect(new Set(visibility.mock.contexts)).toEqual(new Set([first, next]));
+      const rest = new Set<Node | null>(later);
+      expect(contains.mock.calls.some(([node]) => rest.has(node))).toBe(false);
       expect(walk).not.toHaveBeenCalled();
+      const steps = [...forward.mock.results, ...backward.mock.results];
+      expect(steps.length).toBeGreaterThan(0);
+      for (const { value } of steps) {
+        if (value)
+          expect(next.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(0);
+      }
     } finally {
-      for (const step of steps) step.mockRestore();
+      forward.mockRestore();
+      backward.mockRestore();
       walk.mockRestore();
+      contains.mockRestore();
+      visibility.mockRestore();
     }
-    const next = document.querySelector('[data-testid="Item 1"]')!;
-    const after = read.filter(
-      (node) => next.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(read).not.toEqual([]);
-    expect(after).toEqual([]);
   });
 
   test('a pointer move to the next item over 300 items checks the visibility of the items up to it only', async () => {

@@ -90,8 +90,7 @@ describe('the order', () => {
 });
 
 describe('the index', () => {
-  const entryOf = (list: List, key: string) =>
-    list.items({ hidden: true }).find((each) => each.element === item(key))!;
+  const entryOf = (list: List, key: string) => list.itemAt(item(key))!;
 
   test('follows the document after a keyed reorder', async () => {
     const items = reactive<Item[]>(keys('a', 'b', 'c', 'd'));
@@ -143,6 +142,34 @@ describe('the index', () => {
     expect([list.indexOf(entryOf(list, 'x')), list.indexOf(b)]).toEqual([0, 2]);
   });
 
+  test('a move out of the container and back changes the index before the next tick', async () => {
+    const { exposed } = await mountList({ items: keys('a', 'b', 'x') });
+    const { list } = exposed;
+    const b = entryOf(list, 'b');
+    expect(list.indexOf(b)).toBe(1);
+    container().before(item('x'));
+    expect(list.indexOf(b)).toBe(2);
+    container().append(item('x'));
+    const walk = vi.spyOn(container(), 'getElementsByTagName');
+    onTestFinished(() => walk.mockRestore());
+    expect(list.indexOf(b)).toBe(1);
+    expect(walk).not.toHaveBeenCalled();
+  });
+
+  test('the index needs no full walk after the only item outside the container leaves', async () => {
+    const before = reactive(keys('x'));
+    const { exposed } = await mountList({ items: keys('a', 'b'), before });
+    const { list } = exposed;
+    const b = entryOf(list, 'b');
+    expect(list.indexOf(b)).toBe(2);
+    before.pop();
+    await nextTick();
+    const walk = vi.spyOn(container(), 'getElementsByTagName');
+    onTestFinished(() => walk.mockRestore());
+    expect(list.indexOf(b)).toBe(1);
+    expect(walk).not.toHaveBeenCalled();
+  });
+
   test('a new container that does not hold each item gives the order of the document', async () => {
     const { exposed } = await mountList({ items: keys('a', 'b'), before: keys('x') });
     exposed.outer = true;
@@ -150,7 +177,6 @@ describe('the index', () => {
     const b = entryOf(exposed.list, 'b');
     expect(exposed.list.indexOf(b)).toBe(2);
     exposed.outer = false;
-    await nextTick();
     expect(exposed.list.indexOf(b)).toBe(2);
   });
 });

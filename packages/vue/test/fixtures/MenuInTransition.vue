@@ -11,6 +11,7 @@ defineProps({
   root: Object as PropType<Props>,
   trigger: Object as PropType<Props>,
   portal: Object as PropType<Props>,
+  target: String as PropType<'group' | 'submenu'>,
   submenuPopup: Object as PropType<Props>,
 });
 </script>
@@ -35,7 +36,17 @@ defineProps({
                 </Menu.Positioner>
               </Menu.Portal>
             </Menu.SubmenuRoot>
-            <Menu.Item data-key="b">b</Menu.Item>
+            <Menu.Group v-if="target === 'group'">
+              <Menu.Item data-key="b"><span style="display: block">b</span></Menu.Item>
+            </Menu.Group>
+            <Menu.Item v-else-if="target === 'submenu'" data-key="outer">
+              <Menu.SubmenuRoot>
+                <Menu.SubmenuTrigger data-key="b" :open-on-hover="false">
+                  <span style="display: block">b</span>
+                </Menu.SubmenuTrigger>
+              </Menu.SubmenuRoot>
+            </Menu.Item>
+            <Menu.Item v-else data-key="b">b</Menu.Item>
           </Menu.Popup>
         </Transition>
       </Menu.Positioner>

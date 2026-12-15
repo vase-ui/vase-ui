@@ -50,15 +50,14 @@ export interface List {
   find(match?: (item: ListItem) => boolean): ListItem | undefined;
   /** The last item of `items()` that matches. It checks only the items from the end to that item. */
   findLast(match?: (item: ListItem) => boolean): ListItem | undefined;
-  /**
-   * The item of `items()` that is the element or holds it. A walk up from the element reads no
-   * other item.
-   */
-  itemAround(element: Element): ListItem | undefined;
-  /**
-   * The place of the item in `items()`, or -1. It checks only the items up to that item. When the
-   * container holds each item, it reads only the elements before that item.
-   */
+  /** The item of `items()` with this element. */
+  itemAt(element: Element): ListItem | undefined;
+  /** The nearest item that matches, from the element to its ancestors. */
+  itemAround(
+    element: Element,
+    options?: { hidden?: boolean; match?: (item: ListItem) => boolean },
+  ): ListItem | undefined;
+  /** The place of the item in `items()`, or -1. */
   indexOf(item: ListItem): number;
   /**
    * The first or the last item that is not disabled. A key that opens a popup highlights it, and
@@ -165,6 +164,7 @@ export function useList(options: ListOptions): List {
       if (!container) return;
       onCleanup(
         mergeCleanups(
+          clearContainment,
           addEventListener(
             container,
             'pointerover',
@@ -217,22 +217,33 @@ export function useList(options: ListOptions): List {
     return inDocumentOrder(inDocument, (item) => item.element, options.container());
   }
 
-  let adds = 0;
-  let lastHoldsEach: { adds: number; container: Element; value: boolean } | undefined;
-  // The container holds each item. Then a walk of the container gives the order of the items. Only
-  // a new item or a new container can change a `true`. A keyed reorder moves the elements in their
-  // parent (test/measurements/list.test.ts).
-  function holdsEach(container: Element) {
-    if (lastHoldsEach?.adds !== adds || lastHoldsEach.container !== container) {
-      const value = [...toRaw(added).keys()].every((element) => container.contains(element));
-      lastHoldsEach = { adds, container, value };
-    }
-    return lastHoldsEach.value;
+  function itemAt(element: Element, hidden?: boolean) {
+    const item = added.get(element);
+    return item && element.isConnected && reachable(element, hidden) ? item : undefined;
   }
 
-  // The place of the item among the items before it that a key can reach. A walk back from the item
-  // reads only the elements before it in the container. `undefined`: a walk of the container does
-  // not give the order.
+  let checked: { container: Element; observer: MutationObserver } | undefined;
+
+  function clearContainment() {
+    checked?.observer.disconnect();
+    checked = undefined;
+  }
+
+  // A Teleport can move an item without a new registration (test/measurements/list.test.ts).
+  // The index can run before the observer callback.
+  function holdsEach(container: Element) {
+    if (checked?.container === container && !checked.observer.takeRecords().length) return true;
+    clearContainment();
+    for (const element of toRaw(added).keys()) {
+      if (!container.contains(element)) return false;
+    }
+    const observer = new MutationObserver(clearContainment);
+    observer.observe(container, { childList: true, subtree: true });
+    checked = { container, observer };
+    return true;
+  }
+
+  // An item outside the container needs the order of the document.
   function placeInContainer(item: ListItem) {
     const container = options.container();
     if (!container || !holdsEach(container)) return undefined;
@@ -267,8 +278,8 @@ export function useList(options: ListOptions): List {
     walker.currentNode = from;
     const next = () => (forward ? walker.nextNode() : walker.previousNode());
     for (let node = next(); node; node = next()) {
-      const item = added.get(node as Element);
-      if (item && reachable(item.element)) return item;
+      const item = itemAt(node as Element);
+      if (item) return item;
     }
     return undefined;
   }
@@ -375,8 +386,8 @@ export function useList(options: ListOptions): List {
     },
     add(item) {
       itemHighlights.set(item, shallowRef(false));
+      clearContainment();
       added.set(item.element, item);
-      adds += 1;
       return () => {
         // Vue can stop the item watcher in the parent render. A tracked read here would make
         // the deletion schedule that render again.
@@ -390,10 +401,11 @@ export function useList(options: ListOptions): List {
     items,
     find: (match) => find(match),
     findLast: (match) => find(match, true),
-    itemAround(element) {
+    itemAt,
+    itemAround(element, options) {
       for (let node: Element | null = element; node; node = node.parentElement) {
-        const item = added.get(node);
-        if (item && reachable(item.element)) return item;
+        const item = itemAt(node, options?.hidden);
+        if (item && (!options?.match || options.match(item))) return item;
       }
       return undefined;
     },

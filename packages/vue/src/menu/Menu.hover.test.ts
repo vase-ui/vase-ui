@@ -17,10 +17,10 @@ const trigger = () => byTestId('trigger')!;
 // A modal menu covers the page with a block, so the pointer goes to a point outside the popup.
 const leave = () => userEvent.pointer({ coords: { x: innerWidth - 2, y: innerHeight - 2 } });
 
-async function openSubmenu(root: Props = {}) {
+async function openSubmenu(root: Props = {}, target?: string) {
   // The submenu reaches below the item `b`, so a point on `b` can be in the triangle from the
   // submenu trigger.
-  mount(MenuInTransition, { root, submenuPopup: { style: 'height: 60px' } });
+  mount(MenuInTransition, { root, target, submenuPopup: { style: 'height: 60px' } });
   await nextTick();
   await userEvent.click(trigger());
   await waitFor(() => expect(byTestId('popup')?.checkVisibility()).toBe(true));
@@ -41,14 +41,21 @@ function points() {
 }
 
 describe('the hover of a submenu', () => {
-  test('a pointer that moves in one step from a submenu trigger to a sibling item in the triangle and rests there highlights that item and closes the submenu', async () => {
-    await openSubmenu();
-    const { start, end } = points();
-    await userEvent.pointer({ coords: start });
-    await userEvent.pointer({ coords: end });
-    await waitFor(() => expect(byTestId('sub-popup')).toBe(null));
-    expect(item('b')).toHaveAttribute('data-highlighted');
-  });
+  test.each([
+    { target: 'group', name: 'a grouped item' },
+    { target: 'submenu', name: 'a submenu trigger inside another item' },
+  ])(
+    'a pointer at rest on a child of $name in the triangle highlights the nearest item',
+    async ({ target }) => {
+      await openSubmenu({}, target);
+      const { start, end } = points();
+      expect(document.elementFromPoint(end.x, end.y)).toBe(item('b').firstElementChild);
+      await userEvent.pointer({ coords: start });
+      await userEvent.pointer({ coords: end });
+      await waitFor(() => expect(byTestId('sub-popup')).toBe(null));
+      expect(item('b')).toHaveAttribute('data-highlighted');
+    },
+  );
 
   test('with `highlightItemOnHover` of `false`, a pointer that rests on a sibling item in the triangle highlights nothing', async () => {
     await openSubmenu({ highlightItemOnHover: false });
