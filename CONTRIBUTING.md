@@ -44,13 +44,15 @@ pnpm --filter @vase-ui/vue exec playwright install chromium firefox webkit
 | `pnpm docs:axe` | Runs axe-core in Chromium on each built page, in both themes, at 1440 and 320 pixels, and in each styling method of the demos. Each page gets the day 2026-11-14 as today. It fails on a violation that `KNOWN_FAULTS` of `scripts/docs/axeSite.ts` does not list, and on a row that matches no violation. Run `pnpm docs:build` first. |
 | `pnpm docs:search-focus` | Checks the focus of the search box of the built site in Chromium and Firefox, and on macOS also in WebKit. Run `pnpm docs:build` first. |
 | `pnpm docs:ios-backdrop` | Opens the first demo of the Dialog, Alert Dialog and Drawer pages on the built site, with the page scrolled. It applies the rules that only Safari on iOS applies, and it fails when the backdrop does not cover the view. It runs in Chromium, Firefox and WebKit. Run `pnpm docs:build` first. |
-| `pnpm test:vapor` | Runs the browser tests in Chromium. `createRenderer` of `#test-utils` then mounts each test in a Vapor app. It needs Vue 3.6. |
+| `pnpm test:vapor` | Runs the browser tests in Chromium with Vue 3.6. `createRenderer` uses a Vapor app with interop. `test/render.ts` uses a virtual DOM app for the SFC fixtures. |
 | `pnpm test:vapor-parts` | Compiles the parts as Vapor components and runs the files for `vapor-parts` in `packages/vue/test/vaporParts/expectedFailures.json` in Chromium. It needs Vue 3.6, and it runs alone. |
-| `pnpm --filter @vase-ui/vue test:vue-3.6` | Runs the `.test.ts` files of `src` and `test/measurements` and the tests of `as`, `testApp` and `vaporParts`. Each file runs in all four combinations of virtual DOM and Vapor apps and parts. |
+| `pnpm --filter @vase-ui/vue test:vue-3.6` | Runs the browser tests except `test/demos*.test.tsx`. Each file runs in all four combinations of virtual DOM and Vapor apps and parts. |
 | `pnpm test:nuxt` | Tests the Nuxt fixture, `fixtures/nuxt`, which uses the Nuxt module of the package. It runs a production build, then the development server, in Chromium. Then it runs a production build with no `Temporal` in Chromium, Firefox and WebKit. Run `pnpm build` first. |
 | `pnpm --filter @vase-ui/nuxt-fixture typecheck` | Runs `nuxt prepare`, then `vue-tsc` on the app of the Nuxt fixture. Run `pnpm build` first. |
 
 To run one test file, add a part of its name: `pnpm test:chromium Collapsible`.
+
+To run `vapor` or `vapor-parts` in Firefox or WebKit, include the browser in the project name. For example, run `pnpm --filter @vase-ui/vue exec vitest run --project 'vapor-parts (firefox)' Drawer.keyboard`.
 
 The site imports the built package. Run `pnpm build` before `pnpm docs:typecheck`, `pnpm docs:build` or `pnpm docs:dev`.
 
@@ -76,7 +78,7 @@ Each pnpm patch in `patches` corrects a fault of a dependency. When a release of
 | Patch | Fault | Check |
 | --- | --- | --- |
 | `vue-component-meta` | The package lists no exposed member of an SFC that has `generic`. | `pnpm test:parity` |
-| `@vitest/browser-playwright` | A real click, key press or drag that is the first browser command of a test file can fail ([vitest-dev/vitest#11876](https://github.com/vitest-dev/vitest/issues/11876), [vitest-dev/vitest#11928](https://github.com/vitest-dev/vitest/issues/11928)). | `test/browserFrame.test.ts`. Delete it, `test/server/inspectBrowserFrame.ts` and the command `inspectBrowserFrame` of `vitest.config.ts` with the patch. |
+| `@vitest/browser-playwright` | A real click, key press or drag that is the first browser command of a test file can fail ([vitest-dev/vitest#11876](https://github.com/vitest-dev/vitest/issues/11876), [vitest-dev/vitest#11928](https://github.com/vitest-dev/vitest/issues/11928)). | `test/browserFrame.test.ts`. Delete it, `test/server/inspectBrowserFrame.ts` and the command `inspectBrowserFrame` of `test/server/browserOptions.ts` with the patch. |
 | `vitepress` | The search box returns the focus to `<body>` when it closes, and the Tab key of some browsers leaves the open box. | `pnpm docs:search-focus` |
 | `@floating-ui/dom` and `@floating-ui/core` | A CSS `zoom` on `<html>` or `<body>`, or on an ancestor with `positionMethod: 'fixed'`, moves the popup away from its anchor. The patches hold [floating-ui/floating-ui#3492](https://github.com/floating-ui/floating-ui/pull/3492). Remove them with the 1.8.1 releases ([floating-ui/floating-ui#3495](https://github.com/floating-ui/floating-ui/pull/3495)). | The cases of a `zoom` on `<html>` and `<body>` in `src/popover/Popover.test.ts` and `src/navigation-menu/NavigationMenu.test.ts` |
 
@@ -432,7 +434,7 @@ A production build has no error texts:
 - A file `*.test.ts` or `*.test.tsx` runs in Chromium, Firefox and WebKit. A file `*.node.test.ts` or `*.node.test.tsx` runs in Node.js with no DOM, for the server render and for logic with no DOM. There is no jsdom.
 - A file `*.spec.ts`, `*.spec.tsx` or `*.spec.vue` is a type test. vue-tsc checks it, and no test runner runs it. A `.spec.vue` file starts with `<!-- @strictTemplates true -->`, so vue-tsc reports an unknown prop as it does for a consumer that sets `strictTemplates`.
 - [Setup](#setup) gives the commands that run the tests with Vue 3.6. Only an SFC compiles in Vapor mode, so a test of a family mounts SFC fixtures.
-- `test/vaporParts/expectedFailures.json` lists each expected Vue failure by file, case and setup. Use `vapor`, `vapor-parts` or a setup name from `vitest.vue-3.6.config.ts` without the browser. An empty `fails` runs the file in `vapor-parts` with no expected failure. Link each cause to a Vue issue, pull request or commit. Set `fixedOnMinor` when the case must pass on the pinned Vue commit. A fault of Vase UI gets no entry.
+- `test/vaporParts/expectedFailures.json` lists each expected Vue failure by file, case and setup. Use `vapor`, `vapor-parts` or a setup name from `vitest.vue-3.6.config.ts` without the browser. An empty `fails` runs the file in `vapor-parts` and all four setups of `vue-minor` with no expected failure. Link each cause to a Vue issue, pull request or commit. Set `fixedOnMinor` when the case must pass on the pinned Vue commit. A fault of Vase UI gets no entry.
 - The job `test-published-heroes` installs the tarball in the Vite fixture with Vue 3.6. It mounts and hydrates both variants of each hero demo in each browser. It tests with the `vapor` condition and without it. The check `required` needs this job. The jobs `test-vue-rc`, `test-vue-minor` and `test-vapor-parts` do not block a merge.
 - `test/server/engineInstances.ts` runs the test files of Firefox one at a time, because Firefox has one mouse for all its windows. Its comments give the reasons for the preferences of Firefox.
 - The job `test-browser` of CI runs the Firefox tests and the WebKit tests in shards. To run one shard on your machine, add its flag: `pnpm test:firefox --shard=1/3`. Add a WebKit shard when the files of a shard pass about 400.

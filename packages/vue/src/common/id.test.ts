@@ -1,21 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createRenderer, screen, waitFor } from '#test-utils';
-import { AlertDialog } from '@vase-ui/vue/alert-dialog';
-import { Dialog } from '@vase-ui/vue/dialog';
-import { Field } from '@vase-ui/vue/field';
-import { Input } from '@vase-ui/vue/input';
-import { Popover } from '@vase-ui/vue/popover';
-import { PreviewCard } from '@vase-ui/vue/preview-card';
-
-interface BlankId {
-  id: string;
-}
-
-const blankIdIf = (when: boolean, blankId: BlankId) => (when ? blankId : {});
+import { screen, waitFor } from '#test-utils';
+import BlankIds from '../../test/fixtures/BlankIds.vue';
+import { mount } from '../../test/render';
 
 interface Row {
   name: string;
-  tree: (k: string, blankId: BlankId) => unknown;
   // Two copies reveal ids that both parts derive from the same blank override.
   twice?: boolean;
   // The element whose name and description each copy must keep.
@@ -70,88 +59,25 @@ function unresolvedReferences() {
   return unresolved;
 }
 
-const dialogParts = (part: string) => (k: string, blankId: BlankId) => (
-  <Dialog.Root defaultOpen modal={false}>
-    <Dialog.Trigger {...blankIdIf(part === 'Trigger', blankId)}>Open {k}</Dialog.Trigger>
-    <Dialog.Portal>
-      <Dialog.Popup {...blankIdIf(part === 'Popup', blankId)} data-testid={`popup${k}`}>
-        <Dialog.Title {...blankIdIf(part === 'Title', blankId)}>Title {k}</Dialog.Title>
-        <Dialog.Description {...blankIdIf(part === 'Description', blankId)}>
-          Description {k}
-        </Dialog.Description>
-      </Dialog.Popup>
-    </Dialog.Portal>
-  </Dialog.Root>
-);
-
-const popoverParts = (part: string) => (k: string, blankId: BlankId) => (
-  <Popover.Root defaultOpen>
-    <Popover.Trigger {...blankIdIf(part === 'Trigger', blankId)}>Open {k}</Popover.Trigger>
-    <Popover.Portal>
-      <Popover.Positioner>
-        <Popover.Popup {...blankIdIf(part === 'Popup', blankId)} data-testid={`popup${k}`}>
-          <Popover.Title {...blankIdIf(part === 'Title', blankId)}>Title {k}</Popover.Title>
-          <Popover.Description {...blankIdIf(part === 'Description', blankId)}>
-            Description {k}
-          </Popover.Description>
-        </Popover.Popup>
-      </Popover.Positioner>
-    </Popover.Portal>
-  </Popover.Root>
-);
-
-const fieldParts = (part: string) => (k: string, blankId: BlankId) => (
-  <Field.Root invalid>
-    <Field.Label {...blankIdIf(part === 'Label', blankId)}>Name {k}</Field.Label>
-    <Input {...blankIdIf(part === 'Input', blankId)} data-testid={`control${k}`} />
-    <Field.Description {...blankIdIf(part === 'Description', blankId)}>Hint {k}</Field.Description>
-    <Field.Error {...blankIdIf(part === 'Error', blankId)}>Wrong {k}</Field.Error>
-  </Field.Root>
-);
-
 const rows: Row[] = [
   ...(['Title', 'Description', 'Trigger', 'Popup'] as const).map((part): Row => ({
     name: `Dialog.${part}`,
-    tree: dialogParts(part),
     named: (k) => ({ testId: `popup${k}`, name: `Title ${k}`, description: `Description ${k}` }),
   })),
   {
     name: 'AlertDialog.Title',
-    tree: (k, blankId) => (
-      <AlertDialog.Root defaultOpen>
-        <AlertDialog.Portal>
-          <AlertDialog.Popup data-testid={`popup${k}`}>
-            <AlertDialog.Title {...blankId}>Title {k}</AlertDialog.Title>
-          </AlertDialog.Popup>
-        </AlertDialog.Portal>
-      </AlertDialog.Root>
-    ),
     named: (k) => ({ testId: `popup${k}`, name: `Title ${k}` }),
   },
   ...(['Title', 'Description', 'Trigger', 'Popup'] as const).map((part): Row => ({
     name: `Popover.${part}`,
-    tree: popoverParts(part),
     named: (k) => ({ testId: `popup${k}`, name: `Title ${k}`, description: `Description ${k}` }),
   })),
   {
     name: 'PreviewCard.Trigger',
     ready: 'ready',
-    tree: (_k, blankId) => (
-      <PreviewCard.Root defaultOpen>
-        <PreviewCard.Trigger href="#" {...blankId}>
-          Link
-        </PreviewCard.Trigger>
-        <PreviewCard.Portal>
-          <PreviewCard.Positioner>
-            <PreviewCard.Popup data-testid="ready">Card</PreviewCard.Popup>
-          </PreviewCard.Positioner>
-        </PreviewCard.Portal>
-      </PreviewCard.Root>
-    ),
   },
   ...(['Input', 'Label', 'Description', 'Error'] as const).map((part): Row => ({
     name: part === 'Input' ? part : `Field.${part}`,
-    tree: fieldParts(part),
     twice: true,
     named: (k) => ({
       testId: `control${k}`,
@@ -166,11 +92,9 @@ describe.each([
   { blank: 'an empty id', id: '' },
   { blank: 'an id of white space only', id: '\n\t ' },
 ])('VUE-93: $blank counts as no id', ({ id }) => {
-  const { render } = createRenderer();
-
-  it.each(rows)('$name', async ({ tree, twice, named, ready }) => {
+  it.each(rows)('$name', async ({ name, twice, named, ready }) => {
     const copies = twice ? ['1', '2'] : ['1'];
-    await render(() => <div>{copies.map((k) => tree(k, { id }))}</div>);
+    mount(BlankIds, { name, id, copies });
     if (ready) {
       await screen.findByTestId(ready);
     }
@@ -180,7 +104,7 @@ describe.each([
       if (!expected) {
         continue;
       }
-      const element = screen.getByTestId(expected.testId);
+      const element = await screen.findByTestId(expected.testId);
       await waitFor(() => expect(element).toHaveAccessibleName(expected.name));
       if (expected.description !== undefined) {
         expect(element).toHaveAccessibleDescription(expected.description);

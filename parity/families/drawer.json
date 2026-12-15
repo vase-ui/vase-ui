@@ -68,8 +68,8 @@
     {
       "upstream": "packages/react/src/drawer/virtual-keyboard-provider/DrawerVirtualKeyboardProvider.test.tsx",
       "kind": "replaced",
-      "test": "packages/vue/src/drawer/Drawer.keyboard.test.tsx",
-      "reason": "`Drawer.keyboard.test.tsx` has the cases of the keyboard provider. A popup that leaves is a closed popup with `keepMounted`, a tap gets its `click` as a `PointerEvent`, and the inset has no value while no keyboard covers the view. Vue writes a bound `padding-bottom` again at a render, so the docs say to bind none on the scroll body, and the cases take it from CSS. The provider keeps no observer of the style (`test/measurements/drawer.test.ts`). `KeepAlive` needs no code."
+      "test": "packages/vue/src/drawer/Drawer.keyboard.test.ts",
+      "reason": "`Drawer.keyboard.test.ts` has the cases of the keyboard provider. A popup that leaves is a closed popup with `keepMounted`, a tap gets its `click` as a `PointerEvent`, and the inset has no value while no keyboard covers the view. Vue writes a bound `padding-bottom` again at a render, so the docs say to bind none on the scroll body, and the cases take it from CSS. The provider keeps no observer of the style (`test/measurements/drawer.test.ts`). `KeepAlive` needs no code."
     },
     {
       "upstream": "packages/react/src/drawer/root/DrawerRoot.spec.tsx",
@@ -434,14 +434,14 @@
       "relation": "merged-into",
       "destination": "packages/vue/src/drawer/keyboard.ts",
       "behavior": "What the keyboard provider gives to the viewport.",
-      "witness": "packages/vue/src/drawer/Drawer.keyboard.test.tsx"
+      "witness": "packages/vue/src/drawer/Drawer.keyboard.test.ts"
     },
     {
       "upstream": "packages/react/src/drawer/virtual-keyboard-provider/DrawerVirtualKeyboardProvider.tsx",
       "relation": "merged-into",
       "destination": "packages/vue/src/drawer/DrawerVirtualKeyboardProvider.vue",
       "behavior": "The keyboard provider keeps a focused field above the software keyboard.",
-      "witness": "packages/vue/src/drawer/Drawer.keyboard.test.tsx"
+      "witness": "packages/vue/src/drawer/Drawer.keyboard.test.ts"
     }
   ]
 }

@@ -1,8 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { defineComponent, onMounted, shallowRef } from 'vue';
-import type { PropType } from 'vue';
+import { nextTick, reactive } from 'vue';
 import {
-  createRenderer,
+  waitForLaterMillisecond,
   fireEvent,
   firePointer,
   fireTouch,
@@ -10,8 +9,8 @@ import {
   screen,
   waitFor,
 } from '#test-utils';
-import { Drawer } from '.';
-import { injectKeyboard } from './keyboard';
+import KeyboardDrawer from '../../test/fixtures/KeyboardDrawer.vue';
+import { mount } from '../../test/render';
 
 const platformMock = vi.hoisted(() => ({ android: false }));
 
@@ -199,14 +198,6 @@ function setFieldTop(field: HTMLElement, scroll: HTMLElement, top: number) {
   field.getBoundingClientRect = () => new DOMRect(0, top - scroll.scrollTop, 320, 40);
 }
 
-// React focuses an `autoFocus` element at the mount. A `ref` callback can run before the input is in
-// the document, so this component focuses it in `onMounted`.
-const FocusedInput = defineComponent(() => {
-  const input = shallowRef<HTMLInputElement | null>(null);
-  onMounted(() => input.value?.focus());
-  return () => <input ref={input} data-testid="input" type="text" />;
-});
-
 async function flushAnimationFrames(count: number) {
   for (let i = 0; i < count; i += 1) {
     await new Promise((resolve) => {
@@ -229,89 +220,19 @@ function useFakeTimers() {
   });
 }
 
-const DirectVirtualKeyboardTouchTarget = defineComponent({
-  name: 'DirectVirtualKeyboardTouchTarget',
-  setup() {
-    const virtualKeyboard = injectKeyboard();
-
-    return () => (
-      <input
-        data-testid="input"
-        type="text"
-        onTouchstart={virtualKeyboard?.onTouchstart}
-        onTouchend={virtualKeyboard?.onTouchend}
-      />
-    );
-  },
-});
-
-const KeyboardDrawer = defineComponent({
-  name: 'KeyboardDrawer',
-  props: {
-    open: { type: Boolean, default: true },
-    modal: { type: [Boolean, String] as PropType<boolean | 'trap-focus'>, default: false },
-    initialFocus: { type: Boolean, default: undefined },
-    portalDisabled: { type: Boolean, default: false },
-  },
-  setup(props, { slots }) {
-    return () => (
-      <Drawer.Root open={props.open} modal={props.modal}>
-        <Drawer.VirtualKeyboardProvider>
-          <Drawer.Portal disabled={props.portalDisabled}>
-            <Drawer.Viewport data-testid="viewport">
-              <Drawer.Popup data-testid="popup" initialFocus={props.initialFocus}>
-                {slots.default?.()}
-              </Drawer.Popup>
-            </Drawer.Viewport>
-          </Drawer.Portal>
-        </Drawer.VirtualKeyboardProvider>
-      </Drawer.Root>
-    );
-  },
-});
-
-const ScrollBodyDrawer = defineComponent({
-  name: 'ScrollBodyDrawer',
-  setup() {
-    return () => (
-      <KeyboardDrawer>
-        <Drawer.Content
-          data-testid="scroll"
-          class="padding-bottom-20"
-          style={{ height: '420px', overflowY: 'auto' }}
-        >
-          <input data-testid="first" type="text" />
-          <div style={{ height: '900px' }} />
-          <input data-testid="second" type="text" />
-        </Drawer.Content>
-      </KeyboardDrawer>
-    );
-  },
-});
+function render(props: InstanceType<typeof KeyboardDrawer>['$props']) {
+  return waitForLaterMillisecond(async () => {
+    mount(KeyboardDrawer, { ...props });
+    await nextTick();
+  });
+}
 
 describe('<Drawer.VirtualKeyboardProvider />', () => {
-  const { render } = createRenderer();
-
   it('compensates for keyboard overlap without adding extra spacing and centers the focused input', async () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <Drawer.Content
-          data-testid="scroll"
-          class="padding-bottom-20"
-          style={{
-            height: '420px',
-            overflowY: 'auto',
-            overflowAnchor: 'auto',
-          }}
-        >
-          <div style={{ height: '900px' }} />
-          <input data-testid="input" type="text" />
-        </Drawer.Content>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'scroll', padded: true, overflowAnchor: true });
 
     const scroll = screen.getByTestId('scroll');
     const input = screen.getByTestId('input');
@@ -362,14 +283,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <Drawer.Content data-testid="scroll" style={{ height: '420px', overflowY: 'auto' }}>
-          <div style={{ height: '900px' }} />
-          <input data-testid="input" type="text" />
-        </Drawer.Content>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'scroll' });
 
     const scroll = screen.getByTestId('scroll');
     const input = screen.getByTestId('input');
@@ -398,22 +312,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <Drawer.Content
-          data-testid="scroll"
-          class="padding-bottom-20"
-          style={{
-            height: '420px',
-            overflowY: 'auto',
-            overflowAnchor: 'auto',
-          }}
-        >
-          <div style={{ height: '900px' }} />
-          <div data-testid="host" />
-        </Drawer.Content>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'scroll', padded: true, overflowAnchor: true, host: true });
 
     const scroll = screen.getByTestId('scroll');
     const host = screen.getByTestId('host');
@@ -453,14 +352,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <div data-testid="scroll" style="height: 420px; overflow-y: auto; padding-bottom: 20px">
-          <div style={{ height: '300px' }} />
-          <textarea data-testid="textarea" />
-        </div>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'textarea' });
 
     const scroll = screen.getByTestId('scroll');
     const textarea = screen.getByTestId('textarea');
@@ -486,14 +378,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <div data-testid="scroll" style="height: 420px; overflow-y: auto; padding-bottom: 20px">
-          <div style={{ height: '300px' }} />
-          <textarea data-testid="textarea" value={'line\n'.repeat(40)} />
-        </div>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'textarea', lines: 40 });
 
     const scroll = screen.getByTestId('scroll');
     const textarea = screen.getByTestId('textarea');
@@ -519,13 +404,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <div>
-          <input data-testid="input" type="text" />
-        </div>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'wrapped' });
 
     const viewport = screen.getByTestId('viewport');
     const popup = screen.getByTestId('popup');
@@ -554,11 +433,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <div data-testid="host" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'host' });
 
     const viewport = screen.getByTestId('viewport');
     const host = screen.getByTestId('host');
@@ -580,14 +455,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <div>
-          <input data-testid="input-a" type="text" />
-          <input data-testid="input-b" type="text" />
-        </div>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'wrapped pair' });
 
     const viewport = screen.getByTestId('viewport');
     const inputA = screen.getByTestId('input-a');
@@ -617,24 +485,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <Drawer.Root open modal={false}>
-        <Drawer.Portal>
-          <Drawer.Viewport>
-            <Drawer.Popup>
-              <Drawer.Content
-                data-testid="scroll"
-                class="padding-bottom-20"
-                style={{ height: '420px', overflowY: 'auto' }}
-              >
-                <div style={{ height: '900px' }} />
-                <input data-testid="input" type="text" />
-              </Drawer.Content>
-            </Drawer.Popup>
-          </Drawer.Viewport>
-        </Drawer.Portal>
-      </Drawer.Root>,
-    );
+    await render({ content: 'no provider' });
 
     const scroll = screen.getByTestId('scroll');
     const input = screen.getByTestId('input');
@@ -658,24 +509,9 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   it('restores keyboard scroll slack when the drawer closes', async () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
-    const open = shallowRef(true);
+    const scene = reactive({ open: true });
 
-    await render(() => (
-      <KeyboardDrawer open={open.value}>
-        <Drawer.Content
-          data-testid="scroll"
-          class="padding-bottom-20"
-          style={{
-            height: '420px',
-            overflowY: 'auto',
-            overflowAnchor: 'auto',
-          }}
-        >
-          <div style={{ height: '900px' }} />
-          <input data-testid="input" type="text" />
-        </Drawer.Content>
-      </KeyboardDrawer>
-    ));
+    await render({ content: 'scroll', padded: true, overflowAnchor: true, scene });
 
     const scroll = screen.getByTestId('scroll');
     const input = screen.getByTestId('input');
@@ -695,7 +531,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
       expect(scroll.style.overflowAnchor).toBe('none');
     });
 
-    open.value = false;
+    scene.open = false;
     await flushMicrotasks();
 
     await waitFor(() => {
@@ -715,19 +551,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
       mockWindowInnerHeight(800);
       const visualViewport = mockVisualViewport(800);
 
-      await render(
-        <KeyboardDrawer>
-          <Drawer.Content
-            data-testid="scroll"
-            class="padding-bottom-20"
-            style={{ height: '420px', overflowY: 'auto' }}
-          >
-            <input data-testid="input" type="text" />
-            <div style={{ height: '900px' }} />
-            <button data-testid="item" type="button" />
-          </Drawer.Content>
-        </KeyboardDrawer>,
-      );
+      await render({ content: 'item' });
 
       const viewport = screen.getByTestId('viewport');
       const scroll = screen.getByTestId('scroll');
@@ -779,33 +603,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     const visualViewport = mockVisualViewport(800);
     const onClick = vi.fn();
 
-    await render(
-      <Drawer.Root open modal={false}>
-        <Drawer.VirtualKeyboardProvider>
-          <Drawer.Portal>
-            <Drawer.Viewport data-testid="viewport">
-              <Drawer.Popup
-                style={{
-                  position: 'fixed',
-                  left: '0px',
-                  top: 'calc(360px - var(--drawer-keyboard-inset, 0px))',
-                }}
-              >
-                <input data-testid="input" type="text" />
-                <button
-                  data-testid="item"
-                  type="button"
-                  onClick={onClick}
-                  style={{ display: 'block', width: '200px', height: '40px' }}
-                >
-                  Select item
-                </button>
-              </Drawer.Popup>
-            </Drawer.Viewport>
-          </Drawer.Portal>
-        </Drawer.VirtualKeyboardProvider>
-      </Drawer.Root>,
-    );
+    await render({ content: 'fixed', onClick });
 
     const viewport = screen.getByTestId('viewport');
     screen.getByTestId('input').focus();
@@ -840,18 +638,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <Drawer.Content
-          data-testid="scroll"
-          class="padding-bottom-20"
-          style={{ height: '420px', overflowY: 'auto' }}
-        >
-          <div style={{ height: '900px' }} />
-          <input data-testid="input" type="text" />
-        </Drawer.Content>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'scroll', padded: true });
 
     const scroll = screen.getByTestId('scroll');
     const input = screen.getByTestId('input');
@@ -874,24 +661,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('focuses an unfocused keyboard input on touchend without page scroll', async () => {
-    await render(
-      <Drawer.Root open modal={false}>
-        <Drawer.VirtualKeyboardProvider>
-          <Drawer.Portal>
-            <Drawer.Backdrop data-testid="backdrop" />
-            <Drawer.Viewport>
-              <Drawer.Popup>
-                <input
-                  data-testid="input"
-                  style={{ opacity: 0.5, transform: 'scale(1)', transition: 'opacity 1s' }}
-                  type="text"
-                />
-              </Drawer.Popup>
-            </Drawer.Viewport>
-          </Drawer.Portal>
-        </Drawer.VirtualKeyboardProvider>
-      </Drawer.Root>,
-    );
+    await render({ content: 'styled' });
 
     const backdrop = screen.getByTestId('backdrop');
     const input = screen.getByTestId('input');
@@ -921,11 +691,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('preserves native taps on picker inputs', async () => {
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="date" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'date' });
 
     const input = screen.getByTestId('input');
     const focusSpy = vi.spyOn(input, 'focus');
@@ -940,14 +706,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('preserves native taps that lift over a neighboring interactive element', async () => {
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="text" />
-        <button data-testid="button" type="button">
-          Action
-        </button>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'action' });
 
     const input = screen.getByTestId('input');
     const button = screen.getByTestId('button');
@@ -977,22 +736,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     });
     const shadowRoot = host.attachShadow({ mode: 'open' });
 
-    await render(
-      <Drawer.Root open modal={false}>
-        <Drawer.VirtualKeyboardProvider>
-          <Drawer.Portal to={shadowRoot}>
-            <Drawer.Viewport>
-              <Drawer.Popup>
-                <input data-testid="input" type="text" />
-                <button data-testid="button" type="button">
-                  Action
-                </button>
-              </Drawer.Popup>
-            </Drawer.Viewport>
-          </Drawer.Portal>
-        </Drawer.VirtualKeyboardProvider>
-      </Drawer.Root>,
-    );
+    await render({ content: 'action', to: shadowRoot });
     await flushMicrotasks();
 
     const input = shadowRoot.querySelector<HTMLInputElement>('[data-testid="input"]');
@@ -1019,11 +763,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('preserves native taps on disabled inputs', async () => {
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="text" disabled />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'disabled' });
 
     const input = screen.getByTestId('input');
     const focusSpy = vi.spyOn(input, 'focus');
@@ -1043,11 +783,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('preserves native taps on disabled textareas', async () => {
-    await render(
-      <KeyboardDrawer>
-        <textarea data-testid="input" disabled />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'disabled textarea' });
 
     const input = screen.getByTestId('input');
     const focusSpy = vi.spyOn(input, 'focus');
@@ -1067,14 +803,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('preserves native taps on a disabled labelled control', async () => {
-    await render(
-      <KeyboardDrawer>
-        <label data-testid="label" for="note">
-          Note
-        </label>
-        <input data-testid="input" id="note" type="text" disabled />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'disabled label' });
 
     const label = screen.getByTestId('label');
     const input = screen.getByTestId('input');
@@ -1095,20 +824,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('focuses a keyboard input with data-vase-ui-swipe-ignore without starting drawer swipe', async () => {
-    await render(
-      <Drawer.Root open modal={false}>
-        <Drawer.VirtualKeyboardProvider>
-          <Drawer.Portal>
-            <Drawer.Backdrop data-testid="backdrop" />
-            <Drawer.Viewport>
-              <Drawer.Popup>
-                <input data-testid="input" data-vase-ui-swipe-ignore type="text" />
-              </Drawer.Popup>
-            </Drawer.Viewport>
-          </Drawer.Portal>
-        </Drawer.VirtualKeyboardProvider>
-      </Drawer.Root>,
-    );
+    await render({ content: 'ignore' });
 
     const backdrop = screen.getByTestId('backdrop');
     const input = screen.getByTestId('input');
@@ -1129,11 +845,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('does not focus a keyboard input on touchend without touchstart', async () => {
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input' });
 
     const input = screen.getByTestId('input');
     const focusSpy = vi.spyOn(input, 'focus');
@@ -1146,11 +858,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('does not focus a keyboard input after touchcancel', async () => {
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input' });
 
     const input = screen.getByTestId('input');
     const focusSpy = vi.spyOn(input, 'focus');
@@ -1167,28 +875,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('does not focus a keyboard input while a nested drawer is open', async () => {
-    await render(
-      <Drawer.Root open modal={false}>
-        <Drawer.VirtualKeyboardProvider>
-          <Drawer.Portal>
-            <Drawer.Viewport>
-              <Drawer.Popup data-testid="parent-popup">
-                <input data-testid="input" type="text" />
-                <Drawer.Root open modal={false}>
-                  <Drawer.Portal>
-                    <Drawer.Viewport>
-                      <Drawer.Popup>
-                        <button type="button">Nested action</button>
-                      </Drawer.Popup>
-                    </Drawer.Viewport>
-                  </Drawer.Portal>
-                </Drawer.Root>
-              </Drawer.Popup>
-            </Drawer.Viewport>
-          </Drawer.Portal>
-        </Drawer.VirtualKeyboardProvider>
-      </Drawer.Root>,
-    );
+    await render({ content: 'nested' });
 
     const input = screen.getByTestId('input');
     const parentPopup = screen.getByTestId('parent-popup');
@@ -1211,11 +898,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     mockVisualViewport(500);
 
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input' });
 
     const input = screen.getByTestId('input');
 
@@ -1237,11 +920,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input' });
 
     const input = screen.getByTestId('input');
 
@@ -1272,11 +951,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(500);
     mockVisualViewport(500);
 
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input' });
 
     const input = screen.getByTestId('input');
 
@@ -1301,12 +976,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="first" type="text" />
-        <input data-testid="second" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'pair' });
 
     const first = screen.getByTestId('first');
     const second = screen.getByTestId('second');
@@ -1340,12 +1010,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="first" type="text" />
-        <input data-testid="second" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'pair' });
 
     const first = screen.getByTestId('first');
     const second = screen.getByTestId('second');
@@ -1393,7 +1058,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(<ScrollBodyDrawer />);
+    await render({ content: 'scroll pair' });
 
     const scroll = screen.getByTestId('scroll');
     const first = screen.getByTestId('first');
@@ -1440,7 +1105,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     });
     useFakeTimers();
 
-    await render(<ScrollBodyDrawer />);
+    await render({ content: 'scroll pair' });
 
     const scroll = screen.getByTestId('scroll');
     const first = screen.getByTestId('first');
@@ -1483,7 +1148,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(<ScrollBodyDrawer />);
+    await render({ content: 'scroll pair' });
 
     const scroll = screen.getByTestId('scroll');
     const first = screen.getByTestId('first');
@@ -1518,7 +1183,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     const visualViewport = mockVisualViewport(800);
     useFakeTimers();
 
-    await render(<ScrollBodyDrawer />);
+    await render({ content: 'scroll pair' });
 
     const scroll = screen.getByTestId('scroll');
     const first = screen.getByTestId('first');
@@ -1567,12 +1232,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockVisualViewport(500);
     useFakeTimers();
 
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="text" />
-        <button data-testid="other" type="button" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'other' });
 
     const viewport = screen.getByTestId('viewport');
     const input = screen.getByTestId('input');
@@ -1604,22 +1264,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     mockVisualViewport(500);
 
-    await render(
-      <KeyboardDrawer>
-        <Drawer.Content
-          data-testid="scroll"
-          class="padding-bottom-20"
-          style={{
-            height: '420px',
-            overflowY: 'auto',
-            overflowAnchor: 'auto',
-          }}
-        >
-          <div style={{ height: '900px' }} />
-          <input data-testid="input" type="text" />
-        </Drawer.Content>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'scroll', padded: true, overflowAnchor: true });
 
     const viewport = screen.getByTestId('viewport');
     const scroll = screen.getByTestId('scroll');
@@ -1659,14 +1304,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     const visualViewport = mockVisualViewport(800);
     useFakeTimers();
 
-    await render(
-      <KeyboardDrawer>
-        <Drawer.Content data-testid="scroll" style={{ height: '420px', overflowY: 'auto' }}>
-          <div style={{ height: '900px' }} />
-          <input data-testid="input" type="text" />
-        </Drawer.Content>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'scroll' });
 
     const scroll = screen.getByTestId('scroll');
     const input = screen.getByTestId('input');
@@ -1709,13 +1347,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockVisualViewport(500);
     useFakeTimers();
 
-    await render(
-      <KeyboardDrawer initialFocus={false}>
-        <div data-testid="scroll" style={{ height: '420px', overflowY: 'auto' }}>
-          <input data-testid="input" type="text" />
-        </div>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'short', initialFocus: false });
 
     const scroll = screen.getByTestId('scroll');
     const input = screen.getByTestId('input');
@@ -1742,17 +1374,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <Drawer.Content data-testid="scroll" style={{ height: '420px', overflowY: 'auto' }}>
-          <div style={{ height: '900px' }} />
-          <textarea data-testid="textarea" />
-        </Drawer.Content>
-        <div>
-          <input data-testid="footer-input" type="text" />
-        </div>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'footer' });
 
     const scroll = screen.getByTestId('scroll');
     const textarea = screen.getByTestId('textarea');
@@ -1804,12 +1426,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="first" type="text" />
-        <input data-testid="second" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'pair' });
 
     const first = screen.getByTestId('first');
     const second = screen.getByTestId('second');
@@ -1833,11 +1450,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     const visualViewport = mockVisualViewport(800);
     restoreWindowScrollYAfterTest();
 
-    await render(
-      <KeyboardDrawer modal>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input', modal: true });
 
     const input = screen.getByTestId('input');
 
@@ -1864,11 +1477,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     const visualViewport = mockVisualViewport(800);
     restoreWindowScrollYAfterTest();
 
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input' });
 
     const input = screen.getByTestId('input');
 
@@ -1891,18 +1500,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <Drawer.Content
-          data-testid="scroll"
-          class="padding-bottom-20"
-          style={{ height: '420px', overflowY: 'auto' }}
-        >
-          <div style={{ height: '900px' }} />
-          <input data-testid="input" type="text" />
-        </Drawer.Content>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'scroll', padded: true });
 
     const viewport = screen.getByTestId('viewport');
     const scroll = screen.getByTestId('scroll');
@@ -1927,11 +1525,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input' });
 
     const viewport = screen.getByTestId('viewport');
     const input = screen.getByTestId('input');
@@ -1947,19 +1541,10 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     });
   });
 
-  it.each(['explicit', 'implicit'])(
+  it.each(['explicit', 'implicit'] as const)(
     'preserves preventScroll after activating an %s label with no input focused',
     async (association) => {
-      const field = () => <input data-testid="input" id="note" type="text" />;
-      await render(
-        <KeyboardDrawer initialFocus={false}>
-          <label data-testid="label" for={association === 'explicit' ? 'note' : undefined}>
-            <span data-testid="label-text">Note</span>
-            {association === 'implicit' && field()}
-          </label>
-          {association === 'explicit' && field()}
-        </KeyboardDrawer>,
-      );
+      await render({ content: 'label', initialFocus: false, association });
 
       const label = screen.getByTestId('label');
       const input = screen.getByTestId('input');
@@ -2008,17 +1593,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   );
 
   it('preserves a focus change from a label click handler', async () => {
-    await render(
-      <KeyboardDrawer initialFocus={false}>
-        <label data-testid="label" for="note">
-          Note
-        </label>
-        <input data-testid="input" id="note" />
-        <button data-testid="other" type="button">
-          Other
-        </button>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'label button', initialFocus: false });
 
     const label = screen.getByTestId('label');
     const input = screen.getByTestId('input');
@@ -2038,13 +1613,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('focuses a contentEditable element on touchend', async () => {
-    await render(
-      <KeyboardDrawer>
-        <div data-testid="editor" contenteditable="true">
-          Edit me
-        </div>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'editor' });
 
     const editor = screen.getByTestId('editor');
     const focusSpy = vi.spyOn(editor, 'focus');
@@ -2059,13 +1628,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('focuses the editing host when tapping a nested element inside a contentEditable', async () => {
-    await render(
-      <KeyboardDrawer>
-        <div data-testid="editor" contenteditable="true">
-          <span data-testid="inner">Edit me</span>
-        </div>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'editor span' });
 
     const editor = screen.getByTestId('editor');
     const inner = screen.getByTestId('inner');
@@ -2082,13 +1645,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('probes nearby points to resolve a keyboard input retargeted on touchend', async () => {
-    await render(
-      <KeyboardDrawer>
-        <div data-testid="wrapper" style={{ padding: '20px' }}>
-          <input data-testid="input" type="text" />
-        </div>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'wrapper' });
 
     const wrapper = screen.getByTestId('wrapper');
     const input = screen.getByTestId('input');
@@ -2106,11 +1663,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('does not focus a keyboard input when the touch moves past the tap threshold', async () => {
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input' });
 
     const input = screen.getByTestId('input');
     const focusSpy = vi.spyOn(input, 'focus');
@@ -2138,18 +1691,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <div data-testid="scroll1" style="height: 200px; overflow-y: auto; padding-bottom: 10px">
-          <div style={{ height: '600px' }} />
-          <input data-testid="input1" type="text" />
-        </div>
-        <div data-testid="scroll2" style="height: 200px; overflow-y: auto; padding-bottom: 10px">
-          <div style={{ height: '600px' }} />
-          <input data-testid="input2" type="text" />
-        </div>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'two scrolls' });
 
     const scroll1 = screen.getByTestId('scroll1');
     const scroll2 = screen.getByTestId('scroll2');
@@ -2186,14 +1728,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('does not steal a tap that lands on an interactive element near a keyboard input', async () => {
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="text" />
-        <button data-testid="clear" type="button">
-          Clear
-        </button>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'clear' });
 
     const input = screen.getByTestId('input');
     const clear = screen.getByTestId('clear');
@@ -2214,11 +1749,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(800);
 
-    await render(
-      <KeyboardDrawer>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input' });
 
     const input = screen.getByTestId('input');
     const focusSpy = vi.spyOn(input, 'focus');
@@ -2239,16 +1770,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(500);
 
-    await render(
-      <KeyboardDrawer initialFocus={false}>
-        <div data-testid="scroll1" style="overflow-y: auto; padding-bottom: 10px">
-          <input data-testid="input1" type="text" />
-        </div>
-        <div data-testid="scroll2" style={{ overflowY: 'auto' }}>
-          <input data-testid="input2" type="text" />
-        </div>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'short pair', initialFocus: false });
 
     const scroll1 = screen.getByTestId('scroll1');
     const scroll2 = screen.getByTestId('scroll2');
@@ -2285,13 +1807,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     mockWindowInnerHeight(800);
     const visualViewport = mockVisualViewport(500);
 
-    await render(
-      <KeyboardDrawer initialFocus={false}>
-        <div data-testid="scroll" style="overflow-y: auto; padding-bottom: 10px">
-          <input data-testid="input" type="text" />
-        </div>
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'padded', initialFocus: false });
 
     const viewport = screen.getByTestId('viewport');
     const scroll = screen.getByTestId('scroll');
@@ -2325,11 +1841,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
       scrollToSpy.mockRestore();
     });
 
-    await render(() => (
-      <KeyboardDrawer modal initialFocus={false} portalDisabled>
-        <FocusedInput />
-      </KeyboardDrawer>
-    ));
+    await render({ content: 'focused', modal: true, initialFocus: false, portalDisabled: true });
 
     expect(screen.getByTestId('input')).toHaveFocus();
     await waitFor(() => {
@@ -2341,20 +1853,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('ignores a directly captured touch target while a closed drawer remains mounted', async () => {
-    await render(
-      <Drawer.Root defaultOpen modal={false}>
-        <Drawer.VirtualKeyboardProvider>
-          <Drawer.Portal keepMounted>
-            <Drawer.Viewport>
-              <Drawer.Popup initialFocus={false} data-testid="popup">
-                <DirectVirtualKeyboardTouchTarget />
-                <Drawer.Close>Close</Drawer.Close>
-              </Drawer.Popup>
-            </Drawer.Viewport>
-          </Drawer.Portal>
-        </Drawer.VirtualKeyboardProvider>
-      </Drawer.Root>,
-    );
+    await render({ content: 'direct', initialFocus: false });
 
     const input = screen.getByTestId('input');
     stubElementFromPoint(document, () => input);
@@ -2373,14 +1872,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('does not focus a lift-point target outside the drawer', async () => {
-    await render(
-      <div>
-        <input data-testid="outside" type="text" />
-        <KeyboardDrawer initialFocus={false}>
-          <input data-testid="inside" type="text" />
-        </KeyboardDrawer>
-      </div>,
-    );
+    await render({ content: 'outside', initialFocus: false });
 
     const inside = screen.getByTestId('inside');
     const outside = screen.getByTestId('outside');
@@ -2394,11 +1886,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('falls back to the touch target when point lookup misses', async () => {
-    await render(
-      <KeyboardDrawer initialFocus={false}>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input', initialFocus: false });
 
     const input = screen.getByTestId('input');
     stubElementFromPoint(document, () => null);
@@ -2412,11 +1900,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('uses the remaining touch for a keyboard tap with no changed touch', async () => {
-    await render(
-      <KeyboardDrawer initialFocus={false}>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input', initialFocus: false });
 
     const input = screen.getByTestId('input');
     stubElementFromPoint(document, () => null);
@@ -2434,11 +1918,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('ignores a keyboard tap whose native target is not an element', async () => {
-    await render(
-      <KeyboardDrawer initialFocus={false}>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input', initialFocus: false });
 
     const input = screen.getByTestId('input');
     stubElementFromPoint(document, () => null);
@@ -2453,11 +1933,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
   });
 
   it('ignores touchend without a lift coordinate', async () => {
-    await render(
-      <KeyboardDrawer initialFocus={false}>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input', initialFocus: false });
 
     const input = screen.getByTestId('input');
     await fireTouch.start(input, { touches: [{ clientX: 10, clientY: 20 }] });
@@ -2481,11 +1957,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
       }
     });
 
-    await render(
-      <KeyboardDrawer initialFocus={false}>
-        <input data-testid="input" type="text" />
-      </KeyboardDrawer>,
-    );
+    await render({ content: 'input', initialFocus: false });
 
     screen.getByTestId('input').focus();
     await flushAnimationFrames(2);
@@ -2498,18 +1970,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
 
   describe('layout viewport resized for the keyboard (Chrome on iOS)', () => {
     async function renderKeyboardDrawer() {
-      await render(
-        <KeyboardDrawer>
-          <Drawer.Content
-            data-testid="scroll"
-            class="padding-bottom-20"
-            style={{ height: '420px', overflowY: 'auto' }}
-          >
-            <div style={{ height: '900px' }} />
-            <input data-testid="input" type="text" />
-          </Drawer.Content>
-        </KeyboardDrawer>,
-      );
+      await render({ content: 'scroll', padded: true });
     }
 
     // New Chrome on iOS shrinks `svh` for the keyboard before resizing the layout viewport.
@@ -2789,18 +2250,7 @@ describe('<Drawer.VirtualKeyboardProvider />', () => {
     // Visible band above a 500px keyboard: [300, 500].
     async function renderAlignmentDrawer(inputTop: number, textareaHeight?: number) {
       const inputHeight = textareaHeight ?? 40;
-      await render(
-        <KeyboardDrawer>
-          <Drawer.Content data-testid="scroll" style={{ height: '420px', overflowY: 'auto' }}>
-            <div style={{ height: '900px' }} />
-            {textareaHeight === undefined ? (
-              <input data-testid="input" type="text" />
-            ) : (
-              <textarea data-testid="input" />
-            )}
-          </Drawer.Content>
-        </KeyboardDrawer>,
-      );
+      await render({ content: 'scroll', textarea: textareaHeight !== undefined });
 
       const scroll = screen.getByTestId('scroll');
       const input = screen.getByTestId('input');

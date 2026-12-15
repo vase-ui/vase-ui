@@ -1,8 +1,11 @@
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { createApp, nextTick, shallowRef, Teleport } from 'vue';
-import { CSPProvider } from '@vase-ui/vue/csp-provider';
-import { ScrollArea } from '@vase-ui/vue/scroll-area';
-import { createRenderer, flushMicrotasks, installPartsInterop, nextEvent } from '#test-utils';
+import { nextTick, reactive } from 'vue';
+import { flushMicrotasks, nextEvent } from '#test-utils';
+import CSPStyleElements from '../../test/fixtures/CSPStyleElements.vue';
+import ScrollAreaTeleport from '../../test/fixtures/ScrollAreaTeleport.vue';
+import { mount } from '../../test/render';
+
+const withNonce = { part: 'scroll-area', csp: { nonce: 'test-nonce' } };
 
 function queryDisableScrollbarStyles(root: ParentNode) {
   return Array.from(root.querySelectorAll('style')).filter((element) =>
@@ -11,28 +14,19 @@ function queryDisableScrollbarStyles(root: ParentNode) {
 }
 
 describe('the style element of ScrollArea.Root', () => {
-  const { render } = createRenderer();
-
   it('keeps one style element for two apps, and removes it with the last app', async () => {
     expect(queryDisableScrollbarStyles(document)).toHaveLength(0);
 
-    const first = await render(
-      <CSPProvider nonce="test-nonce">
-        <ScrollArea.Root />
-      </CSPProvider>,
-    );
-    const second = await render(
-      <CSPProvider nonce="test-nonce">
-        <ScrollArea.Root />
-      </CSPProvider>,
-    );
+    const first = mount(CSPStyleElements, withNonce);
+    const second = mount(CSPStyleElements, withNonce);
+    await nextTick();
 
     const styles = queryDisableScrollbarStyles(document);
     expect(styles).toHaveLength(1);
     expect(document.head.firstElementChild).toBe(styles[0]);
     expect(styles[0]).toHaveAttribute('nonce', 'test-nonce');
-    expect(first.container.querySelector('style')).toBeNull();
-    expect(second.container.querySelector('style')).toBeNull();
+    expect(first.root.querySelector('style')).toBeNull();
+    expect(second.root.querySelector('style')).toBeNull();
 
     first.unmount();
 
@@ -44,19 +38,19 @@ describe('the style element of ScrollArea.Root', () => {
   });
 
   it('follows disableStyleElements of the provider', async () => {
-    const { setProps } = await render(
-      <CSPProvider disableStyleElements>
-        <ScrollArea.Root />
-      </CSPProvider>,
-    );
+    const csp = reactive({ disableStyleElements: true });
+    mount(CSPStyleElements, { part: 'scroll-area', csp });
+    await nextTick();
 
     expect(queryDisableScrollbarStyles(document)).toHaveLength(0);
 
-    await setProps({ disableStyleElements: false });
+    csp.disableStyleElements = false;
+    await nextTick();
 
     expect(queryDisableScrollbarStyles(document)).toHaveLength(1);
 
-    await setProps({ disableStyleElements: true });
+    csp.disableStyleElements = true;
+    await nextTick();
 
     expect(queryDisableScrollbarStyles(document)).toHaveLength(0);
   });
@@ -65,15 +59,8 @@ describe('the style element of ScrollArea.Root', () => {
     const host = document.createElement('div');
     document.body.append(host);
     const shadowRoot = host.attachShadow({ mode: 'open' });
-    const container = document.createElement('div');
-    shadowRoot.append(container);
-    const app = installPartsInterop(createApp({ render: () => <ScrollArea.Root /> }));
-    onTestFinished(() => {
-      app.unmount();
-      host.remove();
-    });
-
-    app.mount(container);
+    onTestFinished(() => host.remove());
+    mount(ScrollAreaTeleport, {}, shadowRoot);
     await nextTick();
 
     const styles = queryDisableScrollbarStyles(shadowRoot);
@@ -89,21 +76,18 @@ describe('the style element of ScrollArea.Root', () => {
     shadowRoot.append(container);
     document.body.append(host);
     onTestFinished(() => host.remove());
-    const moved = shallowRef(false);
-    await render(() => (
-      <Teleport to={container} disabled={!moved.value}>
-        <ScrollArea.Root />
-      </Teleport>
-    ));
+    const scene = reactive({ moved: false });
+    mount(ScrollAreaTeleport, { container, scene });
+    await nextTick();
     expect(queryDisableScrollbarStyles(document)).toHaveLength(1);
     expect(queryDisableScrollbarStyles(shadowRoot)).toHaveLength(0);
 
-    moved.value = true;
+    scene.moved = true;
     await flushMicrotasks();
     expect(queryDisableScrollbarStyles(shadowRoot)).toHaveLength(1);
     expect(queryDisableScrollbarStyles(document)).toHaveLength(0);
 
-    moved.value = false;
+    scene.moved = false;
     await flushMicrotasks();
     expect(queryDisableScrollbarStyles(document)).toHaveLength(1);
     expect(queryDisableScrollbarStyles(shadowRoot)).toHaveLength(0);
@@ -112,11 +96,8 @@ describe('the style element of ScrollArea.Root', () => {
   it('adds the style element only after the consumer attaches the tree to the document', async () => {
     const container = document.createElement('div');
     onTestFinished(() => container.remove());
-    await render(
-      <Teleport to={container}>
-        <ScrollArea.Root />
-      </Teleport>,
-    );
+    mount(ScrollAreaTeleport, { container });
+    await nextTick();
     expect(queryDisableScrollbarStyles(document)).toHaveLength(0);
     expect(queryDisableScrollbarStyles(container)).toHaveLength(0);
 
@@ -150,22 +131,7 @@ describe('the style element of ScrollArea.Root', () => {
       },
       { capture: true },
     );
-    const container = frameDocument.createElement('div');
-    frameDocument.body.append(container);
-    const app = installPartsInterop(
-      createApp({
-        render: () => (
-          <CSPProvider nonce="test-nonce">
-            <ScrollArea.Root />
-          </CSPProvider>
-        ),
-      }),
-    );
-    onTestFinished(() => {
-      app.unmount();
-    });
-
-    app.mount(container);
+    mount(CSPStyleElements, withNonce, frameDocument.body);
     // The flush after the mount removes the style element of the first render.
     await nextTick();
 
@@ -188,23 +154,7 @@ describe('the style element of ScrollArea.Root', () => {
   });
 
   it('writes the nonce attribute on the style element of the first client render', () => {
-    const container = document.createElement('div');
-    document.body.append(container);
-    const app = installPartsInterop(
-      createApp({
-        render: () => (
-          <CSPProvider nonce="test-nonce">
-            <ScrollArea.Root />
-          </CSPProvider>
-        ),
-      }),
-    );
-    onTestFinished(() => {
-      app.unmount();
-      container.remove();
-    });
-
-    app.mount(container);
+    const { root: container } = mount(CSPStyleElements, withNonce);
 
     // The flush that removes this element comes after the mount.
     expect(container.querySelector('style')).toHaveAttribute('nonce', 'test-nonce');

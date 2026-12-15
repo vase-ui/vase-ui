@@ -1,41 +1,27 @@
 import { expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { shallowRef } from 'vue';
-import { Field } from '@vase-ui/vue/field';
-import { Input } from '@vase-ui/vue/input';
-import { createRenderer, flushMicrotasks, screen } from '#test-utils';
-import DefaultModel from './DefaultModel.test.vue';
-
-const { render } = createRenderer();
+import { reactive } from 'vue';
+import { flushMicrotasks, screen } from '#test-utils';
+import DefaultModel from './fixtures/DefaultModel.vue';
+import InputModel from './fixtures/InputModel.vue';
+import { mount } from './render';
 
 it('VUE-141: Input keeps the last parent text and accepts typed edits after release', async () => {
-  const value = shallowRef<string | undefined>('first');
-  const hint = shallowRef('before');
+  const scene = reactive<{ value?: string; hint: string }>({ value: 'first', hint: 'before' });
   const updates = vi.fn();
-  await render(() => (
-    <form>
-      <Field.Root>
-        <Input
-          modelValue={value.value}
-          defaultValue="reset"
-          {...{ placeholder: hint.value }}
-          onUpdate:modelValue={updates}
-        />
-      </Field.Root>
-    </form>
-  ));
+  mount(InputModel, { scene, updates });
   const input = screen.getByRole<HTMLInputElement>('textbox');
-  value.value = 'parent';
+  scene.value = 'parent';
   await flushMicrotasks();
   expect(input).toHaveValue('parent');
 
-  value.value = undefined;
+  scene.value = undefined;
   await flushMicrotasks();
   expect(input).toHaveValue('parent');
   expect(updates).not.toHaveBeenCalled();
   await userEvent.type(input, '{End}x');
   expect(updates).toHaveBeenLastCalledWith('parentx');
-  hint.value = 'after';
+  scene.hint = 'after';
   await flushMicrotasks();
   expect(input).toHaveValue('parentx');
   // A native reset gives the value of the mount.
@@ -46,11 +32,11 @@ it('VUE-141: Input keeps the last parent text and accepts typed edits after rele
 });
 
 it('binds the group, pressed and checked values with the default model', async () => {
-  const { container } = await render(<DefaultModel />);
+  const { root } = mount(DefaultModel);
   const italic = screen.getByRole('button', { name: 'Italic' });
   const email = screen.getByRole('switch', { name: 'Email' });
   const output = screen.getByRole('status');
-  const form = container.querySelector('form')!;
+  const form = root.querySelector('form')!;
 
   expect(screen.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'true');
   expect(new FormData(form).get('notifications')).toBe('email');

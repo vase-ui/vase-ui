@@ -26,13 +26,22 @@
     "src/common/hydration.test.ts": {
       "fails": {}
     },
+    "src/common/id.test.ts": {
+      "fails": {}
+    },
+    "src/common/observeRootNode.test.tsx": {
+      "fails": {}
+    },
     "src/common/shadowDom.test.ts": {
       "fails": {}
     },
     "src/common/styles.target.test.ts": {
       "fails": {}
     },
-    "src/common/styles.test.tsx": {
+    "src/common/styles.test.ts": {
+      "fails": {}
+    },
+    "src/common/visuallyHidden.test.tsx": {
       "fails": {}
     },
     "src/date-field/DateField.hydration.test.ts": {
@@ -47,6 +56,9 @@
           "vapor app, vdom parts": "slotAnchor"
         }
       }
+    },
+    "src/drawer/Drawer.keyboard.test.ts": {
+      "fails": {}
     },
     "src/input/Input.hydration.test.ts": {
       "fails": {
@@ -72,6 +84,9 @@
     "src/popup/portal.test.ts": {
       "fails": {}
     },
+    "src/popup/useScrollLock.test.tsx": {
+      "fails": {}
+    },
     "src/popup/viewport.test.ts": {
       "fails": {}
     },
@@ -79,6 +94,9 @@
       "fails": {}
     },
     "src/select/Select.test.ts": {
+      "fails": {}
+    },
+    "src/tabs/PrehydrationScript.test.ts": {
       "fails": {}
     },
     "src/time-field/TimeField.hydration.test.ts": {
@@ -91,6 +109,33 @@
       "fails": {}
     },
     "src/toolbar/Toolbar.test.ts": {
+      "fails": {}
+    },
+    "test/animation.test.ts": {
+      "fails": {}
+    },
+    "test/axe.test.tsx": {
+      "fails": {}
+    },
+    "test/browserFrame.test.ts": {
+      "fails": {}
+    },
+    "test/cloneElement.test.tsx": {
+      "fails": {}
+    },
+    "test/createRenderer.test.tsx": {
+      "fails": {}
+    },
+    "test/fireEvent.test.tsx": {
+      "fails": {}
+    },
+    "test/formsDemoWrappers.test.ts": {
+      "fails": {}
+    },
+    "test/hydrateInFrame.test.ts": {
+      "fails": {}
+    },
+    "test/hydration.test.tsx": {
       "fails": {}
     },
     "test/measurements/combobox.test.ts": {
@@ -114,19 +159,40 @@
     "test/measurements/toast.test.ts": {
       "fails": {}
     },
-    "test/modelOwnership.test.tsx": {
+    "test/modelOwnership.test.ts": {
       "fails": {}
     },
-    "test/popupLayout.test.tsx": {
+    "test/motion-v.test.ts": {
+      "fails": {}
+    },
+    "test/package-check/src/multi-part/item/MultiPartItem.test.ts": {
+      "fails": {}
+    },
+    "test/package-check/src/single-part/SinglePart.test.ts": {
+      "fails": {}
+    },
+    "test/pointer.test.tsx": {
+      "fails": {}
+    },
+    "test/popupLayout.test.ts": {
       "fails": {}
     },
     "test/reportedMessages.test.tsx": {
+      "fails": {}
+    },
+    "test/setup.test.tsx": {
+      "fails": {}
+    },
+    "test/stableSlots.test.ts": {
       "fails": {}
     },
     "test/testApp.test.tsx": {
       "fails": {}
     },
     "test/vaporParts/vaporParts.test.tsx": {
+      "fails": {}
+    },
+    "test/waitFor.test.tsx": {
       "fails": {}
     }
   }

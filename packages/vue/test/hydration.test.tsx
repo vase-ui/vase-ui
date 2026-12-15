@@ -10,13 +10,13 @@ import {
   warn,
 } from 'vue';
 import { hydrate, hydrateAfter, renderOnServer } from '#test-utils';
-import ClassedElement from './fixtures/ClassedElement.vue';
-import HydrationFixture from './fixtures/HydrationFixture.vue';
-import StyledElement from './fixtures/StyledElement.vue';
+import ClassedElement from './hydration/ClassedElement.vue';
+import HydrationFixture from './hydration/HydrationFixture.vue';
+import StyledElement from './hydration/StyledElement.vue';
 
-const FIXTURE = 'test/fixtures/HydrationFixture.vue';
-const STYLED_ELEMENT = 'test/fixtures/StyledElement.vue';
-const CLASSED_ELEMENT = 'test/fixtures/ClassedElement.vue';
+const FIXTURE = 'test/hydration/HydrationFixture.vue';
+const STYLED_ELEMENT = 'test/hydration/StyledElement.vue';
+const CLASSED_ELEMENT = 'test/hydration/ClassedElement.vue';
 
 describe('hydrate', () => {
   it('passes for the clean fixture', async () => {

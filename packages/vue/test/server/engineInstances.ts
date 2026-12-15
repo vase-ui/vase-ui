@@ -5,7 +5,12 @@ export const contextOptions = { timezoneId: 'UTC' };
 
 /** Chromium, Firefox and WebKit. Each name starts with `project`, when one is given. */
 export function engineInstances(project?: string) {
-  const name = (browser: string) => (project ? `${project} (${browser})` : browser);
+  function name(browser: string) {
+    if (!project) return browser;
+    if (browser === 'chromium' && (project === 'vapor' || project === 'vapor-parts'))
+      return project;
+    return `${project} (${browser})`;
+  }
   return [
     { browser: 'chromium' as const, name: name('chromium') },
     {
