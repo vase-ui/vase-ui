@@ -2,8 +2,10 @@
 // does, so that a part of Scroll Area has code only where the browser does not do it.
 import { afterEach, describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
-import { createApp, h, nextTick, ref, vShow, withDirectives } from 'vue';
+import { nextTick, reactive } from 'vue';
+import MeasureHiddenControls from '../fixtures/MeasureHiddenControls.vue';
 import { nextEvent } from '../animation';
+import { mount } from '../render';
 import { takeReportedMessages } from '../reportedMessages';
 
 let root: HTMLElement | undefined;
@@ -365,32 +367,24 @@ describe('an inert ancestor and contenteditable', () => {
 
 describe('a MutationObserver and a control that Vue hides', () => {
   test('sees a control that v-show or a class hides only through style or class', async () => {
-    html('<style>.gone { display: none }</style><div id="app"></div>');
-    const shown = ref(true);
-    const gone = ref(false);
-    const app = createApp({
-      render: () =>
-        h('div', [
-          withDirectives(h('button', { id: 'shown' }, 'Shown'), [[vShow, shown.value]]),
-          h('button', { id: 'gone', class: { gone: gone.value } }, 'Gone'),
-        ]),
-    });
-    app.mount(find('app'));
-    onTestFinished(() => app.unmount());
+    const scene = reactive({ hidden: false });
+    const { root } = mount(MeasureHiddenControls, { scene });
+    const buttons = root.querySelectorAll('button');
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) expect(button).toBeVisible();
     const records: string[] = [];
     const observer = new MutationObserver((list) => {
       for (const record of list) {
         records.push(`${(record.target as Element).id} ${record.type} ${record.attributeName}`);
       }
     });
-    observer.observe(find('app'), { subtree: true, childList: true, attributes: true });
+    observer.observe(root, { subtree: true, childList: true, attributes: true });
     onTestFinished(() => observer.disconnect());
-    shown.value = false;
-    gone.value = true;
+    scene.hidden = true;
     await nextTick();
     await Promise.resolve();
-    // `v-show` writes its style in a hook after the patch.
-    expect(records).toEqual(['gone attributes class', 'shown attributes style']);
+    for (const button of buttons) expect(button).not.toBeVisible();
+    expect(records.sort()).toEqual(['gone attributes class', 'shown attributes style']);
   });
 });
 

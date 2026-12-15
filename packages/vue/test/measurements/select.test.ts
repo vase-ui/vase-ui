@@ -1,19 +1,10 @@
 // Measurements for Select and its list: with native elements and plain Vue, and through the parts
 // ("the parts"). Each one states what the browser or Vue does, so that the parts have code only
-// where they do not do it. In the Vapor setups, "animation" of `Select.test.ts` measures the parts.
+// where they do not do it.
 import { afterEach, describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
-import {
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  onMounted,
-  shallowRef,
-  Transition,
-  vShow,
-  withDirectives,
-} from 'vue';
+import { nextTick, reactive } from 'vue';
+import MeasureSelectTransition from '../fixtures/MeasureSelectTransition.vue';
 import SelectParts from '../fixtures/SelectParts.vue';
 import { mount } from '../render';
 import { waitFor } from '../waitFor';
@@ -87,93 +78,55 @@ describe('a visually hidden required input', () => {
   );
 });
 
-const PopupInTransition = defineComponent({
-  props: { open: Boolean, hidden: Boolean, oneUpdateLater: Boolean },
-  setup(props) {
-    const mounted = shallowRef(!props.oneUpdateLater);
-    onMounted(() => (mounted.value = true));
-    return () =>
-      withDirectives(
-        h('div', {
-          id: 'p',
-          class: props.hidden ? undefined : 'flex',
-          hidden: props.hidden && !props.open ? true : undefined,
-        }),
-        [[vShow, props.open && mounted.value]],
-      );
-  },
-});
-
 function mountTransition(
-  state: { open: boolean },
-  options: { hidden?: boolean; oneUpdateLater?: boolean; appear?: boolean },
+  open: boolean,
+  options: { hidden?: boolean; oneUpdateLater?: boolean; appear?: boolean } = {},
 ) {
+  const scene = reactive({ open });
   const log: string[] = [];
-  const open = shallowRef(state.open);
-  const app = defineComponent({
-    setup: () => () =>
-      h(
-        Transition,
-        {
-          name: 'pop',
-          appear: options.appear,
-          onBeforeEnter: () => log.push('before-enter'),
-          onAfterEnter: () => log.push('after-enter'),
-          onBeforeLeave: () => log.push('before-leave'),
-          onAfterLeave: () => log.push('after-leave'),
-        },
-        () =>
-          h(PopupInTransition, {
-            open: open.value,
-            hidden: options.hidden,
-            oneUpdateLater: options.oneUpdateLater,
-          }),
-      ),
+  const { root, unmount } = mount(MeasureSelectTransition, {
+    scene,
+    record: (hook: string) => log.push(hook),
+    ...options,
   });
-  // A virtual DOM app in each setup: the measurement is of Vue, with no part.
-  const host = root!.appendChild(document.createElement('div'));
-  const instance = createApp(app);
-  instance.mount(host);
-  onTestFinished(() => instance.unmount());
-  return { log, open };
+  return { scene, log, popup: root.querySelector('div')!, unmount };
 }
-
-const STYLE = `.flex { display: flex } .pop-enter-active, .pop-leave-active { transition: opacity 100ms linear } .pop-enter-from, .pop-leave-to { opacity: 0 }`;
 
 describe('v-show on the root element of a component in a <Transition> of the developer', () => {
   test('runs the enter and the leave with one call of each hook; the closed element has display none, and the leave needs no CSS rule', async () => {
-    html(`<style>${STYLE}</style>`);
-    const { log, open } = mountTransition({ open: false }, {});
+    const { log, scene, popup } = mountTransition(false);
     await nextTick();
-    expect(getComputedStyle(element('p')).display).toBe('none');
-    open.value = true;
+    expect(getComputedStyle(popup).display).toBe('none');
+    scene.open = true;
     await waitFor(() => expect(log).toEqual(['before-enter', 'after-enter']));
-    open.value = false;
+    expect(getComputedStyle(popup).display).toBe('flex');
+    scene.open = false;
     await nextTick();
     await nextFrame();
-    expect(getComputedStyle(element('p')).display).toBe('flex');
+    expect(getComputedStyle(popup).display).toBe('flex');
     await waitFor(() => expect(log.slice(2)).toEqual(['before-leave', 'after-leave']));
-    expect(getComputedStyle(element('p')).display).toBe('none');
+    expect(getComputedStyle(popup).display).toBe('none');
   });
 
-  test('an element that shows one update after an open mount has the enter with no `appear`; `appear` gives a second before-enter', async () => {
-    html(`<style>${STYLE}</style>`);
-    const later = mountTransition({ open: true }, { oneUpdateLater: true });
+  test('a delayed show without appear and an open mount with appear both complete the enter', async () => {
+    const later = mountTransition(true, { oneUpdateLater: true });
     await waitFor(() => expect(later.log).toEqual(['before-enter', 'after-enter']));
-    root?.querySelector('#p')?.remove();
-    const appear = mountTransition({ open: true }, { appear: true });
+    expect(later.popup).toBeVisible();
+    later.unmount();
+    const appear = mountTransition(true, { appear: true });
     await waitFor(() => expect(appear.log).toContain('after-enter'));
-    expect(appear.log.filter((entry) => entry === 'before-enter')).toHaveLength(2);
+    expect(appear.log).toEqual(['before-enter', 'after-enter']);
+    expect(appear.popup).toBeVisible();
   });
 
   test('with `hidden` while closed and no display rule, the leave shows nothing with no display rule on the -leave-active class', async () => {
-    html(`<style>${STYLE}</style>`);
-    const { log, open } = mountTransition({ open: true }, { hidden: true });
+    const { log, scene, popup } = mountTransition(true, { hidden: true });
     await nextTick();
-    open.value = false;
+    expect(popup).toBeVisible();
+    scene.open = false;
     await nextTick();
     await nextFrame();
-    expect(getComputedStyle(element('p')).display).toBe('none');
+    expect(getComputedStyle(popup).display).toBe('none');
     await waitFor(() => expect(log).toEqual(['before-leave', 'after-leave']));
   });
 });

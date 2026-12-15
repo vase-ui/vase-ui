@@ -4,17 +4,9 @@
 // `<Transition>`: see `tabs.test.ts`.
 import { afterEach, describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
-import {
-  createApp,
-  computed,
-  defineComponent,
-  h,
-  inject,
-  nextTick,
-  provide,
-  shallowRef,
-} from 'vue';
+import { nextTick, reactive } from 'vue';
 import ComboboxParts from '../fixtures/ComboboxParts.vue';
+import MeasureHighlight from '../fixtures/MeasureHighlight.vue';
 import { touchDrag } from '../pointer';
 import { mount } from '../render';
 import { waitFor } from '../waitFor';
@@ -119,43 +111,31 @@ describe('the `inputType` of an `input` event', () => {
   });
 });
 
-describe('the renders of 300 items for 20 steps of a highlight', () => {
+describe('20 steps of a highlight over 300 items', () => {
   test.each([
-    { form: 'a computed Boolean in each item', renders: 39 },
-    { form: 'each item reads an object that each step makes again', renders: 6000 },
-  ])('$form: $renders renders', async ({ form, renders }) => {
+    { form: 'a computed Boolean per item', perItem: true, updates: 39 },
+    { form: 'a shared object per step', perItem: false, updates: 6000 },
+  ])('$form gives $updates item updates', async ({ perItem, updates }) => {
+    const scene = reactive({ highlighted: 0 });
     let count = 0;
-    const highlighted = shallowRef(-1);
-    const shared = computed(() => ({ highlighted: highlighted.value }));
-    const Item = defineComponent({
-      props: { index: { type: Number, required: true } },
-      setup(props) {
-        const on = computed(() => highlighted.value === props.index);
-        const state = inject<typeof shared>('shared')!;
-        return () => {
-          count += 1;
-          const value = form.startsWith('a computed')
-            ? on.value
-            : state.value.highlighted === props.index;
-          return h('div', { 'data-highlighted': value ? '' : undefined });
-        };
+    const { root } = mount(MeasureHighlight, {
+      scene,
+      perItem,
+      count(highlighted: boolean) {
+        count += 1;
+        return highlighted ? '' : undefined;
       },
     });
-    const app = createApp({
-      setup() {
-        provide('shared', shared);
-        return () => Array.from({ length: 300 }, (_, index) => h(Item, { key: index, index }));
-      },
-    });
-    root = document.body.appendChild(document.createElement('div'));
-    app.mount(root);
+    expect(count).toBe(300);
     count = 0;
-    for (let step = 0; step < 20; step += 1) {
-      highlighted.value = step;
+    for (let step = 1; step <= 20; step += 1) {
+      scene.highlighted = step;
       await nextTick();
+      expect(
+        [...root.querySelectorAll('[data-highlighted]')].map((item) => item.textContent),
+      ).toEqual([String(step)]);
     }
-    app.unmount();
-    expect(count).toBe(renders);
+    expect(count).toBe(updates);
   });
 });
 

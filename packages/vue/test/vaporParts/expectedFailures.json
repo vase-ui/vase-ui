@@ -93,6 +93,9 @@
     "src/toolbar/Toolbar.test.ts": {
       "fails": {}
     },
+    "test/measurements/combobox.test.ts": {
+      "fails": {}
+    },
     "test/measurements/date-time-field.test.ts": {
       "fails": {}
     },
@@ -100,6 +103,15 @@
       "fails": {}
     },
     "test/measurements/popup.test.ts": {
+      "fails": {}
+    },
+    "test/measurements/scroll-area.test.ts": {
+      "fails": {}
+    },
+    "test/measurements/select.test.ts": {
+      "fails": {}
+    },
+    "test/measurements/toast.test.ts": {
       "fails": {}
     },
     "test/modelOwnership.test.tsx": {
