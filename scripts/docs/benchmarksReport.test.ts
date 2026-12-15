@@ -766,6 +766,11 @@ test('each link of a behavior table to the code or to a fixture finds the file',
   );
 });
 
+test('the comparison identifies the Vapor app with virtual DOM parts', () => {
+  const interop = report.setups.find((setup) => setup.id === 'vapor-interop');
+  assert.equal(interop?.name, 'Vapor app (vapor-interop)');
+});
+
 test('a size table tells a missing component from a missing measure', () => {
   const vapor = report.sizeTables.find((table) => table.setup === 'vapor-interop');
   const dialog = vapor?.rows.find((row) => row.scenario === 'Dialog');

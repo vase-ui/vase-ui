@@ -347,7 +347,7 @@ const LIBRARY_NAMES: Record<LibraryId, string> = {
 
 const SETUP_NAMES: Record<ResultSetup, string> = {
   vdom: 'Virtual DOM app',
-  'vapor-interop': 'Vapor app',
+  'vapor-interop': 'Vapor app (vapor-interop)',
   react: 'React app',
 };
 

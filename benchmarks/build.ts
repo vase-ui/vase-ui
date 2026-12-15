@@ -7,6 +7,7 @@ import {
   build,
   defaultClientConditions,
   defaultServerConditions,
+  normalizePath,
   type InlineConfig,
   type Plugin,
 } from 'vite';
@@ -100,7 +101,7 @@ export function librariesOf(setup: Setup): Library[] {
 
 /**
  * Adds `vapor` to the root `<template>` of each SFC of the harness and of the fixtures, so that
- * these SFCs and no SFC of a library compile in Vapor mode. A template-only SFC has no
+ * the app uses Vapor. A library selects its own build. A template-only SFC has no
  * `<script setup>` to mark.
  */
 const vaporMode: Plugin = {
@@ -111,6 +112,18 @@ const vaporMode: Plugin = {
       id.endsWith('.vue') &&
       [HARNESS, LIBRARIES_FOLDER].some((folder) => id.startsWith(`${folder}/`));
     return isOwnSfc ? code.replace(/^<template\b/m, '<template vapor') : undefined;
+  },
+};
+
+// Check the resolved modules without extra code in the measured bundle.
+const checkVaporParts: Plugin = {
+  name: 'check-vapor-parts',
+  generateBundle() {
+    const folder = normalizePath(dirname(require.resolve('@vase-ui/vue/package.json')));
+    const parts = [...this.getModuleIds()].filter((id) => id.startsWith(`${folder}/vapor/`));
+    if (!parts.some((id) => id.endsWith('.vue'))) {
+      this.error('The Vapor benchmark did not load the Vapor parts of @vase-ui/vue.');
+    }
   },
 };
 
@@ -160,7 +173,12 @@ function appConfig(app: App, plugins: Plugin[] = []): InlineConfig {
     logLevel: 'warn',
     // A relative base lets `time.ts` and `behavior.ts` open each app in a folder of `dist`.
     base: './',
-    plugins: [...frameworkPlugins(setup), entryScript(app.entry), ...plugins],
+    plugins: [
+      ...frameworkPlugins(setup),
+      entryScript(app.entry),
+      setup.id === 'vapor' && app.scenarioFile.startsWith(LIBRARIES_FOLDER) && checkVaporParts,
+      ...plugins,
+    ],
     resolve: {
       ...(setup.id === 'vapor' && { conditions: ['vapor', ...defaultClientConditions] }),
       alias: [{ find: '#scenario', replacement: app.scenarioFile }, ...frameworkAlias],
