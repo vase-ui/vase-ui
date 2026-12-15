@@ -3,7 +3,6 @@ import { nextTick, reactive } from 'vue';
 import ResizableLatePanel from '../../test/fixtures/ResizableLatePanel.vue';
 import ResizableLayoutFixture from '../../test/fixtures/ResizableLayout.vue';
 import ResizableReadAtMount from '../../test/fixtures/ResizableReadAtMount.vue';
-import { supports } from '../../test/probes';
 import { hydrate, mount, renderOnServer, settle } from '../../test/render';
 import { byKey, panelsAndHandles, type LayoutSpec } from '../../test/resizable';
 import { waitFor } from '../../test/waitFor';
@@ -259,12 +258,11 @@ describe('the hydration', () => {
     expect(server.at('h1')).toHaveAttribute('aria-valuenow', '60');
   });
 
-  test('a panel below an async setup: the server HTML of the panels beside it lacks it, and after the hydration each panel has the layout of all', async () => {
-    const vapor = !supports.suspense;
-    const container = await renderOnServer('ResizableLatePanel', { vapor });
+  test('an async panel: the server HTML of the panels beside it lacks it, and after the hydration each panel has the layout of all', async () => {
+    const container = await renderOnServer('ResizableLatePanel');
     const panel = container.querySelector<HTMLElement>('#a')!;
     expect(grows(container)).toEqual(['50', '50', '33.333']);
-    hydrate(ResizableLatePanel, { vapor }, container);
+    hydrate(ResizableLatePanel, {}, container);
     await waitFor(() => expect(panel.style.flexGrow).toBe('33.334'));
     expect(grows(container)).toEqual(['33.334', '33.333', '33.333']);
     expect(container.querySelector('#a')).toBe(panel);

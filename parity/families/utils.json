@@ -32,8 +32,8 @@
     {
       "upstream": "packages/react/src/utils/useIsHydrating.test.tsx",
       "kind": "replaced",
-      "test": "packages/vue/src/common/hydration.test.tsx",
-      "reason": "`common/hydration.test.tsx` tests `useIsHydrating` in a client-only mount and through a hydration."
+      "test": "packages/vue/src/common/hydration.test.ts",
+      "reason": "`common/hydration.test.ts` tests `useIsHydrating` in a client-only mount."
     },
     {
       "upstream": "packages/react/src/utils/collapsibleOpenStateMapping.ts",
@@ -215,7 +215,7 @@
       "relation": "merged-into",
       "destination": "packages/vue/src/common/hydration.ts",
       "member": "useIsHydrating",
-      "witness": "packages/vue/src/common/hydration.test.tsx"
+      "witness": "packages/vue/src/common/hydration.test.ts"
     },
     {
       "upstream": "packages/react/src/utils/dispatchClickWithModifiers.ts",
@@ -264,7 +264,7 @@
       "relation": "merged-into",
       "destination": "packages/vue/src/common/styles.ts",
       "member": "styleDisableScrollbar",
-      "witness": "packages/vue/src/common/styles.test.tsx"
+      "witness": "packages/vue/src/common/styles.target.test.ts"
     }
   ]
 }

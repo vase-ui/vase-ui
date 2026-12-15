@@ -1,6 +1,6 @@
-<script setup vapor lang="ts">
-import { Popover } from '@vase-ui/vue/popover';
+<script setup lang="ts">
 import { ref } from 'vue';
+import { Popover } from '../../src/popover';
 
 const width = ref(120);
 </script>
