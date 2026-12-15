@@ -1,26 +1,7 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Menu } from '@vase-ui/vue/menu';
 
 const demoMenu = Menu.createHandle();
-
-const EllipsisHorizontalIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [
-      h('circle', { cx: '3', cy: '8', r: '1' }),
-      h('circle', { cx: '8', cy: '8', r: '1' }),
-      h('circle', { cx: '13', cy: '8', r: '1' }),
-    ],
-  );
 
 const popupClass =
   'relative origin-[var(--transform-origin)] border border-neutral-950 bg-white py-1 text-neutral-950 shadow-[0.25rem_0.25rem_0] shadow-black/12 outline-hidden transition-[scale,opacity] duration-100 ease-out dark:border-white dark:bg-neutral-950 dark:text-white dark:shadow-none';
@@ -36,7 +17,11 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
     :handle="demoMenu"
     aria-label="Project actions"
   >
-    <EllipsisHorizontalIcon />
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="display: block">
+      <circle cx="3" cy="8" r="1" />
+      <circle cx="8" cy="8" r="1" />
+      <circle cx="13" cy="8" r="1" />
+    </svg>
   </Menu.Trigger>
 
   <Menu.Root :handle="demoMenu">

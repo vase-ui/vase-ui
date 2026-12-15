@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { h, onMounted, onUnmounted, ref } from 'vue';
-import type { FunctionalComponent } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import { NavigationMenu } from '@vase-ui/vue/navigation-menu';
 import { audienceMenus, guideLinks, guidesPanel } from '../data';
 
@@ -16,19 +15,6 @@ onMounted(() => {
   desktopQuery.addEventListener('change', updateDesktop);
 });
 onUnmounted(() => desktopQuery?.removeEventListener('change', updateDesktop));
-
-const CaretDownIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M12 6H4l4 4.5z' })],
-  );
 
 const triggerClassName =
   'flex h-8 items-center justify-center gap-1.5 bg-transparent px-2 text-sm font-normal text-neutral-950 no-underline select-none min-[501px]:px-3 hover:bg-neutral-100 aria-expanded:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white dark:text-white dark:hover:bg-neutral-800 dark:aria-expanded:bg-neutral-800';
@@ -69,7 +55,15 @@ const linkCardClassName =
           <NavigationMenu.Icon
             class="transition-transform duration-200 ease-[ease] data-popup-open:rotate-180"
           >
-            <CaretDownIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              style="display: block"
+            >
+              <path d="M12 6H4l4 4.5z" />
+            </svg>
           </NavigationMenu.Icon>
         </NavigationMenu.Trigger>
         <NavigationMenu.Content
@@ -139,7 +133,15 @@ const linkCardClassName =
           <NavigationMenu.Icon
             class="transition-transform duration-200 ease-[ease] data-popup-open:rotate-180"
           >
-            <CaretDownIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              style="display: block"
+            >
+              <path d="M12 6H4l4 4.5z" />
+            </svg>
           </NavigationMenu.Icon>
         </NavigationMenu.Trigger>
         <NavigationMenu.Content

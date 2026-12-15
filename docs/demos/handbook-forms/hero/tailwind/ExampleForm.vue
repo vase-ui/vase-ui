@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import * as Autocomplete from '../../components/autocomplete';
 import { Button } from '../../components/button';
 import { Checkbox } from '../../components/checkbox';
@@ -27,51 +25,6 @@ function onSubmit(_event: SubmitEvent, formValues: Record<string, unknown>) {
     data: formValues,
   });
 }
-
-const ICON_PROPS = {
-  width: '16',
-  height: '16',
-  viewBox: '0 0 16 16',
-  style: { display: 'block' },
-};
-
-const CaretUpDownIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'currentColor', ...attrs }, [
-    h('path', { d: 'M11 10H5l3 3.5zm0-4H5l3-3.5z' }),
-  ]);
-
-const CheckIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'none', stroke: 'currentColor', ...attrs }, [
-    h('path', { d: 'm2.5 8.5 4 4 7-9' }),
-  ]);
-
-const PlusIcon: FunctionalComponent = (_, { attrs }) =>
-  h(
-    'svg',
-    {
-      ...ICON_PROPS,
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      ...attrs,
-    },
-    [h('path', { d: 'M1.5 8h13M8 14.5v-13' })],
-  );
-
-const MinusIcon: FunctionalComponent = (_, { attrs }) =>
-  h(
-    'svg',
-    {
-      ...ICON_PROPS,
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      ...attrs,
-    },
-    [h('path', { d: 'M1.5 8h13' })],
-  );
 
 function cartesian(...arrays: string[][]): string[][] {
   return arrays.reduce<string[][]>(
@@ -135,7 +88,15 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
             >
               <Combobox.Clear />
               <Combobox.Trigger>
-                <Combobox.CaretDownIcon />
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  style="display: block"
+                  fill="currentColor"
+                >
+                  <path d="M12 6H4l4 4.5z" />
+                </svg>
               </Combobox.Trigger>
             </div>
           </Combobox.InputGroup>
@@ -148,7 +109,16 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
                 <template #item="{ item }">
                   <Combobox.Item v-slot="{ state }" :value="item">
                     <span v-if="state.selected" class="col-start-1">
-                      <CheckIcon />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        style="display: block"
+                        fill="none"
+                        stroke="currentColor"
+                      >
+                        <path d="m2.5 8.5 4 4 7-9" />
+                      </svg>
                     </span>
                     <span class="col-start-2">{{ item }}</span>
                   </Combobox.Item>
@@ -198,7 +168,15 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
           <Select.Trigger class="w-48">
             <Select.Value />
             <Select.Icon>
-              <CaretUpDownIcon />
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                style="display: block"
+                fill="currentColor"
+              >
+                <path d="M11 10H5l3 3.5zm0-4H5l3-3.5z" />
+              </svg>
             </Select.Icon>
           </Select.Trigger>
         </div>
@@ -215,7 +193,16 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
                     v-slot="{ state }"
                   >
                     <span v-if="state.selected" class="col-start-1">
-                      <CheckIcon />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        style="display: block"
+                        fill="none"
+                        stroke="currentColor"
+                      >
+                        <path d="m2.5 8.5 4 4 7-9" />
+                      </svg>
                     </span>
                     <Select.ItemText>{{ label }}</Select.ItemText>
                   </Select.Item>
@@ -234,11 +221,33 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
         <Field.Label>Number of instances</Field.Label>
         <NumberField.Group>
           <NumberField.Decrement aria-label="Decrease">
-            <MinusIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              style="display: block"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="square"
+              stroke-linejoin="round"
+            >
+              <path d="M1.5 8h13" />
+            </svg>
           </NumberField.Decrement>
           <NumberField.Input />
           <NumberField.Increment aria-label="Increase">
-            <PlusIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              style="display: block"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="square"
+              stroke-linejoin="round"
+            >
+              <path d="M1.5 8h13M8 14.5v-13" />
+            </svg>
           </NumberField.Increment>
         </NumberField.Group>
       </NumberField.Root>
@@ -314,9 +323,17 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
               <Field.Item v-for="protocol in protocols" :key="protocol">
                 <Field.Label class="uppercase">
                   <span class="relative flex shrink-0"
-                    ><Checkbox :value="protocol" /><CheckIcon
+                    ><Checkbox :value="protocol" /><svg
                       class="pointer-events-none absolute inset-0 hidden text-white peer-checked:block dark:text-neutral-950"
-                  /></span>
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      style="display: block"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      <path d="m2.5 8.5 4 4 7-9" /></svg
+                  ></span>
                   {{ protocol }}
                 </Field.Label>
               </Field.Item>

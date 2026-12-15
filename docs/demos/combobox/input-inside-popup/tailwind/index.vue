@@ -1,24 +1,5 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Combobox } from '@vase-ui/vue/combobox';
-
-const ICON_PROPS = {
-  width: '16',
-  height: '16',
-  viewBox: '0 0 16 16',
-  style: { display: 'block' },
-};
-
-const CaretUpDownIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'currentColor', ...attrs }, [
-    h('path', { d: 'M11 10H5l3 3.5zm0-4H5l3-3.5z' }),
-  ]);
-
-const CheckIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'none', stroke: 'currentColor', ...attrs }, [
-    h('path', { d: 'm2.5 8.5 4 4 7-9' }),
-  ]);
 
 interface Country {
   code: string;
@@ -252,7 +233,15 @@ const popupHiddenClass = 'scale-90 opacity-0';
       >
         <Combobox.Value placeholder="Select country" />
         <Combobox.Icon class="text-neutral-950 dark:text-white">
-          <CaretUpDownIcon />
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            style="display: block"
+            fill="currentColor"
+          >
+            <path d="M11 10H5l3 3.5zm0-4H5l3-3.5z" />
+          </svg>
         </Combobox.Icon>
       </Combobox.Trigger>
       <Combobox.Portal>
@@ -284,7 +273,16 @@ const popupHiddenClass = 'scale-90 opacity-0';
                       class="grid min-w-[var(--anchor-width)] cursor-default grid-cols-[1rem_1fr] items-center gap-2 p-2 text-sm leading-4 outline-hidden select-none data-highlighted:relative data-highlighted:z-0 data-highlighted:text-white data-highlighted:before:absolute data-highlighted:before:inset-0 data-highlighted:before:z-[-1] data-highlighted:before:bg-neutral-950 dark:data-highlighted:text-neutral-950 dark:data-highlighted:before:bg-white"
                     >
                       <span v-if="state.selected" class="col-start-1">
-                        <CheckIcon />
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 16 16"
+                          style="display: block"
+                          fill="none"
+                          stroke="currentColor"
+                        >
+                          <path d="m2.5 8.5 4 4 7-9" />
+                        </svg>
                       </span>
                       <span class="col-start-2">{{ country.label }}</span>
                     </Combobox.Item>

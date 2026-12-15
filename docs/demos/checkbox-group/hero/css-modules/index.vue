@@ -1,25 +1,10 @@
 <script setup lang="ts">
-import { h, useId } from 'vue';
-import type { FunctionalComponent } from 'vue';
+import { useId } from 'vue';
 import { Checkbox } from '@vase-ui/vue/checkbox';
 import { CheckboxGroup } from '@vase-ui/vue/checkbox-group';
 import styles from './index.module.css';
 
 const id = useId();
-
-const CheckIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm2.5 8.5 4 4 7-9' })],
-  );
 </script>
 
 <template>
@@ -33,7 +18,17 @@ const CheckIcon: FunctionalComponent = () =>
     <label :class="styles.Item">
       <span :class="styles.Box">
         <Checkbox name="apple" value="fuji-apple" :class="styles.Checkbox" />
-        <span :class="styles.Indicator"><CheckIcon /></span>
+        <span :class="styles.Indicator"
+          ><svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            style="display: block"
+          >
+            <path d="m2.5 8.5 4 4 7-9" /></svg
+        ></span>
       </span>
       Fuji
     </label>
@@ -41,7 +36,17 @@ const CheckIcon: FunctionalComponent = () =>
     <label :class="styles.Item">
       <span :class="styles.Box">
         <Checkbox name="apple" value="gala-apple" :class="styles.Checkbox" />
-        <span :class="styles.Indicator"><CheckIcon /></span>
+        <span :class="styles.Indicator"
+          ><svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            style="display: block"
+          >
+            <path d="m2.5 8.5 4 4 7-9" /></svg
+        ></span>
       </span>
       Gala
     </label>
@@ -49,7 +54,17 @@ const CheckIcon: FunctionalComponent = () =>
     <label :class="styles.Item">
       <span :class="styles.Box">
         <Checkbox name="apple" value="granny-smith-apple" :class="styles.Checkbox" />
-        <span :class="styles.Indicator"><CheckIcon /></span>
+        <span :class="styles.Indicator"
+          ><svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            style="display: block"
+          >
+            <path d="m2.5 8.5 4 4 7-9" /></svg
+        ></span>
       </span>
       Granny Smith
     </label>

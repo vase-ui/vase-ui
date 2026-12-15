@@ -1,24 +1,9 @@
 <script setup lang="ts">
-import { h, useId } from 'vue';
-import type { FunctionalComponent } from 'vue';
+import { useId } from 'vue';
 import { Checkbox } from '@vase-ui/vue/checkbox';
 import { CheckboxGroup } from '@vase-ui/vue/checkbox-group';
 
 const id = useId();
-
-const CheckIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm2.5 8.5 4 4 7-9' })],
-  );
 </script>
 
 <template>
@@ -38,8 +23,16 @@ const CheckIcon: FunctionalComponent = () =>
         />
         <span
           class="pointer-events-none absolute inset-0 hidden items-center justify-center text-white peer-checked:flex dark:text-neutral-950"
-          ><CheckIcon
-        /></span>
+          ><svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            style="display: block"
+          >
+            <path d="m2.5 8.5 4 4 7-9" /></svg
+        ></span>
       </span>
       Fuji
     </label>
@@ -53,8 +46,16 @@ const CheckIcon: FunctionalComponent = () =>
         />
         <span
           class="pointer-events-none absolute inset-0 hidden items-center justify-center text-white peer-checked:flex dark:text-neutral-950"
-          ><CheckIcon
-        /></span>
+          ><svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            style="display: block"
+          >
+            <path d="m2.5 8.5 4 4 7-9" /></svg
+        ></span>
       </span>
       Gala
     </label>
@@ -68,8 +69,16 @@ const CheckIcon: FunctionalComponent = () =>
         />
         <span
           class="pointer-events-none absolute inset-0 hidden items-center justify-center text-white peer-checked:flex dark:text-neutral-950"
-          ><CheckIcon
-        /></span>
+          ><svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            style="display: block"
+          >
+            <path d="m2.5 8.5 4 4 7-9" /></svg
+        ></span>
       </span>
       Granny Smith
     </label>

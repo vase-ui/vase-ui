@@ -18,4 +18,4 @@
  * - `env` for test environments.
  * - `mediaQuery` for CSS.
  */
-export * as platform from './parts';
+export * as platform from './platform/parts';

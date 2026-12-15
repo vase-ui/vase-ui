@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, h, shallowRef } from 'vue';
-import type { FunctionalComponent } from 'vue';
+import { computed, shallowRef } from 'vue';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { Combobox } from '@vase-ui/vue/combobox';
 
@@ -55,18 +54,6 @@ function measureItem(item: unknown) {
   );
 }
 
-const ICON_PROPS = {
-  width: '16',
-  height: '16',
-  viewBox: '0 0 16 16',
-  style: { display: 'block' },
-};
-
-const CheckIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'none', stroke: 'currentColor', ...attrs }, [
-    h('path', { d: 'm2.5 8.5 4 4 7-9' }),
-  ]);
-
 defineExpose({ virtualizer });
 </script>
 
@@ -100,7 +87,16 @@ defineExpose({ virtualizer });
         }"
       >
         <span v-if="state.selected" class="col-start-1">
-          <CheckIcon />
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            style="display: block"
+            fill="none"
+            stroke="currentColor"
+          >
+            <path d="m2.5 8.5 4 4 7-9" />
+          </svg>
         </span>
         <span class="col-start-2">{{ item.name }}</span>
       </Combobox.Item>

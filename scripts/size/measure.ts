@@ -23,6 +23,7 @@ export interface EntrySize {
 export interface PackageSize {
   packed: number;
   unpacked: number;
+  vaporSource: number;
   entries: Record<string, EntrySize>;
 }
 
@@ -66,7 +67,7 @@ export async function measurePackage(directory: string): Promise<PackageSize> {
     filename: string;
     size: number;
     unpackedSize: number;
-    files: { path: string }[];
+    files: { path: string; size: number }[];
   }[] = JSON.parse(
     execFileSync(
       'npm',
@@ -118,7 +119,10 @@ export async function measurePackage(directory: string): Promise<PackageSize> {
     }
     entries[name] = size;
   }
-  return { packed: pack.size, unpacked: pack.unpackedSize, entries };
+  const vaporSource = pack.files
+    .filter((file) => file.path.startsWith('vapor/'))
+    .reduce((sum, file) => sum + file.size, 0);
+  return { packed: pack.size, unpacked: pack.unpackedSize, vaporSource, entries };
 }
 
 if (import.meta.main) {

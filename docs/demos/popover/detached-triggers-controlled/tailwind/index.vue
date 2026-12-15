@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { h, shallowRef } from 'vue';
-import type { FunctionalComponent } from 'vue';
+import { shallowRef } from 'vue';
 import { Popover } from '@vase-ui/vue/popover';
 
 const demoPopover = Popover.createHandle();
@@ -17,23 +16,6 @@ function openProgrammatically() {
   triggerId.value = 'trigger-2';
   open.value = true;
 }
-
-const XIcon: FunctionalComponent = (_, { attrs }) =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      ...attrs,
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm4.5 4.5 7 7m-7 0 7-7' })],
-  );
 
 const triggerClassName =
   'flex h-8 items-center justify-center border border-neutral-950 dark:border-white bg-white dark:bg-neutral-950 px-3 text-sm font-normal whitespace-nowrap text-neutral-950 dark:text-white select-none hover:not-disabled:bg-neutral-100 dark:hover:not-disabled:bg-neutral-800 active:not-disabled:bg-neutral-200 dark:active:not-disabled:bg-neutral-700 disabled:border-neutral-500 disabled:text-neutral-500 data-pressed:bg-neutral-100 dark:data-pressed:bg-neutral-800 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white';
@@ -95,7 +77,18 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
               aria-label="Close"
               class="absolute top-2 right-2 flex size-7 items-center justify-center border-0 bg-transparent p-0 text-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 active:bg-neutral-200 dark:active:bg-neutral-700 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white"
             >
-              <XIcon />
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="square"
+                stroke-linejoin="round"
+                style="display: block"
+              >
+                <path d="m4.5 4.5 7 7m-7 0 7-7" />
+              </svg>
             </Popover.Close>
           </Popover.Popup>
         </Transition>

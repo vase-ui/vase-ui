@@ -1,25 +1,6 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Combobox } from '@vase-ui/vue/combobox';
 import styles from './index.module.css';
-
-const ICON_PROPS = {
-  width: '16',
-  height: '16',
-  viewBox: '0 0 16 16',
-  style: { display: 'block' },
-};
-
-const CaretUpDownIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'currentColor', ...attrs }, [
-    h('path', { d: 'M11 10H5l3 3.5zm0-4H5l3-3.5z' }),
-  ]);
-
-const CheckIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'none', stroke: 'currentColor', ...attrs }, [
-    h('path', { d: 'm2.5 8.5 4 4 7-9' }),
-  ]);
 
 interface Country {
   code: string;
@@ -248,7 +229,15 @@ const popupHiddenClass = styles.PopupHidden;
       <Combobox.Trigger :class="styles.Trigger">
         <Combobox.Value placeholder="Select country" />
         <Combobox.Icon :class="styles.TriggerIcon">
-          <CaretUpDownIcon />
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            style="display: block"
+            fill="currentColor"
+          >
+            <path d="M11 10H5l3 3.5zm0-4H5l3-3.5z" />
+          </svg>
         </Combobox.Icon>
       </Combobox.Trigger>
       <Combobox.Portal>
@@ -264,7 +253,16 @@ const popupHiddenClass = styles.PopupHidden;
                   <template #item="{ item: country }">
                     <Combobox.Item v-slot="{ state }" :value="country" :class="styles.Item">
                       <span v-if="state.selected" :class="styles.ItemIndicator">
-                        <CheckIcon />
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 16 16"
+                          style="display: block"
+                          fill="none"
+                          stroke="currentColor"
+                        >
+                          <path d="m2.5 8.5 4 4 7-9" />
+                        </svg>
                       </span>
                       <span :class="styles.ItemText">{{ country.label }}</span>
                     </Combobox.Item>

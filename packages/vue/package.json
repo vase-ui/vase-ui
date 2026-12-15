@@ -22,11 +22,13 @@
   "sideEffects": false,
   "files": [
     "dist",
+    "vapor",
     "THIRD_PARTY_NOTICES.md"
   ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "vapor": "./vapor/index.ts",
       "default": "./dist/index.js"
     },
     "./nuxt": {
@@ -35,6 +37,7 @@
     },
     "./*": {
       "types": "./dist/*/index.d.ts",
+      "vapor": "./vapor/*/index.ts",
       "default": "./dist/*/index.js"
     },
     "./package.json": "./package.json"
@@ -70,10 +73,14 @@
   },
   "peerDependencies": {
     "nuxt": ">=3.0.0",
+    "typescript": "^5.0.0 || ^6.0.0",
     "vue": "^3.5.46 || ^3.6.0-0"
   },
   "peerDependenciesMeta": {
     "nuxt": {
+      "optional": true
+    },
+    "typescript": {
       "optional": true
     }
   },

@@ -39,7 +39,7 @@ The date and time components need the global `Temporal`. Where the JavaScript en
 
 Vase UI needs Vue 3.5.46 or later. `vue` is a peer dependency of the package.
 
-An application in [Vapor mode](/handbook/composition#vapor-mode) renders the parts with the `vaporInteropPlugin` of Vue.
+The [Vapor parts](/handbook/composition#vapor-mode) need Vue 3.6.0-rc.19 or later. Install `typescript` (version 5 or 6) as a dev dependency to compile them. The default parts use the virtual DOM and do not need TypeScript.
 
 ## Benchmarks
 
@@ -72,7 +72,7 @@ A `*` marks each cell below 1, where the other library is faster. It links to th
 ### How to read the numbers
 
 - We measure each Vue library in two setups. A virtual DOM app is a Vue 3.5 app of `createApp`. A Vapor app is a Vue 3.6 app of `createVaporApp`.
-- Each library on this page is made of virtual DOM components. A Vapor app renders them through `vaporInteropPlugin`, so each app of a library in that setup also holds the runtime of the plugin.
+- Each benchmark uses the virtual DOM components of the library. A Vapor app renders them through `vaporInteropPlugin`, so each app of a library in that setup also holds the runtime of the plugin.
 - Vue 3.6 is a prerelease. A failure in a Vapor app can be a fault of the prerelease.
 - Each comparison is between libraries in one setup. The page does not compare the two setups.
 - A time or memory cell gives the median and the 90th percentile (p90) of the samples. In each column of a Vue library except Vase UI, it also gives the ratio to Vase UI, with its 99% interval.

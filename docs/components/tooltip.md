@@ -123,8 +123,6 @@ The methods `open()` and `close()` of the handle need a mounted `Tooltip.Root` w
 
 <<< ../demos/tooltip/detached-triggers-simple/tailwind/index.vue
 
-<<< ../demos/tooltip/icons-tw.ts
-
 :::
 
 </DemoSource>
@@ -172,8 +170,6 @@ The second argument of `openChange` has `trigger`, the element of the trigger th
 
 <<< ../demos/tooltip/detached-triggers-controlled/tailwind/index.vue
 
-<<< ../demos/tooltip/icons-tw.ts
-
 :::
 
 </DemoSource>
@@ -218,8 +214,6 @@ Use a viewport only when one popup has more than one trigger, and the content ch
 ::: code-group
 
 <<< ../demos/tooltip/detached-triggers-full/tailwind/index.vue
-
-<<< ../demos/tooltip/icons-tw.ts
 
 :::
 

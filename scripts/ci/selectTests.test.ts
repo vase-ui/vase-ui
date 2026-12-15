@@ -5,7 +5,7 @@ import type { Change, Selection } from './selectTests.ts';
 
 const PACKAGE_FILES = [
   'packages/vue/src/common/server.node.test.ts',
-  'packages/vue/src/common/platform/index.ts',
+  'packages/vue/src/common/platform/parts.ts',
   'packages/vue/src/slider/SliderFamily.test.tsx',
   'packages/vue/src/slider/root/SliderRoot.test.tsx',
   'packages/vue/src/slider/thumb/SliderThumb.test.tsx',
@@ -36,6 +36,7 @@ const RUN_EACH_TEST_PATHS = [
   'docs/tsconfig.json',
   'packages/vue/tsconfig.test.json',
   'packages/vue/vitest.config.ts',
+  'packages/vue/scripts/vapor.ts',
   'packages/vue/test/server/renderToHtml.ts',
   'packages/vue/test/server/printSegmentLayouts.ts',
   'packages/vue/test/webkitFullKeyboardAccess.sh',
@@ -78,12 +79,12 @@ const rows: { name: string; changes: Change[]; selection: Selection; files?: str
     selection: ALL,
   },
   {
-    name: 'a file of a fixture runs `test-nuxt` only',
+    name: 'a file of a fixture runs only the fixture jobs',
     changes: modified('fixtures/nuxt/app/pages/slider.vue'),
     selection: { tests: 'none', related: [], fixtures: true },
   },
   {
-    name: 'a configuration file of a fixture runs `test-nuxt` only',
+    name: 'a configuration file of a fixture runs only the fixture jobs',
     changes: modified('fixtures/vite/published/vite.config.ts'),
     selection: { tests: 'none', related: [], fixtures: true },
   },
@@ -137,11 +138,11 @@ const rows: { name: string; changes: Change[]; selection: Selection; files?: str
   },
   {
     name: 'a module below a test file that imports each module of its folder at run time',
-    changes: modified('packages/vue/src/common/platform/index.ts'),
+    changes: modified('packages/vue/src/common/platform/parts.ts'),
     selection: {
       tests: 'related',
       related: [
-        'packages/vue/src/common/platform/index.ts',
+        'packages/vue/src/common/platform/parts.ts',
         'packages/vue/src/common/server.node.test.ts',
       ],
       fixtures: true,
@@ -176,11 +177,38 @@ const rows: { name: string; changes: Change[]; selection: Selection; files?: str
   },
   {
     name: 'a demo: Vitest finds its test files in the module graph',
+    changes: modified('docs/demos/slider/marks/css-modules/index.vue'),
+    selection: {
+      tests: 'related',
+      related: ['docs/demos/slider/marks/css-modules/index.vue'],
+      fixtures: false,
+    },
+  },
+  {
+    name: 'the CSS Modules variant of a hero demo runs the fixtures',
     changes: modified('docs/demos/slider/hero/css-modules/index.vue'),
     selection: {
       tests: 'related',
       related: ['docs/demos/slider/hero/css-modules/index.vue'],
-      fixtures: false,
+      fixtures: true,
+    },
+  },
+  {
+    name: 'a style sheet that a family shares with its hero demo runs the fixtures',
+    changes: modified('docs/demos/accordion/_index.module.css'),
+    selection: {
+      tests: 'related',
+      related: ['docs/demos/accordion/_index.module.css'],
+      fixtures: true,
+    },
+  },
+  {
+    name: 'a hero demo of the published package runs the fixtures too',
+    changes: modified('docs/demos/toast/hero/tailwind/ToastList.vue'),
+    selection: {
+      tests: 'related',
+      related: ['docs/demos/toast/hero/tailwind/ToastList.vue'],
+      fixtures: true,
     },
   },
   {

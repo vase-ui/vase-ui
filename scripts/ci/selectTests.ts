@@ -19,7 +19,7 @@ export interface Selection {
   tests: 'all' | 'related' | 'none';
   /** Paths from the root of the repository. Empty unless `tests` is `related`. */
   related: string[];
-  /** `true` when the job of the fixtures, `test-nuxt`, must run. */
+  /** `true` when the fixture jobs must run. */
   fixtures: boolean;
 }
 
@@ -37,6 +37,7 @@ const RUN_EACH_TEST = [
   /^patches\//,
   /^\.node-version$/,
   /(?:^|\/)tsconfig[^/]*\.json$/,
+  /^packages\/vue\/scripts\/vapor\.ts$/,
   /^packages\/vue\/vitest\.[^/]*config\.ts$/,
   // The module graph misses two files of `test/server`: `renderOnServer` loads `renderToHtml.ts` by
   // a path, and a test runs `printSegmentLayouts.ts` in a child process. The configuration starts
@@ -86,7 +87,7 @@ const SAFE_PATH = /^[\w@.+/-]+$/;
 const matches = (patterns: readonly RegExp[], path: string) =>
   patterns.some((pattern) => pattern.test(path));
 
-/** `test-nuxt` builds the package, so a file that the build can read can change its result. */
+/** Each fixture job builds the package, so a file that the build can read can change its result. */
 function isReadByBuild(path: string): boolean {
   return (
     path.startsWith(PACKAGE) && !path.startsWith(`${PACKAGE}test/`) && !TEST_OR_TYPE_TEST.test(path)
@@ -139,7 +140,12 @@ export function selectTests(
     return all;
   }
 
-  const fixtures = paths.some((path) => path.startsWith(FIXTURES) || isReadByBuild(path));
+  const fixtures = paths.some(
+    (path) =>
+      path.startsWith(FIXTURES) ||
+      isReadByBuild(path) ||
+      /^docs\/demos\/[^/]+\/(?:hero\/|[^/]+\.module\.css$)/.test(path),
+  );
   const loadedPaths = paths.filter(
     (path) => matches(LOADED_BY_TESTS, path) && !matches(READ_BY_NO_TEST, path),
   );

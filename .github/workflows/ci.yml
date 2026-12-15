@@ -217,12 +217,58 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - name: Pack release files
+        working-directory: packages/vue
+        run: npm pack --pack-destination "$RUNNER_TEMP"
+      - name: Install tarball in fixtures
+        run: pnpm --filter @vase-ui/nuxt-fixture --filter @vase-ui/vite-fixture add "$RUNNER_TEMP"/vase-ui-vue-*.tgz
       - run: pnpm --filter @vase-ui/nuxt-fixture typecheck
       - run: pnpm --filter @vase-ui/vite-fixture typecheck
       - run: pnpm test:nuxt
       - run: pnpm --filter @vase-ui/vue --filter @vase-ui/vite-fixture update --save-exact vue@3.5.46
       - run: pnpm --filter @vase-ui/vite-fixture test:published:floor
+      - name: Use same Vue release candidate for Nuxt and app
+        run: |
+          echo "overrides:" >> pnpm-workspace.yaml
+          echo "  vue: '3.6.0-rc.19'" >> pnpm-workspace.yaml
+          pnpm install --no-frozen-lockfile
+      - name: Test Vapor SSR and hydration in Nuxt
+        run: pnpm --filter @vase-ui/nuxt-fixture test:published:vapor
+
+  test-published-heroes:
+    name: Test published heroes
+    needs: select
+    if: ${{ !cancelled() && needs.select.result != 'failure' && needs.select.outputs.fixtures != 'false' }}
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --user 1001 --ipc=host
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Pack release files
+        working-directory: packages/vue
+        run: npm pack --pack-destination "$RUNNER_TEMP"
+      - name: Install Vue release candidate
+        run: pnpm install:vue-3.6
+      - name: Install tarball in fixture
+        run: pnpm --filter @vase-ui/vite-fixture add "$RUNNER_TEMP"/vase-ui-vue-*.tgz
+      - name: Test hero demos in three browsers
+        run: pnpm --filter @vase-ui/vite-fixture test:published:heroes
 
   # This job builds the package and the site again, beside `check`, so that `check` does not take
   # longer. Then it runs axe-core on each page of the built site, it checks the focus of the search
@@ -251,7 +297,6 @@ jobs:
       - run: pnpm docs:search-focus
       - run: pnpm docs:ios-backdrop
 
-  # A prerelease of a dependency must not block a merge, so `required` does not need this job.
   # The root script `install:vue-3.6` gives the release candidate of Vue that the job installs.
   test-vue-rc:
     needs: select
@@ -327,7 +372,6 @@ jobs:
           --reporter default --reporter ./test/vaporParts/reportCauses.ts
 
   # The project `vapor-parts` compiles each part as a Vapor component, with the Vue of `test-vue-rc`.
-  # A prerelease of a dependency must not block a merge, so `required` does not need this job.
   # The job has no `continue-on-error`, so a failure shows on the pull request.
   # Run each file for `vapor-parts` in `expectedFailures.json`. An entry can change
   # the result of a test file that does not import the list.
@@ -414,13 +458,24 @@ jobs:
     # Do not use `always()`. It starts this job in a cancelled run. The job waits for a runner
     # and holds the concurrency group, so the run of the new commit starts no job.
     if: ${{ !cancelled() }}
-    needs: [select, check, pr-title, docs-axe, test-node, test-browser, test-vue-floor, test-nuxt]
+    needs:
+      [
+        select,
+        check,
+        pr-title,
+        docs-axe,
+        test-node,
+        test-browser,
+        test-vue-floor,
+        test-nuxt,
+        test-published-heroes,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
       # A job is skipped for one reason only. `select` skips itself in the merge queue. On a pull
-      # request, `select` skips a test job that has nothing to run. Each of the last five conditions
+      # request, `select` skips a test job that has nothing to run. Each of the last six conditions
       # fails when a job is skipped without that reason, and when the reason holds and the job ran.
       - if: >-
           contains(needs.*.result, 'failure')
@@ -433,4 +488,5 @@ jobs:
           || (needs.test-browser.result == 'skipped') != (needs.select.outputs.tests == 'none')
           || (needs.test-vue-floor.result == 'skipped') != (needs.select.outputs.tests == 'none')
           || (needs.test-nuxt.result == 'skipped') != (needs.select.outputs.fixtures == 'false')
+          || (needs.test-published-heroes.result == 'skipped') != (needs.select.outputs.fixtures == 'false')
         run: exit 1

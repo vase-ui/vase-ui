@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { h, onMounted, onUnmounted, ref } from 'vue';
-import type { FunctionalComponent } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import { NavigationMenu } from '@vase-ui/vue/navigation-menu';
 import { audienceMenus, guideLinks, guidesPanel } from '../data';
 import styles from './index.module.css';
@@ -19,19 +18,6 @@ onMounted(() => {
   desktopQuery.addEventListener('change', updateDesktop);
 });
 onUnmounted(() => desktopQuery?.removeEventListener('change', updateDesktop));
-
-const CaretDownIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M12 6H4l4 4.5z' })],
-  );
 </script>
 
 <template>
@@ -41,7 +27,15 @@ const CaretDownIcon: FunctionalComponent = () =>
         <NavigationMenu.Trigger :class="styles.Trigger">
           Product
           <NavigationMenu.Icon :class="styles.Icon">
-            <CaretDownIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              style="display: block"
+            >
+              <path d="M12 6H4l4 4.5z" />
+            </svg>
           </NavigationMenu.Icon>
         </NavigationMenu.Trigger>
         <NavigationMenu.Content
@@ -92,7 +86,15 @@ const CaretDownIcon: FunctionalComponent = () =>
         <NavigationMenu.Trigger :class="styles.Trigger">
           Learn
           <NavigationMenu.Icon :class="styles.Icon">
-            <CaretDownIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              style="display: block"
+            >
+              <path d="M12 6H4l4 4.5z" />
+            </svg>
           </NavigationMenu.Icon>
         </NavigationMenu.Trigger>
         <NavigationMenu.Content

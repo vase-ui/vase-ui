@@ -100,7 +100,7 @@ Give the `items` prop to `<Select.Root>` to render the label of the selected ite
 
 <<< ./select/Items.vue{4-9,13}
 
-An item label and the `placeholder` of `<Select.Value>` have the type `ItemLabel`. Use text, a number, a component or a function that returns the content. The component gets no props. In [Vapor mode](/handbook/composition#vapor-mode), install `vaporInteropPlugin`.
+An item label and the `placeholder` of `<Select.Value>` have the type `ItemLabel`. Use text, a number, a component or a function that returns the content. The component gets no props. In [Vapor mode](/handbook/composition#labels), a label function needs `vaporInteropPlugin`.
 
 The default slot of `<Select.Value>` renders a formatted value. Its slot prop `value` is the selected value:
 

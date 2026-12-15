@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Select } from '@vase-ui/vue/select';
 
 const languages = {
@@ -30,23 +28,6 @@ function renderValue(value: Language[]) {
   return firstLanguage + additionalLanguages;
 }
 
-const ICON_PROPS = {
-  width: '16',
-  height: '16',
-  viewBox: '0 0 16 16',
-  style: { display: 'block' },
-};
-
-const CaretUpDownIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'currentColor', ...attrs }, [
-    h('path', { d: 'M11 10H5l3 3.5zm0-4H5l3-3.5z' }),
-  ]);
-
-const CheckIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'none', stroke: 'currentColor', ...attrs }, [
-    h('path', { d: 'm2.5 8.5 4 4 7-9' }),
-  ]);
-
 const popupHiddenClass = 'scale-[0.98] opacity-0';
 </script>
 
@@ -66,7 +47,15 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
           {{ renderValue(value) }}
         </Select.Value>
         <Select.Icon>
-          <CaretUpDownIcon />
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            style="display: block"
+            fill="currentColor"
+          >
+            <path d="M11 10H5l3 3.5zm0-4H5l3-3.5z" />
+          </svg>
         </Select.Icon>
       </Select.Trigger>
       <Select.Portal>
@@ -87,7 +76,16 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
                 v-slot="{ state }"
               >
                 <span v-if="state.selected" class="col-start-1">
-                  <CheckIcon />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    style="display: block"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <path d="m2.5 8.5 4 4 7-9" />
+                  </svg>
                 </span>
                 <Select.ItemText class="col-start-2">{{ languages[value] }}</Select.ItemText>
               </Select.Item>

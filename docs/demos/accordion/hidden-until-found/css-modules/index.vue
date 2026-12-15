@@ -1,24 +1,6 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Accordion } from '@vase-ui/vue/accordion';
 import styles from '../../_index.module.css';
-
-const PlusIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M1.5 8h13M8 14.5v-13' })],
-  );
 </script>
 
 <template>
@@ -27,7 +9,19 @@ const PlusIcon: FunctionalComponent = () =>
       <Accordion.Header :class="styles.Header">
         <Accordion.Trigger :class="styles.Trigger">
           How long does shipping take?
-          <PlusIcon :class="styles.Icon" />
+          <svg
+            :class="styles.Icon"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="square"
+            stroke-linejoin="round"
+            style="display: block"
+          >
+            <path d="M1.5 8h13M8 14.5v-13" />
+          </svg>
         </Accordion.Trigger>
       </Accordion.Header>
       <Accordion.Panel :class="styles.FoundPanel">
@@ -41,7 +35,19 @@ const PlusIcon: FunctionalComponent = () =>
       <Accordion.Header :class="styles.Header">
         <Accordion.Trigger :class="styles.Trigger">
           What is your return policy?
-          <PlusIcon :class="styles.Icon" />
+          <svg
+            :class="styles.Icon"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="square"
+            stroke-linejoin="round"
+            style="display: block"
+          >
+            <path d="M1.5 8h13M8 14.5v-13" />
+          </svg>
         </Accordion.Trigger>
       </Accordion.Header>
       <Accordion.Panel :class="styles.FoundPanel">
@@ -56,7 +62,19 @@ const PlusIcon: FunctionalComponent = () =>
       <Accordion.Header :class="styles.Header">
         <Accordion.Trigger :class="styles.Trigger">
           Do you ship internationally?
-          <PlusIcon :class="styles.Icon" />
+          <svg
+            :class="styles.Icon"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="square"
+            stroke-linejoin="round"
+            style="display: block"
+          >
+            <path d="M1.5 8h13M8 14.5v-13" />
+          </svg>
         </Accordion.Trigger>
       </Accordion.Header>
       <Accordion.Panel :class="styles.FoundPanel">
@@ -71,7 +89,19 @@ const PlusIcon: FunctionalComponent = () =>
       <Accordion.Header :class="styles.Header">
         <Accordion.Trigger :class="styles.Trigger">
           How can I track my order?
-          <PlusIcon :class="styles.Icon" />
+          <svg
+            :class="styles.Icon"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="square"
+            stroke-linejoin="round"
+            style="display: block"
+          >
+            <path d="M1.5 8h13M8 14.5v-13" />
+          </svg>
         </Accordion.Trigger>
       </Accordion.Header>
       <Accordion.Panel :class="styles.FoundPanel">

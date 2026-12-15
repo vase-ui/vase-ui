@@ -1,28 +1,9 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Select } from '@vase-ui/vue/select';
 import { Toggle } from '@vase-ui/vue/toggle';
 import { ToggleGroup } from '@vase-ui/vue/toggle-group';
 import { Toolbar } from '@vase-ui/vue/toolbar';
 import styles from './index.module.css';
-
-const ICON_PROPS = {
-  width: '16',
-  height: '16',
-  viewBox: '0 0 16 16',
-  style: { display: 'block' },
-};
-
-const CaretUpDownIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'currentColor', ...attrs }, [
-    h('path', { d: 'M11 10H5l3 3.5zm0-4H5l3-3.5z' }),
-  ]);
-
-const CheckIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'none', stroke: 'currentColor', ...attrs }, [
-    h('path', { d: 'm2.5 8.5 4 4 7-9' }),
-  ]);
 
 const popupHiddenClass = styles.PopupHidden;
 </script>
@@ -53,7 +34,15 @@ const popupHiddenClass = styles.PopupHidden;
           <Select.Trigger v-bind="props" :ref="elementRef">
             <Select.Value />
             <Select.Icon>
-              <CaretUpDownIcon />
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                style="display: block"
+                fill="currentColor"
+              >
+                <path d="M11 10H5l3 3.5zm0-4H5l3-3.5z" />
+              </svg>
             </Select.Icon>
           </Select.Trigger>
         </template>
@@ -68,13 +57,31 @@ const popupHiddenClass = styles.PopupHidden;
             <Select.Popup :class="styles.Popup">
               <Select.Item :class="styles.Item" value="Helvetica" v-slot="{ state }">
                 <span v-if="state.selected" :class="styles.ItemIndicator">
-                  <CheckIcon />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    style="display: block"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <path d="m2.5 8.5 4 4 7-9" />
+                  </svg>
                 </span>
                 <Select.ItemText :class="styles.ItemText">Helvetica</Select.ItemText>
               </Select.Item>
               <Select.Item :class="styles.Item" value="Arial" v-slot="{ state }">
                 <span v-if="state.selected" :class="styles.ItemIndicator">
-                  <CheckIcon />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    style="display: block"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <path d="m2.5 8.5 4 4 7-9" />
+                  </svg>
                 </span>
                 <Select.ItemText :class="styles.ItemText">Arial</Select.ItemText>
               </Select.Item>

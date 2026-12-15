@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { h, shallowRef } from 'vue';
-import type { FunctionalComponent } from 'vue';
+import { shallowRef } from 'vue';
 import { Popover } from '@vase-ui/vue/popover';
 import styles from '../../_index.module.css';
 
@@ -18,23 +17,6 @@ function openProgrammatically() {
   triggerId.value = 'trigger-2';
   open.value = true;
 }
-
-const XIcon: FunctionalComponent = (_, { attrs }) =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      ...attrs,
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm4.5 4.5 7 7m-7 0 7-7' })],
-  );
 
 const popupHiddenClass = styles.PopupHidden;
 </script>
@@ -75,7 +57,18 @@ const popupHiddenClass = styles.PopupHidden;
             </Popover.Description>
             <a href="#" :class="styles.Link">View shipping policy</a>
             <Popover.Close aria-label="Close" :class="styles.Close">
-              <XIcon />
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="square"
+                stroke-linejoin="round"
+                style="display: block"
+              >
+                <path d="m4.5 4.5 7 7m-7 0 7-7" />
+              </svg>
             </Popover.Close>
           </Popover.Popup>
         </Transition>

@@ -9,6 +9,7 @@ import { configDefaults, defineConfig, type TestProjectInlineConfiguration } fro
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
 import { appSupport, compileProbe } from './test/server/appSupport.ts';
 import { lockClipboard, unlockClipboard } from './test/server/clipboard.ts';
+import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
 import { collectGarbage } from './test/server/collectGarbage.ts';
 import { contextOptions, engineInstances } from './test/server/engineInstances.ts';
 import { renderOnServer } from './test/server/renderOnServer.ts';
@@ -16,16 +17,16 @@ import { failuresFor, files } from './test/vaporParts/failures.ts';
 import type { AppKind } from './test/render.ts';
 
 /**
- * Compiles the SFCs that `vapor` matches in Vapor mode. The option `features.vapor` of plugin-vue
+ * Compiles the fixtures of a Vapor app in Vapor mode. The option `features.vapor` of plugin-vue
  * does not fit: plugin-vue keeps each compiled script for a parsed source, so a project would get
  * the script that another project compiled from the same source.
  */
-function vaporMode(vapor: RegExp | undefined): Plugin {
+function vaporFixtures(): Plugin {
   return {
-    name: 'vapor-mode',
+    name: 'vapor-fixtures',
     enforce: 'pre',
     transform(code, id) {
-      return vapor?.test(id)
+      return /\/test\/fixtures\/\w+\.vue$/.test(id)
         ? code.replace(/<script\b[^>]*\bsetup\b(?! vapor)/, (tag) => `${tag} vapor`)
         : undefined;
     },
@@ -49,14 +50,13 @@ class RoundRobinSequencer extends BaseSequencer {
   }
 }
 
-function setup(
-  mode: string,
-  name: string,
-  app: AppKind,
-  vapor?: RegExp,
-): TestProjectInlineConfiguration {
+function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfiguration {
   return {
-    plugins: [vaporMode(vapor), vue()],
+    plugins: [
+      app.startsWith('vapor') && vaporFixtures(),
+      (app === 'vapor' || app === 'vdom-interop') && compilePartsAsVapor(),
+      vue(),
+    ],
     define: {
       'process.env.NODE_ENV': JSON.stringify('test'),
     },
@@ -114,9 +114,9 @@ export default defineConfig(({ mode }) => ({
     sequence: { sequencer: RoundRobinSequencer },
     projects: [
       setup(mode, 'vdom app, vdom parts', 'vdom'),
-      setup(mode, 'vapor app, vdom parts', 'vapor-interop', /\/test\/fixtures\/\w+\.vue$/),
-      setup(mode, 'vapor app, vapor parts', 'vapor', /\.vue$/),
-      setup(mode, 'vdom app, vapor parts', 'vdom-interop', /\/src\/[\w-]+\/\w+\.vue$/),
+      setup(mode, 'vapor app, vdom parts', 'vapor-interop'),
+      setup(mode, 'vapor app, vapor parts', 'vapor'),
+      setup(mode, 'vdom app, vapor parts', 'vdom-interop'),
     ],
   },
 }));

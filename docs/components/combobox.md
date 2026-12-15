@@ -142,7 +142,7 @@ When the data loads or changes at run time, make the collection in a `computed`.
 
 Use primitive items for a simple list. Use object values when the selected record is useful state of the app. Use `createItems()` when the selection needs a stable primitive ID and the list uses object records.
 
-The `placeholder` of `<Combobox.Value>` has the type `ItemLabel`. Use text, a number, a component or a function that returns the content. The `label` of an item accepts the same content. The component gets no props. In [Vapor mode](/handbook/composition#vapor-mode), install `vaporInteropPlugin`.
+The `placeholder` of `<Combobox.Value>` has the type `ItemLabel`. Use text, a number, a component or a function that returns the content. The `label` of an item accepts the same content. The component gets no props. In [Vapor mode](/handbook/composition#labels), a label function needs `vaporInteropPlugin`.
 
 For an item with a rich label, the input and the filter use the text of its `value`. The `itemToStringLabel` prop and the `getLabel` option of `createItems()` supply text for the input, the filter and `<Combobox.Value>`.
 

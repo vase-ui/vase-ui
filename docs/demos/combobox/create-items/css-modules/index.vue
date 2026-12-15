@@ -1,39 +1,9 @@
 <script setup lang="ts">
-import { h, useId } from 'vue';
-import type { FunctionalComponent } from 'vue';
+import { useId } from 'vue';
 import { Combobox } from '@vase-ui/vue/combobox';
 import styles from './index.module.css';
 
 const id = useId();
-
-const ICON_PROPS = {
-  width: '16',
-  height: '16',
-  viewBox: '0 0 16 16',
-  style: { display: 'block' },
-};
-
-const CheckIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'none', stroke: 'currentColor', ...attrs }, [
-    h('path', { d: 'm2.5 8.5 4 4 7-9' }),
-  ]);
-
-const XIcon: FunctionalComponent = (_, { attrs }) =>
-  h(
-    'svg',
-    {
-      ...ICON_PROPS,
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      ...attrs,
-    },
-    [h('path', { d: 'm4.5 4.5 7 7m-7 0 7-7' })],
-  );
-
-const CaretDownIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'currentColor', ...attrs }, [h('path', { d: 'M12 6H4l4 4.5z' })]);
 
 interface Fruit {
   id: string;
@@ -75,10 +45,29 @@ const popupHiddenClass = styles.PopupHidden;
         <Combobox.Input :id="id" placeholder="e.g. Apple" :class="styles.Input" />
         <div :class="styles.ActionButtons">
           <Combobox.Clear :class="styles.Clear" aria-label="Clear selection">
-            <XIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              style="display: block"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="square"
+              stroke-linejoin="round"
+            >
+              <path d="m4.5 4.5 7 7m-7 0 7-7" />
+            </svg>
           </Combobox.Clear>
           <Combobox.Trigger :class="styles.Trigger" aria-label="Open popup">
-            <CaretDownIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              style="display: block"
+              fill="currentColor"
+            >
+              <path d="M12 6H4l4 4.5z" />
+            </svg>
           </Combobox.Trigger>
         </div>
       </Combobox.InputGroup>
@@ -95,7 +84,16 @@ const popupHiddenClass = styles.PopupHidden;
               <template #item="{ item }">
                 <Combobox.Item v-slot="{ state }" :value="item.id" :class="styles.Item">
                   <span v-if="state.selected" :class="styles.ItemIndicator">
-                    <CheckIcon />
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      style="display: block"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      <path d="m2.5 8.5 4 4 7-9" />
+                    </svg>
                   </span>
                   <span :class="styles.ItemText">{{ item.name }}</span>
                 </Combobox.Item>

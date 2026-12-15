@@ -1,5 +1,6 @@
 node_modules/
 dist/
+packages/vue/vapor/
 .nuxt/
 .output/
 .package-check/

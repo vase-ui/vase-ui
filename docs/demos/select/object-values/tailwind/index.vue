@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Select } from '@vase-ui/vue/select';
 
 interface ShippingMethod {
@@ -31,31 +29,6 @@ const shippingMethods: ShippingMethod[] = [
   },
 ];
 
-const ICON_PROPS = {
-  width: '16',
-  height: '16',
-  viewBox: '0 0 16 16',
-  style: { display: 'block' },
-};
-
-const CaretUpDownIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'currentColor', ...attrs }, [
-    h('path', { d: 'M11 10H5l3 3.5zm0-4H5l3-3.5z' }),
-  ]);
-
-const CheckIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'none', stroke: 'currentColor', ...attrs }, [
-    h('path', { d: 'm2.5 8.5 4 4 7-9' }),
-  ]);
-
-const CaretUpIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'currentColor', ...attrs }, [
-    h('path', { d: 'M12 10H4l4-4.5z' }),
-  ]);
-
-const CaretDownIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'currentColor', ...attrs }, [h('path', { d: 'M12 6H4l4 4.5z' })]);
-
 const popupHiddenClass = 'scale-[0.98] opacity-0';
 </script>
 
@@ -77,7 +50,15 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
           </span>
         </Select.Value>
         <Select.Icon>
-          <CaretUpDownIcon />
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            style="display: block"
+            fill="currentColor"
+          >
+            <path d="M11 10H5l3 3.5zm0-4H5l3-3.5z" />
+          </svg>
         </Select.Icon>
       </Select.Trigger>
       <Select.Portal>
@@ -89,7 +70,15 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
               <Select.ScrollUpArrow
                 class="top-0 z-[1] flex h-4 w-full cursor-default items-center justify-center bg-white text-center text-xs before:absolute data-[side=none]:before:top-[-100%] before:left-0 before:h-full before:w-full before:content-[''] dark:bg-neutral-950"
               >
-                <CaretUpIcon />
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  style="display: block"
+                  fill="currentColor"
+                >
+                  <path d="M12 10H4l4-4.5z" />
+                </svg>
               </Select.ScrollUpArrow>
               <Select.List
                 class="relative py-1 scroll-py-6 overflow-y-auto max-h-[var(--available-height)]"
@@ -105,7 +94,16 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
                     v-if="state.selected"
                     class="col-start-1 flex items-center justify-center self-start relative top-[0.4em]"
                   >
-                    <CheckIcon />
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      style="display: block"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      <path d="m2.5 8.5 4 4 7-9" />
+                    </svg>
                   </span>
                   <Select.ItemText class="col-start-2 flex flex-col gap-0.5">
                     <span class="text-sm">{{ method.name }}</span>
@@ -120,7 +118,15 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
               <Select.ScrollDownArrow
                 class="bottom-0 z-[1] flex h-4 w-full cursor-default items-center justify-center bg-white text-center text-xs before:absolute before:left-0 before:h-full before:w-full before:content-[''] data-[side=none]:before:bottom-[-100%] dark:bg-neutral-950"
               >
-                <CaretDownIcon />
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  style="display: block"
+                  fill="currentColor"
+                >
+                  <path d="M12 6H4l4 4.5z" />
+                </svg>
               </Select.ScrollDownArrow>
             </Select.Popup>
           </Transition>
