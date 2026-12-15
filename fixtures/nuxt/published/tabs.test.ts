@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { setup, url } from '@nuxt/test-utils/e2e';
 import { chromium, firefox, webkit } from 'playwright-core';
 import { expect, it, onTestFinished } from 'vitest';
-import { production, rootDir } from '../test/config';
+import { parts, production, rootDir } from '../test/config';
 
 if (!realpathSync(resolve(rootDir, 'node_modules/@vase-ui/vue')).includes('/node_modules/')) {
   throw new Error('Install the tarball of @vase-ui/vue in the fixture first.');
@@ -12,7 +12,7 @@ if (!realpathSync(resolve(rootDir, 'node_modules/@vase-ui/vue')).includes('/node
 await setup(production);
 
 it.each(Object.entries({ chromium, firefox, webkit }))(
-  'renders Vapor tabs on the server and hydrates them in %s',
+  'renders tabs on the server and hydrates them in %s',
   async (_name, engine) => {
     const browser = await engine.launch();
     onTestFinished(() => browser.close());
@@ -26,7 +26,7 @@ it.each(Object.entries({ chromium, firefox, webkit }))(
     const response = await page.goto(url('/tabs'));
     expect(response?.status()).toBe(200);
     const html = await response?.text();
-    expect(html).toContain('data-parts="vapor"');
+    expect(html).toContain(`data-parts="${parts}"`);
     expect(html).toContain('document.currentScript');
     await page.waitForFunction(
       () =>

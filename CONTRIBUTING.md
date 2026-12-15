@@ -443,7 +443,7 @@ A production build has no error texts:
 - A test can read a file by its path and not import it. Keep such a file in the folder of the test or below it. For a file elsewhere, add its path to the files of `scripts/ci/selectTests.ts` that run each test file.
 - Set the `timeout-minutes` of a job to 1.5 times the 95th percentile of its passed runs in the merge queue. Round it up to a multiple of 5 minutes. For a job with a matrix, use the slowest entry. When a passed run takes more than two thirds of the limit, measure the job again.
 - On macOS, `test/server/engineInstances.ts` starts WebKit with full keyboard access through `test/webkitFullKeyboardAccess.sh`. Full keyboard access does not put a link in the order of the Tab key. So a case that tabs to a link fails in WebKit on macOS.
-- The job `test-nuxt` installs the tarball and runs the module and page tests with both export conditions. The script `test:published:vapor` of `fixtures/nuxt` also checks the Vapor build of Tabs in all three browsers. The check `required` needs that job.
+- The job `test-nuxt` installs the tarball and runs the module and page tests with both export conditions. The scripts `test:published:vdom` and `test:published:vapor` of `fixtures/nuxt` also check Tabs in all three browsers. The check `required` needs that job.
 
 ### Test helpers
 

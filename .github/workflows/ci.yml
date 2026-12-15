@@ -21,9 +21,7 @@ concurrency:
 # home folder of another user. `--ipc=host` gives Chromium the shared memory of the runner.
 # CONTRIBUTING.md, "Tool versions", says when to change the tag.
 jobs:
-  # A pull request runs only the tests that its changed files can affect. The merge queue skips
-  # this job, so each test job there runs each test file. CONTRIBUTING.md, "Where a test runs",
-  # gives the rules.
+  # The Vue 3.6 jobs use the selection only to skip runs with no tests.
   select:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
@@ -224,7 +222,8 @@ jobs:
         run: pnpm --filter @vase-ui/nuxt-fixture --filter @vase-ui/vite-fixture add "$RUNNER_TEMP"/vase-ui-vue-*.tgz
       - run: pnpm --filter @vase-ui/nuxt-fixture typecheck
       - run: pnpm --filter @vase-ui/vite-fixture typecheck
-      - run: pnpm test:nuxt
+      - name: Test virtual DOM SSR and hydration in Nuxt
+        run: pnpm --filter @vase-ui/nuxt-fixture test:published:vdom
       - run: pnpm --filter @vase-ui/vue --filter @vase-ui/vite-fixture update --save-exact vue@3.5.46
       - run: pnpm --filter @vase-ui/vite-fixture test:published:floor
       - name: Use same Vue release candidate for Nuxt and app
@@ -382,7 +381,6 @@ jobs:
       - if: ${{ matrix.project == 'chromium' }}
         uses: ./.github/actions/vitest
         with:
-          command: ${{ needs.select.outputs.vitest-command }}
           project: node
       - if: ${{ matrix.project == 'chromium' }}
         uses: ./.github/actions/vitest
