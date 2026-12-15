@@ -1,4 +1,4 @@
-import { describe, expect, inject, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import PopupContentFamilies from '../../test/fixtures/PopupContentFamilies.vue';
@@ -35,9 +35,7 @@ const CONTENT_FAMILIES = [
   'navigation-menu-content',
 ] as const;
 
-const MODES = inject('app').startsWith('vapor')
-  ? (['onMounted', 'vaporDirective'] as const)
-  : (['onMounted', 'directive'] as const);
+const MODES = ['onMounted', 'directive'] as const;
 
 function mountFamily(
   family: string,

@@ -17,10 +17,19 @@
     }
   },
   "files": {
+    "src/button/Button.hydration.test.ts": {
+      "fails": {}
+    },
     "src/button/Button.test.ts": {
       "fails": {}
     },
+    "src/common/hydration.test.ts": {
+      "fails": {}
+    },
     "src/common/shadowDom.test.ts": {
+      "fails": {}
+    },
+    "src/common/styles.target.test.ts": {
       "fails": {}
     },
     "src/common/styles.test.tsx": {
@@ -51,10 +60,25 @@
     "src/input/Input.test.ts": {
       "fails": {}
     },
+    "src/menu/Menu.renders.test.ts": {
+      "fails": {}
+    },
     "src/number-field/NumberField.test.ts": {
       "fails": {}
     },
     "src/otp-field/OTPField.test.ts": {
+      "fails": {}
+    },
+    "src/popup/portal.test.ts": {
+      "fails": {}
+    },
+    "src/popup/viewport.test.ts": {
+      "fails": {}
+    },
+    "src/resizable/Resizable.hydration.test.ts": {
+      "fails": {}
+    },
+    "src/select/Select.test.ts": {
       "fails": {}
     },
     "src/time-field/TimeField.hydration.test.ts": {
@@ -70,6 +94,12 @@
       "fails": {}
     },
     "test/measurements/date-time-field.test.ts": {
+      "fails": {}
+    },
+    "test/measurements/locale-provider.test.ts": {
+      "fails": {}
+    },
+    "test/measurements/popup.test.ts": {
       "fails": {}
     },
     "test/modelOwnership.test.tsx": {

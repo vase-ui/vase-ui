@@ -3,67 +3,12 @@ import { createApp, nextTick, shallowRef, Teleport } from 'vue';
 import { CSPProvider } from '@vase-ui/vue/csp-provider';
 import { ScrollArea } from '@vase-ui/vue/scroll-area';
 import { createRenderer, flushMicrotasks, installPartsInterop, nextEvent } from '#test-utils';
-import { TestElement } from '../../test/testElement';
-import { styleDisableScrollbar, useStyleDisableScrollbar } from './styles';
 
 function queryDisableScrollbarStyles(root: ParentNode) {
   return Array.from(root.querySelectorAll('style')).filter((element) =>
     element.textContent?.includes('.vase-ui-disable-scrollbar'),
   );
 }
-
-describe('useStyleDisableScrollbar', () => {
-  const { render } = createRenderer();
-
-  it('keeps the style across targets in one root and moves it with the active target', async () => {
-    const host = document.createElement('div');
-    const destination = document.createElement('div');
-    document.body.append(host, destination);
-    onTestFinished(() => {
-      host.remove();
-      destination.remove();
-    });
-    const root = host.attachShadow({ mode: 'open' });
-    const nextRoot = destination.attachShadow({ mode: 'open' });
-    const first = document.createElement('div');
-    const second = document.createElement('div');
-    root.append(first, second);
-    const target = shallowRef(first);
-    const setupElement = () => {
-      useStyleDisableScrollbar(target);
-    };
-    const nonce = shallowRef('first');
-    const { unmount } = await render(() => (
-      <CSPProvider nonce={nonce.value}>
-        <TestElement setupElement={setupElement} />
-      </CSPProvider>
-    ));
-    const style = root.querySelector('style');
-    expect(style?.textContent).toBe(styleDisableScrollbar.css);
-    expect(style?.nonce).toBe('first');
-
-    nonce.value = 'second';
-    target.value = second;
-    await nextTick();
-    expect(root.querySelector('style')).toBe(style);
-    expect(style?.nonce).toBe('first');
-
-    const moved = new Promise<string | undefined>((resolve) => {
-      const observer = new MutationObserver(() => {
-        observer.disconnect();
-        resolve(nextRoot.querySelector('style')?.textContent);
-      });
-      observer.observe(root, { childList: true });
-      onTestFinished(() => observer.disconnect());
-    });
-    nextRoot.append(second);
-    expect(await moved).toBe(styleDisableScrollbar.css);
-    expect(nextRoot.querySelector('style')?.nonce).toBe('second');
-    expect(root.querySelector('style')).toBeNull();
-    unmount();
-    expect(nextRoot.querySelector('style')).toBeNull();
-  });
-});
 
 describe('the style element of ScrollArea.Root', () => {
   const { render } = createRenderer();

@@ -16,7 +16,7 @@ const expected = [
   {
     name: 'vapor-parts',
     browser: 'chromium',
-    provide: { app: 'vdom-interop', testApp: 'vapor', testParts: 'vapor' },
+    provide: { app: 'vapor-interop', testApp: 'vapor', testParts: 'vapor' },
   },
   ...setups.flatMap(([setup, provide]) =>
     browsers.map((browser) => ({ name: `${setup} (${browser})`, browser, provide })),
