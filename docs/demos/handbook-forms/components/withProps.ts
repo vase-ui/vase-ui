@@ -5,7 +5,7 @@ export function withProps<Part>(part: Part, defaults: Record<string, unknown>): 
   return {
     ...PartWithProps,
     props: {
-      part: { default: () => part },
+      wrappedComponent: { default: () => part },
       defaults: { default: () => defaults },
     },
   } as Part;

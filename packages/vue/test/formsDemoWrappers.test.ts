@@ -3,6 +3,7 @@ import { reactive } from 'vue';
 import { userEvent } from 'vitest/browser';
 import { flushMicrotasks, screen } from '#test-utils';
 import '../../../docs/demos/tailwind.css';
+import FormsParts from './fixtures/FormsParts.vue';
 import FormsWrappers from './fixtures/FormsWrappers.vue';
 import { mount } from './render';
 
@@ -41,6 +42,21 @@ describe('the wrappers of the Forms demos', () => {
     expect(screen.getByRole('radiogroup', { name: 'Storage type' }).className).toBe(
       'flex w-full flex-row items-start gap-1 text-neutral-950 dark:text-white gap-4',
     );
+  });
+
+  it.each(['slider', 'radios', 'checkboxes'])(
+    'exposes the element of %s through Fieldset.Root',
+    (group) => {
+      const { exposed } = mount(FormsParts);
+
+      expect(exposed[group].element).toBe(screen.getByTestId(group));
+    },
+  );
+
+  it('forwards the part attribute to the button', () => {
+    mount(FormsParts);
+
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('part', 'action');
   });
 
   it('gives a slot that the caller adds after the mount to the part', async () => {
