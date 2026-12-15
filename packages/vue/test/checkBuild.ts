@@ -40,7 +40,7 @@ const parts = {
 
 function checkComponents(components: Record<string, object>, vapor: boolean) {
   for (const [name, component] of Object.entries(components)) {
-    expect('__vapor' in component && component.__vapor === true, name).toBe(vapor);
+    expect('__vapor' in component && component.__vapor, name).toBe(vapor);
   }
 }
 
