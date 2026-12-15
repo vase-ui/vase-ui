@@ -76,7 +76,7 @@ Give the `z-index` of the toasts to `Toast.Viewport`, or to `Toast.Positioner` f
 - `Toast.useToastManager()` reads the toasts of the nearest `<Toast.Provider>`. Call it in a component inside the provider. Render a `Toast.Root` for each toast in a `<TransitionGroup>`, with `:key="toast.id"`.
 - To change the element of a root or a positioner in the `<TransitionGroup>`, use `as`. With the `element` slot, the virtual DOM warns about the slot fragment in development.
 - The viewport is a landmark region. Give it a name with `aria-label`, in the language of your page.
-- <kbd>F6</kbd> moves the focus to the name inside the landmark region of the toast viewport, so that users can move between the toasts with the keyboard. A popup that holds the focus, such as a dialog or a popover, stays open for that move. Press <kbd>F6</kbd> again to move the focus back to where it was.
+- <kbd>F6</kbd> moves the focus into the landmark region of the toast viewport, so that users can move between the toasts with the keyboard. A popup that holds the focus, such as a dialog or a popover, stays open for that move. Press <kbd>F6</kbd> again to move the focus back to where it was.
 - <kbd>Esc</kbd> closes the toast that has the focus. After <kbd>F6</kbd>, <kbd>Esc</kbd> elsewhere in the viewport moves the focus back to where it was. A popup under the toasts, such as a dialog, stays open for that press.
 - When a toast that has the keyboard focus closes, the focus moves to another toast. With no other toast, it goes back to the element that had it before <kbd>F6</kbd>, or before the focus came into the viewport. If that element cannot take the focus, the focus goes to `<body>`. A toast in its leave takes no focus.
 - Add the `data-vase-ui-swipe-ignore` attribute to an element in a toast to stop the swipe to dismiss on that element. An interactive element does not start a swipe.
@@ -405,17 +405,15 @@ It returns the `toastId`. Use it to update or close the toast later.
 
 The `title`, `description` and `actionProps.children` options accept text, a number, a component or a function that returns the content. The component gets no props. In [Vapor mode](/handbook/composition#labels), a label function needs `vaporInteropPlugin`.
 
-Do not pass a vnode. A toast shows its title and description in the toast and in the announcement. A vnode that mounts two times on a hydrated page loses its components.
+Do not pass a vnode. A toast with the priority `high` shows its title and description in the toast and in the announcement. A vnode that mounts two times on a hydrated page loses its components.
 
 <<< ./toast/ManagerMethods.vue#label-function{ts}
 
-In browse mode a screen reader can read the `title` and `description` of an open toast. While a high-priority toast has `aria-hidden`, a copy of these two options stays in the viewport with `aria-live="off"`. This copy omits slot content. A low-priority toast has the role `group` until the focus enters it, when its role is `dialog`.
-
-With the focus outside the viewport, a separate message announces the `title` and the `description` together. The message has the priority of the toast. For a toast with the priority `high`, the message is an alert.
+For a toast with the priority `high`, a screen reader announces the `title` and the `description`. A screen reader does not announce other content of `<Toast.Root>`, the content of `<Toast.Title>` and `<Toast.Description>` included, unless the user moves to the toast viewport.
 
 A screen reader announces such a toast again each time you add it again with its `id`, also when the text is the same. An `update` that changes no text does not announce it again. A screen reader announces a change of the text one time, also while a press keeps the focus in the toast. It does not announce an open toast again when the focus leaves the viewport or the toast. A root with `updateKey` in its `key` mounts again each time `updateKey` increases. While the focus is in the viewport, a screen reader then announces each update, and an add again with the same text two times.
 
-Such a toast, its `<Toast.Action>` and its `<Toast.Close>` have no tab stop until the keyboard focus comes into the viewport or a press puts the focus in the toast. The viewport has the tab stop. When <kbd>Tab</kbd> moves the focus to the viewport, the viewport moves it to the first toast. When <kbd>Shift</kbd>+<kbd>Tab</kbd> moves the focus to the viewport from after it, the viewport moves it to the last toast. Put each control of such a toast in `<Toast.Action>` or `<Toast.Close>`, because another control keeps its own tab stop.
+Such a toast, its `<Toast.Action>` and its `<Toast.Close>` have no tab stop until the keyboard focus comes into the viewport or a press puts the focus in the toast. The viewport has the tab stop. When <kbd>Tab</kbd> moves the focus to the viewport, the viewport moves it to the first toast. When <kbd>Shift</kbd>+<kbd>Tab</kbd> moves the focus to the viewport from after it, the viewport moves it to the last toast. Put each control of such a toast in `<Toast.Action>` or `<Toast.Close>`, because another control keeps its tab stop while a screen reader cannot read it.
 
 `<Toast.Title>` gives the toast its accessible name, and `<Toast.Description>` gives its description. A toast with no title gets its name from `<Toast.Description>`. To give such a toast another name, set `aria-label` on `<Toast.Root>`. A toast with no title and no description needs that `aria-label`.
 

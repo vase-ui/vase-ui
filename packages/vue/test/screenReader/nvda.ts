@@ -1,10 +1,17 @@
 import { appendFileSync } from 'node:fs';
+import { setTimeout as wait } from 'node:timers/promises';
 import { WindowsKeyCodes, WindowsModifiers } from '@guidepup/guidepup';
 import { nvdaTest as test } from '@guidepup/playwright';
 import { expect } from '@playwright/test';
 import { serve } from './serve.ts';
 
 test.use({ nvdaStartOptions: { capture: true } });
+
+const original = ['upload failed', 'disk full'];
+
+function once(heard: string, labels: string[]) {
+  for (const text of labels) expect.soft(heard.split(text).length - 1, text).toBe(1);
+}
 
 for (const priority of ['high', 'low']) {
   test(`toast of ${priority} priority`, async ({ page, nvda }, info) => {
@@ -18,13 +25,23 @@ for (const priority of ['high', 'low']) {
       await nvda.press('Tab');
       await expect(add).toBeFocused();
 
+      async function quiet() {
+        let log = await nvda.spokenPhraseLog();
+        for (;;) {
+          await wait(750);
+          const next = await nvda.spokenPhraseLog();
+          if (next.length === log.length) return next;
+          log = next;
+        }
+      }
+
       async function speech(name: string, action: () => Promise<void>) {
         await nvda.clearSpokenPhraseLog();
         let log: string[];
         try {
           await action();
         } finally {
-          log = await nvda.spokenPhraseLog();
+          log = await quiet();
           appendFileSync(
             'nvda.log',
             `${info.project.name} ${priority} ${name} ${JSON.stringify(log)}\n`,
@@ -33,30 +50,16 @@ for (const priority of ['high', 'low']) {
         return log.join(' ').toLowerCase().replaceAll(/\s+/g, ' ');
       }
 
-      const original = ['upload failed', 'disk full'];
-      await test.step('A. Add', async () => {
-        const heard = await speech('A', () => nvda.act());
-        for (const text of original) expect.soft(heard.split(text).length - 1, text).toBe(1);
-      });
-
-      await test.step('B. Enter and leave with F6', async () => {
-        const heard = await speech('B', async () => {
-          await nvda.press('F6');
-          await expect(viewport.and(page.locator(':focus-within'))).toHaveCount(1);
-          await expect(page.locator(':focus')).toHaveAccessibleName('Notifications');
-          await nvda.press('F6');
-          await expect(add).toBeFocused();
-        });
-        expect.soft(heard).toContain('notifications');
-        for (const text of original) expect.soft(heard).not.toContain(text);
-      });
-
-      await test.step('C. Read from the top in browse mode', async () => {
-        await expect(page.getByRole('alert')).toHaveCount(0);
+      async function browse(name: string) {
+        await expect.soft(page.locator('[role="alert"], [role="status"]')).toHaveCount(0);
+        await expect(viewport.and(page.locator(':focus-within'))).toHaveCount(0);
         await viewport.evaluate((element) => {
-          element.addEventListener('focusin', () => element.setAttribute('data-visited', ''));
+          element.removeAttribute('data-visited');
+          element.addEventListener('focusin', () => element.setAttribute('data-visited', ''), {
+            once: true,
+          });
         });
-        const heard = await speech('C', async () => {
+        const heard = await speech(name, async () => {
           await nvda.perform({
             keyCode: [WindowsKeyCodes.Home],
             modifiers: [WindowsModifiers.Control],
@@ -68,15 +71,43 @@ for (const priority of ['high', 'low']) {
         });
         await expect.soft(viewport).not.toHaveAttribute('data-visited');
         expect.soft(heard).toContain('file status');
-        for (const text of original) expect.soft(heard).toContain(text);
+        once(heard, original);
         expect.soft(heard).toContain('change message');
-      });
+      }
 
-      await test.step('D. Change the text', async () => {
+      await quiet();
+      await test.step('A. Add', async () => {
+        once(await speech('A', () => nvda.act()), original);
+      });
+      await test.step('E. Repeat the same ID and text', async () => {
+        once(await speech('E', () => nvda.act()), original);
+      });
+      await test.step('C. Browse before F6', () => browse('C-before'));
+
+      for (const exit of ['F6', 'Tab']) {
+        await test.step(`B-in. Focus the viewport before exit with ${exit}`, async () => {
+          await add.focus();
+          await quiet();
+          const heard = await speech(`B-in (${exit})`, () => nvda.press('F6'));
+          await expect(viewport).toBeFocused();
+          once(heard, ['notifications']);
+        });
+        await test.step(`B-out. Leave with ${exit}`, async () => {
+          if (exit === 'Tab') {
+            await speech('Tab to toast', () => nvda.press('Tab'));
+            await expect(viewport.locator(':focus')).toHaveCount(1);
+          }
+          const heard = await speech(`B-out (${exit})`, () => nvda.press(exit));
+          await expect(add).toBeFocused();
+          for (const text of original) expect.soft(heard).not.toContain(text);
+        });
+        await test.step(`C. Browse after exit with ${exit}`, () => browse(`C-after (${exit})`));
+      }
+
+      await test.step('D. Change both labels', async () => {
         const heard = await speech('D', () => nvda.act());
-        for (const text of ['transfer complete', 'document saved']) {
-          expect.soft(heard.split(text).length - 1, text).toBe(1);
-        }
+        once(heard, ['transfer complete', 'document saved']);
+        for (const text of original) expect.soft(heard).not.toContain(text);
       });
     } finally {
       await server.close();

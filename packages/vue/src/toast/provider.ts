@@ -6,7 +6,6 @@ import {
   onUnmounted,
   provide,
   reactive,
-  shallowReactive,
   shallowRef,
   toRaw,
   watch,
@@ -14,7 +13,6 @@ import {
 } from 'vue';
 import { createError } from '../common/createError';
 import { useIsHydrated } from '../common/hydration';
-import { needsAnnouncement } from './label';
 import { nextToastId } from './manager';
 import type {
   ToastManagerAddOptions,
@@ -44,12 +42,6 @@ export interface ToastInteraction {
   hidden?: boolean;
 }
 
-interface Root {
-  readonly id: string;
-  readonly element: HTMLElement | null;
-  readonly hidden: boolean;
-}
-
 /** What `Toast.Provider` gives to its parts and to `useToastManager`. The properties are reactive. */
 export interface ToastProviderForParts extends Omit<UseToastManagerReturnValue, 'toasts'> {
   /** The open toasts, the newest first. */
@@ -63,7 +55,7 @@ export interface ToastProviderForParts extends Omit<UseToastManagerReturnValue, 
   /** The index of the toast in the list, and the heights of the toasts before it. */
   place(id: string): { readonly index: number; readonly offsetY: number };
   setHeight(id: string, height: number): void;
-  addRoot(root: Root): () => void;
+  addRoot(root: { readonly id: string; readonly element: HTMLElement | null }): () => void;
   /** The element of the mounted root of the open toast with the id. */
   rootElement(id: string): HTMLElement | null;
   /** Counts a root in its leave. The result ends it. */
@@ -104,13 +96,19 @@ export function useToastProvider(
   let hidden = false;
   let mounted = false;
   const viewport = shallowRef<ToastViewportOfProvider | null>(null);
-  const roots = shallowReactive(new Set<Root>());
+  const roots = new Set<{ readonly id: string; readonly element: HTMLElement | null }>();
   const timers = new Map<string, Timer>();
   let running = false;
-  // Outside the viewport a single row announces both labels. Inside, the viewport announces
-  // additions and text changes itself. Only a repeat with the same text needs a row there.
-  const announcementKeys = reactive(new Map<string, number>());
-  let lastAnnouncementKey = 0;
+  // A screen reader announces an alert row when it renders. A row exists only for an event that the
+  // viewport does not announce: an add, an add with the id of an open toast, and an update that
+  // changes the text. A move of the focus and a change of the priority alone are no events, so they
+  // render no row. The viewport announces a toast that has no `aria-hidden`: each toast while the
+  // focus is in the viewport, and a toast that a press gave the focus. It announces a new toast and
+  // new text, so such a toast gets a row only for an add again with the same text. The focus into
+  // the viewport removes the rows of all toasts, and a press focus into a toast removes its row.
+  // The value of an id is the key of its row.
+  const alertKeys = reactive(new Map<string, number>());
+  let lastAlertKey = 0;
   // The ids of the roots that have the focus.
   const rootsWithFocus = new Set<string>();
 
@@ -179,20 +177,19 @@ export function useToastProvider(
     if (running) startTimer(toast.id, timer);
   }
 
-  function setAnnouncement(id: string, announce: boolean) {
-    if (announce) announcementKeys.set(id, ++lastAnnouncementKey);
-    else announcementKeys.delete(id);
+  function setAlert(id: string, alert: boolean) {
+    if (alert) alertKeys.set(id, ++lastAlertKey);
+    else alertKeys.delete(id);
   }
 
   // The viewport announces new text of a toast that a press gave the focus, unless its root has
-  // `aria-live="off"` after the render: the root mounts again, or loses the focus. The attribute
+  // `aria-hidden` after the render: the root mounts again, or loses the focus. The attribute
   // decides: Firefox and WebKit send no `focusout` when the focused control leaves the document,
   // so the root keeps its focus state (test/measurements/toast.test.ts).
-  function announceIfSilent(id: string) {
+  function alertIfHidden(id: string) {
     void nextTick(() => {
       const root = rootElement(id);
-      if (find(id) && (!root || root.getAttribute('aria-live') === 'off'))
-        setAnnouncement(id, true);
+      if (find(id) && (!root || root.getAttribute('aria-hidden') === 'true')) setAlert(id, true);
     });
   }
 
@@ -203,7 +200,7 @@ export function useToastProvider(
       return id;
     }
     const toast: ToastObject = { ...options, id, updateKey: 0 };
-    setAnnouncement(id, !focusIn);
+    setAlert(id, !focusIn);
     setList([toast, ...current]);
     setTimer(toast);
     return id;
@@ -232,11 +229,10 @@ export function useToastProvider(
       toRaw(previous.title) === toRaw(next.title) &&
       toRaw(previous.description) === toRaw(next.description);
     const pressed = !focusIn && rootsWithFocus.has(id);
-    if (restart || !sameText) {
-      setAnnouncement(id, !(focusIn || pressed) || sameText);
-    } else if (previous.priority !== next.priority) announcementKeys.delete(id);
+    if (restart || !sameText) setAlert(id, !(focusIn || pressed) || sameText);
+    else if (previous.priority !== next.priority) alertKeys.delete(id);
     setList(current.map((toast) => (toast === previous ? next : toast)));
-    if (pressed && !sameText) announceIfSilent(id);
+    if (pressed && !sameText) alertIfHidden(id);
     const delay = next.timeout ?? timeout;
     if (next.type === 'loading' || !(delay > 0)) clearTimer(id);
     else if (
@@ -258,7 +254,7 @@ export function useToastProvider(
     const element = id === undefined ? viewport.value?.element : rootElement(id);
     for (const toast of closing) {
       clearTimer(toast.id);
-      announcementKeys.delete(toast.id);
+      alertKeys.delete(toast.id);
     }
     setList(id === undefined ? [] : before.filter((toast) => toast.id !== id));
     for (const toast of closing) toast.onClose?.();
@@ -331,7 +327,7 @@ export function useToastProvider(
   function setInteraction(state: ToastInteraction) {
     if (state.hover !== undefined) hover.value = state.hover;
     if (state.focus !== undefined) {
-      if (state.focus && !focusIn) announcementKeys.clear();
+      if (state.focus && !focusIn) alertKeys.clear();
       focusIn = state.focus;
       focus.value = state.focus;
     }
@@ -347,7 +343,7 @@ export function useToastProvider(
     }
     rootsWithFocus.add(id);
     // The focus in the viewport has removed the rows already.
-    if (!focusIn) announcementKeys.delete(id);
+    if (!focusIn) alertKeys.delete(id);
   }
 
   function onManagerEvent({ action, options }: ToastManagerEvent) {
@@ -427,33 +423,19 @@ export function useToastProvider(
   };
   provide(providerKey, context);
 
-  // A polite row goes in the live viewport. An alert goes outside it to avoid a second announcement.
+  // The viewport is a polite live region, so the provider renders the alerts of the toasts of high
+  // priority in the parent of the viewport, after the mount.
   const hydrated = useIsHydrated();
-  const announcements = computed(() => {
-    const element = hydrated.value && viewport.value?.element;
-    if (!element) return [];
-    const rows = list.value.flatMap((toast) => {
-      const key = announcementKeys.get(toast.id);
-      return key !== undefined && needsAnnouncement(toast) ? [{ key, toast }] : [];
-    });
-    return [
-      { priority: 'high', target: element.parentNode as Element | null },
-      { priority: 'low', target: element },
-    ].flatMap(({ priority, target }) => {
-      const messages = rows.filter(({ toast }) => (toast.priority ?? 'low') === priority);
-      return target && messages.length ? [{ priority, target, messages }] : [];
-    });
-  });
-  function expire(id: string, key: number) {
-    if (announcementKeys.get(id) === key) announcementKeys.delete(id);
-  }
-  const copies = computed(() => {
-    const target = hydrated.value && viewport.value?.element;
-    if (!target) return null;
-    const hidden = new Set([...roots].filter((root) => root.hidden).map((root) => root.id));
-    return { target, toasts: list.value.filter((toast) => hidden.has(toast.id)) };
-  });
-  return { announcements, expire, copies };
+  const alertTarget = computed(() =>
+    hydrated.value ? (viewport.value?.element?.parentNode as Element | null | undefined) : null,
+  );
+  const alerts = computed(() =>
+    list.value.flatMap((toast) => {
+      const key = alertKeys.get(toast.id);
+      return toast.priority === 'high' && key !== undefined ? [{ key, toast }] : [];
+    }),
+  );
+  return { alertTarget, alerts };
 }
 
 function optionsOf<Value>(

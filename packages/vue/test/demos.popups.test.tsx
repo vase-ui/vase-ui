@@ -197,7 +197,6 @@ function portals() {
 // `data-popup-open`. The content of an open item of a navigation menu is the element that its
 // trigger names in `aria-controls`, also in a viewport in place.
 function openPopups(family: string | undefined) {
-  const toast = family === 'toast' ? ', [role="region"] [role="group"][tabindex="0"]' : '';
   const tooltip = family === 'tooltip' ? ', [data-side] > [data-side]:not([hidden])' : '';
   const cards =
     family === 'preview-card' && document.querySelector('.demo-frame [data-popup-open]')
@@ -207,7 +206,7 @@ function openPopups(family: string | undefined) {
     ...new Set([
       ...cards,
       ...document.querySelectorAll<HTMLElement>(
-        `:is([role="dialog"], [role="alertdialog"], [role="menu"]):not([hidden]), [role="listbox"]:not([inert], [inert] *, [hidden] *)${tooltip}${toast}`,
+        `:is([role="dialog"], [role="alertdialog"], [role="menu"]):not([hidden]), [role="listbox"]:not([inert], [inert] *, [hidden] *)${tooltip}`,
       ),
       ...[...document.querySelectorAll('nav [aria-expanded="true"][aria-controls]')].flatMap(
         (trigger) => document.getElementById(trigger.getAttribute('aria-controls')!) ?? [],

@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import ToastAnnouncement from './ToastAnnouncement.vue';
+import { toRaw } from 'vue';
+import { isRichLabel } from '../common/label';
+import { visuallyHidden } from '../common/visuallyHidden';
+import { hasContent } from './label';
 import { useToastProvider } from './provider';
 import type { ToastProviderProps } from './types';
 
@@ -10,20 +13,27 @@ const props = withDefaults(defineProps<ToastProviderProps>(), {
 });
 defineSlots<{ default?(): unknown }>();
 
-const { announcements, expire, copies } = useToastProvider(props);
+const { alertTarget, alerts } = useToastProvider(props);
 </script>
 
 <template>
   <slot />
-  <Teleport v-for="{ priority, target, messages } in announcements" :key="priority" :to="target">
-    <ToastAnnouncement
-      v-for="{ key, toast } in messages"
+  <Teleport v-if="alertTarget && alerts.length > 0" :to="alertTarget">
+    <div
+      v-for="{ key, toast } in alerts"
       :key="key"
-      :toast
-      @expire="expire(toast.id, key)"
-    />
-  </Teleport>
-  <Teleport v-if="copies && copies.toasts.length" :to="copies.target">
-    <ToastAnnouncement v-for="toast in copies.toasts" :key="toast.id" :toast copy />
+      role="alert"
+      aria-atomic="true"
+      :style="visuallyHidden"
+    >
+      <div>
+        <component :is="toRaw(toast.title)" v-if="isRichLabel(toast.title)" />
+        <template v-else-if="hasContent(toast.title)">{{ toast.title }}</template>
+      </div>
+      <div>
+        <component :is="toRaw(toast.description)" v-if="isRichLabel(toast.description)" />
+        <template v-else-if="hasContent(toast.description)">{{ toast.description }}</template>
+      </div>
+    </div>
   </Teleport>
 </template>

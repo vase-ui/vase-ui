@@ -8,11 +8,9 @@ import {
   onUnmounted,
   shallowRef,
   useAttrs,
-  watch,
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { isComposing } from '../popup/layer';
-import { needsAnnouncement } from './label';
 import { injectToastProvider } from './provider';
 import { provideToastRoot, type ToastRootForParts } from './root';
 import { useToastSwipe } from './swipe';
@@ -37,17 +35,14 @@ const place = computed(() => provider.place(props.toast.id));
 /**
  * The focus is in the root, from the keyboard or from a press. At Tab, Firefox moves the focus
  * before Vue renders a change that a `keydown` listener makes (test/measurements/toast.test.ts).
- * So the press restores the tab stops of the parts before Tab.
+ * So the press ends the hidden state of the parts, before the Tab.
  */
 const focusWithin = shallowRef(false);
-const outside = computed(() => !provider.focused && !focusWithin.value);
-const ariaHidden = computed(() => props.toast.priority === 'high' && outside.value);
-// When F6 reveals a toast, the polite viewport would announce its text as an addition.
-// Restore live updates on the next edit.
-const silent = shallowRef(ariaHidden.value);
-watch([ariaHidden, () => props.toast.updateKey], ([hidden, key], [, previous]) => {
-  if (hidden || key !== previous) silent.value = hidden;
-});
+// An alert in the parent of the viewport announces a toast of high priority, so the polite viewport
+// does not announce it a second time.
+const ariaHidden = computed(
+  () => props.toast.priority === 'high' && !provider.focused && !focusWithin.value,
+);
 const swipe = useToastSwipe({
   directions: (): SwipeDirection[] =>
     props.toast.positionerProps?.anchor === undefined ? [props.swipeDirection].flat() : [],
@@ -100,9 +95,6 @@ const context: ToastRootForParts = {
 provideToastRoot(context);
 
 const removeRoot = provider.addRoot({
-  get hidden() {
-    return ariaHidden.value && !props.toast.limited;
-  },
   get id() {
     return props.toast.id;
   },
@@ -179,16 +171,12 @@ function elementProps() {
   const { height } = props.toast;
   return mergeProps(
     {
-      // In browse mode NVDA reads a dialog as one object and skips its description.
-      role: high ? 'alertdialog' : focusWithin.value ? 'dialog' : 'group',
+      role: high ? 'alertdialog' : 'dialog',
       tabindex: ariaHidden.value ? -1 : 0,
-      'aria-modal': high || focusWithin.value ? 'false' : undefined,
-      'aria-hidden': ariaHidden.value ? 'true' : undefined,
+      'aria-modal': 'false',
       'aria-labelledby': byDescription ? descriptionId : titleId,
       'aria-describedby': byDescription ? undefined : descriptionId,
-      // The event row announces both labels together. The polite viewport would repeat them.
-      'aria-live':
-        silent.value || (outside.value && needsAnnouncement(props.toast)) ? 'off' : undefined,
+      'aria-hidden': ariaHidden.value ? 'true' : undefined,
       inert: props.toast.limited ? '' : undefined,
       'data-expanded': state.value.expanded ? '' : undefined,
       'data-type': state.value.type,
