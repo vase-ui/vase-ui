@@ -27,7 +27,7 @@ defineProps({
             <Menu.SubmenuRoot>
               <Menu.SubmenuTrigger data-key="sub" :delay="0">More</Menu.SubmenuTrigger>
               <Menu.Portal>
-                <Menu.Positioner>
+                <Menu.Positioner :side-offset="4">
                   <Transition name="menu-fade">
                     <Menu.Popup data-testid="sub-popup" v-bind="submenuPopup">
                       <Menu.Item data-key="s1">s1</Menu.Item>

@@ -18,23 +18,35 @@ const trigger = () => byTestId('trigger')!;
 const leave = () => userEvent.pointer({ coords: { x: innerWidth - 2, y: innerHeight - 2 } });
 
 async function openSubmenu(root: Props = {}, target?: string) {
-  // The submenu reaches below the item `b`, so a point on `b` can be in the triangle from the
-  // submenu trigger.
-  mount(MenuInTransition, { root, target, submenuPopup: { style: 'height: 60px' } });
+  const log: string[] = [];
+  mount(MenuInTransition, {
+    root: {
+      ...root,
+      onItemHighlighted: (
+        element: HTMLElement | undefined,
+        details: MenuRootHighlightEventDetails,
+      ) =>
+        log.push(`${element?.getAttribute('data-key')} ${details.reason} ${details.event?.type}`),
+    },
+    target,
+    submenuPopup: { style: 'height: 60px' },
+  });
   await nextTick();
   await userEvent.click(trigger());
   await waitFor(() => expect(byTestId('popup')?.checkVisibility()).toBe(true));
   await userEvent.hover(item('sub'));
   await waitFor(() => expect(byTestId('sub-popup')?.checkVisibility()).toBe(true));
+  return log;
 }
 
-/** A point on the end of the submenu trigger, and points at the two ends of the item `b`. */
+// The gap keeps the popup clear of the trigger at fractional widths. A move across the
+// width of the trigger puts the end point inside the triangle.
 function points() {
   const from = item('sub').getBoundingClientRect();
   const to = item('b').getBoundingClientRect();
   const y = to.top + to.height / 2;
   return {
-    start: { x: from.right - 4, y: from.top + from.height / 2 },
+    start: { x: from.left + 4, y: from.top + from.height / 2 },
     end: { x: to.right - 2, y },
     away: { x: to.left + 4, y },
   };
@@ -47,13 +59,14 @@ describe('the hover of a submenu', () => {
   ])(
     'a pointer at rest on a child of $name in the triangle highlights the nearest item',
     async ({ target }) => {
-      await openSubmenu({}, target);
+      const log = await openSubmenu({}, target);
       const { start, end } = points();
       expect(document.elementFromPoint(end.x, end.y)).toBe(item('b').firstElementChild);
       await userEvent.pointer({ coords: start });
       await userEvent.pointer({ coords: end });
       await waitFor(() => expect(byTestId('sub-popup')).toBe(null));
       expect(item('b')).toHaveAttribute('data-highlighted');
+      expect(log.at(-1)).toBe('b pointer undefined');
     },
   );
 
@@ -69,14 +82,7 @@ describe('the hover of a submenu', () => {
   });
 
   test('a pointer that leaves the triangle on a sibling item gives `itemHighlighted` its `pointermove`', async () => {
-    const log: string[] = [];
-    await openSubmenu({
-      onItemHighlighted: (
-        element: HTMLElement | undefined,
-        details: MenuRootHighlightEventDetails,
-      ) =>
-        log.push(`${element?.getAttribute('data-key')} ${details.reason} ${details.event?.type}`),
-    });
+    const log = await openSubmenu();
     const { start, end, away } = points();
     await userEvent.pointer({ coords: start });
     // The second move comes in the rest time of 40 ms, away from the submenu.
