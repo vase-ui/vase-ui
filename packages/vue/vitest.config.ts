@@ -31,7 +31,8 @@ const browserOptions = {
     unlockClipboard,
   },
 };
-const vaporPartsFiles = [];
+// Dialog has expected failures only in a Vapor app with virtual DOM parts.
+const vaporPartsFiles = ['src/dialog/Dialog.hydration.test.ts'];
 for (const [file, { fails }] of Object.entries(files)) {
   if (!Object.keys(fails).length || Object.keys(failuresFor(file, 'vapor-parts')).length) {
     vaporPartsFiles.push(file);
