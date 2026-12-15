@@ -1,4 +1,12 @@
-import { computed, watch, type ComputedRef, type InjectionKey, type Ref } from 'vue';
+import {
+  computed,
+  onScopeDispose,
+  shallowRef,
+  watch,
+  type ComputedRef,
+  type InjectionKey,
+  type Ref,
+} from 'vue';
 import { useIsHydrated } from '../common/hydration';
 import { givenId } from '../common/id';
 
@@ -73,8 +81,8 @@ export interface FieldForControl {
    * label comes before the control in the document.
    */
   readonly hasLabel: boolean;
-  /** Gives the `id` prop of the control, for a label that renders after the control. */
-  setGivenId(id: () => string | undefined): void;
+  /** The id for labels while the control waits for mount. */
+  setGivenId(id: () => string | undefined, afterLabel: boolean): void;
   /** The element of the control got a new `id`. A label reads the `id` again. */
   onIdChange(): void;
   /** The id of the label, for a group that a `<label for>` cannot name. */
@@ -165,6 +173,21 @@ export function joinDescribedBy(attrs: Record<string, unknown>, field: FieldForC
   return { ...attrs, 'aria-describedby': [...ids].join(' ') || undefined };
 }
 
+/** A label can mount while Suspense still holds the control. */
+export function usePendingControlId() {
+  const mounted = useIsHydrated();
+  const givenControlId = shallowRef<() => string | undefined>();
+  function setGivenId(id: () => string | undefined, afterLabel: boolean) {
+    // All labels must agree with the first label until the field hydrates.
+    const read = () => (afterLabel && !mounted.value ? undefined : id());
+    givenControlId.value = read;
+    onScopeDispose(() => {
+      if (givenControlId.value === read) givenControlId.value = undefined;
+    });
+  }
+  return { givenControlId, setGivenId };
+}
+
 /**
  * The id of the element of a control: its `id` prop, else the id of its field, else `fallback`. A
  * label that rendered before the control names the id of the field in the server HTML. So then the
@@ -175,8 +198,9 @@ export function useControlId(
   id: () => string | undefined,
   fallback: () => string,
 ): ComputedRef<string> {
-  if (!field?.hasLabel) {
-    field?.setGivenId(() => givenId(id()));
+  const afterLabel = field?.hasLabel ?? false;
+  field?.setGivenId(() => givenId(id()), afterLabel);
+  if (!field || !afterLabel) {
     return computed(() => givenId(id()) ?? field?.controlId ?? fallback());
   }
   const mounted = useIsHydrated();

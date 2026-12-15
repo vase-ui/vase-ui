@@ -12,12 +12,13 @@ defineProps<{
 <template>
   <Field.Root v-slot="{ value }" validation-mode="change">
     <output>{{ value }}</output>
+    <Field.Label>Name</Field.Label>
     <Suspense>
       <div v-if="scene.pending">
-        <Input :model-value="scene.value" />
+        <Input id="second" :model-value="scene.value" />
         <MeasureHookWait :gate />
       </div>
-      <Input v-else default-value="first" />
+      <Input v-else id="first" default-value="first" />
     </Suspense>
   </Field.Root>
 </template>

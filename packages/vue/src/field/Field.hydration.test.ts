@@ -32,6 +32,22 @@ describe('server render and hydration', () => {
     for (const part of [field, label]) expect(part).toHaveAttribute('data-filled');
   });
 
+  test.each(['input', 'radio'])(
+    'labels on both sides of a %s name its server id until mount',
+    async (control) => {
+      const props = { control, label: 'both' };
+      const root = await renderOnServer('FieldControlIds', props);
+      const input = root.querySelector('input')!;
+      const labels = [...root.querySelectorAll('label')];
+      expect(input.id).not.toBe('own');
+      expect(labels.map((label) => label.htmlFor)).toEqual([input.id, input.id]);
+      hydrate(FieldControlIds, props, root);
+      await settle();
+      expect(input.id).toBe('own');
+      expect(labels.map((label) => label.htmlFor)).toEqual(['own', 'own']);
+    },
+  );
+
   test('an error that shows at the first render is in the server HTML, with aria-invalid', async () => {
     const props = { root: { name: 'name' }, errors: { name: 'Taken.' } };
     const root = await renderOnServer('PartsBeforeControl', props);

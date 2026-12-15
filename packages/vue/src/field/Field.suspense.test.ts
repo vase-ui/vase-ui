@@ -20,7 +20,9 @@ suspenseTest('the input drops the description and error that Suspense discards',
 });
 
 suspenseTest('labels forget the ids of controls that Suspense discards', async () => {
-  const { discard, root } = await mountPending(FieldControlId);
+  const scene = reactive({ pending: true });
+  const { root } = mount(FieldControlId, { scene });
+  const discard = await showPending(scene);
   const labels = root.querySelectorAll('label');
   expect(labels[0]).toHaveAttribute('for', 'old');
   expect(labels[0]).not.toHaveAttribute('data-filled');
@@ -30,6 +32,11 @@ suspenseTest('labels forget the ids of controls that Suspense discards', async (
   expect(labels[0]).not.toHaveAttribute('data-filled');
   expect(labels[0]).not.toHaveAttribute('data-dirty');
   expect(labels[1]).not.toHaveAttribute('for', 'item');
+
+  const discardAgain = await showPending(scene);
+  expect(labels[0]).toHaveAttribute('for', 'old');
+  expect(labels[1]).toHaveAttribute('for', 'item');
+  await discardAgain();
 });
 
 suspenseTest('the first visible input starts clean after a discard', async () => {
@@ -53,11 +60,13 @@ replacementTest('a second control changes the field only when Suspense reveals i
   scene.pending = true;
   await nextTick();
   expect(root.querySelector('input')).toHaveValue('first');
+  expect(root.querySelector('label')).toHaveAttribute('for', 'first');
   expect(root.querySelector('output')).toHaveTextContent('first');
 
   scene.pending = false;
   await nextTick();
   expect(root.querySelector('input')).toHaveValue('first');
+  expect(root.querySelector('label')).toHaveAttribute('for', 'first');
   expect(root.firstElementChild).not.toHaveAttribute('data-dirty');
   expect(changes).toEqual([]);
   expect(validated).toEqual([]);
@@ -71,6 +80,7 @@ replacementTest('a second control changes the field only when Suspense reveals i
   expect(validated).toEqual([]);
   resolve();
   await waitFor(() => expect(root.querySelector('input')).toHaveValue(''));
+  expect(root.querySelector('label')).toHaveAttribute('for', 'second');
   expect(root.firstElementChild).not.toHaveAttribute('data-filled');
   expect(root.firstElementChild).toHaveAttribute('data-dirty');
   expect(changes).toEqual([true]);

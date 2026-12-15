@@ -24,7 +24,7 @@ export type ControlKind =
   | 'combobox'
   | 'date-field'
   | 'otp-field';
-export type LabelPlace = 'before' | 'after' | 'none' | 'around';
+export type LabelPlace = 'before' | 'after' | 'none' | 'around' | 'both';
 
 // A control with the `id` "own" in a field, with a `Field.Label` before it, after it, around it or
 // none. A radio has its label in a `Field.Item`. `select-trigger` gives the `id` to the trigger.
@@ -38,7 +38,7 @@ defineProps({
   <Field.Root name="field">
     <component :is="control === 'radio' ? RadioGroup : 'div'" default-value="a">
       <component :is="control === 'radio' ? Field.Item : 'div'">
-        <Field.Label v-if="label === 'before'">Name</Field.Label>
+        <Field.Label v-if="label === 'before' || label === 'both'">Name</Field.Label>
         <component :is="label === 'around' ? Field.Label : 'div'">
           <Input v-if="control === 'input'" id="own" />
           <Input v-else-if="control === 'input-element-slot'" id="own">
@@ -70,7 +70,7 @@ defineProps({
           </Combobox.Root>
           <template v-if="label === 'around'">Name</template>
         </component>
-        <Field.Label v-if="label === 'after'">Name</Field.Label>
+        <Field.Label v-if="label === 'after' || label === 'both'">Name</Field.Label>
       </component>
     </component>
   </Field.Root>
