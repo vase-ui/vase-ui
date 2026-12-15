@@ -3,6 +3,16 @@ import { nextTick } from 'vue';
 import ListMoves from '../fixtures/ListMoves.vue';
 import { mount } from '../render';
 
+test('a named field hides a property or a method of its form', () => {
+  const form = document.createElement('form');
+  for (const name of ['nodeType', 'getElementsByTagName']) {
+    const field = form.appendChild(document.createElement('input'));
+    field.type = 'hidden';
+    field.name = name;
+    expect(form[name]).toBe(field);
+  }
+});
+
 test('a keyed reorder and a Teleport move the same elements within and outside the list', async () => {
   const { root, exposed } = mount(ListMoves);
   const list = root.querySelector('[data-list]')!;

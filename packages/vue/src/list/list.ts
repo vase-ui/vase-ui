@@ -9,7 +9,7 @@ import {
   type ShallowRef,
 } from 'vue';
 import { addEventListener } from '../common/addEventListener';
-import { inDocumentOrder, isElement } from '../common/element';
+import { inDocumentOrder } from '../common/element';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerDocument, ownerWindow } from '../common/owner';
 import { activeElement } from '../common/shadowDom';
@@ -235,12 +235,14 @@ export function useList(options: ListOptions): List {
 
   // A Teleport can move an item without a new registration (test/measurements/list.test.ts).
   // Only a removal can take an item out of the container.
-  function removedItem({ removedNodes }: MutationRecord) {
+  function removedItem({ target, removedNodes }: MutationRecord) {
     const items = toRaw(added);
+    const win = ownerWindow(target);
     for (const node of removedNodes) {
-      if (!isElement(node)) continue;
-      if (items.has(node)) return true;
-      for (const child of node.getElementsByTagName('*')) {
+      if (node instanceof win.Text || node instanceof win.Comment) continue;
+      // A named field can hide a property or method of a form (test/measurements/list.test.ts).
+      if (!(node instanceof win.Element) || items.has(node)) return true;
+      for (const child of win.Element.prototype.getElementsByTagNameNS.call(node, '*', '*')) {
         if (items.has(child)) return true;
       }
     }

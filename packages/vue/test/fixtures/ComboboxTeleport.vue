@@ -2,7 +2,7 @@
 import { shallowRef } from 'vue';
 import { Combobox } from '../../src/combobox';
 
-defineProps<{ root: Record<string, unknown> }>();
+defineProps<{ root: Record<string, unknown>; field: string }>();
 const outside = shallowRef(false);
 defineExpose({ outside });
 </script>
@@ -15,9 +15,12 @@ defineExpose({ outside });
       <Combobox.Item value="a" data-testid="item-a">a</Combobox.Item>
       <div>
         <Teleport to="#before-list" :disabled="!outside">
-          <Combobox.Group>
-            <Combobox.Item value="x" data-testid="item-x">x</Combobox.Item>
-          </Combobox.Group>
+          <form>
+            <input type="hidden" :name="field" />
+            <Combobox.Group>
+              <Combobox.Item value="x" data-testid="item-x">x</Combobox.Item>
+            </Combobox.Group>
+          </form>
         </Teleport>
       </div>
       <Combobox.Item value="b" data-testid="item-b">b</Combobox.Item>

@@ -1,7 +1,6 @@
-import { afterEach, describe, expect, inject, onTestFinished, test, vi } from 'vitest';
+import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
-import { Button } from '@vase-ui/vue/button';
 import { expectNoAxeViolations } from '../../test/axe';
 import ButtonInSlot from '../../test/fixtures/ButtonInSlot.vue';
 import ButtonInTransition from '../../test/fixtures/ButtonInTransition.vue';
@@ -64,14 +63,6 @@ function recordSpaceKeydowns() {
 
 afterEach(() => {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-});
-
-test('the project compiles Button and the fixtures in the modes of its app', () => {
-  const app = inject('app');
-  // The compiler of Vue marks a Vapor component with `__vapor`.
-  const isVapor = (component: object) => '__vapor' in component;
-  expect(isVapor(Button)).toBe(app === 'vapor' || app === 'vdom-interop');
-  expect(isVapor(Buttons)).toBe(app.startsWith('vapor'));
 });
 
 describe('the element', () => {

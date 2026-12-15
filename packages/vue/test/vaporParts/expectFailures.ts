@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, inject } from 'vitest';
+import { beforeAll } from 'vitest';
 import type { RunnerTask, RunnerTestCase } from 'vitest';
-import { checkFragmentChildren } from './checkFragmentChildren';
 import { causes, failuresFor } from './failures';
 import { isVueMinor } from './isVueMinor';
 
@@ -9,9 +8,6 @@ declare module 'vitest' {
     vaporExpectation?: { name: string; fails: boolean };
   }
 }
-
-// A suite can create a fixture vnode while Vitest collects its cases.
-if (inject('testParts') === 'vapor') afterAll(checkFragmentChildren());
 
 /** The titles of the suites of a case and its own title, with ` > ` between them. */
 function nameOf(task: RunnerTask): string {

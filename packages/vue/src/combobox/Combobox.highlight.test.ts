@@ -1,6 +1,6 @@
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { nextTick, reactive } from 'vue';
+import { nextTick, reactive, watch } from 'vue';
 import type { ComboboxRootHighlightEventDetails } from '@vase-ui/vue/combobox';
 import ComboboxChipScene from '../../test/fixtures/ComboboxChipScene.vue';
 import ComboboxInlineScene from '../../test/fixtures/ComboboxInlineScene.vue';
@@ -590,22 +590,35 @@ describe('the index of a highlight', () => {
     expect(walk).not.toHaveBeenCalled();
   });
 
-  test('counts an item that a Teleport moves before the list after the first highlight', async () => {
-    const log: string[] = [];
-    const { exposed } = mount(ComboboxTeleport, { root: logHighlights(log) });
-    await nextTick();
-    input().focus();
-    await userEvent.keyboard('{ArrowDown}');
-    await expectHighlight('a');
-    expect(log.at(-1)).toBe('a 0 keyboard');
-    const x = item('x');
-    exposed.outside = true;
-    await nextTick();
-    expect(document.querySelector('#before-list [role="option"]')).toBe(x);
-    await userEvent.keyboard('{ArrowDown}');
-    await expectHighlight('b');
-    expect(log.at(-1)).toBe('b 2 keyboard');
-  });
+  for (const field of ['nodeType', 'getElementsByTagName']) {
+    test.each(['after', 'before'])(
+      `counts an item that Teleport moves before the list in a form with a ${field} field (%s observer delivery)`,
+      async (when) => {
+        const log: string[] = [];
+        const { exposed } = mount(ComboboxTeleport, { root: logHighlights(log), field });
+        await nextTick();
+        input().focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await expectHighlight('a');
+        expect(log.at(-1)).toBe('a 0 keyboard');
+
+        const x = item('x');
+        if (when === 'before') {
+          watch(
+            () => exposed.outside,
+            () => fireEvent.keyDown(input(), { key: 'ArrowDown' }),
+            { flush: 'post', once: true },
+          );
+        }
+        exposed.outside = true;
+        await nextTick();
+        expect(document.querySelector('#before-list form [role="option"]')).toBe(x);
+        if (when === 'after') await userEvent.keyboard('{ArrowDown}');
+        await expectHighlight('b');
+        expect(log.at(-1)).toBe('b 2 keyboard');
+      },
+    );
+  }
 
   test('counts the items of the groups before the item', async () => {
     const log: string[] = [];

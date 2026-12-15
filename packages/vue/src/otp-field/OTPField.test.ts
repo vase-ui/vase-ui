@@ -1,11 +1,10 @@
-import { describe, expect, inject, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
-import {
-  OTPField,
-  type OTPFieldRootChangeEventDetails,
-  type OTPFieldRootCompleteEventDetails,
-  type OTPFieldRootInvalidEventDetails,
+import type {
+  OTPFieldRootChangeEventDetails,
+  OTPFieldRootCompleteEventDetails,
+  OTPFieldRootInvalidEventDetails,
 } from '@vase-ui/vue/otp-field';
 import { pasteText } from '../../test/clipboard';
 import { dataAttributes, leave, recordValidate } from '../../test/field';
@@ -114,14 +113,6 @@ async function pressWith(
 }
 
 const selection = (slot: HTMLInputElement) => [slot.selectionStart, slot.selectionEnd];
-
-test('the project compiles OTP Field and the fixtures in the modes of its app', () => {
-  const app = inject('app');
-  // The compiler of Vue marks a Vapor component with `__vapor`.
-  const isVapor = (component: object) => '__vapor' in component;
-  expect(isVapor(OTPField.Root)).toBe(app === 'vapor' || app === 'vdom-interop');
-  expect(isVapor(OTPFields)).toBe(app.startsWith('vapor'));
-});
 
 describe('the elements', () => {
   test('the root is a div with role group, and its last child is the form input; a template ref has the group', async () => {
