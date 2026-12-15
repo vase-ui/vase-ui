@@ -4,10 +4,10 @@ import {
   mergeProps,
   onBeforeUnmount,
   onMounted,
-  onScopeDispose,
   onUnmounted,
   shallowRef,
   useAttrs,
+  watch,
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { contains } from '../common/shadowDom';
@@ -93,19 +93,19 @@ const context: ToastRootForParts = {
 };
 provideToastRoot(context);
 
-const removeRoot = provider.addRoot({
-  text(observer) {
-    for (const { label } of labels.value) label.observe(observer);
-    return [lastLabel('title')?.text(), lastLabel('description')?.text()].filter(Boolean).join(' ');
+function text() {
+  for (const { label } of labels.value) label.refresh();
+  return [lastLabel('title')?.text(), lastLabel('description')?.text()].filter(Boolean).join(' ');
+}
+
+// Manager calls in an effect must not subscribe to the props or the element ref.
+watch(
+  [() => props.toast.id, element],
+  ([id, root], _, onCleanup) => {
+    onCleanup(provider.addRoot({ id, element: root, text }));
   },
-  get id() {
-    return props.toast.id;
-  },
-  get element() {
-    return element.value;
-  },
-});
-onScopeDispose(removeRoot);
+  { immediate: true, flush: 'post' },
+);
 
 // Vue clears the ref before `onUnmounted`.
 let unmountedElement: HTMLElement | null = null;

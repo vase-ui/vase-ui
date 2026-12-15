@@ -4,8 +4,8 @@ import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { activeElement, contains } from '../common/shadowDom';
 import { visuallyHidden } from '../common/visuallyHidden';
-import { isComposing, toastViewports } from '../popup/layer';
-import { injectToastProvider } from './provider';
+import { isComposing } from '../popup/layer';
+import { injectToastProvider, useToastRegion } from './provider';
 import type { ToastViewportProps, ToastViewportState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -19,6 +19,7 @@ defineSlots<{
 const provider = injectToastProvider('<Toast.Viewport>');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+useToastRegion(element);
 const mounted = useIsHydrated();
 /** The element that had the focus before F6. */
 const origin = shallowRef<Element | null>(null);
@@ -122,8 +123,6 @@ watch(
   element,
   (viewport, _, onCleanup) => {
     if (!viewport) return;
-    toastViewports.add(viewport);
-    onCleanup(() => toastViewports.delete(viewport));
     onCleanup(
       provider.setViewport({
         element: viewport,

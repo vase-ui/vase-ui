@@ -39,6 +39,17 @@ const frames = () =>
   new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 const activeId = () => document.activeElement?.id || document.activeElement?.localName;
 
+test('innerText joins adjacent inline boxes and includes aria-hidden text', () => {
+  const label = html(
+    '<span style="display:inline-block">Payment</span><span style="display:inline-flex">failed</span>' +
+      '<span aria-hidden="true"> icon</span><span hidden> private</span>' +
+      '<span style="visibility:hidden"> private<span style="visibility:visible"> visible</span></span>',
+  );
+  expect(label.innerText).toBe('Paymentfailed icon visible');
+  label.hidden = true;
+  expect(label.innerText).toBe(label.textContent);
+});
+
 describe('<TransitionGroup>', () => {
   const slotWarning =
     'Component inside <Transition> renders non-element root node that cannot be animated.';

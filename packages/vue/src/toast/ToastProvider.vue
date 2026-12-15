@@ -2,7 +2,7 @@
 import { shallowRef } from 'vue';
 import { visuallyHidden } from '../common/visuallyHidden';
 import ToastAnnouncement from './ToastAnnouncement.vue';
-import { useToastProvider } from './provider';
+import { useToastProvider, useToastRegion } from './provider';
 import type { ToastProviderProps } from './types';
 
 const props = withDefaults(defineProps<ToastProviderProps>(), {
@@ -15,6 +15,7 @@ defineSlots<{ default?(): unknown }>();
 // NVDA needs the polite region before its first message. Alerts announce themselves.
 const polite = shallowRef<HTMLElement | null>(null);
 const { target, batches } = useToastProvider(props);
+useToastRegion(polite, target);
 </script>
 
 <template>

@@ -61,8 +61,8 @@ export interface Layer {
 
 export type LayerRules = Omit<Layer, 'root'>;
 
-// A modal layer must keep a toast operable even after its live row expires.
-export const toastViewports = shallowReactive(new Set<Element>());
+// A document query misses the viewport and its live regions in a shadow root.
+export const toastElements = shallowReactive(new Set<Element>());
 export const LIVE = '[aria-live]:not([aria-live="off"]), [role="alert"]';
 
 interface Entry {
@@ -366,7 +366,7 @@ function closeOutside(event: Event, entries: Entry[]) {
 }
 
 function isOnLive(path: readonly EventTarget[]) {
-  return path.some((node) => isElement(node) && (node.matches(LIVE) || toastViewports.has(node)));
+  return path.some((node) => isElement(node) && (node.matches(LIVE) || toastElements.has(node)));
 }
 
 /** The entries that a press is outside of, from the top one. */

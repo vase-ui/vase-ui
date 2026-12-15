@@ -21,24 +21,59 @@ export function useToastControl(element: Readonly<Ref<HTMLElement | null>>) {
   );
 }
 
-function renderedText(node: Node): string {
-  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
-  if (node.nodeType !== Node.ELEMENT_NODE) return '';
-  const element = node as Element;
-  if (controls.has(element) || element.matches('[hidden], [aria-hidden="true" i], [inert]'))
-    return '';
-  const style = getComputedStyle(element);
-  if (style.contentVisibility === 'hidden' || style.visibility !== 'visible') return '';
-  // A display: contents wrapper has no box, but its children can still have one.
-  if (style.display !== 'contents' && !element.checkVisibility()) return '';
-  if (element.localName === 'img') return element.getAttribute('alt') ?? '';
-  if (element.localName === 'br') return ' ';
-  if (element.matches('details:not([open])')) {
-    const summary = element.querySelector(':scope > summary');
-    return summary ? ` ${renderedText(summary)} ` : '';
+const hidden = '[aria-hidden="true" i], [inert]';
+
+function renderedText(label: HTMLElement): string {
+  if (label.closest(hidden)) return '';
+
+  // innerText includes aria-hidden text and joins adjacent inline boxes
+  // (test/measurements/toast.test.ts). Split only branches that need an exception.
+  const split = new Set<Element>();
+  for (const child of label.querySelectorAll('*')) {
+    if (!controls.has(child) && !child.matches(hidden) && child.localName !== 'img') {
+      const display = getComputedStyle(child).display;
+      if (display !== 'inline-block' && display !== 'inline-flex') continue;
+    }
+    let parent = child.parentElement;
+    while (parent && !split.has(parent)) {
+      split.add(parent);
+      if (parent === label) break;
+      parent = parent.parentElement;
+    }
   }
-  const text = Array.from(element.childNodes, renderedText).join('');
-  return style.display === 'block' ? ` ${text} ` : text;
+
+  function read(element: Element): string {
+    if (controls.has(element) || element.matches(hidden)) return '';
+    // With no layout, innerText falls back to textContent. A contents wrapper has no box.
+    let box = element;
+    while (box.parentElement && getComputedStyle(box).display === 'contents') {
+      box = box.parentElement;
+    }
+    if (!box.checkVisibility()) return '';
+    const { visibility } = getComputedStyle(element);
+    if (element.localName === 'img') {
+      return visibility === 'visible' ? (element.getAttribute('alt') ?? '') : '';
+    }
+    if (element.localName === 'br') return ' ';
+    if (!split.has(element)) return (element as HTMLElement).innerText ?? '';
+    if (element.matches('details:not([open])')) {
+      const summary = element.querySelector(':scope > summary');
+      return summary ? read(summary) : '';
+    }
+    let text = '';
+    for (const child of element.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE && visibility === 'visible')
+        text += child.textContent ?? '';
+      if (child.nodeType !== Node.ELEMENT_NODE) continue;
+      const part = child as Element;
+      const value = read(part);
+      if (!value) continue;
+      const display = getComputedStyle(part).display;
+      text += display === 'inline' || display === 'contents' ? value : ` ${value} `;
+    }
+    return text;
+  }
+  return read(label);
 }
 
 /**
@@ -60,19 +95,12 @@ export function useHasSlot() {
 // An element slot can first render empty. Read both labels before the root selects its name.
 export function useLabelContent(element: Readonly<Ref<HTMLElement | null>>) {
   const filled = shallowRef(false);
-  function observe(observer: MutationObserver) {
+  function refresh() {
     const el = element.value;
     filled.value = !!el && (el.childElementCount > 0 || !!el.textContent?.trim());
-    if (!el) return;
-    observer.observe(el, {
-      childList: true,
-      characterData: true,
-      subtree: true,
-      attributeFilter: ['hidden', 'aria-hidden', 'inert', 'alt', 'class', 'style', 'open'],
-    });
   }
   function text() {
     return element.value ? renderedText(element.value).replace(/\s+/g, ' ').trim() : '';
   }
-  return { filled, observe, text };
+  return { filled, refresh, text };
 }

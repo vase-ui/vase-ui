@@ -10,9 +10,11 @@ import {
   watch,
   watchPostEffect,
   type InjectionKey,
+  type Ref,
 } from 'vue';
 import { createError } from '../common/createError';
 import { activeElement, contains, parentElementOrShadowRoot } from '../common/shadowDom';
+import { toastElements } from '../popup/layer';
 import { nextToastId } from './manager';
 import type {
   ToastManagerAddOptions,
@@ -23,6 +25,19 @@ import type {
   ToastProviderProps,
   UseToastManagerReturnValue,
 } from './types';
+
+// A Teleport can change the path a modal must keep without a change to the element ref.
+export function useToastRegion(
+  element: Readonly<Ref<HTMLElement | null>>,
+  target?: Readonly<Ref<Element | ShadowRoot | null>>,
+) {
+  watchPostEffect((onCleanup) => {
+    const region = element.value;
+    if (!region || (target && !target.value)) return;
+    toastElements.add(region);
+    onCleanup(() => toastElements.delete(region));
+  });
+}
 
 /** What `Toast.Viewport` gives to its provider. */
 export interface ToastViewportOfProvider {
@@ -36,7 +51,7 @@ export interface ToastViewportOfProvider {
 interface ToastRoot {
   readonly id: string;
   readonly element: HTMLElement | null;
-  text(observer: MutationObserver): string;
+  text(): string;
 }
 
 interface RenderedMessage {
@@ -260,7 +275,7 @@ export function useToastProvider(
     setList(id === undefined ? [] : before.filter((toast) => toast.id !== id));
     for (const toast of closing) toast.onClose?.();
     for (const toast of closing) {
-      const mountedRoot = [...roots].some((root) => root.id === toast.id);
+      const mountedRoot = [...toRaw(roots)].some((root) => root.id === toast.id);
       if (!mountedRoot && !find(toast.id)) toast.onRemove?.();
     }
     const region = viewport.value?.element;
@@ -325,7 +340,7 @@ export function useToastProvider(
   });
 
   function rootElement(id: string) {
-    for (const root of roots) {
+    for (const root of toRaw(roots)) {
       if (root.id === id && root.element?.isConnected) return root.element;
     }
     return null;
@@ -457,7 +472,13 @@ export function useToastProvider(
     for (const root of roots) {
       const id = root.id;
       if (!root.element?.isConnected) continue;
-      const text = root.text(observer);
+      observer.observe(root.element, {
+        subtree: true,
+        attributes: true,
+        childList: true,
+        characterData: true,
+      });
+      const text = root.text();
       if (!target.value || !toasts.has(id)) continue;
       messages.set(id, { root, text });
       const before = previous.get(id);
@@ -476,7 +497,9 @@ export function useToastProvider(
       const message = messages.get(id);
       if (!message?.root) continue;
       pending.delete(id);
-      if (event === 'update' && previous.get(id)?.text === message.text) continue;
+      // The first root after an expired add has no earlier text to compare.
+      const before = previous.get(id);
+      if (event === 'update' && (!before || before.text === message.text)) continue;
       dismiss(id);
       if (message.text) {
         batch.push({ id, text: message.text, high: toasts.get(id)?.priority === 'high' });

@@ -4,7 +4,7 @@ import {
   LIVE,
   layerElements,
   openLayers,
-  toastViewports,
+  toastElements,
   useLayer,
   type Layer,
   type LayerRules,
@@ -52,8 +52,8 @@ function startHide() {
           hide: top.hide,
           whole: [
             root.popup,
-            ...[...toastViewports].filter(
-              (viewport) => viewport.ownerDocument === root.popup?.ownerDocument,
+            ...[...toastElements].filter(
+              (element) => element.ownerDocument === root.popup?.ownerDocument,
             ),
             top.triggerInUse ? root.activeTrigger : null,
             ...layers.slice(index + 1).flatMap(layerElements),

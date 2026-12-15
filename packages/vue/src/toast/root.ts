@@ -6,7 +6,7 @@ import type { ToastObject } from './types';
 export interface ToastLabelPart {
   readonly id: string;
   readonly shown: boolean;
-  observe(observer: MutationObserver): void;
+  refresh(): void;
   text(): string;
 }
 

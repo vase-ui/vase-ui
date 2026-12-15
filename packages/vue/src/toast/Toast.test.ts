@@ -580,6 +580,22 @@ describe('the list', () => {
     expect(runs).toBe(1);
   });
 
+  test.each(['one', 'all'])('an effect that closes %s ignores root registration', async (which) => {
+    const { manager } = await mountToasts();
+    await added(manager, { id: 'first', title: 'First' });
+    let runs = 0;
+    const stop = watchEffect(() => {
+      runs += 1;
+      manager.close(which === 'one' ? 'first' : undefined);
+    });
+    onTestFinished(stop);
+    await nextTick();
+    manager.add({ id: 'next', title: 'Next', priority: 'high', timeout: 0 });
+    await flushMicrotasks();
+    expect(runs).toBe(1);
+    expect(toastRoot('next')).toHaveTextContent('Next');
+  });
+
   test('an effect that changes priority does not subscribe to live rows', async () => {
     const { manager } = await mountToasts();
     await added(manager, { id: 'effect', title: 'Failed' });
@@ -2588,6 +2604,83 @@ describe('the names and the announcements', () => {
     expect(origin.matches(':focus')).toBe(true);
   });
 
+  test('a wrapper style or class change announces only the text it reveals', async () => {
+    style(`
+      [data-id="file"] { min-height: 200px }
+      [data-id="file"] p { display: contents }
+      [data-id="file"] .summary-only p { display: none }
+    `);
+    const { manager } = await mountToasts();
+    await added(manager, { id: 'file', title: 'Visible', description: 'Details' });
+    const content = toastRoot('file')!.querySelector<HTMLElement>('[data-testid="content"]')!;
+    const heard = listenForAnnouncements();
+    content.className = 'summary-only';
+    await flushMicrotasks();
+    content.hidden = true;
+    await flushMicrotasks();
+    expect(document.querySelector('[role="status"]')).toBe(null);
+    content.hidden = false;
+    content.style.display = 'none';
+    content.className = '';
+    await flushMicrotasks();
+    content.style.display = '';
+    await flushMicrotasks();
+    expect(heard()).toEqual(['Visible', 'Visible Details']);
+    const extra = listenForAnnouncements();
+    manager.update('file', { timeout: 0 });
+    await flushMicrotasks();
+    expect(extra()).toEqual([]);
+  });
+
+  test('a data attribute in a label changes the announcement only when the text changes', async () => {
+    style('[data-state="closed"] strong { display: none }');
+    const { manager } = await mountToasts({ list: { title: { 'data-state': 'closed' } } });
+    await added(manager, { id: 'file', title: BoldTitle, description: 'File' });
+    const title = toastRoot('file')!.querySelector('h2')!;
+    const heard = listenForAnnouncements();
+    title.dataset.state = 'open';
+    await flushMicrotasks();
+    title.dataset.state = 'other';
+    await flushMicrotasks();
+    expect(heard()).toEqual(['Bold File']);
+  });
+
+  test('a visible child of a hidden title supplies the add and edit', async () => {
+    style(
+      '[data-id="file"] h2 { visibility: hidden } [data-id="file"] strong { visibility: visible; text-transform: uppercase }',
+    );
+    const { manager } = await mountToasts();
+    const heard = listenForAnnouncements();
+    await added(manager, { id: 'file', title: BoldTitle });
+    const title = toastRoot('file')!.querySelector('h2')!;
+    title.prepend('Hidden');
+    title.querySelector('strong')!.textContent = 'Saved';
+    await flushMicrotasks();
+    expect(heard()).toEqual(['BOLD', 'SAVED']);
+  });
+
+  test.each(['inline-block', 'inline-flex'])(
+    'adjacent inline boxes (%s) keep word boundaries and ordinary inline runs stay together',
+    async (box) => {
+      const { manager } = await mountToasts();
+      await added(manager, { id: 'file', title: 'File' });
+      const title = toastRoot('file')!.querySelector('h2')!;
+      const heard = listenForAnnouncements();
+      for (const display of [box, 'inline']) {
+        title.replaceChildren(
+          ...['Balance', '100', 'USD'].map((text) => {
+            const span = document.createElement('span');
+            span.style.display = display;
+            span.textContent = text;
+            return span;
+          }),
+        );
+        await flushMicrotasks();
+      }
+      expect(heard()).toEqual(['Balance 100 USD', 'Balance100USD']);
+    },
+  );
+
   describe.each(['high', 'low'] as const)('%s priority toast events', (priority) => {
     const file = {
       id: 'file',
@@ -2742,6 +2835,27 @@ describe('the names and the announcements', () => {
       expect(heard()).toEqual(['Success Document saved']);
     });
 
+    test('the first root after an expired add stays silent on a timeout update', async () => {
+      const list = reactive({ withoutRoots: true });
+      const { manager } = await mountToasts({ list });
+      manager.add(file);
+      await flushMicrotasks();
+      expect(toastRoot(file.id)).toBe(null);
+      const heard = listenForAnnouncements();
+      list.withoutRoots = false;
+      manager.update(file.id, { timeout: 0 });
+      await flushMicrotasks();
+      expect(toastRoot(file.id)).toHaveAccessibleName(file.title);
+      expect(heard()).toEqual([]);
+      manager.update(file.id, { title: 'Retry' });
+      await nextTick();
+      expect(messages()).toEqual(['Retry Disk full']);
+      const repeat = listenForAnnouncements();
+      manager.add({ ...file, title: 'Retry' });
+      await nextTick();
+      expect(repeat()).toEqual(['Retry Disk full']);
+    });
+
     test('a remount of both element slots supplies a silent baseline', async () => {
       const slots = reactive({ title: 'label', description: 'label', withoutRoots: false });
       const { exposed } = mount(ToastLabelSlots, { slots, heading: { text: '' } });
@@ -2808,6 +2922,53 @@ describe('the names and the announcements', () => {
       await nextTick();
       expect(to.querySelector('[aria-atomic]')).toHaveTextContent('Changed Disk full');
       expect(from.querySelector('[aria-atomic]')).toBe(null);
+    });
+
+    test('a modal keeps the shadow portal and its live region available', async () => {
+      const host = portalHost();
+      const shadow = host.attachShadow({ mode: 'open' });
+      const { manager } = await mountToasts({ portal: { to: shadow } });
+      if (priority === 'high') manager.add(file);
+      await nextTick();
+      mount(PopoverParts, { root: { modal: true, defaultOpen: true }, close: {} });
+      await waitFor(() => expect(byId('toast-before').closest('[inert]')).not.toBe(null));
+      if (priority === 'low') manager.add(file);
+      await nextTick();
+      expect(host.closest('[inert]')).toBe(null);
+      expect(shadow.querySelector('[role="group"]')!.closest('[inert]')).toBe(null);
+      const role = priority === 'high' ? 'alert' : 'status';
+      const row = shadow.querySelector(`[role="${role}"]`)!;
+      expect(row).toHaveTextContent('Upload failed Disk full');
+      expect(row.closest('[inert]')).toBe(null);
+      if (server.browser === 'chromium') {
+        expect((await chromiumNodes()).some((node) => node.role?.value === role)).toBe(true);
+      }
+    });
+
+    test('a modal follows the portal and hides the old container again', async () => {
+      const from = portalHost();
+      const sibling = from.appendChild(document.createElement('button'));
+      const to = portalHost();
+      const portal = reactive({ to: from });
+      const { manager } = await mountToasts({ portal });
+      const modal = mount(PopoverParts, { root: { modal: true, defaultOpen: true }, close: {} });
+      await waitFor(() => expect(to).toHaveAttribute('inert'));
+      expect(sibling).toHaveAttribute('inert');
+      portal.to = to;
+      await flushMicrotasks();
+      expect(viewport().parentElement).toBe(to);
+      expect(viewport().closest('[inert]')).toBe(null);
+      expect(from).toHaveAttribute('inert');
+      expect(sibling).not.toHaveAttribute('inert');
+      await added(manager, file);
+      expect(rows()[0].closest('[inert]')).toBe(null);
+      expect(toastRoot(file.id)!.closest('[inert]')).toBe(null);
+      await pressF6();
+      expect(document.activeElement).toBe(viewport());
+      modal.unmount();
+      await nextTick();
+      expect(from).not.toHaveAttribute('inert');
+      expect(to).not.toHaveAttribute('inert');
     });
 
     test('only exposed label text enters a row when details open and close', async () => {

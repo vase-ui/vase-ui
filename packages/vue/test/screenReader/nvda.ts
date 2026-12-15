@@ -1,9 +1,9 @@
 import { appendFileSync } from 'node:fs';
-import { setTimeout as wait } from 'node:timers/promises';
 import { WindowsKeyCodes, WindowsModifiers } from '@guidepup/guidepup';
 import { nvdaTest as test } from '@guidepup/playwright';
 import { expect } from '@playwright/test';
 import { serve } from './serve.ts';
+import { outsideFocus, utterances, watchLiveRegions } from './speech.ts';
 
 test.use({ nvdaStartOptions: { capture: true } });
 
@@ -25,29 +25,13 @@ for (const priority of ['high', 'low']) {
       await nvda.press('Tab');
       await expect(add).toBeFocused();
 
-      async function quiet() {
-        let log = await nvda.spokenPhraseLog();
-        for (;;) {
-          await wait(750);
-          const next = await nvda.spokenPhraseLog();
-          if (next.length === log.length) return next;
-          log = next;
-        }
-      }
-
-      async function phrases(name: string, action: () => Promise<void>) {
-        await nvda.clearSpokenPhraseLog();
-        let log: string[];
-        try {
-          await action();
-        } finally {
-          log = await quiet();
+      function phrases(name: string, action: () => Promise<void>) {
+        return utterances(nvda, action, (log) => {
           appendFileSync(
             'nvda.log',
             `${info.project.name} ${priority} ${name} ${JSON.stringify(log)}\n`,
           );
-        }
-        return log.map((phrase) => phrase.toLowerCase().replaceAll(/\s+/g, ' '));
+        });
       }
 
       async function speech(name: string, action: () => Promise<void>) {
@@ -79,7 +63,6 @@ for (const priority of ['high', 'low']) {
         expect.soft(heard).toContain('change message');
       }
 
-      await quiet();
       await test.step('A. Add', async () => {
         once(await speech('A', () => nvda.act()), original);
       });
@@ -91,38 +74,13 @@ for (const priority of ['high', 'low']) {
       for (const exit of ['F6', 'Tab']) {
         await test.step(`B-in. Focus the viewport before exit with ${exit}`, async () => {
           await add.focus();
-          await quiet();
-          const stop = await page.evaluateHandle(() => {
-            const selector = '[role="alert"], [role="status"]';
-            let added = false;
-            const observer = new MutationObserver((records) => {
-              for (const record of records) {
-                for (const node of record.addedNodes) {
-                  if (
-                    node instanceof Element &&
-                    (node.matches(selector) || node.querySelector(selector))
-                  ) {
-                    added = true;
-                  }
-                }
-              }
-            });
-            observer.observe(document.body, { childList: true, subtree: true });
-            return () => {
-              observer.disconnect();
-              return added;
-            };
-          });
+          const stop = await page.evaluateHandle(watchLiveRegions);
           const log = await phrases(`B-in (${exit})`, () => nvda.press('F6'));
           expect.soft(await stop.evaluate((finish) => finish())).toBe(false);
           await stop.dispose();
           await expect(viewport).toBeFocused();
           once(log.join(' '), ['notifications']);
-          // NVDA can include the group and its labels in the focused region's phrase.
-          for (const phrase of log) {
-            if (phrase.includes('notifications')) continue;
-            for (const text of original) expect.soft(phrase).not.toContain(text);
-          }
+          for (const text of original) expect.soft(outsideFocus(log)).not.toContain(text);
         });
         await test.step(`B-out. Leave with ${exit}`, async () => {
           if (exit === 'Tab') {
@@ -138,7 +96,6 @@ for (const priority of ['high', 'low']) {
 
       await test.step('D. Change both labels', async () => {
         await page.getByRole('button', { name: 'Change message' }).focus();
-        await quiet();
         const heard = await speech('D', async () => {
           await nvda.act();
           await expect(viewport.getByRole('heading')).toHaveText('Transfer complete');

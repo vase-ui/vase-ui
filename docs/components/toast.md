@@ -81,7 +81,7 @@ Give the `z-index` of the toasts to `Toast.Viewport`, or to `Toast.Positioner` f
 - When a toast with keyboard focus closes, focus moves to another available toast. A toast in its leave takes no focus.
 - When the last toast closes with focus in the viewport, focus returns to the element that had it before <kbd>F6</kbd>. Without that target, or if it cannot take focus, focus stays on the viewport.
 - Add the `data-vase-ui-swipe-ignore` attribute to an element in a toast to stop the swipe to dismiss on that element. An interactive element does not start a swipe.
-- The toasts stay in use under a modal popup, such as a dialog, and a screen reader announces them. A press on a toast does not close a dialog or a drawer under it with `modal` `true` or `'trap-focus'`. A popover, a menu, a select, a combobox, or a dialog or a drawer with `modal` `false` closes at that press.
+- A modal popup keeps the viewport and its announcements available, even in a shadow root or after a portal move. A press on a toast does not close a dialog or a drawer under it with `modal` `true` or `'trap-focus'`. A popover, a menu, a select, a combobox, or a dialog or a drawer with `modal` `false` closes at that press.
 
 ## Global manager
 
@@ -412,11 +412,13 @@ Do not pass a vnode. Use a function to create one.
 
 The viewport is a region and each toast is a group. Neither is a live region. A screen reader can read the open toast in browse mode before and after <kbd>F6</kbd>.
 
-A temporary message contains the text of `<Toast.Title>` followed by `<Toast.Description>`, including text from slots and components. It omits hidden content, `<Toast.Action>` and `<Toast.Close>`. Links and controls stay in the toast. The message has the role `status` for low priority and `alert` for high priority.
+A temporary message contains the rendered text of `<Toast.Title>` followed by `<Toast.Description>`, including text from slots and components. It omits hidden text, `aria-hidden="true"` subtrees, `<Toast.Action>` and `<Toast.Close>`. Links and controls stay in the toast. The message has the role `status` for low priority and `alert` for high priority.
 
 Each add or change to the rendered text produces one message per toast per Vue update. An add with the same ID repeats even unchanged text. Vue can overwrite intermediate values before it renders them. Only the final text is available to announce.
 
-The toast needs text, a root and a viewport by the end of that update. A later mount, a portal move or a change of focus does not repeat the message. A screen reader can read the contents of the viewport when it gets focus.
+A change to an attribute inside `<Toast.Root>` can reveal text. For example, a change to `class` on a wrapper can show the description. The message changes only if the text changes.
+
+The toast needs text, a root and a viewport by the end of that update. If the root mounts later, a timeout change at mount does not repeat the add. A portal move or a change of focus alone produces no message. A screen reader can read the contents of the viewport when it gets focus.
 
 A high-priority toast, its `<Toast.Action>` and its `<Toast.Close>` have no tab stop until keyboard focus enters the viewport or a press focuses the toast. The viewport has the tab stop. <kbd>Tab</kbd> enters the first toast. <kbd>Shift</kbd>+<kbd>Tab</kbd> from after the viewport enters the last toast. Other controls keep their own tab stops.
 
