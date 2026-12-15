@@ -25,9 +25,9 @@ function counter() {
   };
 }
 
-async function openList(root: Record<string, unknown> = {}) {
+async function openList(root: Record<string, unknown> = {}, marker = false) {
   const spy = counter();
-  mount(ComboboxRenders, { count: spy.count, root });
+  mount(ComboboxRenders, { count: spy.count, root, marker });
   await nextTick();
   const input = document.querySelector<HTMLInputElement>('[data-testid="input"]')!;
   await userEvent.click(input);
@@ -174,6 +174,28 @@ describe('the renders', () => {
       walk.mockRestore();
       contains.mockRestore();
       visibility.mockRestore();
+    }
+  });
+
+  test('each later ArrowDown checks only nearby options when a v-if marker follows the highlight', async () => {
+    await openList({}, true);
+    await userEvent.keyboard('{ArrowDown}');
+    const list = document.querySelector('[role="listbox"]')!;
+    const marker = () => list.querySelector('[data-highlighted] [data-marker]');
+    expect(marker()?.parentElement).toHaveTextContent('Item 0');
+    const contains = vi.spyOn(list, 'contains');
+    try {
+      for (const index of [1, 2, 3]) {
+        contains.mockClear();
+        await userEvent.keyboard('{ArrowDown}');
+        expect(marker()?.parentElement).toHaveTextContent(`Item ${index}`);
+        const options = contains.mock.calls.filter(
+          ([node]) => node instanceof Element && node.matches('[role="option"]'),
+        );
+        expect(options.length).toBeLessThanOrEqual(2);
+      }
+    } finally {
+      contains.mockRestore();
     }
   });
 

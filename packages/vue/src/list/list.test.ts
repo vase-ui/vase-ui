@@ -209,6 +209,24 @@ describe('the index', () => {
     expect(observe).toHaveBeenCalledTimes(2);
   });
 
+  test('a change of content without an item keeps the containment check before and after delivery', async () => {
+    const { exposed } = await mountList({ items: keys('a', 'b', 'c') });
+    const { list } = exposed;
+    const b = entryOf(list, 'b');
+    expect(list.indexOf(b)).toBe(1);
+    const contains = vi.spyOn(container(), 'contains');
+    onTestFinished(() => contains.mockRestore());
+    for (const deliver of [false, true]) {
+      const marker = document.createElement('span');
+      marker.append(document.createElement('i'));
+      item('a').append('text', document.createComment('marker'), marker);
+      item('a').replaceChildren();
+      if (deliver) await nextTick();
+      expect(list.indexOf(b)).toBe(1);
+      expect(contains).not.toHaveBeenCalled();
+    }
+  });
+
   test('a move out of the container and back changes the index before the next tick', async () => {
     const { exposed } = await mountList({ items: keys('a', 'b', 'x') });
     const { list } = exposed;

@@ -9,7 +9,7 @@ import {
   type ShallowRef,
 } from 'vue';
 import { addEventListener } from '../common/addEventListener';
-import { inDocumentOrder } from '../common/element';
+import { inDocumentOrder, isElement } from '../common/element';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerDocument, ownerWindow } from '../common/owner';
 import { activeElement } from '../common/shadowDom';
@@ -234,16 +234,32 @@ export function useList(options: ListOptions): List {
   }
 
   // A Teleport can move an item without a new registration (test/measurements/list.test.ts).
-  // The index can run before the observer callback.
+  // Only a removal can take an item out of the container.
+  function removedItem({ removedNodes }: MutationRecord) {
+    const items = toRaw(added);
+    for (const node of removedNodes) {
+      if (!isElement(node)) continue;
+      if (items.has(node)) return true;
+      for (const child of node.getElementsByTagName('*')) {
+        if (items.has(child)) return true;
+      }
+    }
+    return false;
+  }
+
+  function checkRemovals(records: MutationRecord[]) {
+    if (records.some(removedItem)) clearContainment();
+  }
+
   function holdsEach(container: Element) {
     // A late ref can appear and disappear before the watcher runs.
     if (container !== watchedContainer) return false;
-    if (observer && !observer.takeRecords().length) return true;
-    clearContainment();
+    if (observer) checkRemovals(observer.takeRecords());
+    if (observer) return true;
     for (const element of toRaw(added).keys()) {
       if (!container.contains(element)) return false;
     }
-    observer = new MutationObserver(clearContainment);
+    observer = new MutationObserver(checkRemovals);
     observer.observe(container, { childList: true, subtree: true });
     return true;
   }
