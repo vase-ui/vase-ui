@@ -159,7 +159,7 @@ describe('the open state', () => {
       const loaded = new Promise<void>((resolve) => (load = resolve));
       mount(supports.suspense ? DialogAsyncContent : VaporDialogAsyncContent, { loaded });
       await opened();
-      if (!supports.suspense) expect(popup()).not.toHaveTextContent('Greetings');
+      expect(popup()).not.toHaveTextContent('Greetings');
       load();
       await waitFor(() => expect(popup()).toHaveTextContent('Greetings'));
     },

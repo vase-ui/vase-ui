@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { defineAsyncComponent, useTemplateRef, type Component, type PropType } from 'vue';
+import { useTemplateRef, type Component, type PropType } from 'vue';
 import { Dialog } from '../../src/dialog';
+import AsyncContent from './AsyncContent.vue';
 import { defineVaporAsyncComponent } from './defineVaporAsyncComponent';
 
 // A root with a handle, open at the mount, and a trigger with that handle in an async component. The
@@ -14,12 +15,12 @@ const props = defineProps({
   },
   gate: Promise as PropType<Promise<void>>,
 });
-// The type of `defineAsyncComponent` does not take a generic SFC.
-const defineAsync = props.vapor ? defineVaporAsyncComponent : defineAsyncComponent;
-const LateTrigger = defineAsync(async () => {
-  await props.gate;
-  return Dialog.Trigger as unknown as Component;
-});
+const LateTrigger =
+  props.vapor &&
+  defineVaporAsyncComponent(async () => {
+    await props.gate;
+    return Dialog.Trigger as unknown as Component;
+  });
 const trigger = useTemplateRef('trigger');
 defineExpose({ trigger });
 </script>
@@ -30,8 +31,10 @@ defineExpose({ trigger });
       <Dialog.Popup data-testid="popup">Dialog</Dialog.Popup>
     </Dialog.Portal>
   </Dialog.Root>
-  <LateTrigger v-if="vapor" ref="trigger" :handle id="trigger">Trigger</LateTrigger>
+  <LateTrigger v-if="LateTrigger" ref="trigger" :handle id="trigger">Trigger</LateTrigger>
   <Suspense v-else>
-    <LateTrigger :handle id="trigger">Trigger</LateTrigger>
+    <AsyncContent :gate>
+      <Dialog.Trigger ref="trigger" :handle id="trigger">Trigger</Dialog.Trigger>
+    </AsyncContent>
   </Suspense>
 </template>
