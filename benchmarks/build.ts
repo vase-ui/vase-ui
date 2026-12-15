@@ -211,8 +211,8 @@ export async function buildApp(app: App): Promise<void> {
   await build(appConfig(app));
 }
 
-/** Builds the server entry of the setup for the app, and renders the app in this process. */
-async function renderOnServer(app: App, outDir: string): Promise<ServerRender> {
+async function buildServer(app: App): Promise<string> {
+  const outDir = join(app.outDir, 'server');
   await build({
     ...appConfig(app),
     ssr: {
@@ -228,7 +228,11 @@ async function renderOnServer(app: App, outDir: string): Promise<ServerRender> {
       rolldownOptions: { output: { codeSplitting: false, entryFileNames: 'server.js' } },
     },
   });
-  const server = (await import(pathToFileURL(join(outDir, 'server.js')).href)) as {
+  return pathToFileURL(join(outDir, 'server.js')).href;
+}
+
+async function renderOnServer(entry: string): Promise<ServerRender> {
+  const server = (await import(entry)) as {
     render: () => ServerRender | Promise<ServerRender>;
   };
   const rendered = await server.render();
@@ -260,10 +264,11 @@ function serverHtml({ html, teleports }: ServerRender): Plugin {
  */
 export async function buildHydrationApp(app: App): Promise<void> {
   rmSync(app.outDir, { recursive: true, force: true });
+  // The build of the page empties the folder, so the server build goes there first.
+  const entry = await buildServer(app);
   let rendered: ServerRender;
   try {
-    // The build of the page empties the folder, so the server build goes there first.
-    rendered = await renderOnServer(app, join(app.outDir, 'server'));
+    rendered = await renderOnServer(entry);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const reason = `The server render failed: ${message.split('\n')[0] ?? ''}`;

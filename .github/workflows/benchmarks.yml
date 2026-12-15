@@ -147,9 +147,7 @@ jobs:
           name: results
           path: results.json
 
-  # One round of each setup in Chromium. The job fails when the failed scenarios of the virtual DOM
-  # app and of the React app differ from those of the recorded run. The Vapor app uses a prerelease
-  # of Vue, so its differences go only to the summary.
+  # The interop comparison includes libraries that do not target Vapor. Report its differences only.
   smoke:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
@@ -181,16 +179,15 @@ jobs:
         run: |
           # Each failed cell of a setup: the metric, the library and the reason.
           failures() {
-            jq -r --arg setup "$2" '.time.chromium[$setup].metrics | to_entries[] | .key as $metric
+            jq -r --arg setup "$2" '.time.chromium[$setup].metrics // {} | to_entries[] | .key as $metric
               | .value | to_entries[] | select(.value | type == "object")
               | "\($metric), \(.key): \(.value.failed)"' "$1" | sort
           }
           recorded="$RUNNER_TEMP/recorded.json"
           status=0
-          for setup in vdom vapor-interop; do
+          for setup in vdom vapor-interop vapor; do
             if ! jq -e --arg setup "$setup" '.time.chromium[$setup]' "$recorded" > /dev/null; then
               echo "The recorded results have no run of $setup." >> "$GITHUB_STEP_SUMMARY"
-              continue
             fi
             if ! changes=$(diff <(failures "$recorded" "$setup") <(failures benchmarks/results.json "$setup")); then
               {
@@ -200,7 +197,7 @@ jobs:
                 echo "$changes"
                 echo "~~~"
               } >> "$GITHUB_STEP_SUMMARY"
-              [[ "$setup" == vdom ]] && status=1
+              [[ "$setup" != vapor-interop ]] && status=1
             fi
           done
           exit "$status"
