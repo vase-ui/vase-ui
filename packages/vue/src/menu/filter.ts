@@ -173,7 +173,7 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
       if (!menu || returning || provider.autoHighlight === 'always') return;
       // The user moved the focus from an item back to the input.
       const from = event.relatedTarget as Element | null;
-      if (from && menu.list.find((item) => item.element === from)) {
+      if (from && menu.list.itemAt(from)) {
         menu.list.highlight(null, 'none', event);
       }
     },
@@ -204,7 +204,7 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
         active === doc.body ||
         active === popup ||
         active === menu.listElement.value ||
-        !!menu.list.find((item) => item.element === active);
+        !!menu.list.itemAt(active);
       if (own) {
         returnFocus();
         return;
@@ -218,9 +218,9 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
       // The focus that followed the pointer into a submenu follows it back. A focus that a key or
       // a press gave to the submenu comes back when the pointer is on a submenu trigger.
       if (!child?.inside(active)) return;
-      const onTrigger = !!menu.list.find(
-        (item) => !!submenuOf(item.element) && item.element.contains(target),
-      );
+      const onTrigger = menu.list.itemAround(target, {
+        match: (item) => !!submenuOf(item.element),
+      });
       if (onTrigger || (active === child.filter?.input.value && child.filter.pointerFocus)) {
         returnFocus();
       }

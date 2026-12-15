@@ -1,11 +1,12 @@
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { nextTick, reactive } from 'vue';
+import { nextTick, reactive, watch } from 'vue';
 import type { ComboboxRootHighlightEventDetails } from '@vase-ui/vue/combobox';
 import ComboboxChipScene from '../../test/fixtures/ComboboxChipScene.vue';
 import ComboboxInlineScene from '../../test/fixtures/ComboboxInlineScene.vue';
 import ComboboxParts from '../../test/fixtures/ComboboxParts.vue';
 import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
+import ComboboxTeleport from '../../test/fixtures/ComboboxTeleport.vue';
 import { fireEvent } from '../../test/fireEvent';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
@@ -571,6 +572,111 @@ describe('the highlight of a multiple combobox', () => {
     await userEvent.click(input());
     await opened();
     await expectHighlight('cherry');
+  });
+});
+
+describe('the index of a highlight', () => {
+  test('a virtual item that mounts for the highlight needs no full walk of the list', async () => {
+    const items = reactive(['a', 'b']);
+    mount(ComboboxStatic, { items, root: { virtualized: true, items: ['a', 'b', 'c', 'd'] } });
+    await userEvent.click(input());
+    await opened();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await expectHighlight(null);
+    const walk = vi.spyOn(byTestId('list')!, 'getElementsByTagName');
+    onTestFinished(() => walk.mockRestore());
+    items.push('c', 'd');
+    await expectHighlight('c');
+    expect(walk).not.toHaveBeenCalled();
+  });
+
+  for (const field of ['nodeType', 'getElementsByTagName']) {
+    test.each(['after', 'before'])(
+      `counts an item that Teleport moves before the list in a form with a ${field} field (%s observer delivery)`,
+      async (when) => {
+        const log: string[] = [];
+        const { exposed } = mount(ComboboxTeleport, { root: logHighlights(log), field });
+        await nextTick();
+        input().focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await expectHighlight('a');
+        expect(log.at(-1)).toBe('a 0 keyboard');
+
+        const x = item('x');
+        if (when === 'before') {
+          watch(
+            () => exposed.outside,
+            () => fireEvent.keyDown(input(), { key: 'ArrowDown' }),
+            { flush: 'post', once: true },
+          );
+        }
+        exposed.outside = true;
+        await nextTick();
+        expect(document.querySelector('#before-list form [role="option"]')).toBe(x);
+        if (when === 'after') await userEvent.keyboard('{ArrowDown}');
+        await expectHighlight('b');
+        expect(log.at(-1)).toBe('b 2 keyboard');
+      },
+    );
+  }
+
+  test('counts the items of the groups before the item', async () => {
+    const log: string[] = [];
+    mount(ComboboxParts, {
+      grouped: true,
+      items: [
+        { name: 'Fruits', items: ['apple', 'banana'] },
+        { name: 'Vegetables', items: ['carrot', 'leek'] },
+      ],
+      root: logHighlights(log),
+    });
+    await userEvent.click(input());
+    await opened();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await expectHighlight('carrot');
+    expect(log.at(-1)).toBe('carrot 2 keyboard');
+  });
+
+  test('counts only the items that a filter keeps', async () => {
+    const log: string[] = [];
+    mount(ComboboxParts, { root: logHighlights(log) });
+    await userEvent.click(input());
+    await opened();
+    await userEvent.keyboard('an');
+    await waitFor(() => expect(byTestId('item-Apple')).toBe(null));
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await expectHighlight('Mango');
+    expect(log.at(-1)).toBe('Mango 1 keyboard');
+  });
+
+  test('follows a keyed reorder, which moves the elements of the items', async () => {
+    const log: string[] = [];
+    const items = reactive(['apple', 'banana', 'cherry', 'date']);
+    mount(ComboboxParts, { items, root: logHighlights(log) });
+    await userEvent.click(input());
+    await opened();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await expectHighlight('banana');
+    const apple = item('apple');
+    items.reverse();
+    await waitFor(() =>
+      expect([...popup()!.querySelectorAll('[role="option"]')].at(-1)).toBe(apple),
+    );
+    await userEvent.keyboard('{ArrowDown}');
+    await expectHighlight('apple');
+    expect(log.at(-1)).toBe('apple 3 keyboard');
+  });
+
+  test('changes when an item before the item leaves, with the reason `none`', async () => {
+    const log: string[] = [];
+    const items = reactive(['apple', 'banana', 'cherry']);
+    mount(ComboboxParts, { items, root: logHighlights(log) });
+    await userEvent.click(input());
+    await opened();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await expectHighlight('cherry');
+    items.splice(0, 1);
+    await waitFor(() => expect(log.at(-1)).toBe('cherry 1 none'));
   });
 });
 

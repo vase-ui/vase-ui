@@ -75,6 +75,19 @@ describe('the work of an open', () => {
   });
 });
 
+test('an arrow step from one item to the next needs no full walk of the menu', async () => {
+  mount(MenuRenders, { count: () => '' });
+  await nextTick();
+  document.querySelector<HTMLElement>('[data-testid="trigger"]')!.focus();
+  await userEvent.keyboard('{ArrowDown}');
+  await waitFor(() => expect(document.activeElement).toHaveTextContent('Item 1'));
+  const walk = vi.spyOn(document.querySelector('[role="menu"]')!, 'getElementsByTagName');
+  onTestFinished(() => walk.mockRestore());
+  await userEvent.keyboard('{ArrowDown}');
+  expect(document.activeElement).toHaveTextContent('Item 2');
+  expect(walk).not.toHaveBeenCalled();
+});
+
 describe('the work of a filter', () => {
   test('a typed text over 300 items checks the visibility of the items up to the first item that shows', async () => {
     const { trigger } = await mountTree({

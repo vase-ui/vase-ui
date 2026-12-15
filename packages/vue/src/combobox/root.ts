@@ -1155,7 +1155,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
       itemEntries.set(element, item);
       // The item of the value that a key reached in a virtual window gets the highlight.
       if (source.virtualized && lastHighlight.index !== -1) {
-        const listItem = list.find((each) => each.element === element);
+        const listItem = list.itemAt(element);
         if (listItem && indexOf(listItem) === lastHighlight.index) list.highlight(listItem, 'none');
       }
       return () => {

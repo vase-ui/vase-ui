@@ -433,9 +433,7 @@ export function useMenuRoot<Payload>(
     const target = event.target as Element;
     const container = listElement.value ?? root.popup;
     if (list.virtual || target === container || target === root.popup) return undefined;
-    return list.items({ hidden: true }).some((item) => item.element.contains(target))
-      ? undefined
-      : null;
+    return list.itemAround(target, { hidden: true }) ? undefined : null;
   }
 
   function onKeydown(event: KeyboardEvent): boolean {
@@ -588,7 +586,7 @@ export function useMenuRoot<Payload>(
     },
     highlightUnder(target) {
       if (!props.highlightItemOnHover) return;
-      const item = list.find((each) => each.element.contains(target));
+      const item = list.itemAround(target);
       if (item) list.highlight(item, 'pointer');
     },
   };
