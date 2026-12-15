@@ -105,7 +105,12 @@ for (const priority of ['high', 'low']) {
       }
 
       await test.step('D. Change both labels', async () => {
-        const heard = await speech('D', () => nvda.act());
+        await page.getByRole('button', { name: 'Change message' }).focus();
+        await quiet();
+        const heard = await speech('D', async () => {
+          await nvda.act();
+          await expect(viewport.getByRole('heading')).toHaveText('Transfer complete');
+        });
         once(heard, ['transfer complete', 'document saved']);
         for (const text of original) expect.soft(heard).not.toContain(text);
       });

@@ -2563,6 +2563,7 @@ describe('the names and the announcements', () => {
     test('one temporary row for each add, repeat and edit in the same flush as another toast', async () => {
       const { manager } = await mountToasts();
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const polite = document.querySelector('[aria-live="polite"]');
       const other = { ...file, id: 'other', title: 'Copy failed' };
       async function check(change: () => void, expected: string[]) {
         const previous = rows();
@@ -2575,6 +2576,7 @@ describe('the names and the announcements', () => {
           expect(previous).not.toContain(row);
           expect(row).toHaveAttribute('role', priority === 'high' ? 'alert' : 'status');
           expect(isInaccessible(row)).toBe(false);
+          expect(row.parentElement).toBe(priority === 'high' ? viewport().parentElement : polite);
         }
         vi.advanceTimersByTime(500);
       }
