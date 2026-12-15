@@ -101,7 +101,7 @@ export function installDriver(): void {
   const startCheckOf = (condition: Condition): (() => boolean) => {
     const isDone = checkOf(condition);
     if (isDone()) {
-      throw new Error(`The "${describe(condition)}" state holds before the step.`);
+      throw new Error(`state: "${describe(condition)}" holds before the step.`);
     }
     return isDone;
   };
@@ -164,9 +164,7 @@ export function installDriver(): void {
         if (isDone()) {
           resolve(performance.now() - start);
         } else if (performance.now() - start > TIMEOUT) {
-          reject(
-            new Error(`No "${describe(condition)}" state ${String(TIMEOUT)} ms after the step.`),
-          );
+          reject(new Error(`state: No "${describe(condition)}" after ${String(TIMEOUT)} ms.`));
         } else {
           requestAnimationFrame(() => setTimeout(run, 0));
         }
