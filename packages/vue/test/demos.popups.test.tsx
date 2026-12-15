@@ -1,9 +1,7 @@
 /// <reference types="vite/client" />
 import { describe, expect, it, vi } from 'vitest';
-import { h } from 'vue';
 import type { Component } from 'vue';
 import {
-  createRenderer,
   expectNoAxeViolations,
   fireEvent,
   firePointer,
@@ -13,7 +11,7 @@ import {
   waitForLaterMillisecond,
   within,
 } from '#test-utils';
-import DemoFrame from '../../../docs/.vitepress/components/DemoFrame.vue';
+import { mountFramedDemo } from './mountDemo';
 // The site gives a popup, which is outside the frame of its demo, the base layer of VitePress and
 // the rules of `look.css`. The package has no dependency on VitePress, so the first path names the
 // copy in `docs/node_modules`.
@@ -56,8 +54,7 @@ const demos = Object.entries(modules)
     ),
   );
 
-type Render = ReturnType<typeof createRenderer>['render'];
-type User = Awaited<ReturnType<Render>>['user'];
+type User = Awaited<ReturnType<typeof mountFramedDemo>>['user'];
 
 interface Trigger {
   element: HTMLElement;
@@ -295,21 +292,11 @@ function optionsWithCutText(root: Element): string[] {
   });
 }
 
-function mount(render: Render, variant: string, Demo: Component) {
-  // Do not write JSX here. The dependency scan of Vite cannot parse JSX in a file that has
-  // `import.meta.glob`.
-  return render(
-    h(DemoFrame, null, { [variant === 'tailwind' ? 'tailwind' : 'default']: () => h(Demo) }),
-  );
-}
-
 // Vitest cuts a `$name` value after 40 characters, so two long names can get one title. A `%s`
 // value is not cut.
 describe.each(demos.map((demo) => [`${demo.name} (${demo.variant})`, demo] as const))(
   '%s',
   (_title, { name, variant, Demo }) => {
-    const { render } = createRenderer();
-
     it('opens each popup with no Vue warning, no axe violation and no cut option', async () => {
       const family = name.split('/')[0];
       mockToday('2026-11-14');
@@ -317,10 +304,9 @@ describe.each(demos.map((demo) => [`${demo.name} (${demo.variant})`, demo] as co
       // and it adds the triggers of the popup at the end of a path as new paths.
       const paths: number[][] = [];
       {
-        const view = await mount(render, variant, Demo);
-        const frame = view.container.querySelector<HTMLElement>('.demo-frame')!;
+        const { frame, unmount } = await mountFramedDemo(Demo, variant);
         triggersAt(name, 0, frame, new Set()).forEach((_, index) => paths.push([index]));
-        view.unmount();
+        unmount();
       }
       expect(paths, 'The case finds no trigger in a demo that has a Portal part.').not.toHaveLength(
         0,
@@ -328,8 +314,7 @@ describe.each(demos.map((demo) => [`${demo.name} (${demo.variant})`, demo] as co
 
       const cut: string[] = [];
       for (const path of paths) {
-        const view = await mount(render, variant, Demo);
-        const frame = view.container.querySelector<HTMLElement>('.demo-frame')!;
+        const { frame, unmount, user } = await mountFramedDemo(Demo, variant);
         let portalElementsBeforeOpen = new Set<Element>();
         for (const [depth, index] of path.entries()) {
           const trigger = triggersAt(name, depth, frame, portalElementsBeforeOpen)[index]!;
@@ -340,7 +325,7 @@ describe.each(demos.map((demo) => [`${demo.name} (${demo.variant})`, demo] as co
           // The next open can click a trigger of this popup. Vue skips a listener for an event in
           // the millisecond in which Vue attached the listener.
           await waitForLaterMillisecond(async () => {
-            await trigger.open(view.user);
+            await trigger.open(user);
             await waitFor(() => {
               expect(openPopups(family).filter((popup) => !openBefore.has(popup))).not.toHaveLength(
                 0,
@@ -367,7 +352,7 @@ describe.each(demos.map((demo) => [`${demo.name} (${demo.variant})`, demo] as co
             paths.push([...path, index]),
           );
         }
-        view.unmount();
+        unmount();
         // Without a flush before the next mount, the file takes about a quarter more time.
         await flushMicrotasks();
       }

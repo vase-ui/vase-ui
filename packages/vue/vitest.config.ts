@@ -8,6 +8,7 @@ import { postcssFollowSiteTheme } from '../../docs/.vitepress/postcssFollowSiteT
 import { compileFixturesAsVapor } from './test/server/compileFixturesAsVapor.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
 import { failuresFor, files } from './test/vaporParts/failures.ts';
+import { demoDependencies } from './test/server/demoDependencies.ts';
 import { browserOptions } from './test/server/browserOptions.ts';
 import { engineInstances } from './test/server/engineInstances.ts';
 
@@ -40,15 +41,7 @@ export default defineConfig({
     ],
   },
   test: {
-    server: {
-      deps: {
-        // The server render of a demo loads these libraries as external modules, and each takes the
-        // Vue of the docs. A job that installs another Vue in this package then renders with two
-        // copies of Vue, and a warning of the second copy does not reach the test. Vite resolves
-        // the Vue of an inlined library to the one copy.
-        inline: [/vee-validate/, /@tanstack\/(vue-form|vue-store)/, /vue-demi/],
-      },
-    },
+    server: { deps: demoDependencies },
     sequence: {
       hooks: 'list',
     },

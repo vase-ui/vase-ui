@@ -231,9 +231,9 @@ For a composite control, pass `value` to `modelValue` and `handleChange` to `upd
 
 ### Field validation
 
-Give `<Field>` a `rules` function. It returns `true` when the value is valid, or an error message. Give `!!errorMessage` to `invalid` of `<Field.Root>` to show the message:
+The demo uses `useField` to get the field state without a wrapper component. Pass the field name, a validation function and `{ form }` to `useField`. The function returns `true` when the value is valid, or an error message. Give `!!errorMessage` to `invalid` of `<Field.Root>` to show the message.
 
-<<< ../examples/forms/VeeValidateRules.vue{8-16,23,33-35,37}
+<<< ../examples/forms/VeeValidateRules.vue{8-16,18-22,26,29-31,33}
 
 VeeValidate gives the function a value of the type `unknown`. Check the type in the function.
 
@@ -282,6 +282,8 @@ Use the `<form.Field>` component of the form instance. Its default slot gives `f
 - `field.state.value`, `field.handleChange` and `field.handleBlur` go to the `modelValue` prop, the `valueChange` event and the `blur` event of the control.
 
 <<< ../examples/forms/TanstackField.vue{11-17,20,22,23,25}
+
+For a Vapor app without interop, use `FormApi` and `useField`, as in the demo. Each field gives you its state in `state` and its methods in `api`.
 
 The `Form` component of Vase UI is not needed with TanStack Form.
 

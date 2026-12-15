@@ -10,24 +10,28 @@ const panelClassName =
 
 <template>
   <Tabs.Root class="w-full max-w-xs" default-value="overview">
-    <Tabs.List class="relative z-1 -mb-px flex gap-1">
-      <Tabs.Tab :class="tabClassName" value="overview">Overview</Tabs.Tab>
-      <Tabs.Tab :class="tabClassName" value="projects">Projects</Tabs.Tab>
-      <Tabs.Tab :class="tabClassName" value="account">Account</Tabs.Tab>
-      <Tabs.Indicator
-        class="absolute top-0 left-0 -z-1 h-full w-(--active-tab-width) translate-x-(--active-tab-left) border-x border-t border-neutral-950 bg-white transition-[translate,width] duration-150 ease-in-out dark:border-white dark:bg-neutral-950"
-      />
-    </Tabs.List>
-    <div class="grid w-full min-h-32 grid-cols-1 border border-neutral-950 dark:border-white">
-      <Tabs.Panel :class="panelClassName" value="overview">
-        <p>Workspace stats and activity.</p>
-      </Tabs.Panel>
-      <Tabs.Panel :class="panelClassName" value="projects">
-        <p>Milestones and deadlines.</p>
-      </Tabs.Panel>
-      <Tabs.Panel :class="panelClassName" value="account">
-        <p>Profile and preferences.</p>
-      </Tabs.Panel>
-    </div>
+    <template #element="{ props, elementRef }">
+      <div v-bind="props" :ref="elementRef">
+        <Tabs.List class="relative z-1 -mb-px flex gap-1">
+          <Tabs.Tab :class="tabClassName" value="overview">Overview</Tabs.Tab>
+          <Tabs.Tab :class="tabClassName" value="projects">Projects</Tabs.Tab>
+          <Tabs.Tab :class="tabClassName" value="account">Account</Tabs.Tab>
+          <Tabs.Indicator
+            class="absolute top-0 left-0 -z-1 h-full w-(--active-tab-width) translate-x-(--active-tab-left) border-x border-t border-neutral-950 bg-white transition-[translate,width] duration-150 ease-in-out dark:border-white dark:bg-neutral-950"
+          />
+        </Tabs.List>
+        <div class="grid w-full min-h-32 grid-cols-1 border border-neutral-950 dark:border-white">
+          <Tabs.Panel :class="panelClassName" value="overview">
+            <p>Workspace stats and activity.</p>
+          </Tabs.Panel>
+          <Tabs.Panel :class="panelClassName" value="projects">
+            <p>Milestones and deadlines.</p>
+          </Tabs.Panel>
+          <Tabs.Panel :class="panelClassName" value="account">
+            <p>Profile and preferences.</p>
+          </Tabs.Panel>
+        </div>
+      </div>
+    </template>
   </Tabs.Root>
 </template>

@@ -1,10 +1,8 @@
 /// <reference types="vite/client" />
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { h } from 'vue';
 import type { Component, CSSProperties } from 'vue';
 import {
-  createRenderer,
   fireEvent,
   flushMicrotasks,
   mockToday,
@@ -16,11 +14,12 @@ import {
 // The package has no dependency on the font of the site, so the path names the copy in
 // `docs/node_modules`.
 import '../../../docs/node_modules/@fontsource-variable/hanken-grotesk/index.css';
-import DemoFrame from '../../../docs/.vitepress/components/DemoFrame.vue';
+import DemoText from './fixtures/DemoText.vue';
+import { mount } from './render';
+import { mountFramedDemo } from './mountDemo';
 import '../../../docs/.vitepress/theme/tokens.css';
 import '../../../docs/.vitepress/theme/look.css';
 import '../../../docs/demos/tailwind.css';
-import { Field } from '../src/field';
 import { rgbaOf } from './rgbaOf';
 
 // A component of Vase UI's own has a record in `parity/own`. The test reads the names of the
@@ -221,22 +220,18 @@ it("finds the demos of the components of Vase UI's own", () => {
 });
 
 describe('look comparison', () => {
-  const { render } = createRenderer();
-
-  async function differencesOfStyles(cssModules: CSSProperties, tailwind: CSSProperties) {
-    const frames = [
-      await render(h('span', { style: cssModules }, 'Demo')),
-      await render(h('span', { style: tailwind }, 'Demo')),
-    ];
-    return differences(lookOfFrame(frames[0].container), lookOfFrame(frames[1].container));
+  function differencesOfStyles(cssModules: CSSProperties, tailwind: CSSProperties) {
+    const first = mount(DemoText, { style: cssModules });
+    const second = mount(DemoText, { style: tailwind });
+    return differences(lookOfFrame(first.root), lookOfFrame(second.root));
   }
 
   it.each([
     { name: 'transition-timing-function', first: 'ease', second: 'linear' },
     { name: 'transition-duration', first: '0.2s', second: '0.4s' },
     { name: 'text-decoration-line', first: 'none', second: 'underline' },
-  ])('reports a difference in $name', async ({ name, first, second }) => {
-    expect(await differencesOfStyles({ [name]: first }, { [name]: second })).toEqual([
+  ])('reports a difference in $name', ({ name, first, second }) => {
+    expect(differencesOfStyles({ [name]: first }, { [name]: second })).toEqual([
       `<span> "Demo" ${name}: ${first} in the CSS-module demo, ${second} in the Tailwind demo`,
     ]);
   });
@@ -245,15 +240,15 @@ describe('look comparison', () => {
   const shorthand = { transition: `opacity 0.2s ${curve}, translate 0.2s ${curve}` };
   const longhands = { transitionProperty: 'opacity, translate', transitionDuration: '0.2s' };
 
-  it('reports no difference when one variant repeats the values of a transition', async () => {
+  it('reports no difference when one variant repeats the values of a transition', () => {
     expect(
-      await differencesOfStyles(shorthand, { ...longhands, transitionTimingFunction: curve }),
+      differencesOfStyles(shorthand, { ...longhands, transitionTimingFunction: curve }),
     ).toEqual([]);
   });
 
-  it('reports a difference in the second property of a transition', async () => {
+  it('reports a difference in the second property of a transition', () => {
     expect(
-      await differencesOfStyles(shorthand, {
+      differencesOfStyles(shorthand, {
         ...longhands,
         transitionTimingFunction: `${curve}, linear`,
       }),
@@ -262,9 +257,9 @@ describe('look comparison', () => {
     ]);
   });
 
-  it('reports no difference between two transitions that have no property', async () => {
+  it('reports no difference between two transitions that have no property', () => {
     expect(
-      await differencesOfStyles(
+      differencesOfStyles(
         { transition: 'none' },
         { transitionProperty: 'none', transitionDuration: '0.2s', transitionTimingFunction: curve },
       ),
@@ -273,43 +268,29 @@ describe('look comparison', () => {
 });
 
 describe.each(demos)('%s', (demo) => {
-  const { render } = createRenderer();
   const states = ATTRIBUTE_STATES[demo.slice(0, demo.indexOf('/'))];
 
   afterEach(() => {
     document.documentElement.classList.remove('dark');
   });
 
-  async function mount(variant: Variant, disabled: boolean) {
+  async function mountVariant(variant: Variant, disabled: boolean) {
     // 2026-11-14 is a Saturday, so `calendar/disabled-dates` has a disabled today.
     mockToday('2026-11-14');
     const Demo = (await modules[`../../../docs/demos/${demo}/${variant}/index.vue`]()).default;
     // The root of some demos is a `<div>`, so `disabled` on the demo reaches no part. The parts read
     // the field instead, so the demo also goes inside a disabled field. The field has no box, so
     // the demo keeps its place in the frame.
-    const content = disabled
-      ? () =>
-          h(Field.Root, { disabled: true, style: { display: 'contents' } }, () =>
-            h(Demo, { disabled: true }),
-          )
-      : () => h(Demo);
-    // As on a page, the frame is in `.Layout`.
-    const { container, unmount, user } = await render(
-      h(
-        'div',
-        { class: 'Layout' },
-        h(DemoFrame, null, variant === 'tailwind' ? { tailwind: content } : { default: content }),
-      ),
-    );
+    const view = await mountFramedDemo(Demo, variant, disabled);
     await SHOW_EACH_PART[demo]?.();
-    return { frame: container.querySelector<HTMLElement>('.demo-frame')!, unmount, user };
+    return view;
   }
 
   /** The differences between the looks of the two variants. `prepare` changes each frame first. */
   async function differencesOf(disabled: boolean, prepare: (frame: Element) => void) {
     const looks: FrameLook[] = [];
     for (const variant of VARIANTS) {
-      const { frame, unmount } = await mount(variant, disabled);
+      const { frame, unmount } = await mountVariant(variant, disabled);
       prepare(frame);
       looks.push(lookOfFrame(frame));
       unmount();
@@ -356,7 +337,7 @@ describe.each(demos)('%s', (demo) => {
     await page.viewport(width, 900);
     try {
       for (const variant of VARIANTS) {
-        const { frame, unmount } = await mount(variant, false);
+        const { frame, unmount } = await mountVariant(variant, false);
         await check(frame, variant);
         unmount();
       }
@@ -376,7 +357,7 @@ describe.each(demos)('%s', (demo) => {
     expect(document.fonts.check(`14px ${family}`)).toBe(true);
     const found: string[] = [];
     for (const variant of VARIANTS) {
-      const { frame, unmount } = await mount(variant, false);
+      const { frame, unmount } = await mountVariant(variant, false);
       Object.assign(frame.style, { fontFamily: family, letterSpacing });
       found.push(...segmentsWithCutText(frame, `${variant}, as mounted`));
       for (const hour of ['Home', 'End']) {
@@ -399,7 +380,7 @@ describe.each(demos)('%s', (demo) => {
 
   if (demo === 'date-picker/date-time') {
     it.each(VARIANTS)('keeps the other part of the date and time: %s', async (variant) => {
-      const { frame, user } = await mount(variant, false);
+      const { frame, user } = await mountVariant(variant, false);
       const group = within(frame).getByRole('group', { name: 'Meeting time' });
       const date = within(group).getByRole('group', { name: 'Date' });
       const time = within(group).getByRole('group', { name: 'Time' });
@@ -453,7 +434,7 @@ describe.each(demos)('%s', (demo) => {
   if (hasPart('RangeCalendar.Root') || hasPart('DateRangePicker.Calendar')) {
     // A grid that is narrower than its month leaves a blank at one side of the days.
     it.each(VARIANTS)('each grid is as wide as its month: %s', async (variant) => {
-      const { frame } = await mount(variant, false);
+      const { frame } = await mountVariant(variant, false);
       await openPopupOf(frame);
       const grids = [...document.querySelectorAll('table')];
       expect(grids).not.toHaveLength(0);
@@ -570,7 +551,7 @@ describe.each(demos)('%s', (demo) => {
 
     it('the two variants have one look: disabled', async () => {
       document.documentElement.classList.toggle('dark', theme === 'dark');
-      const atRest = await mount('css-modules', false);
+      const atRest = await mountVariant('css-modules', false);
       const countAtRest = countDisabled(atRest.frame);
       atRest.unmount();
       const counts: number[] = [];

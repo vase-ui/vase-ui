@@ -8,6 +8,8 @@ import { configDefaults, defineConfig, type TestProjectInlineConfiguration } fro
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
 import { compileFixturesAsVapor } from './test/server/compileFixturesAsVapor.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
+import { postcssFollowSiteTheme } from '../../docs/.vitepress/postcssFollowSiteTheme.ts';
+import { demoDependencies } from './test/server/demoDependencies.ts';
 import { browserOptions } from './test/server/browserOptions.ts';
 import { engineInstances } from './test/server/engineInstances.ts';
 import { failuresFor, files } from './test/vaporParts/failures.ts';
@@ -40,6 +42,7 @@ function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfi
       vueJsx(),
       tailwindcss(),
     ],
+    css: { postcss: { plugins: [postcssFollowSiteTheme()] } },
     define: {
       'process.env.NODE_ENV': JSON.stringify('test'),
     },
@@ -54,6 +57,7 @@ function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfi
     optimizeDeps: { include: ['axe-core'] },
     test: {
       name,
+      server: { deps: demoDependencies },
       include:
         mode === 'vue-minor'
           ? [
@@ -74,7 +78,7 @@ function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfi
               'test/measurements/probes.test.ts',
             ]
           : ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}'],
-      exclude: [...configDefaults.exclude, '**/*.node.test.{ts,tsx}', 'test/demos*.test.tsx'],
+      exclude: [...configDefaults.exclude, '**/*.node.test.{ts,tsx}'],
       sequence: { hooks: 'list' },
       retry: 0,
       setupFiles: ['./test/setup.ts', './test/vaporParts/expectFailures.ts'],

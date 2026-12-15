@@ -75,6 +75,7 @@ const popupHiddenClass = 'scale-95 opacity-0';
             </svg>
           </Combobox.Clear>
           <Combobox.Trigger
+            :id="`${id}-trigger`"
             class="flex h-full w-6 items-center justify-center border-0 bg-transparent p-0 text-neutral-950 dark:text-white"
             aria-label="Open popup"
           >

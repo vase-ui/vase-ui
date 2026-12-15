@@ -1,10 +1,8 @@
 /// <reference types="vite/client" />
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { defineComponent, h } from 'vue';
 import type { Component } from 'vue';
 import {
-  createRenderer,
   expectNoAxeViolations,
   finishAnimations,
   fireEvent,
@@ -19,14 +17,14 @@ import {
   waitSingleFrame,
   within,
 } from '#test-utils';
-import DemoFrame from '../../../docs/.vitepress/components/DemoFrame.vue';
-import DemoSource from '../../../docs/.vitepress/components/DemoSource.vue';
+import { createAppOf, mount } from './render';
+import DemoHost from './fixtures/DemoHost.vue';
+import DemoFrameSlots from './fixtures/DemoFrameSlots.vue';
+import DemoStyles from './fixtures/DemoStyles.vue';
+import FormsToast from './fixtures/FormsToast.vue';
+import { mountDemo } from './mountDemo';
 import { demoVariant } from '../../../docs/.vitepress/components/demoVariant.ts';
 import { DEMO_VARIANT_STORAGE_KEY } from '../../../docs/.vitepress/components/demoVariantStorageKey.ts';
-import {
-  ToastProvider,
-  useToastManager,
-} from '../../../docs/demos/handbook-forms/components/toast.ts';
 import '../../../docs/demos/tailwind.css';
 import VeeValidateRules from '../../../docs/examples/forms/VeeValidateRules.vue';
 
@@ -64,63 +62,56 @@ function sourcesThatMatch(pattern: RegExp) {
 describe.each(demos.map((demo) => [`${demo.name} (${demo.variant})`, demo] as const))(
   '%s',
   (_title, { file, variant, Demo }) => {
-    const { render } = createRenderer();
-
     it('mounts with no Vue warning and has no axe violation', async () => {
       mockToday('2026-11-14');
-      // Do not write JSX here. The dependency scan of Vite cannot parse JSX in a file that has
-      // `import.meta.glob`.
-      const { container } = await render(h('div', { 'data-demo': variant }, h(Demo)));
+      const { root } = mount(DemoHost, { demos: [{ Demo, variant }] });
+      expect(root.querySelector(`[data-demo="${variant}"] > *`)).toBeInTheDocument();
       // Axe checks the page as the first frame paints it. A scroll area measures its viewport in
       // that frame, and the viewport becomes a tab stop.
       await waitSingleFrame();
       await waitSingleFrame();
 
-      await expectNoAxeViolations(container);
+      await expectNoAxeViolations(root);
     });
 
     it('hydrates the server render with no mismatch', async () => {
       const serverHtml = await renderOnServer(file);
       // A reader opens the site on another day than the day of its build.
       mockBrowserToday('month');
-      await hydrate(Demo, { serverHtml });
+      await hydrate(Demo, { serverHtml, create: createAppOf });
     });
   },
 );
 
 describe('the style sheet of the Tailwind demos', () => {
-  const { render } = createRenderer();
-  const TailwindButton = modules['../../../docs/demos/button/hero/tailwind/index.vue'].default;
-
   // The style sheet has `h-8` and `dark:text-white`, because the Button demo has them.
   it.each([
     {
       name: 'a frame gets utilities and preflight',
-      vnode: () => h('div', { 'data-demo': 'tailwind' }, h(TailwindButton)),
+      props: { variant: 'tailwind' },
       selector: 'button',
       expected: { height: '32px', 'padding-top': '0px' },
     },
     {
       name: 'an element in <body> outside each frame gets utilities only',
-      vnode: () => h('div', { class: 'h-8' }),
+      props: {},
       selector: '.h-8',
       expected: { height: '32px', 'box-sizing': 'content-box' },
     },
     {
       name: 'a CSS-module frame gets nothing',
-      vnode: () => h('div', { 'data-demo': 'css-modules' }, h('div', { class: 'h-8' })),
+      props: { variant: 'css-modules' },
       selector: '.h-8',
       expected: { height: '0px', 'box-sizing': 'content-box' },
     },
     {
       name: 'dark: follows the class dark',
-      vnode: () =>
-        h('div', { class: 'dark' }, h('div', { 'data-demo': 'tailwind' }, h(TailwindButton))),
+      props: { variant: 'tailwind', dark: true },
       selector: 'button',
       expected: { color: 'rgb(255, 255, 255)' },
     },
-  ])('$name', async ({ vnode, selector, expected }) => {
-    const { container } = await render(vnode());
+  ])('$name', ({ props, selector, expected }) => {
+    const { root: container } = mount(DemoStyles, props);
     const style = getComputedStyle(container.querySelector(selector)!);
 
     expect(
@@ -130,8 +121,6 @@ describe('the style sheet of the Tailwind demos', () => {
 });
 
 describe('the frame of a demo', () => {
-  const { render } = createRenderer();
-
   afterEach(() => {
     demoVariant.value = 'css-modules';
     delete document.documentElement.dataset.demoVariant;
@@ -150,16 +139,10 @@ describe('the frame of a demo', () => {
 
   it('shows the other variant, keeps the choice and swaps the sources when the reader selects it', async () => {
     const scrollBy = spyOnScroll();
-    const { container, getByRole, user } = await render(() =>
-      h('div', [
-        h(DemoFrame, null, { default: () => 'CSS Modules demo', tailwind: () => 'Tailwind demo' }),
-        h(DemoSource, { variant: 'css-modules' }, () => 'CSS Modules source'),
-        h(DemoSource, { variant: 'tailwind' }, () => 'Tailwind source'),
-      ]),
-    );
+    const { container, user } = await mountDemo(DemoFrameSlots, { sources: true });
     const frame = container.querySelector('.demo-frame');
     const [cssSource, tailwindSource] = container.querySelectorAll('.demo-source');
-    const select = getByRole('combobox', { name: 'Styling method' });
+    const select = screen.getByRole('combobox', { name: 'Styling method' });
     expect(frame).toHaveAttribute('data-demo', 'css-modules');
     expect(frame).toHaveTextContent('CSS Modules demo');
     expect(select).toHaveValue('css-modules');
@@ -190,50 +173,38 @@ describe('the frame of a demo', () => {
   it('shows the stored variant after the mount, as the script in the head set it', async () => {
     document.documentElement.dataset.demoVariant = 'tailwind';
 
-    const { container, getByRole } = await render(
-      h(DemoFrame, null, { default: () => 'CSS Modules demo', tailwind: () => 'Tailwind demo' }),
-    );
+    const { container } = await mountDemo(DemoFrameSlots);
 
     const frame = container.querySelector('.demo-frame');
     expect(frame).toHaveAttribute('data-demo', 'tailwind');
     expect(frame).toHaveTextContent('Tailwind demo');
-    expect(getByRole('combobox', { name: 'Styling method' })).toHaveValue('tailwind');
+    expect(screen.getByRole('combobox', { name: 'Styling method' })).toHaveValue('tailwind');
   });
 
   it.each([
     {
       name: 'only the default slot',
-      slots: { default: () => 'CSS Modules demo' },
       variant: 'css-modules',
       text: 'CSS Modules demo',
     },
     {
       name: 'only the tailwind slot',
-      slots: { tailwind: () => 'Tailwind demo' },
       variant: 'tailwind',
       text: 'Tailwind demo',
     },
-  ])('shows its slot and no select with $name', async ({ slots, variant, text }) => {
-    const { container, queryByRole } = await render(h(DemoFrame, null, slots));
+  ])('shows its slot and no select with $name', async ({ variant, text }) => {
+    const { container } = await mountDemo(DemoFrameSlots, { only: variant });
 
     const frame = container.querySelector('.demo-frame');
     expect(frame).toHaveAttribute('data-demo', variant);
     expect(frame).toHaveTextContent(text);
-    expect(queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
   });
 
   it('keeps the select at its place in the window when the demo above it changes height', async () => {
     const scrollBy = spyOnScroll();
-    const { container, getByRole, user } = await render(() =>
-      h('div', [
-        h('div', { style: { height: '2000px' } }),
-        h(DemoFrame, null, {
-          default: () => h('div', { style: { height: '100px' } }),
-          tailwind: () => h('div', { style: { height: '400px' } }),
-        }),
-      ]),
-    );
-    const select = getByRole('combobox', { name: 'Styling method' });
+    const { container, user } = await mountDemo(DemoFrameSlots, { resize: true });
+    const select = screen.getByRole('combobox', { name: 'Styling method' });
     const frame = container.querySelector('.demo-frame')!;
     scrollTo(0, document.documentElement.scrollHeight);
     const top = select.getBoundingClientRect().top;
@@ -248,8 +219,6 @@ describe('the frame of a demo', () => {
 });
 
 describe('toast/promise', () => {
-  const { render } = createRenderer();
-
   it('handles the rejection of the promise that the manager returns', async () => {
     const reported: Promise<unknown>[] = [];
     const record = ({ promise }: PromiseRejectionEvent) => {
@@ -267,7 +236,7 @@ describe('toast/promise', () => {
     const { Demo } = demos.find(
       ({ name, variant }) => name === 'toast/promise' && variant === 'css-modules',
     )!;
-    await render(h(Demo));
+    await mountDemo(Demo);
 
     await fireEvent.click(screen.getByRole('button', { name: 'Run promise' }));
     vi.advanceTimersByTime(2000);
@@ -295,11 +264,10 @@ describe('toast/promise', () => {
 });
 
 describe('toast viewport focus', () => {
-  const { render } = createRenderer();
   it.each(demos.filter(({ name }) => name === 'toast/hero'))(
     'F6 gives the $variant viewport a visible outline around the toast',
     async ({ Demo }) => {
-      await render(h(Demo));
+      await mountDemo(Demo);
       const button = screen.getByRole('button', { name: 'Create toast' });
       await userEvent.click(button);
       const region = screen.getByRole('region', { name: 'Notifications' });
@@ -314,15 +282,6 @@ describe('toast viewport focus', () => {
 });
 
 describe('the Tailwind toast demos', () => {
-  const { render } = createRenderer();
-
-  // The toasts of the Forms page come from the provider and the manager of their module.
-  const CreateToast = defineComponent(() => {
-    const manager = useToastManager();
-    return () =>
-      h('button', { type: 'button', onClick: () => manager.add({ data: {} }) }, 'Create toast');
-  });
-  const FormsToast = defineComponent(() => () => h(ToastProvider, null, () => h(CreateToast)));
   const tailwind = (name: string) =>
     demos.find((demo) => demo.name === name && demo.variant === 'tailwind')!.Demo;
 
@@ -338,7 +297,7 @@ describe('the Tailwind toast demos', () => {
       style.textContent =
         '.v-enter-active { transition-duration: 0.01ms !important } .v-leave-active { transition-duration: 100s !important }';
       onTestFinished(() => style.remove());
-      await render(h(Demo));
+      await mountDemo(Demo);
       await fireEvent.click(screen.getByRole('button', { name: 'Create toast' }));
       const toast = await screen.findByRole('group');
       const offset = () => new DOMMatrix(getComputedStyle(toast).transform).m42;
@@ -357,10 +316,8 @@ describe('the Tailwind toast demos', () => {
 });
 
 describe('the form library demos of the Forms page', () => {
-  const { render } = createRenderer();
-
   it('updates the VeeValidate field only when the control emits a model update', async () => {
-    await render(h(VeeValidateRules));
+    await mountDemo(VeeValidateRules);
     const input = screen.getByRole('textbox', { name: 'Username' });
 
     await fireEvent.change(input, { target: { value: 'x' } });
@@ -383,12 +340,12 @@ describe('the form library demos of the Forms page', () => {
       // The page has the first demo above this demo, and the fields of both demos have the same
       // names. After a failed submit of the first demo, a search in the document finds its
       // controls first.
-      const { user } = await render(
-        h('div', { 'data-demo': 'tailwind' }, [
-          h('div', { 'data-testid': 'hero' }, h(Hero)),
-          h('div', { 'data-testid': 'demo' }, h(Demo)),
-        ]),
-      );
+      const { user } = await mountDemo(DemoHost, {
+        demos: [
+          { Demo: Hero, variant: 'tailwind', testId: 'hero' },
+          { Demo, variant: 'tailwind', testId: 'demo' },
+        ],
+      });
       const hero = within(screen.getByTestId('hero'));
       const demo = within(screen.getByTestId('demo'));
       const submit = demo.getByRole('button', { name: 'Launch server' });
@@ -414,7 +371,6 @@ describe.each([
   { page: 'Navigation Menu', family: 'navigation-menu' },
   { page: 'Forms', family: 'handbook-forms' },
 ])('the demos of the $page page', ({ family }) => {
-  const { render } = createRenderer();
   const pageDemos = demos.filter(({ name }) => name.startsWith(`${family}/`));
   const methods = [...new Set(pageDemos.map(({ variant }) => variant))];
 
@@ -427,12 +383,7 @@ describe.each([
           variant === method ||
           !pageDemos.some((other) => other.name === name && other.variant === method),
       );
-      await render(
-        h(
-          'div',
-          shown.map(({ variant, Demo }) => h('div', { 'data-demo': variant }, h(Demo))),
-        ),
-      );
+      await mountDemo(DemoHost, { demos: shown });
 
       // axe compares the landmarks of the demos only when it reads them together. The viewport of
       // a toast provider is a landmark in a portal, outside the element of the render.
@@ -442,13 +393,11 @@ describe.each([
 });
 
 describe.each(['light', 'dark'])('menubar/hero (%s)', (theme) => {
-  const { render } = createRenderer();
-
   it.each(['css-modules', 'tailwind'])(
     'moves the open trigger background from File to Edit on ArrowRight (%s)',
     async (variant) => {
       const Demo = modules[`../../../docs/demos/menubar/hero/${variant}/index.vue`].default;
-      await render(h('div', { class: theme, 'data-demo': variant }, h(Demo)));
+      await mountDemo(DemoHost, { class: theme, demos: [{ Demo, variant }] });
       const file = screen.getByRole('menuitem', { name: 'File' });
       const edit = screen.getByRole('menuitem', { name: 'Edit' });
       const closed = getComputedStyle(edit).backgroundColor;
@@ -472,15 +421,31 @@ describe.each(['light', 'dark'])('menubar/hero (%s)', (theme) => {
   );
 });
 
-describe('calendar/hero', () => {
-  const { render } = createRenderer();
+it('shows and hides the same popup in the Motion demo with keepMounted', async () => {
+  const { Demo } = demos.find(
+    ({ name }) => name === 'handbook-animation/animated-popover-motion-keep-mounted-true',
+  )!;
+  const { user } = await mountDemo(Demo);
+  const trigger = screen.getByRole('button', { name: 'Trigger' });
+  const popup = await screen.findByText('Popup');
+  expect(getComputedStyle(popup).opacity).toBe('0');
 
+  await user.click(trigger);
+  await waitFor(() => expect(getComputedStyle(popup).opacity).toBe('1'));
+  expect(popup).toBeVisible();
+
+  await user.click(trigger);
+  await waitFor(() => expect(getComputedStyle(popup).opacity).toBe('0'));
+  expect(popup).toBeInTheDocument();
+});
+
+describe('calendar/hero', () => {
   it('marks the day of the clock as today', async () => {
     mockToday('2027-03-05');
     const { Demo } = demos.find(
       ({ name, variant }) => name === 'calendar/hero' && variant === 'css-modules',
     )!;
-    const { container } = await render(h(Demo));
+    const { container } = await mountDemo(Demo);
 
     expect([...container.querySelectorAll('[aria-current="date"]')]).toEqual([
       screen.getByRole('button', { name: /March 5, 2027/ }),
