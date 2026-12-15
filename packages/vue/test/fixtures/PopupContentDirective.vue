@@ -6,9 +6,11 @@ const props = defineProps({
   log: { type: Object as PropType<{ add(entry: PopupContentReading): void }>, required: true },
 });
 
-// A Vapor directive runs before the input enters the DOM.
 function vFocusAtMount(element: HTMLInputElement) {
-  watchPostEffect(() => props.log.add(focusAtMount(element)));
+  const read = () => props.log.add(focusAtMount(element));
+  // A Vapor directive can run before insertion. A later read of a connected input can miss v-show.
+  if (element.isConnected) read();
+  else watchPostEffect(read);
 }
 </script>
 

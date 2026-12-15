@@ -9,6 +9,7 @@ import { waitFor } from '../../test/waitFor';
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 function counter() {
+  const calls: Record<string, number> = {};
   const changes: Record<string, number> = {};
   const last = new Map<string, object>();
   let observers = 0;
@@ -24,6 +25,7 @@ function counter() {
     window.MutationObserver = Native;
   });
   return {
+    calls,
     changes,
     observers: () => observers,
     /** Counts the observers while the function runs. */
@@ -32,8 +34,9 @@ function counter() {
       await run();
       counts = false;
     },
-    count(part: string, state: object) {
-      if (last.get(part) !== state) {
+    count(part: string, state?: object) {
+      calls[part] = (calls[part] ?? 0) + 1;
+      if (state && last.get(part) !== state) {
         last.set(part, state);
         changes[part] = (changes[part] ?? 0) + 1;
       }
@@ -52,14 +55,19 @@ describe('the work of an open', () => {
     await waitFor(() => expect(document.activeElement).toHaveTextContent('Item 1'));
     for (let frame = 0; frame < 3; frame += 1) await nextFrame();
     expect(document.querySelectorAll('[data-testid="positioner"]')).toHaveLength(1);
-    expect(spy.changes).toEqual({
-      positioner: 1,
+    const expectedItems = {
       'Item 1': 2,
       'Item 2': 1,
       'Item 3': 1,
       'Item 4': 1,
       'Item 5': 1,
-    });
+    };
+    expect(spy.changes).toEqual({ positioner: 1, ...expectedItems });
+    const { portal, positioner, ...items } = spy.calls;
+    expect(items).toEqual(expectedItems);
+    // Vapor can update individual bindings without another call to the slot.
+    expect(portal).toBeLessThanOrEqual(3);
+    expect(positioner).toBeLessThanOrEqual(4);
     // The observer of the layer for a move to another root, that of the focus, and that of the `id`
     // of the popup for the element that owns it. An item with no fieldset around it watches no
     // fieldset.
