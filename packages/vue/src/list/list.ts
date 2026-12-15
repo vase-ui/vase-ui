@@ -158,13 +158,18 @@ export function useList(options: ListOptions): List {
     },
     { flush: 'post', immediate: true },
   );
+  let watchedContainer: HTMLElement | null = null;
+  let observer: MutationObserver | undefined;
   watch(
     () => options.container(),
     (container, _, onCleanup) => {
       if (!container) return;
       onCleanup(
         mergeCleanups(
-          clearContainment,
+          () => {
+            watchedContainer = null;
+            clearContainment();
+          },
           addEventListener(
             container,
             'pointerover',
@@ -179,6 +184,7 @@ export function useList(options: ListOptions): List {
           }),
         ),
       );
+      watchedContainer = container;
     },
     { flush: 'post', immediate: true },
   );
@@ -222,24 +228,23 @@ export function useList(options: ListOptions): List {
     return item && element.isConnected && reachable(element, hidden) ? item : undefined;
   }
 
-  let checked: { container: Element; observer: MutationObserver } | undefined;
-
   function clearContainment() {
-    checked?.observer.disconnect();
-    checked = undefined;
+    observer?.disconnect();
+    observer = undefined;
   }
 
   // A Teleport can move an item without a new registration (test/measurements/list.test.ts).
   // The index can run before the observer callback.
   function holdsEach(container: Element) {
-    if (checked?.container === container && !checked.observer.takeRecords().length) return true;
+    // A late ref can appear and disappear before the watcher runs.
+    if (container !== watchedContainer) return false;
+    if (observer && !observer.takeRecords().length) return true;
     clearContainment();
     for (const element of toRaw(added).keys()) {
       if (!container.contains(element)) return false;
     }
-    const observer = new MutationObserver(clearContainment);
+    observer = new MutationObserver(clearContainment);
     observer.observe(container, { childList: true, subtree: true });
-    checked = { container, observer };
     return true;
   }
 

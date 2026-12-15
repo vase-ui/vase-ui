@@ -1,9 +1,9 @@
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
-import { server, userEvent } from 'vitest/browser';
-import { nextTick, reactive, watchEffect } from 'vue';
+import { commands, server, userEvent } from 'vitest/browser';
+import { effectScope, nextTick, reactive, shallowRef, watchEffect } from 'vue';
 import ComboboxGrid from '../../test/fixtures/ComboboxGrid.vue';
 import ListFixture from '../../test/fixtures/ListFixture.vue';
-import type { List } from './list';
+import { useList, type List } from './list';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
@@ -140,6 +140,73 @@ describe('the index', () => {
     before.push({ key: 'x' });
     await nextTick();
     expect([list.indexOf(entryOf(list, 'x')), list.indexOf(b)]).toEqual([0, 2]);
+  });
+
+  test('releases the options when the container leaves before or after the next tick', async () => {
+    const element = shallowRef<HTMLElement | null>(null);
+    const scope = effectScope();
+    onTestFinished(() => scope.stop());
+    const list = scope.run(() =>
+      useList({ container: () => element.value, orientation: () => 'vertical', loop: () => true }),
+    )!;
+    const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+    onTestFinished(() => observe.mockRestore());
+
+    async function mountAndRemove(waitForWatcher: boolean) {
+      const box = document.body.appendChild(document.createElement('div'));
+      element.value = box;
+      const options = Array.from({ length: 100 }, () => ({
+        element: box.appendChild(document.createElement('div')),
+        disabled: false,
+        label: undefined,
+      }));
+      const remove = options.map((option) => list.add(option));
+      try {
+        if (waitForWatcher) await nextTick();
+        expect(list.indexOf(options[1])).toBe(1);
+        return options.map((option) => new WeakRef(option.element));
+      } finally {
+        box.remove();
+        for (const unregister of remove) unregister();
+        element.value = null;
+      }
+    }
+
+    const early = await mountAndRemove(false);
+    await nextTick();
+    expect(list.empty).toBe(true);
+    expect(observe).not.toHaveBeenCalled();
+
+    const settled = await mountAndRemove(true);
+    await nextTick();
+    expect(list.empty).toBe(true);
+    expect(observe).toHaveBeenCalledTimes(1);
+    observe.mockClear();
+    // WebKit can keep a detached tree through a forced collection.
+    if (server.browser !== 'webkit') {
+      await commands.collectGarbage();
+      expect([...early, ...settled].filter((option) => option.deref())).toHaveLength(0);
+    }
+  });
+
+  test('only the container with a cleanup has an observer', async () => {
+    const { exposed } = await mountList({ items: keys('a', 'b') });
+    const { list } = exposed;
+    const b = entryOf(list, 'b');
+    const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+    const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+    onTestFinished(() => {
+      observe.mockRestore();
+      disconnect.mockRestore();
+    });
+    expect(list.indexOf(b)).toBe(1);
+    exposed.outer = true;
+    expect(list.indexOf(b)).toBe(1);
+    expect(observe).toHaveBeenCalledTimes(1);
+    await nextTick();
+    expect(disconnect.mock.contexts).toContain(observe.mock.contexts[0]);
+    expect(list.indexOf(b)).toBe(1);
+    expect(observe).toHaveBeenCalledTimes(2);
   });
 
   test('a move out of the container and back changes the index before the next tick', async () => {
