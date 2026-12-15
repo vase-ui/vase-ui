@@ -110,14 +110,7 @@ function text(observer: MutationObserver, root: HTMLElement) {
 
 const registration = shallowReactive({ id: props.toast.id, element: element.value, text });
 onScopeDispose(provider.addRoot(registration));
-watch(
-  [() => props.toast.id, element],
-  ([id, root]) => {
-    registration.id = id;
-    registration.element = root;
-  },
-  { flush: 'sync' },
-);
+watch(element, (root) => (registration.element = root), { flush: 'sync' });
 
 // Vue clears the ref before `onUnmounted`.
 let unmountedElement: HTMLElement | null = null;

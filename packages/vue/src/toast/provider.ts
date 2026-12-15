@@ -54,6 +54,7 @@ export interface ToastViewportOfProvider {
    * Restores the F6 origin. With toasts left, the point of entry can also take the focus.
    */
   returnFocus(): boolean;
+  restoreFocus(): void;
 }
 
 interface ToastRoot {
@@ -382,7 +383,8 @@ export function useToastProvider(
     mounted = true;
     // A slot can patch without a provider update. Read it in the observer, before the next Vue flush.
     const observer = new MutationObserver(() => {
-      if (!pending.size) announce(observer);
+      if (waitingForMove) triggerRef(viewport);
+      else if (!pending.size) announce(observer);
     });
     watchPostEffect((onCleanup) => {
       announce(observer);
@@ -458,7 +460,8 @@ export function useToastProvider(
 
   const target = shallowRef<Element | ShadowRoot | null>(null);
 
-  let destination: PortalTarget = null;
+  let destination: Element | ShadowRoot | null = null;
+  let waitingForMove = false;
   let focused: HTMLElement | null = null;
   watch(
     () => viewport.value?.destination,
@@ -470,11 +473,22 @@ export function useToastProvider(
     { flush: 'sync' },
   );
 
-  function updateTarget() {
+  function updateTarget(observer: MutationObserver) {
     const region = viewport.value?.element;
     const parent = parentElementOrShadowRoot(region);
-    const next = viewport.value?.destination ?? null;
+    const to = viewport.value?.destination ?? null;
+    const next = typeof to === 'string' ? (region?.ownerDocument.querySelector(to) ?? null) : to;
+    waitingForMove = false;
     if (parent === target.value && next === destination) return;
+    // Vapor can defer the move past this effect. The new target can contain the old one.
+    if (region && next && next !== destination) {
+      const stillInside = next.contains(destination) && destination?.contains(region);
+      if (!next.contains(region) || stillInside) {
+        waitingForMove = true;
+        observer.observe(next, { childList: true });
+        return;
+      }
+    }
     batches.clear();
     target.value = parent;
     destination = next;
@@ -490,7 +504,9 @@ export function useToastProvider(
   // A Teleport can move the viewport without a change to its element ref.
   watch(target, (parent, _, onCleanup) => {
     if (!parent) return;
-    const observer = new MutationObserver(updateTarget);
+    const observer = new MutationObserver(() => {
+      if (parentElementOrShadowRoot(viewport.value?.element) !== parent) triggerRef(viewport);
+    });
     observer.observe(parent, { childList: true });
     onCleanup(() => observer.disconnect());
   });
@@ -498,7 +514,9 @@ export function useToastProvider(
   let previous = new Map<string, RenderedMessage>();
 
   function announce(observer: MutationObserver) {
-    updateTarget();
+    updateTarget(observer);
+    if (waitingForMove) return;
+    viewport.value?.restoreFocus();
     const messages = new Map<string, RenderedMessage>();
     const toasts = new Map(list.value.map((toast) => [toast.id, toast]));
     for (const root of roots) {

@@ -44,6 +44,22 @@ describe('server render and hydration', () => {
     check();
   });
 
+  test('the server example names slot labels with custom IDs before and after hydration', async () => {
+    const props = { custom: true };
+    const root = await renderOnServer('ToastServer', props);
+    const group = root.querySelector('[role="group"]')!;
+    const check = () => {
+      expect(group).toHaveAttribute('aria-labelledby', 'upload-title');
+      expect(group).toHaveAttribute('aria-describedby', 'upload-description');
+      expect(group).toHaveAccessibleName('Upload complete');
+      expect(group).toHaveAccessibleDescription('Report saved');
+    };
+    check();
+    hydrate(ToastServer, props, root);
+    await nextTick();
+    check();
+  });
+
   test('a viewport in a portal is not in the server HTML', async () => {
     const root = await renderOnServer('ToastServer', { portal: true });
     expect(root.querySelector('[role="region"]')).toBe(null);

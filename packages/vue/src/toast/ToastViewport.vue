@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, shallowRef, useAttrs, watch } from 'vue';
+import { computed, inject, mergeProps, onBeforeUnmount, shallowRef, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { activeElement, contains } from '../common/shadowDom';
@@ -93,6 +93,26 @@ const tabStop = computed(
 );
 /** F6 moves the focus to the viewport, and the focus stays there. */
 let focusByF6 = false;
+let keyboardFocus: { target: Element; id: string } | null = null;
+
+function restoreFocus() {
+  const viewport = element.value;
+  if (!viewport || !keyboardFocus) return;
+  const { target, id } = keyboardFocus;
+  const root = provider.rootElement(id);
+  if (contains(root, target)) return;
+  keyboardFocus = null;
+  const doc = viewport.ownerDocument;
+  const active = activeElement(doc);
+  if (active !== doc.body && active !== target) return;
+  if (!provider.toasts.some((toast) => toast.id === id)) return;
+  (root && !root.inert ? root : viewport).focus({ preventScroll: true });
+}
+
+onBeforeUnmount(() => {
+  const viewport = element.value;
+  if (viewport && contains(viewport, activeElement(viewport.ownerDocument))) returnFocus();
+});
 
 function onFocusin(event: FocusEvent) {
   const target = event.target as Element;
@@ -101,7 +121,10 @@ function onFocusin(event: FocusEvent) {
   if (related ? !contains(viewport, related) : target !== activeAtWindowBlur) entry = related;
   // A press gives no `:focus-visible` focus, so it does not keep the stack expanded
   // (test/measurements/toast.test.ts).
+  keyboardFocus = null;
   if (!provider.toasts.length || !target.matches(':focus-visible')) return;
+  const toast = provider.toasts.find(({ id }) => contains(provider.rootElement(id), target));
+  if (toast) keyboardFocus = { target, id: toast.id };
   // A focus that comes from no element, such as the focus that the window gets back, stays.
   const passOn =
     target === viewport && tabStop.value && !focusByF6 && !!related && !contains(viewport, related);
@@ -120,7 +143,16 @@ function onFocusin(event: FocusEvent) {
 
 function onFocusout(event: FocusEvent) {
   const related = event.relatedTarget as Element | null;
-  if (!related || !contains(element.value, related)) provider.setInteraction({ focus: false });
+  if (related && contains(element.value, related)) return;
+  provider.setInteraction({ focus: false });
+  const previous = keyboardFocus;
+  if (related) keyboardFocus = null;
+  else if (previous) {
+    // A blur can precede removal of the node.
+    queueMicrotask(() => {
+      if (keyboardFocus === previous && previous.target.isConnected) keyboardFocus = null;
+    });
+  }
 }
 
 // The window and the page stop the timers from the mount, so a toast that comes while the window
@@ -132,6 +164,7 @@ watch(
     onCleanup(
       provider.setViewport({
         element: viewport,
+        restoreFocus,
         get destination() {
           return destination();
         },

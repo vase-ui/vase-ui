@@ -1296,6 +1296,41 @@ describe('the keys', () => {
     expect(document.activeElement).toBe(byId('toast-before'));
   });
 
+  test.each(['updateKey', 'root tag', 'action', 'root', 'viewport'])(
+    'keyboard focus survives replacement or removal of the %s',
+    async (part) => {
+      const list = reactive({
+        keyedByUpdate: part === 'updateKey',
+        group: { css: false },
+        root: { as: 'div' },
+        withoutRoots: false,
+        withoutViewport: false,
+      });
+      const { manager } = await mountToasts({ list });
+      await addedWithAction(manager, { id: 'other' }, { id: 'file' });
+      await focusViewport();
+      await userEvent.keyboard('{Tab}');
+      const root = toastRoot('file')!;
+      expect(document.activeElement).toBe(root);
+      if (part === 'action') {
+        await userEvent.keyboard('{Tab}');
+        expect(document.activeElement).toBe(root.querySelector('button'));
+        manager.update('file', { actionProps: undefined });
+      } else if (part === 'updateKey') manager.add({ id: 'file' });
+      else if (part === 'root tag') list.root.as = 'section';
+      else if (part === 'root') list.withoutRoots = true;
+      else list.withoutViewport = true;
+      await flushMicrotasks();
+      if (part !== 'viewport') {
+        if (part === 'updateKey' || part === 'root tag') expect(toastRoot('file')).not.toBe(root);
+        expect(document.activeElement).toBe(part === 'root' ? viewport() : toastRoot('file'));
+        expect(viewport()).toHaveAttribute('data-expanded');
+        await pressF6();
+      }
+      expect(document.activeElement).toBe(byId('toast-before'));
+    },
+  );
+
   test('F6 does nothing with no toast, or when a listener prevented it', async () => {
     const f6 = () => byId('toast-before').dispatchEvent(f6Event());
     const { manager } = await mountToasts();
@@ -2650,24 +2685,28 @@ describe('the names and the announcements', () => {
     expect(shadow.activeElement).toBe(shadow.querySelector('[data-id="last"]'));
   });
 
-  test('a portal move preserves F6 focus, the timer pause and the return target', async () => {
-    const portal = reactive({ to: portalHost() });
-    const { manager } = await mountToasts({ portal });
-    await added(manager, { id: 'file', title: 'Ready' });
-    await focusViewport();
-    const region = viewport();
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    manager.update('file', { timeout: 150 });
-    portal.to = portalHost();
-    await flushMicrotasks();
-    expect(document.activeElement).toBe(region);
-    vi.advanceTimersByTime(300);
-    expect(manager.toasts.value).toHaveLength(1);
-    region.dispatchEvent(f6Event());
-    expect(document.activeElement).toBe(byId('toast-before'));
-    vi.advanceTimersByTime(150);
-    expect(manager.toasts.value).toHaveLength(0);
-  });
+  test.each([false, true])(
+    'a portal move with defer=%s preserves F6 focus, the timer pause and the return target',
+    async (defer) => {
+      const portal = reactive({ to: portalHost() as HTMLElement, defer });
+      const { manager } = await mountToasts({ portal });
+      await added(manager, { id: 'file', title: 'Ready' });
+      await focusViewport();
+      const region = viewport();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      manager.update('file', { timeout: 150 });
+      portal.to = defer ? document.body : portalHost();
+      await flushMicrotasks();
+      expect(region.parentElement).toBe(portal.to);
+      expect(document.activeElement).toBe(region);
+      vi.advanceTimersByTime(300);
+      expect(manager.toasts.value).toHaveLength(1);
+      region.dispatchEvent(f6Event());
+      expect(document.activeElement).toBe(byId('toast-before'));
+      vi.advanceTimersByTime(150);
+      expect(manager.toasts.value).toHaveLength(0);
+    },
+  );
 
   test('a change of root tag keeps the slot edit in the same flush', async () => {
     const list = reactive({ root: { as: 'div' }, titleText: 'One' });
@@ -2681,20 +2720,9 @@ describe('the names and the announcements', () => {
     expect(heard()).toEqual(['Two']);
   });
 
-  test('an unkeyed list announces only the new toast when a root changes id', async () => {
-    const { manager } = await mountToasts({ unkeyed: true });
-    await added(manager, { id: 'a', title: 'First' });
-    const first = toastRoot('a');
-    const heard = listenForAnnouncements();
-    await added(manager, { id: 'b', title: 'Second' });
-    await flushMicrotasks();
-    expect(toastRoot('b')).toBe(first);
-    expect(heard()).toEqual(['Second']);
-  });
-
   test('a teleported description announces a slot edit before a timeout update', async () => {
     const list = reactive({ descriptionText: 'One' });
-    const { manager } = await mountToasts({ unkeyed: true, list });
+    const { manager } = await mountToasts({ wrapped: true, list });
     await added(manager, { id: 'file', title: 'Steps' });
     const heard = listenForAnnouncements();
     list.descriptionText = 'Two';
@@ -2716,11 +2744,26 @@ describe('the names and the announcements', () => {
       after: 'Public Private',
     },
     {
-      name: 'text transform beside an icon',
-      html: '<span style="text-transform:uppercase">us<i aria-hidden="true">icon</i></span>',
-      change: (title: HTMLElement) => title.querySelector('i')!.remove(),
-      before: 'US',
-      after: 'US',
+      name: 'content visibility on an inline span',
+      html: 'Total <span style="content-visibility:hidden">42 USD</span>',
+      change: (title: HTMLElement) => (title.querySelector('span')!.textContent = '52 USD'),
+      before: 'Total 42 USD',
+      after: 'Total 52 USD',
+    },
+    {
+      name: 'capitalization across an underscore',
+      html: '<span style="text-transform:capitalize">file_name saved</span>',
+      change: (title: HTMLElement) =>
+        (title.querySelector('span')!.textContent = 'file_Name saved'),
+      before: 'File_name Saved',
+      after: 'File_Name Saved',
+    },
+    {
+      name: 'an image title and presentational roles',
+      html: 'Order<span role="img" title="paid"></span><img role="NONE" alt="icon"><img role="Presentation" alt="dot">',
+      change: (title: HTMLElement) => title.querySelector('span')!.setAttribute('title', 'failed'),
+      before: 'Order paid',
+      after: 'Order failed',
     },
     {
       name: 'SVG text beside an icon',
@@ -2758,6 +2801,43 @@ describe('the names and the announcements', () => {
       expect(heard()).toEqual(before === after ? [before] : [before, after]);
     },
   );
+
+  test.each([
+    {
+      name: 'a referenced image name',
+      html: 'Order<span role="img" aria-labelledby="state" aria-label="label" title="title"></span><span hidden id="state">paid</span>',
+      change: (title: HTMLElement) => (title.querySelector('#state')!.textContent = 'failed'),
+      messages: ['Order paid', 'Order failed'],
+    },
+    {
+      name: 'SVG metadata and descriptions',
+      html: 'Total<svg><metadata>Private</metadata><desc>Info</desc><text>42</text></svg>',
+      change: (title: HTMLElement) => (title.querySelector('metadata')!.textContent = 'Internal'),
+      messages: ['Total 42'],
+    },
+    {
+      name: 'control fallbacks and select options',
+      html: 'Upload <progress value="0.8">0%</progress><meter>Empty</meter><canvas>Chart</canvas><object>File</object><video>Clip</video><audio>Sound</audio><select><option>One</option><option>Two</option></select>',
+      change: (title: HTMLElement) => (title.querySelector('progress')!.textContent = '10%'),
+      messages: ['Upload'],
+    },
+    {
+      name: 'an exclusion in a transformed run',
+      html: '<span style="text-transform:uppercase">us<i aria-hidden="TRUE">icon</i>d</span>',
+      change: (title: HTMLElement) => title.querySelector('i')!.remove(),
+      messages: ['usd', 'USD'],
+    },
+  ])('the message text for $name', async ({ html, change, messages }) => {
+    const { manager } = await mountToasts();
+    await added(manager, { id: 'file', title: 'File' });
+    const title = toastRoot('file')!.querySelector('h2')!;
+    const heard = listenForAnnouncements();
+    title.innerHTML = html;
+    await flushMicrotasks();
+    change(title);
+    await flushMicrotasks();
+    expect(heard()).toEqual(messages);
+  });
 
   test('a wrapper style or class change announces only the text it reveals', async () => {
     style(`
@@ -3031,24 +3111,30 @@ describe('the names and the announcements', () => {
       expect(extra()).toEqual([]);
     });
 
-    test('a modal follows a portal wrapper even when the viewport keeps its parent', async () => {
-      const from = portalHost();
-      const to = portalHost();
-      const portal = reactive({ to: from });
-      const { manager } = await mountToasts({ portal, unkeyed: true });
-      await added(manager, file);
-      mount(PopoverParts, { root: { modal: true, defaultOpen: true }, close: {} });
-      await waitFor(() => expect(to).toHaveAttribute('inert'));
-      const wrapper = viewport().parentElement;
-      portal.to = to;
-      await flushMicrotasks();
-      expect(viewport().parentElement).toBe(wrapper);
-      expect(wrapper!.parentElement).toBe(to);
-      expect(viewport().closest('[inert]')).toBe(null);
-      expect(from).toHaveAttribute('inert');
-      await pressF6();
-      expect(document.activeElement).toBe(viewport());
-    });
+    test.each([false, true])(
+      'a modal follows a portal wrapper with defer=%s when the viewport keeps its parent',
+      async (defer) => {
+        const from = portalHost();
+        const to = portalHost();
+        const portal = reactive({ to: from, defer });
+        const { manager } = await mountToasts({ portal, wrapped: true });
+        await added(manager, file);
+        mount(PopoverParts, { root: { modal: true, defaultOpen: true }, close: {} });
+        await waitFor(() => expect(to).toHaveAttribute('inert'));
+        await pressF6();
+        expect(document.activeElement).toBe(viewport());
+        const wrapper = viewport().parentElement;
+        manager.update(file.id, { title: 'Edited' });
+        portal.to = to;
+        await flushMicrotasks();
+        expect(viewport().parentElement).toBe(wrapper);
+        expect(wrapper!.parentElement).toBe(to);
+        expect(viewport().closest('[inert]')).toBe(null);
+        expect(from).toHaveAttribute('inert');
+        expect(document.activeElement).toBe(viewport());
+        expect(messages()).toEqual(['Edited']);
+      },
+    );
 
     test('the first root after an expired add stays silent on a timeout update', async () => {
       const list = reactive({ withoutRoots: true });
@@ -3119,6 +3205,22 @@ describe('the names and the announcements', () => {
         'Upload failed Disk full',
         'Changed Disk full',
       ]);
+    });
+
+    test('an edit during a deferred move reaches only the destination', async () => {
+      const from = portalHost();
+      const to = portalHost();
+      const portal = reactive({ to: from, defer: true });
+      const { manager } = await mountToasts({ portal });
+      await added(manager, file);
+      const live = priority === 'low' ? from.querySelector('[aria-live="polite"]')! : to;
+      const heard = listenForAnnouncements(live);
+      portal.to = to;
+      manager.update(file.id, { title: 'Edited' });
+      await flushMicrotasks();
+      expect(heard()).toEqual(['Edited Disk full']);
+      expect(messages()).toEqual(['Edited Disk full']);
+      expect(to.contains(rows()[0])).toBe(true);
     });
 
     test('a portal move sends only the next edit to the new target', async () => {

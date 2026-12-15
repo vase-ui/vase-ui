@@ -23,71 +23,76 @@ export function useToastControl(element: Readonly<Ref<HTMLElement | null>>) {
 }
 
 const hidden = '[aria-hidden="true" i], [inert]';
+const excluded = 'metadata, desc, progress, meter, canvas, object, video, audio, select';
 
-// Read text in DOM order. innerText includes aria-hidden content and joins separate inline boxes.
+function imageName(element: Element) {
+  const tree = element.getRootNode() as Document | ShadowRoot;
+  const referenced = element
+    .getAttribute('aria-labelledby')
+    ?.trim()
+    .split(/\s+/)
+    .map((id) => tree.getElementById(id)?.textContent)
+    .join(' ')
+    .trim();
+  return (
+    referenced ||
+    element.getAttribute('aria-label')?.trim() ||
+    element.getAttribute('alt') ||
+    element.getAttribute('title') ||
+    element.querySelector(':scope > title')?.textContent ||
+    ''
+  );
+}
+
 function renderedText(label: HTMLElement): string {
   if (closest(label, hidden)) return '';
   let box = label;
   while (box.parentElement && getComputedStyle(box).display === 'contents') box = box.parentElement;
-  if (!box.checkVisibility() || getComputedStyle(box).contentVisibility === 'hidden') return '';
+  if (!box.checkVisibility()) return '';
 
-  function read(element: Element, preceding = ''): string {
-    if (controls.has(element) || element.matches(hidden)) return '';
-    const { display, visibility, contentVisibility, textTransform } = getComputedStyle(element);
-    if (display === 'none' || (display !== 'contents' && contentVisibility === 'hidden')) return '';
+  // innerText includes aria-hidden text and joins adjacent inline boxes (test/measurements/toast.test.ts).
+  function read(element: Element): string | null {
+    if (controls.has(element) || element.matches(hidden) || element.matches(excluded)) return '';
+    const { display, visibility, contentVisibility } = getComputedStyle(element);
+    const inline = display === 'inline' || display === 'contents';
+    if (display === 'none' || (!inline && contentVisibility === 'hidden')) return '';
     const visible = visibility === 'visible';
     const tag = element.localName;
     if (tag === 'br') return visible ? ' ' : '';
-    const named = element.getAttribute('aria-label')?.trim();
-    if (visible && named) return ` ${named} `;
-    if (tag === 'img') {
-      if (!visible || element.matches('[role="none"], [role="presentation"]')) return '';
-      const alt = element.getAttribute('alt');
-      const title = element.getAttribute('title');
-      if (alt === '' && !title) return '';
-      return ` ${alt ?? title ?? ''} `;
-    }
-    if (tag === 'svg' && visible) {
-      const title = element.querySelector(':scope > title')?.textContent;
-      if (title) return ` ${title} `;
+    if (tag === 'img' || tag === 'svg' || element.matches('[role="img" i]')) {
+      if (visible && !element.matches('[role="none" i], [role="presentation" i]')) {
+        const name = imageName(element);
+        if (name) return ` ${name} `;
+      }
+      if (tag === 'img') return '';
+    } else {
+      const named = element.getAttribute('aria-label')?.trim();
+      if (visible && named) return ` ${named} `;
     }
     if (element.matches('details:not([open])')) {
-      const summary = element.querySelector(':scope > summary');
-      return summary ? ` ${read(summary)} ` : '';
+      const summary = element.querySelector<HTMLElement>(':scope > summary');
+      return summary ? ` ${read(summary) ?? summary.innerText} ` : '';
     }
 
-    const inline = display === 'inline' && tag !== 'svg' && tag !== 'text';
+    const svg = tag === 'svg' || tag === 'text';
+    let split = !visible || !('innerText' in element);
     let text = '';
     for (const child of element.childNodes) {
-      const before = text || (inline ? preceding : '');
       if (child.nodeType === Node.ELEMENT_NODE) {
-        text += read(child as Element, before);
+        const part = child as HTMLElement;
+        const value = read(part);
+        if (value !== null) split = true;
+        text += value ?? part.innerText;
       } else if (child.nodeType === Node.TEXT_NODE && visible) {
-        const value = child.textContent ?? '';
-        if (textTransform === 'none') {
-          text += value;
-          continue;
-        }
-        // Only pass a valid language subtag to locale-sensitive case conversion.
-        const lang =
-          closest(element, '[lang]')
-            ?.getAttribute('lang')
-            ?.match(/^[a-z]{2,3}(?=-|$)/i)?.[0] ?? 'und';
-        if (textTransform === 'uppercase') text += value.toLocaleUpperCase(lang);
-        else if (textTransform === 'lowercase') text += value.toLocaleLowerCase(lang);
-        else if (textTransform === 'capitalize') {
-          // An inline element can start in the middle of a word.
-          const prefix = before.slice(-1) || ' ';
-          text += (prefix + value)
-            .replace(/[^\p{L}\p{M}\p{N}'’]\p{L}/gu, (letter) => letter.toLocaleUpperCase(lang))
-            .slice(1);
-        } else text += value;
+        text += child.textContent ?? '';
       }
     }
-    return !text || inline ? text : ` ${text} `;
+    if (!split && inline) return null;
+    if (!split) text = (element as HTMLElement).innerText;
+    return !text || (inline && !svg) ? text : ` ${text} `;
   }
 
-  return read(label).replace(/\s+/g, ' ').trim();
+  return (read(label) ?? label.innerText).replace(/\s+/g, ' ').trim();
 }
 
 /**
