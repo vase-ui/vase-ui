@@ -324,25 +324,29 @@ jobs:
           - project: chromium
           - project: vapor
           - config: vue-3.6
-            shard: 1/10
+            shard: 1/12
           - config: vue-3.6
-            shard: 2/10
+            shard: 2/12
           - config: vue-3.6
-            shard: 3/10
+            shard: 3/12
           - config: vue-3.6
-            shard: 4/10
+            shard: 4/12
           - config: vue-3.6
-            shard: 5/10
+            shard: 5/12
           - config: vue-3.6
-            shard: 6/10
+            shard: 6/12
           - config: vue-3.6
-            shard: 7/10
+            shard: 7/12
           - config: vue-3.6
-            shard: 8/10
+            shard: 8/12
           - config: vue-3.6
-            shard: 9/10
+            shard: 9/12
           - config: vue-3.6
-            shard: 10/10
+            shard: 10/12
+          - config: vue-3.6
+            shard: 11/12
+          - config: vue-3.6
+            shard: 12/12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
