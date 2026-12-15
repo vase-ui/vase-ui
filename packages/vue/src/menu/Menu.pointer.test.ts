@@ -129,31 +129,60 @@ describe('the hover', () => {
     expect(log).toEqual(['true trigger-hover']);
   });
 
+  async function secondHover() {
+    const { trigger } = await mountMenu({ trigger: { openOnHover: true, delay: 100 } });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    onTestFinished(() => {
+      clock.mockRestore();
+      vi.useRealTimers();
+    });
+
+    await userEvent.hover(trigger);
+    vi.advanceTimersByTime(100);
+    await waitFor(() => expect(popup()).not.toBe(null));
+    clock.mockReturnValue(1900);
+    await userEvent.hover(document.getElementById('outside')!);
+    vi.advanceTimersByTime(0);
+    await waitFor(() => expect(popup()).toBe(null));
+    await nextTick();
+    const mouse = { ...clientCenter(trigger), pointerType: 'mouse' };
+    await fireEvent.pointerEnter(trigger, mouse);
+    await firePointer.move(trigger, { ...mouse, timeStamp: 1900 });
+
+    async function press(timeStamp: number) {
+      const point = { ...mouse, timeStamp };
+      await firePointer.down(trigger, { ...point, buttons: 1 });
+      await firePointer.up(trigger, point);
+      await fireEvent.click(trigger, { detail: 1 });
+    }
+    return { trigger, clock, press };
+  }
+
+  test('a press 99 ms into the second hover opens the closed menu and keeps it open', async () => {
+    const { trigger, clock, press } = await secondHover();
+    clock.mockReturnValue(1999);
+    vi.advanceTimersByTime(99);
+    await nextTick();
+    expect(popup()).toBeNull();
+    await press(1999);
+    expect(trigger).toHaveAttribute('data-pressed');
+    const menu = popup();
+    expect(menu).not.toBeNull();
+    vi.advanceTimersByTime(150);
+    await nextTick();
+    expect(trigger).toHaveAttribute('data-pressed');
+    expect(popup()).toBe(menu);
+  });
+
   test.each([499, 500])(
     'a press %i ms after a second hover open uses the time of that open',
     async (elapsed) => {
-      const { trigger } = await mountMenu({ trigger: { openOnHover: true, delay: 100 } });
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-      const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
-      onTestFinished(() => {
-        clock.mockRestore();
-        vi.useRealTimers();
-      });
-
-      await userEvent.hover(trigger);
-      vi.advanceTimersByTime(100);
-      await waitFor(() => expect(popup()).not.toBe(null));
+      const { trigger, clock, press } = await secondHover();
       clock.mockReturnValue(2000);
-      await userEvent.hover(document.getElementById('outside')!);
-      vi.advanceTimersByTime(0);
-      await waitFor(() => expect(popup()).toBe(null));
-      await userEvent.hover(trigger);
       vi.advanceTimersByTime(100);
       await waitFor(() => expect(popup()).not.toBe(null));
-      const press = { ...clientCenter(trigger), pointerType: 'mouse', timeStamp: 2000 + elapsed };
-      await firePointer.down(trigger, { ...press, buttons: 1 });
-      await firePointer.up(trigger, press);
-      await fireEvent.click(trigger, { detail: 1 });
+      await press(2000 + elapsed);
       vi.advanceTimersByTime(150);
       await nextTick();
       expect(trigger).toHaveAttribute('aria-expanded', String(elapsed < 500));
