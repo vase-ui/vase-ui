@@ -41,11 +41,11 @@ const place = computed(() => provider.place(props.toast.id));
  */
 const focusWithin = shallowRef(false);
 const outside = computed(() => !provider.focused && !focusWithin.value);
-const skipTab = computed(() => props.toast.priority === 'high' && outside.value);
+const ariaHidden = computed(() => props.toast.priority === 'high' && outside.value);
 // When F6 reveals a toast, the polite viewport would announce its text as an addition.
-// Let the viewport announce the next edit, not the change of focus.
-const silent = shallowRef(skipTab.value);
-watch([skipTab, () => props.toast.updateKey], ([hidden, key], [, previous]) => {
+// Restore live updates on the next edit.
+const silent = shallowRef(ariaHidden.value);
+watch([ariaHidden, () => props.toast.updateKey], ([hidden, key], [, previous]) => {
   if (hidden || key !== previous) silent.value = hidden;
 });
 const swipe = useToastSwipe({
@@ -84,8 +84,8 @@ const context: ToastRootForParts = {
   get behind() {
     return place.value.index > 0;
   },
-  get skipTab() {
-    return skipTab.value;
+  get ariaHidden() {
+    return ariaHidden.value;
   },
   get focusWithin() {
     return focusWithin.value;
@@ -101,7 +101,7 @@ provideToastRoot(context);
 
 const removeRoot = provider.addRoot({
   get hidden() {
-    return skipTab.value && !props.toast.limited;
+    return ariaHidden.value && !props.toast.limited;
   },
   get id() {
     return props.toast.id;
@@ -181,9 +181,9 @@ function elementProps() {
     {
       // In browse mode NVDA reads a dialog as one object and skips its description.
       role: high ? 'alertdialog' : focusWithin.value ? 'dialog' : 'group',
-      tabindex: skipTab.value ? -1 : 0,
+      tabindex: ariaHidden.value ? -1 : 0,
       'aria-modal': high || focusWithin.value ? 'false' : undefined,
-      'aria-hidden': skipTab.value ? 'true' : undefined,
+      'aria-hidden': ariaHidden.value ? 'true' : undefined,
       'aria-labelledby': byDescription ? descriptionId : titleId,
       'aria-describedby': byDescription ? undefined : descriptionId,
       // The event row announces both labels together. The polite viewport would repeat them.

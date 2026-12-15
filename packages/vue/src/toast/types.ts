@@ -10,8 +10,8 @@ export type { SwipeDirection };
 
 /**
  * Text, a number, a component or a function that returns the content. The component gets no props.
- * A toast shows its title and description at two places. A vnode that mounts
- * two times on a hydrated page loses its components.
+ * The same label can mount in the toast, the announcement and the copy for browse mode.
+ * A vnode that mounts twice on a hydrated page loses its components.
  */
 export type ToastLabel = string | number | RichLabel;
 

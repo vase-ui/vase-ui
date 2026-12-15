@@ -33,7 +33,7 @@ function elementProps() {
   return button.mergeAttributes(
     {
       'aria-hidden': ariaHidden ? 'true' : undefined,
-      ...(ariaHidden || root.skipTab ? { tabindex: -1 } : {}),
+      ...(ariaHidden || root.ariaHidden ? { tabindex: -1 } : {}),
       'data-type': state.value.type,
       onClick: () => provider.close(root.toast.id),
     },

@@ -97,6 +97,12 @@ const tabStop = computed(
 let focusLabel: HTMLSpanElement | undefined;
 let focusByF6 = false;
 
+function removeFocusLabel() {
+  const label = focusLabel;
+  focusLabel = undefined;
+  label?.remove();
+}
+
 function onFocusin(event: FocusEvent) {
   const target = event.target as Element;
   const viewport = element.value;
@@ -119,9 +125,8 @@ function onFocusin(event: FocusEvent) {
 function onFocusout(event: FocusEvent) {
   const related = event.relatedTarget as Node | null;
   if (!related || !element.value?.contains(related)) provider.setInteraction({ focus: false });
-  if (related && event.target === focusLabel) {
-    focusLabel?.remove();
-    focusLabel = undefined;
+  if (event.target === focusLabel && (related || element.value?.ownerDocument.hasFocus())) {
+    removeFocusLabel();
   }
 }
 
@@ -193,7 +198,7 @@ watch(
       viewport.focus({ preventScroll: true });
       focusByF6 = false;
       if (doc.activeElement === viewport) {
-        focusLabel?.remove();
+        removeFocusLabel();
         const label = doc.createElement('span');
         label.tabIndex = -1;
         label.setAttribute('role', 'group');
@@ -204,7 +209,7 @@ watch(
         }
         Object.assign(label.style, visuallyHidden);
         focusLabel = label;
-        viewport.prepend(label);
+        viewport.insertBefore(label, viewport.firstElementChild);
         label.focus({ preventScroll: true });
       }
       event.preventDefault();
@@ -219,8 +224,7 @@ watch(
     win.addEventListener('keydown', onWindowKeydown);
     doc.addEventListener('pointerdown', onPointerdown, true);
     onCleanup(() => {
-      focusLabel?.remove();
-      focusLabel = undefined;
+      removeFocusLabel();
       win.removeEventListener('keydown', onWindowKeydown);
       doc.removeEventListener('pointerdown', onPointerdown, true);
     });

@@ -272,7 +272,7 @@ describe('toast/promise', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Run promise' }));
     vi.advanceTimersByTime(2000);
     await flushMicrotasks();
-    expect(screen.getByText('Error: operation failed')).toBeVisible();
+    expect(within(screen.getByRole('group')).getByText('Error: operation failed')).toBeVisible();
 
     // The browser reports each rejection that has no handler in the sequence of the rejections:
     // https://html.spec.whatwg.org/multipage/webappapis.html#notify-about-rejected-promises
@@ -321,7 +321,7 @@ describe('the Tailwind toast demos', () => {
       onTestFinished(() => style.remove());
       await render(h(Demo));
       await fireEvent.click(screen.getByRole('button', { name: 'Create toast' }));
-      const toast = await screen.findByRole('dialog');
+      const toast = await screen.findByRole('group');
       const offset = () => new DOMMatrix(getComputedStyle(toast).transform).m42;
       await waitFor(() => {
         expect(toast).not.toHaveClass('toast-starting');

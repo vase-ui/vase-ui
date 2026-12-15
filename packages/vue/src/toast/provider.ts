@@ -233,7 +233,7 @@ export function useToastProvider(
       toRaw(previous.description) === toRaw(next.description);
     const pressed = !focusIn && rootsWithFocus.has(id);
     if (restart || !sameText) {
-      setAnnouncement(id, !(focusIn || pressed) || (sameText && next.priority === 'high'));
+      setAnnouncement(id, !(focusIn || pressed) || sameText);
     } else if (previous.priority !== next.priority) announcementKeys.delete(id);
     setList(current.map((toast) => (toast === previous ? next : toast)));
     if (pressed && !sameText) announceIfSilent(id);

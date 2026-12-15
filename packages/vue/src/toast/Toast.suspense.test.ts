@@ -11,8 +11,8 @@ suspenseTest(
     const onRemove = vi.fn();
     const { discard, root } = await mountPending(ToastSuspense, { onRemove });
     await discard();
-    expect(root.querySelector('[role=dialog]')).not.toHaveAttribute('aria-labelledby');
-    expect(root.querySelector('[role=dialog]')).not.toHaveAttribute('aria-describedby');
+    expect(root.querySelector('[role=group]')).not.toHaveAttribute('aria-labelledby');
+    expect(root.querySelector('[role=group]')).not.toHaveAttribute('aria-describedby');
     root.querySelector('button')!.click();
     expect(onRemove).toHaveBeenCalledOnce();
   },

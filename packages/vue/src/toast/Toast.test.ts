@@ -3,6 +3,7 @@ import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { h, nextTick, reactive, watchEffect, type Component } from 'vue';
 import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
+import { isInaccessible, within } from '../../test';
 import { finishAnimations } from '../../test/animation';
 import { expectNoAxeViolations } from '../../test/axe';
 import BoldTitle from '../../test/fixtures/BoldTitle.vue';
@@ -30,6 +31,8 @@ type Manager = UseToastManagerReturnValue<{ note?: string }>;
 type Props = Record<string, unknown>;
 
 const viewport = () => document.querySelector<HTMLElement>('[data-testid="viewport"]')!;
+const viewportLabel = (region: Element = viewport()) =>
+  region.querySelector<HTMLElement>(':scope > [role="group"][tabindex="-1"]')!;
 const toastRoot = (id: string) => document.querySelector<HTMLElement>(`[data-id="${id}"]`);
 const byId = (id: string) => document.getElementById(id)!;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -68,9 +71,7 @@ function style(css: string) {
 }
 
 /**
- * Records what a screen reader announces: an element with `role="alert"` that gets content, and
- * the text that a live region gets. Content under `aria-hidden="true"` is silent. The result of the
- * function lists each announcement.
+ * Records additions and text changes in live regions. The NVDA tests check actual speech.
  */
 function listenForAnnouncements() {
   const heard: string[] = [];
@@ -84,7 +85,7 @@ function listenForAnnouncements() {
           (node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.TEXT_NODE) &&
           text &&
           element &&
-          !element.closest('[aria-hidden="true"]') &&
+          !element.closest('[aria-hidden="true"], [aria-live="off"]') &&
           element.closest('[role="alert"], [aria-live="polite"], [aria-live="assertive"]')
         ) {
           heard.push(text);
@@ -109,7 +110,7 @@ async function pressF6() {
 async function focusViewport() {
   byId('toast-before').focus();
   await pressF6();
-  expect(document.activeElement).toBe(viewport());
+  expect(document.activeElement).toBe(viewportLabel());
 }
 
 /**
@@ -127,7 +128,10 @@ afterEach(() => {
 describe('the parts', () => {
   test('render their elements with their roles; a template ref of the viewport has element; the attributes of the developer win', async () => {
     const { exposed } = mount(ToastParts, {
-      list: { viewport: { 'aria-relevant': 'additions' }, root: { 'aria-modal': 'true' } },
+      list: {
+        viewport: { 'aria-relevant': 'additions' },
+        root: { role: 'dialog', 'aria-modal': 'true' },
+      },
     });
     await nextTick();
     const manager = exposed.manager as Manager;
@@ -184,16 +188,17 @@ describe('the parts', () => {
     const region = document.querySelector<HTMLElement>('section[role="region"]')!;
     const root = toastRoot('a')!;
     expect(root.localName).toBe('article');
-    expect(root).toHaveAttribute('role', 'dialog');
+    expect(root).toHaveAttribute('role', 'group');
     expect(root).toHaveAttribute('aria-labelledby', root.querySelector('h2')!.id);
     expect(region).toHaveAttribute('data-expanded-state', 'false');
     byId('toast-before').focus();
     await pressF6();
-    expect(document.activeElement).toBe(region);
+    expect(document.activeElement).toBe(viewportLabel(region));
     expect(region.previousElementSibling).toHaveAttribute('tabindex', '0');
     expect(region.nextElementSibling).toHaveAttribute('tabindex', '0');
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(root);
+    expect(root).toHaveAttribute('role', 'dialog');
   });
 });
 
@@ -254,7 +259,7 @@ describe('the API of each part', () => {
       expect(exposed.parts[name].element, name).toBe(part(name));
     }
     expect(part('Viewport')).toHaveAttribute('role', 'region');
-    expect(part('Root')).toHaveAttribute('role', 'dialog');
+    expect(part('Root')).toHaveAttribute('role', 'group');
     expect(part('Root')).toHaveAttribute('aria-labelledby', part('Title').id);
     expect(part('Root')).toHaveAttribute('aria-describedby', part('Description').id);
     // A collapsed stack takes Close out of the tab order.
@@ -1242,8 +1247,9 @@ describe('the keys', () => {
     await added(manager, { id: 'a', title: 'A' });
     byId('toast-before').focus();
     await pressF6();
-    expect(document.activeElement).toBe(viewport());
-    expect(viewport().matches(':focus-visible')).toBe(true);
+    expect(document.activeElement).toBe(viewportLabel());
+    expect(viewportLabel().matches(':focus-visible')).toBe(true);
+    expect(viewportLabel()).toHaveAccessibleName('Notifications');
     await pressF6();
     expect(document.activeElement).toBe(byId('toast-before'));
     await pressF6();
@@ -1267,7 +1273,7 @@ describe('the keys', () => {
     expect(document.activeElement).toBe(byId('toast-before'));
     document.removeEventListener('keydown', prevent);
     f6();
-    expect(document.activeElement).toBe(viewport());
+    expect(document.activeElement).toBe(viewportLabel());
   });
 
   test('F6 in a toast with no origin stays with the browser: no listener of the window takes the focus', async () => {
@@ -1305,10 +1311,10 @@ describe('the keys', () => {
     onTestFinished(() => origin.remove());
     origin.focus();
     await pressF6();
-    expect(document.activeElement).toBe(viewport());
+    expect(document.activeElement).toBe(viewportLabel());
     change(origin);
     expect(viewport().dispatchEvent(f6Event())).toBe(true);
-    expect(document.activeElement).toBe(viewport());
+    expect(document.activeElement).toBe(viewportLabel());
   });
 
   test.each([
@@ -1331,9 +1337,9 @@ describe('the keys', () => {
       await added(manager, { id: 'a', title: 'A' });
       byId('toast-before').focus();
       await pressF6();
-      expect(document.activeElement).toBe(viewport());
+      expect(document.activeElement).toBe(viewportLabel());
       await press();
-      expect(document.activeElement).toBe(viewport());
+      expect(document.activeElement).toBe(viewportLabel());
     },
   );
 
@@ -1402,7 +1408,7 @@ describe('the keys', () => {
     await added(manager, { id: 'a', title: 'A' });
     (document.activeElement as HTMLElement | null)?.blur();
     await pressF6();
-    expect(document.activeElement).toBe(viewport());
+    expect(document.activeElement).toBe(viewportLabel());
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(toastRoot('a'));
     await pressF6();
@@ -1429,7 +1435,7 @@ describe('the keys', () => {
     byId('toast-before').focus();
     await waitFor(() => expect(viewport()).toHaveAttribute('tabindex', '0'));
     await pressF6();
-    expect(document.activeElement).toBe(viewport());
+    expect(document.activeElement).toBe(viewportLabel());
   });
 
   test('a press on the viewport gives the focus to it and to no toast of high priority; Shift+Tab from a pressed toast stops on the viewport', async () => {
@@ -1472,8 +1478,8 @@ describe('the keys', () => {
     await added(manager, { id: 'a', title: 'A', priority: 'high' });
     byId('toast-before').focus();
     await pressF6();
-    expect(document.activeElement).toBe(viewport());
-    viewport().blur();
+    expect(document.activeElement).toBe(viewportLabel());
+    viewportLabel().blur();
     await waitFor(() => expect(viewport()).toHaveAttribute('tabindex', '0'));
     viewport().focus();
     expect(document.activeElement).toBe(viewport());
@@ -1740,7 +1746,7 @@ describe('the keys', () => {
       await addedWithAction(manager, { id: 'a' });
       byId('toast-before').focus();
       await pressF6();
-      expect(document.activeElement).toBe(viewport());
+      expect(document.activeElement).toBe(viewportLabel());
       byId('toast-after').focus();
       toastRoot('a')!.focus();
       await userEvent.keyboard('{Tab}{Enter}');
@@ -1793,7 +1799,7 @@ describe('two providers', () => {
       await added(second, { id: 'b', title: 'Second' });
       byId('toast-before').focus();
       await pressF6();
-      expect(viewports()).toContain(document.activeElement);
+      expect(viewports().map((region) => viewportLabel(region))).toContain(document.activeElement);
       if (exit === 'F6') await pressF6();
       else await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
       expect(document.activeElement).toBe(byId('toast-before'));
@@ -1811,7 +1817,7 @@ describe('two providers', () => {
     const [firstViewport] = viewports();
     if (withF6) await pressF6();
     else firstViewport!.focus();
-    expect(document.activeElement).toBe(firstViewport);
+    expect(document.activeElement).toBe(withF6 ? viewportLabel(firstViewport) : firstViewport);
     expect(firstViewport!.dispatchEvent(f6Event())).toBe(!withF6);
     expect(document.activeElement).toBe(withF6 ? byId('toast-before') : firstViewport);
   });
@@ -1906,7 +1912,7 @@ describe('the focus and the timers', () => {
     expect(manager.toasts.value).toHaveLength(1);
     await pressF6();
     await pressF6();
-    expect(document.activeElement).toBe(viewport());
+    expect(document.activeElement).toBe(viewportLabel());
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     expect(document.activeElement).toBe(byId('toast-before'));
     await waitFor(() => expect(manager.toasts.value).toEqual([]));
@@ -1934,7 +1940,7 @@ describe('the focus and the timers', () => {
     await pressF6();
     byId('toast-before').focus();
     await pressF6();
-    expect(document.activeElement).toBe(viewport());
+    expect(document.activeElement).toBe(viewportLabel());
     expect(viewport()).toHaveAttribute('data-expanded');
     manager.update('a', { timeout: 100 });
     await wait(300);
@@ -2065,7 +2071,7 @@ describe('the window', () => {
       manager.add({ id, title: id, timeout: 0 });
       await waitFor(() => expect(target.querySelector(`[data-id="${id}"]`)).not.toBe(null));
       frameF6();
-      expect(frame.contentDocument!.activeElement).toBe(frameViewport());
+      expect(frame.contentDocument!.activeElement).toBe(viewportLabel(frameViewport()!));
       manager.close();
       await waitFor(() => expect(target.querySelector('[data-id]')).toBe(null));
     }
@@ -2490,6 +2496,81 @@ describe('the names and the announcements', () => {
     expect(title.id).not.toBe('');
     expect(toastRoot('a')).toHaveAttribute('aria-labelledby', title.id);
   });
+
+  test.each(['high', 'low'] as const)(
+    'browse mode after F6 in and out can reach both labels of a %s priority toast',
+    async (priority) => {
+      const { manager } = await mountToasts();
+      const toast = { id: 'file', priority, title: 'Upload failed', description: 'Disk full' };
+      await added(manager, toast);
+      byId('toast-before').focus();
+      await pressF6();
+      expect(viewport().contains(document.activeElement)).toBe(true);
+      await pressF6();
+      expect(document.activeElement).toBe(byId('toast-before'));
+      expect(document.querySelector('[aria-atomic="true"]')).toBe(null);
+      for (const text of [toast.title, toast.description]) {
+        const labels = within(viewport())
+          .getAllByText(text)
+          .filter((node) => !isInaccessible(node));
+        expect(labels).toHaveLength(1);
+        // NVDA reads a dialog as one object and skips the description.
+        expect(labels[0]!.closest('[role="dialog"], [role="alertdialog"]')).toBe(null);
+        expect(labels[0]!.closest('[aria-live]')).toHaveAttribute('aria-live', 'off');
+      }
+      const root = toastRoot('file')!;
+      manager.close('file');
+      await waitFor(() => expect(root.isConnected).toBe(false));
+      expect(within(viewport()).queryByText(toast.title)).toBe(null);
+    },
+  );
+
+  test.each(['high', 'low'] as const)(
+    'one temporary announcement row per add, repeat and edit of a %s priority toast',
+    async (priority) => {
+      const { manager } = await mountToasts();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const toast = {
+        id: 'file',
+        priority,
+        timeout: 0,
+        title: 'Upload failed',
+        description: 'Disk full',
+      };
+      const rows = () => [...document.querySelectorAll('[aria-atomic="true"]')];
+      let previous: Element | undefined;
+      async function checkRow(text: string) {
+        await nextTick();
+        expect(rows()).toHaveLength(1);
+        const row = rows()[0]!;
+        expect(row).not.toBe(previous);
+        previous = row;
+        expect(row.textContent).toBe(text);
+        expect(isInaccessible(row)).toBe(false);
+        if (priority === 'high') {
+          expect(row).toHaveAttribute('role', 'alert');
+          expect(row.parentElement).toBe(viewport().parentElement);
+        } else {
+          expect(row).not.toHaveAttribute('role', 'alert');
+          expect(row.closest('[aria-live]')).toBe(viewport());
+        }
+        vi.advanceTimersByTime(500);
+      }
+      manager.add(toast);
+      await checkRow('Upload failedDisk full');
+      manager.add(toast);
+      await checkRow('Upload failedDisk full');
+      manager.update('file', { title: 'Transfer complete', description: 'Document saved' });
+      await checkRow('Transfer completeDocument saved');
+      manager.update('file', { title: 'Transfer complete' });
+      await nextTick();
+      expect(rows()).toEqual([previous]);
+      vi.advanceTimersByTime(500);
+      await nextTick();
+      expect(rows()).toHaveLength(0);
+      expect(toastRoot('file')).toHaveTextContent('Document saved');
+    },
+  );
 
   test('a toast of high priority is an `alertdialog`, hidden from a screen reader and out of the tab order until the focus comes; an alert in the parent of the viewport announces it', async () => {
     const { manager } = await mountToasts();
@@ -2923,7 +3004,8 @@ describe('the names and the announcements', () => {
       for (let count = 0; count < 2; count += 1) {
         byId('toast-before').focus();
         await pressF6();
-        expect(document.activeElement).toBe(viewport());
+        expect(document.activeElement).toBe(viewportLabel());
+        expect(viewportLabel()).toHaveAccessibleName('Notifications');
         for (const id of ['a', 'b']) {
           await waitFor(() => expect(toastRoot(id)).not.toHaveAttribute('aria-hidden'));
           expect(toastRoot(id)).toHaveAttribute('tabindex', '0');
@@ -3131,7 +3213,7 @@ describe('a toast above a popup', () => {
     async (popupCase) => {
       const { manager, actions, action, close } = await mountOver(popupCase);
       await pressF6();
-      expect(document.activeElement).toBe(viewport());
+      expect(document.activeElement).toBe(viewportLabel());
       await userEvent.keyboard('{Tab}{Tab}');
       expect(document.activeElement).toBe(action);
       await userEvent.keyboard('{Enter}');

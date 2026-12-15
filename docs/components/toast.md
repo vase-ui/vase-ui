@@ -409,7 +409,7 @@ Do not pass a vnode. A toast shows its title and description in the toast and in
 
 <<< ./toast/ManagerMethods.vue#label-function{ts}
 
-A screen reader can read the title and description of an open toast in browse mode. While a high-priority toast has `aria-hidden`, a separate copy of its text stays in the viewport. This copy is not a live region. A low-priority toast has the role `group` until the focus enters it, when its role is `dialog`.
+In browse mode a screen reader can read the `title` and `description` of an open toast. While a high-priority toast has `aria-hidden`, a copy of these two options stays in the viewport with `aria-live="off"`. This copy omits slot content. A low-priority toast has the role `group` until the focus enters it, when its role is `dialog`.
 
 With the focus outside the viewport, a separate message announces the `title` and the `description` together. The message has the priority of the toast. For a toast with the priority `high`, the message is an alert.
 
