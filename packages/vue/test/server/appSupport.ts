@@ -1,6 +1,14 @@
 import type { BrowserCommand, TestProject } from 'vitest/node';
 import type { AppSupport } from '../probes.ts';
 
+const checked = new WeakSet<TestProject>();
+
+export const firstTestFile: BrowserCommand<[], boolean> = ({ project }) => {
+  if (checked.has(project)) return false;
+  checked.add(project);
+  return true;
+};
+
 // Vitest isolates each file in a frame. The first frame probes the app for the whole project.
 const projects = new WeakMap<TestProject, PromiseWithResolvers<AppSupport>>();
 

@@ -1,5 +1,4 @@
-// Runs the browser tests of the `.test.ts` files of `src` and `test/measurements`, and of
-// `test/as.test.ts`, with Vue 3.6, in the setups of virtual DOM and Vapor. Run
+// Runs the browser tests with Vue 3.6 in the four setups of virtual DOM and Vapor. Run
 // `pnpm install:vue-3.6` at the root of the repository first. Then run:
 //   pnpm exec vitest run --config vitest.vue-3.6.config.ts
 import vue from '@vitejs/plugin-vue';
@@ -7,7 +6,7 @@ import { playwright } from '@vitest/browser-playwright';
 import type { Plugin } from 'vite';
 import { configDefaults, defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
-import { appSupport, compileProbe } from './test/server/appSupport.ts';
+import { appSupport, compileProbe, firstTestFile } from './test/server/appSupport.ts';
 import { lockClipboard, unlockClipboard } from './test/server/clipboard.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
 import { collectGarbage } from './test/server/collectGarbage.ts';
@@ -51,10 +50,11 @@ class RoundRobinSequencer extends BaseSequencer {
 }
 
 function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfiguration {
+  const vaporParts = app === 'vapor' || app === 'vdom-interop';
   return {
     plugins: [
       app.startsWith('vapor') && vaporFixtures(),
-      (app === 'vapor' || app === 'vdom-interop') && compilePartsAsVapor(),
+      vaporParts && compilePartsAsVapor(),
       vue(),
     ],
     define: {
@@ -81,11 +81,17 @@ function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfi
               'test/measurements/dialog.test.ts',
               'test/measurements/probes.test.ts',
             ]
-          : ['src/**/*.test.ts', 'test/measurements/*.test.ts', 'test/as.test.ts'],
+          : [
+              'src/**/*.test.ts',
+              'test/measurements/*.test.ts',
+              'test/as.test.ts',
+              'test/testApp.test.tsx',
+              'test/vaporParts/vaporParts.test.tsx',
+            ],
       exclude: [...configDefaults.exclude, '**/*.node.test.{ts,tsx}'],
       retry: 0,
       setupFiles: ['./test/setup.ts', './test/vaporParts/expectFailures.ts'],
-      provide: { app, testApp: 'vdom', testParts: 'vdom' },
+      provide: { app, testApp: 'vdom', testParts: vaporParts ? 'vapor' : 'vdom' },
       browser: {
         enabled: true,
         provider: playwright({ contextOptions }),
@@ -94,6 +100,7 @@ function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfi
         commands: {
           appSupport,
           compileProbe,
+          firstTestFile,
           collectGarbage,
           lockClipboard,
           renderOnServer,

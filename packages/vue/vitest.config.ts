@@ -8,7 +8,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 import { postcssFollowSiteTheme } from '../../docs/.vitepress/postcssFollowSiteTheme.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
 import { failuresFor, files } from './test/vaporParts/failures.ts';
-import { appSupport, compileProbe } from './test/server/appSupport.ts';
+import { appSupport, compileProbe, firstTestFile } from './test/server/appSupport.ts';
 import { lockClipboard, unlockClipboard } from './test/server/clipboard.ts';
 import { collectGarbage } from './test/server/collectGarbage.ts';
 import { inspectBrowserFrame } from './test/server/inspectBrowserFrame.ts';
@@ -23,6 +23,7 @@ const browserOptions = {
   commands: {
     appSupport,
     compileProbe,
+    firstTestFile,
     collectGarbage,
     inspectBrowserFrame,
     lockClipboard,
@@ -114,7 +115,7 @@ export default defineConfig({
         test: {
           include: vaporPartsFiles,
           setupFiles: ['./test/vaporParts/expectFailures.ts'],
-          provide: { testApp: 'vapor', testParts: 'vapor', app: 'vapor-interop' },
+          provide: { testApp: 'vapor', testParts: 'vapor', app: 'vdom-interop' },
           browser: {
             ...browserOptions,
             instances: [{ browser: 'chromium', name: 'vapor-parts' }],

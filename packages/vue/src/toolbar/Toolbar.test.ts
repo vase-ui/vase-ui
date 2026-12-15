@@ -1,7 +1,6 @@
-import { describe, expect, inject, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { cdp, server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
-import { Toolbar } from '@vase-ui/vue/toolbar';
 import ToolbarParts from '../../test/fixtures/ToolbarParts.vue';
 import ToolbarPartOutside from '../../test/fixtures/ToolbarPartOutside.vue';
 import ToolbarElements from '../../test/fixtures/ToolbarElements.vue';
@@ -53,13 +52,6 @@ function recordEvents(log: string[], name: string, types: string[]) {
     ]),
   );
 }
-
-test('the project compiles Toolbar and the fixtures in the modes of its app', () => {
-  const app = inject('app');
-  const isVapor = (component: object) => '__vapor' in component;
-  expect(isVapor(Toolbar.Root)).toBe(app === 'vapor' || app === 'vdom-interop');
-  expect(isVapor(ToolbarParts)).toBe(app.startsWith('vapor'));
-});
 
 describe('the elements', () => {
   test('the root is one div with role toolbar, aria-orientation and the attributes of the developer; a template ref has the element', async () => {

@@ -1,10 +1,9 @@
-import { afterEach, describe, expect, inject, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
-import {
-  NumberField,
-  type NumberFieldRootChangeEventDetails,
-  type NumberFieldRootCommitEventDetails,
+import type {
+  NumberFieldRootChangeEventDetails,
+  NumberFieldRootCommitEventDetails,
 } from '@vase-ui/vue/number-field';
 import { platform } from '../common/platform';
 import { dataAttributes } from '../../test/field';
@@ -100,14 +99,6 @@ const noSelect = (element: Element) => {
   const style = getComputedStyle(element);
   return (style.userSelect || style.getPropertyValue('-webkit-user-select')) === 'none';
 };
-
-test('the project compiles the parts and the fixtures in the modes of its app', () => {
-  const app = inject('app');
-  // The compiler of Vue marks a Vapor component with `__vapor`.
-  const isVapor = (component: object) => '__vapor' in component;
-  expect(isVapor(NumberField.Root)).toBe(app === 'vapor' || app === 'vdom-interop');
-  expect(isVapor(NumberFields)).toBe(app.startsWith('vapor'));
-});
 
 describe('the parts', () => {
   test('a div with a hidden number input as its last child, a group, a text input with the role spinbutton and two buttons; the attributes of the developer win', async () => {

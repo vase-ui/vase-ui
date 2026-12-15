@@ -1,7 +1,7 @@
-import { describe, expect, inject, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { cdp, server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
-import { Input, type InputChangeEventDetails } from '@vase-ui/vue/input';
+import type { InputChangeEventDetails } from '@vase-ui/vue/input';
 import { emitsFor, recordEmits, vModel } from '../../test/attrs';
 import { dataAttributes, recordValidate } from '../../test/field';
 import Inputs from '../../test/fixtures/Inputs.vue';
@@ -19,14 +19,6 @@ function mountInputs(...inputs: Record<string, unknown>[]) {
   const { root, exposed } = mount(Inputs, { inputs });
   return { root, exposed, inputs: [...root.querySelectorAll('input')] };
 }
-
-test('the project compiles Input and the fixtures in the modes of its app', () => {
-  const app = inject('app');
-  // The compiler of Vue marks a Vapor component with `__vapor`.
-  const isVapor = (component: object) => '__vapor' in component;
-  expect(isVapor(Input)).toBe(app === 'vapor' || app === 'vdom-interop');
-  expect(isVapor(Inputs)).toBe(app.startsWith('vapor'));
-});
 
 describe('attributes and listeners', () => {
   test('renders one input with the attributes of the developer', () => {

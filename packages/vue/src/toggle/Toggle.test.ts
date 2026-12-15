@@ -1,7 +1,6 @@
-import { describe, expect, inject, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { markRaw, nextTick, reactive } from 'vue';
-import { Toggle } from '@vase-ui/vue/toggle';
 import StyledButton from '../../test/fixtures/StyledButton.vue';
 import ToggleInSlot from '../../test/fixtures/ToggleInSlot.vue';
 import Toggles from '../../test/fixtures/Toggles.vue';
@@ -39,14 +38,6 @@ async function mountInSlot(tag: 'span' | 'button' | 'styled', attrs: Record<stri
   await nextTick();
   return { exposed, element: root.querySelector<HTMLElement>('.Ancestor > *')! };
 }
-
-test('the project compiles Toggle and the fixtures in the modes of its app', () => {
-  const app = inject('app');
-  // The compiler of Vue marks a Vapor component with `__vapor`.
-  const isVapor = (component: object) => '__vapor' in component;
-  expect(isVapor(Toggle)).toBe(app === 'vapor' || app === 'vdom-interop');
-  expect(isVapor(Toggles)).toBe(app.startsWith('vapor'));
-});
 
 describe('the element', () => {
   test('is one button with type="button", aria-pressed and the attributes of the developer, and no data or tabindex attribute', async () => {

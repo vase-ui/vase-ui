@@ -5,6 +5,7 @@ import { failOnReportedMessages } from './reportedMessages';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
+    firstTestFile: () => Promise<boolean>;
     collectGarbage: () => Promise<void>;
     lockClipboard: () => Promise<number>;
     unlockClipboard: (token: number) => Promise<void>;
@@ -24,6 +25,7 @@ if (typeof document !== 'undefined') {
   const browserSetTimeout = globalThis.setTimeout;
   const { commands, server, userEvent } = await import('vitest/browser');
   const { waitFor } = await import('./waitFor');
+  if (await commands.firstTestFile()) await import('./checkBuild');
 
   // Firefox collects the garbage of the earlier test files of the page late. One cycle collection
   // then visits millions of objects and stops the page for some seconds, in the test that runs at
