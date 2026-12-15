@@ -2626,6 +2626,7 @@ describe('the names and the announcements', () => {
         slots: { title: 'component', description: 'text' },
         heading,
       });
+      await nextTick();
       const stop = listenForAnnouncements();
       (exposed.manager as Manager).add({ id: 'card', priority, timeout: 0 });
       await nextTick();
