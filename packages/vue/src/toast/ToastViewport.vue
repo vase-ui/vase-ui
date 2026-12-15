@@ -87,12 +87,7 @@ watch(
   },
 );
 
-/**
- * A toast of high priority can have `aria-hidden` and no tab stop while the keyboard focus is
- * outside the viewport, so the viewport takes the tab stop. `inert` would also stop a press on the
- * toast (test/measurements/popup.test.ts, "a press on inert content has the element under it that
- * is not inert as its target, and no listener of the content runs").
- */
+// One tab stop leads to the stack while a toast of high priority has no tab stop of its own.
 const tabStop = computed(
   () => !provider.focused && provider.toasts.some((toast) => toast.priority === 'high'),
 );

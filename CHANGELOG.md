@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.4
+
+Unreleased.
+
+### Fixed
+
+- NVDA can read the title and description of an open toast in browse mode after the focus leaves the viewport. An unfocused toast has the role `group`. When the toast has the focus, its role is `alertdialog` for high priority and `dialog` for low priority. ([#942](https://github.com/vase-ui/vase-ui/pull/942))
+
 ## 2026.12.3
 
 Same Base UI release and commit as 2026.12.2.

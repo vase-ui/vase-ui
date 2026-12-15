@@ -1,9 +1,14 @@
 import { computed, onBeforeUpdate, shallowRef, useSlots, watch, type Ref } from 'vue';
-import type { ToastLabel } from './types';
+import type { ToastLabel, ToastObject } from './types';
 
 /** `0` is content. An empty text, `null`, `undefined` and a Boolean are none. */
 export function hasContent(label: ToastLabel | null | undefined | boolean): boolean {
   return label != null && typeof label !== 'boolean' && label !== '';
+}
+
+// A toast with only slot content has no labels for a separate polite announcement.
+export function needsAnnouncement(toast: ToastObject) {
+  return toast.priority === 'high' || hasContent(toast.title) || hasContent(toast.description);
 }
 
 /**

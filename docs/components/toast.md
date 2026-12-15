@@ -405,15 +405,17 @@ It returns the `toastId`. Use it to update or close the toast later.
 
 The `title`, `description` and `actionProps.children` options accept text, a number, a component or a function that returns the content. The component gets no props. In [Vapor mode](/handbook/composition#labels), a label function needs `vaporInteropPlugin`.
 
-Do not pass a vnode. A toast with the priority `high` shows its title and description in the toast and in the announcement. A vnode that mounts two times on a hydrated page loses its components.
+Do not pass a vnode. A toast shows its title and description in the toast and in the announcement. A vnode that mounts two times on a hydrated page loses its components.
 
 <<< ./toast/ManagerMethods.vue#label-function{ts}
 
-For a toast with the priority `high`, a screen reader announces the `title` and the `description`. A screen reader does not announce other content of `<Toast.Root>`, the content of `<Toast.Title>` and `<Toast.Description>` included, unless the user moves to the toast viewport.
+A screen reader can read the title and description of an open toast in browse mode. The toast has the role `group`. When the focus enters the toast, its role is `alertdialog` for high priority and `dialog` for low priority.
+
+With the focus outside the viewport, a separate message announces the `title` and the `description` together. The message has the priority of the toast. For a toast with the priority `high`, the message is an alert.
 
 A screen reader announces such a toast again each time you add it again with its `id`, also when the text is the same. An `update` that changes no text does not announce it again. A screen reader announces a change of the text one time, also while a press keeps the focus in the toast. It does not announce an open toast again when the focus leaves the viewport or the toast. A root with `updateKey` in its `key` mounts again each time `updateKey` increases. While the focus is in the viewport, a screen reader then announces each update, and an add again with the same text two times.
 
-Such a toast, its `<Toast.Action>` and its `<Toast.Close>` have no tab stop until the keyboard focus comes into the viewport or a press puts the focus in the toast. The viewport has the tab stop. When <kbd>Tab</kbd> moves the focus to the viewport, the viewport moves it to the first toast. When <kbd>Shift</kbd>+<kbd>Tab</kbd> moves the focus to the viewport from after it, the viewport moves it to the last toast. Put each control of such a toast in `<Toast.Action>` or `<Toast.Close>`, because another control keeps its tab stop while a screen reader cannot read it.
+Such a toast, its `<Toast.Action>` and its `<Toast.Close>` have no tab stop until the keyboard focus comes into the viewport or a press puts the focus in the toast. The viewport has the tab stop. When <kbd>Tab</kbd> moves the focus to the viewport, the viewport moves it to the first toast. When <kbd>Shift</kbd>+<kbd>Tab</kbd> moves the focus to the viewport from after it, the viewport moves it to the last toast. Put each control of such a toast in `<Toast.Action>` or `<Toast.Close>`, because another control keeps its own tab stop.
 
 `<Toast.Title>` gives the toast its accessible name, and `<Toast.Description>` gives its description. A toast with no title gets its name from `<Toast.Description>`. To give such a toast another name, set `aria-label` on `<Toast.Root>`. A toast with no title and no description needs that `aria-label`.
 

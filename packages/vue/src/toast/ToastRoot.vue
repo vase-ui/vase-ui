@@ -11,6 +11,7 @@ import {
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { isComposing } from '../popup/layer';
+import { needsAnnouncement } from './label';
 import { injectToastProvider } from './provider';
 import { provideToastRoot, type ToastRootForParts } from './root';
 import { useToastSwipe } from './swipe';
@@ -35,14 +36,11 @@ const place = computed(() => provider.place(props.toast.id));
 /**
  * The focus is in the root, from the keyboard or from a press. At Tab, Firefox moves the focus
  * before Vue renders a change that a `keydown` listener makes (test/measurements/toast.test.ts).
- * So the press ends the hidden state of the parts, before the Tab.
+ * So the press restores the tab stops of the parts before Tab.
  */
 const focusWithin = shallowRef(false);
-// An alert in the parent of the viewport announces a toast of high priority, so the polite viewport
-// does not announce it a second time.
-const ariaHidden = computed(
-  () => props.toast.priority === 'high' && !provider.focused && !focusWithin.value,
-);
+const outside = computed(() => !provider.focused && !focusWithin.value);
+const skipTab = computed(() => props.toast.priority === 'high' && outside.value);
 const swipe = useToastSwipe({
   directions: (): SwipeDirection[] =>
     props.toast.positionerProps?.anchor === undefined ? [props.swipeDirection].flat() : [],
@@ -79,8 +77,8 @@ const context: ToastRootForParts = {
   get behind() {
     return place.value.index > 0;
   },
-  get ariaHidden() {
-    return ariaHidden.value;
+  get skipTab() {
+    return skipTab.value;
   },
   get focusWithin() {
     return focusWithin.value;
@@ -171,12 +169,14 @@ function elementProps() {
   const { height } = props.toast;
   return mergeProps(
     {
-      role: high ? 'alertdialog' : 'dialog',
-      tabindex: ariaHidden.value ? -1 : 0,
-      'aria-modal': 'false',
+      // In browse mode NVDA reads a dialog as one object and skips its description.
+      role: focusWithin.value ? (high ? 'alertdialog' : 'dialog') : 'group',
+      tabindex: skipTab.value ? -1 : 0,
+      'aria-modal': focusWithin.value ? 'false' : undefined,
       'aria-labelledby': byDescription ? descriptionId : titleId,
       'aria-describedby': byDescription ? undefined : descriptionId,
-      'aria-hidden': ariaHidden.value ? 'true' : undefined,
+      // The event row announces both labels together. The polite viewport would repeat them.
+      'aria-live': outside.value && needsAnnouncement(props.toast) ? 'off' : undefined,
       inert: props.toast.limited ? '' : undefined,
       'data-expanded': state.value.expanded ? '' : undefined,
       'data-type': state.value.type,
