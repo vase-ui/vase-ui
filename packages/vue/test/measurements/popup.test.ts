@@ -4,11 +4,12 @@
 // an element that leaves in a `<Transition>`: see `tabs.test.ts`.
 import { afterEach, describe, expect, inject, onTestFinished, test, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
-import { createApp, defineComponent, h, nextTick, reactive, watch } from 'vue';
+import { nextTick, reactive } from 'vue';
 import MeasureFirstFrame from '../fixtures/MeasureFirstFrame.vue';
 import MeasureFirstPlace from '../fixtures/MeasureFirstPlace.vue';
 import MeasureFunctionDirective from '../fixtures/MeasureFunctionDirective.vue';
 import MeasureObjectDirective from '../fixtures/MeasureObjectDirective.vue';
+import MeasurePopupClose from '../fixtures/MeasurePopupClose.vue';
 import MeasurePortalOrder from '../fixtures/MeasurePortalOrder.vue';
 import MeasureShowContentScene from '../fixtures/MeasureShowContentScene.vue';
 import MeasureTransitionMount from '../fixtures/MeasureTransitionMount.vue';
@@ -259,25 +260,10 @@ describe('a press in a same-origin frame', () => {
   });
 });
 
-test('a close in the virtual DOM patches the popup prop between the sync and post watchers', async () => {
+test('the post watcher reads the new target when the popup closes', async () => {
   const scene = reactive({ open: true, target: 'trigger' });
   const reads: string[] = [];
-  const Popup = defineComponent({
-    props: { target: String },
-    setup(props) {
-      for (const flush of ['sync', 'post'] as const) {
-        watch(
-          () => scene.open,
-          () => reads.push(`${flush} ${props.target}`),
-          { flush },
-        );
-      }
-      return () => h('div', { hidden: !scene.open });
-    },
-  });
-  const app = createApp({ render: () => h(Popup, { target: scene.target }) });
-  app.mount(html(''));
-  onTestFinished(() => app.unmount());
+  mount(MeasurePopupClose, { scene, record: (entry: string) => reads.push(entry) });
   scene.target = 'next';
   scene.open = false;
   await nextTick();
