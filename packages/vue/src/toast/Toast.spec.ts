@@ -1,5 +1,5 @@
 import { expectType } from '#test-utils';
-import type { ComputedRef } from 'vue';
+import type { Component, ComputedRef, VNode } from 'vue';
 import {
   Toast,
   type ToastLabel,
@@ -81,8 +81,11 @@ const promised = result.promise(Promise.resolve(1), {
 });
 expectType<Promise<number>, typeof promised>(promised);
 
-// A label is a text, a number or a function that gives the content; a vnode is none.
-export const labels: ToastLabel[] = ['Text', 0, () => 'Content'];
+declare const component: Component;
+export const labels: ToastLabel[] = ['Text', 0, component, () => 'Content'];
+declare const vnode: VNode;
+// @ts-expect-error Each copy of a label needs its own vnode.
+export const vnodeLabel: ToastLabel = vnode;
 // @ts-expect-error A Boolean is no label.
 export const wrongLabel: ToastLabel = true;
 

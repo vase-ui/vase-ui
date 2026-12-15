@@ -167,11 +167,11 @@ Put a `<Transition>` in the portal, around the part that it animates. See [Anima
 
 ## Vapor mode
 
-Vase UI parts are Vue components. An application in Vapor mode renders them with the `vaporInteropPlugin` of Vue.
+Vase UI ships virtual DOM components. To render them in a Vapor application, install the `vaporInteropPlugin` of Vue.
 
 - In the `element` slot, bind `elementRef` with `:ref`. Vapor ignores a `ref` key in the object of `v-bind`.
 - A Vapor component that you give to `as`, or render in the `element` slot, must expose its element: `defineExpose({ element })`, with `element` a template ref of its root element. A Vapor component has no root element that the part can read. [useElement](/utils/use-element) gives such a component its `element`.
-- A label function of Select or Combobox that returns vnodes needs the virtual DOM runtime of Vue, which the `vaporInteropPlugin` gives. With no plugin, a label is text, and the slot of `Select.Value`, of `Combobox.Value` or of the item gives other content.
+- For rich content, pass a Vapor component. Use it for item labels and `Value` placeholders in Select and Combobox. In Toast, use it for `title`, `description` and `actionProps.children`. The component gets no props. A label function needs the virtual DOM runtime, even when it returns text.
 
 ## Differences from Base UI
 

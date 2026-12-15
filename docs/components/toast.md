@@ -403,7 +403,9 @@ It returns the `toastId`. Use it to update or close the toast later.
 
 <<< ./toast/AddToast.vue
 
-The `title` and the `description` are a text, a number, or a function that returns the content. Use a function for rich content. A label is not a vnode, because the label of a toast with the priority `high` shows in the toast and in the announcement of the viewport. A vnode that mounts two times on a hydrated page loses its components.
+The `title`, `description` and `actionProps.children` options accept text, a number, a component or a function that returns the content. The component gets no props. In [Vapor mode](/handbook/composition#vapor-mode), install `vaporInteropPlugin`.
+
+Do not pass a vnode. A toast with the priority `high` shows its title and description in the toast and in the announcement. A vnode that mounts two times on a hydrated page loses its components.
 
 <<< ./toast/ManagerMethods.vue#label-function{ts}
 
