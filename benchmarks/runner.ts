@@ -74,9 +74,11 @@ export function timeout(milliseconds: number): { promise: Promise<never>; clear:
 /** The first line of the message of an error, with no prefix of Playwright. */
 export function reasonOf(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  return (message.split('\n')[0] ?? '')
+  const [line = ''] = message.split('\n');
+  const reason = line
     .replace(/^(?:page|locator|mouse|keyboard)\.\w+: /, '')
     .replace(/^Error: /, '');
+  return line.startsWith('page.goto: ') ? `load: ${reason}` : reason;
 }
 
 export function machine(): TimeResults['machine'] {
