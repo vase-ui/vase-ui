@@ -297,7 +297,6 @@ jobs:
       - run: pnpm docs:search-focus
       - run: pnpm docs:ios-backdrop
 
-  # A prerelease of a dependency must not block a merge, so `required` does not need this job.
   # The root script `install:vue-3.6` gives the release candidate of Vue that the job installs.
   test-vue-rc:
     needs: select
@@ -373,7 +372,6 @@ jobs:
           --reporter default --reporter ./test/vaporParts/reportCauses.ts
 
   # The project `vapor-parts` compiles each part as a Vapor component, with the Vue of `test-vue-rc`.
-  # A prerelease of a dependency must not block a merge, so `required` does not need this job.
   # The job has no `continue-on-error`, so a failure shows on the pull request.
   # Run each file for `vapor-parts` in `expectedFailures.json`. An entry can change
   # the result of a test file that does not import the list.
