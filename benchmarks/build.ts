@@ -3,7 +3,13 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { build, type InlineConfig, type Plugin } from 'vite';
+import {
+  build,
+  defaultClientConditions,
+  defaultServerConditions,
+  type InlineConfig,
+  type Plugin,
+} from 'vite';
 import { BEHAVIOR_SCENARIOS } from './behavior/groups.ts';
 import type { ServerRender } from './harness/serverRender.ts';
 import { LIBRARIES, SCENARIOS, SETUPS, type Library, type Setup } from './scenarios.ts';
@@ -86,7 +92,10 @@ export function hydrationApp(setup: Setup, library: Library): App | undefined {
 }
 
 export function librariesOf(setup: Setup): Library[] {
-  return LIBRARIES.filter((library) => library.framework === setup.framework);
+  return LIBRARIES.filter(
+    (library) =>
+      library.framework === setup.framework && (setup.id !== 'vapor' || library.id === 'vase-ui'),
+  );
 }
 
 /**
@@ -153,6 +162,7 @@ function appConfig(app: App, plugins: Plugin[] = []): InlineConfig {
     base: './',
     plugins: [...frameworkPlugins(setup), entryScript(app.entry), ...plugins],
     resolve: {
+      ...(setup.id === 'vapor' && { conditions: ['vapor', ...defaultClientConditions] }),
       alias: [{ find: '#scenario', replacement: app.scenarioFile }, ...frameworkAlias],
     },
     build: {
@@ -187,7 +197,12 @@ export async function buildApp(app: App): Promise<void> {
 async function renderOnServer(app: App, outDir: string): Promise<ServerRender> {
   await build({
     ...appConfig(app),
-    ssr: { noExternal: true },
+    ssr: {
+      noExternal: true,
+      ...(app.setup.id === 'vapor' && {
+        resolve: { conditions: ['vapor', ...defaultServerConditions] },
+      }),
+    },
     build: {
       ssr: app.setup.serverEntry,
       outDir,

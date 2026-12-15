@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { CDPSession, Page } from 'playwright';
-import { hydrationApp, libraryApp, SERVER_RENDER_ERROR_FILE } from './build.ts';
+import { hydrationApp, librariesOf, libraryApp, SERVER_RENDER_ERROR_FILE } from './build.ts';
 import { installDriver, type Action, type Condition } from './harness/driver.ts';
 import type { TimeResults } from './results.ts';
 import {
@@ -172,13 +172,11 @@ async function main(): Promise<void> {
   const browserType = browserTypeOf(engine);
   const setup = SETUPS.find((item) => item.id === values.setup && item.framework === 'vue');
   if (setup === undefined) {
-    throw new Error(`--setup is vdom or vapor-interop, not ${values.setup}.`);
+    throw new Error(`--setup is vdom, vapor-interop or vapor, not ${values.setup}.`);
   }
   const rounds = Number(values.rounds);
   // Base UI is the reference from React: its samples go with those of the virtual DOM app.
-  const libraries = LIBRARIES.filter(
-    (library) => library.framework === 'vue' || setup.id === 'vdom',
-  );
+  const libraries = setup.id === 'vdom' ? LIBRARIES : librariesOf(setup);
   const reactSetup = SETUPS.find((item) => item.framework === 'react');
   const setupOf = (library: Library): Setup =>
     library.framework === 'react' && reactSetup ? reactSetup : setup;

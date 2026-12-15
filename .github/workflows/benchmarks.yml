@@ -65,7 +65,7 @@ jobs:
       fail-fast: false
       matrix:
         engine: [chromium, firefox, webkit]
-        setup: [vdom, vapor-interop]
+        setup: [vdom, vapor-interop, vapor]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -175,6 +175,7 @@ jobs:
       - run: pnpm benchmarks:build
       - run: pnpm benchmarks:time --engine chromium --setup vdom --rounds 1
       - run: pnpm benchmarks:time --engine chromium --setup vapor-interop --rounds 1
+      - run: pnpm benchmarks:time --engine chromium --setup vapor --rounds 1
       - name: Compare the failed scenarios with the recorded run
         shell: bash
         run: |
