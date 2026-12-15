@@ -4,27 +4,19 @@
 // Chromium, so the touch rows run there only.
 import { afterEach, describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
-import {
-  createApp,
-  h,
-  nextTick,
-  onBeforeUnmount,
-  ref,
-  renderSlot,
-  TransitionGroup,
-  type App,
-  type Slots,
-} from 'vue';
+import { defineComponent, h, nextTick, reactive, render, renderSlot, TransitionGroup } from 'vue';
+import MeasureToastGroup from '../fixtures/MeasureToastGroup.vue';
+import MeasureToastStack from '../fixtures/MeasureToastStack.vue';
+import MeasureToastTab from '../fixtures/MeasureToastTab.vue';
 import { touchDrag } from '../pointer';
+import { mount } from '../render';
 import { takeReportedMessages } from '../reportedMessages';
+import { waitFor } from '../waitFor';
 
 const engine = server.browser;
 let root: HTMLElement | undefined;
-let app: App | undefined;
 
 afterEach(() => {
-  app?.unmount();
-  app = undefined;
   root?.remove();
   root = undefined;
 });
@@ -39,12 +31,6 @@ function element<T extends HTMLElement = HTMLElement>(id: string) {
   return document.getElementById(id) as T;
 }
 
-function mountVue(css: string, render: () => ReturnType<typeof h>) {
-  html(`<style>${css}</style><div id="app"></div>`);
-  app = createApp({ render });
-  app.mount(element('app'));
-}
-
 const FADE =
   '.t-enter-active, .t-leave-active { transition: opacity 300ms } .t-enter-from, .t-leave-to { opacity: 0 }';
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -53,71 +39,52 @@ const frames = () =>
 const activeId = () => document.activeElement?.id || document.activeElement?.localName;
 
 describe('<TransitionGroup>', () => {
+  const slotWarning =
+    'Component inside <Transition> renders non-element root node that cannot be animated.';
+
   test('a key that comes back while its old element leaves gets a new element at once, with the enter classes and no class at the end', async () => {
-    const list = ref(['a', 'b']);
-    mountVue(FADE, () =>
-      h(TransitionGroup, { name: 't' }, () =>
-        list.value.map((id) => h('div', { key: id, 'data-id': id }, id)),
-      ),
-    );
-    const read = () =>
-      [...document.querySelectorAll('[data-id="a"]')].map((each) => each.className);
-    list.value = ['b'];
+    const scene = reactive({ list: ['a', 'b'] });
+    html(`<style>${FADE}</style>`);
+    const { root } = mount(MeasureToastGroup, { scene });
+    const original = root.querySelector('[data-id="a"]')!;
+    const read = () => [...root.querySelectorAll('[data-id="a"]')].map((each) => each.className);
+    scene.list = ['b'];
     await nextTick();
     expect(read()).toEqual(['t-leave-from t-leave-active']);
-    await frames();
-    list.value = ['a', 'b'];
+    expect(original).toBeInTheDocument();
+    scene.list = ['a', 'b'];
     await nextTick();
     expect(read()).toEqual(['t-enter-from t-enter-active']);
-    await wait(500);
-    expect(read()).toEqual(['']);
+    expect(original).not.toBeInTheDocument();
+    await waitFor(() => expect(read()).toEqual(['']));
   });
 
   test('Vue does not patch an element that leaves, a DOM write stays, `onBeforeUnmount` comes before the leave classes, and an inline `transition: none` removes the element at once', async () => {
-    const list = ref(['a', 'b', 'c']);
-    const items: Record<
-      string,
-      { dir: { value: string }; none: { value: boolean }; el?: Element }
-    > = {};
-    const Item = {
-      props: ['id'],
-      setup(props: { id: string }) {
-        const item = { dir: ref(''), none: ref(false), el: undefined as Element | undefined };
-        items[props.id] = item;
-        onBeforeUnmount(() => item.el!.setAttribute('data-unmount', item.el!.className));
-        return () =>
-          h(
-            'div',
-            {
-              ref: (el: unknown) => (item.el = (el as Element | null) ?? item.el),
-              'data-dir': item.dir.value,
-              style: item.none.value ? { transition: 'none' } : {},
-            },
-            props.id,
-          );
-      },
-    };
-    mountVue(FADE, () =>
-      h(TransitionGroup, { name: 't' }, () => list.value.map((id) => h(Item, { key: id, id }))),
-    );
-    const a = items.a!.el!;
-    items.a!.dir.value = 'right';
-    list.value = ['b', 'c'];
+    const scene = reactive({ list: ['a', 'b', 'c'] });
+    const items = reactive({
+      a: { dir: '', none: false },
+      b: { dir: '', none: false },
+      c: { dir: '', none: false },
+    });
+    html(`<style>${FADE}</style>`);
+    const { root } = mount(MeasureToastGroup, { scene, items });
+    const a = root.querySelector('[data-id="a"]')!;
+    items.a.dir = 'right';
+    scene.list = ['b', 'c'];
     await nextTick();
     expect(a.getAttribute('data-dir')).toBe('');
     expect(a.getAttribute('data-unmount')).toBe('');
-    const b = items.b!.el!;
+    const b = root.querySelector('[data-id="b"]')!;
     b.setAttribute('data-dir', 'right');
-    list.value = ['c'];
+    scene.list = ['c'];
     await nextTick();
     expect(b.getAttribute('data-dir')).toBe('right');
-    items.c!.none.value = true;
+    items.c.none = true;
     await nextTick();
-    const c = items.c!.el!;
-    list.value = [];
+    const c = root.querySelector('[data-id="c"]')!;
+    scene.list = [];
     await nextTick();
-    await wait(100);
-    expect(c.isConnected).toBe(false);
+    await waitFor(() => expect(c.isConnected).toBe(false));
     expect(a.isConnected).toBe(true);
   });
 
@@ -137,95 +104,88 @@ describe('<TransitionGroup>', () => {
       css: '.toast { transition: opacity 300ms; bottom: calc(var(--i) * 50px) }',
       writes: false,
     },
-  ])(
-    'the move code of the group writes nothing on a stack where $name',
-    async ({ css, writes }) => {
-      const list = ref(['b', 'c']);
-      mountVue(
-        `.vp { position: fixed; bottom: 20px; right: 20px; width: 200px } .toast { position: absolute; bottom: 0; right: 0; width: 100%; height: 40px } ${css} .t-enter-from, .t-leave-to { opacity: 0 }`,
-        () =>
-          h('div', { class: 'vp' }, [
-            h(TransitionGroup, { name: 't' }, () =>
-              list.value.map((id, index) =>
-                h('div', { key: id, class: 'toast', style: { '--i': index } }, id),
-              ),
-            ),
-          ]),
-      );
-      let written = false;
-      new MutationObserver((records) => {
-        for (const record of records) {
-          const target = record.target as HTMLElement;
-          if (target.style.transform || target.classList.contains('t-move')) written = true;
-        }
-      }).observe(document.querySelector('.vp')!, {
-        attributes: true,
-        subtree: true,
-        attributeFilter: ['style', 'class'],
-      });
-      list.value = ['a', 'b', 'c'];
-      await nextTick();
-      await wait(450);
-      list.value = ['b', 'c'];
-      await nextTick();
-      await wait(450);
-      expect(written).toBe(writes);
-    },
-  );
-
-  test('the element of a slot that is the root of an item gets the enter and the leave classes; Vue warns in development', async () => {
-    const list = ref(['b']);
-    const Part = {
-      props: ['id'],
-      setup:
-        (props: { id: string }, { slots }: { slots: Slots }) =>
-        () =>
-          renderSlot(slots, 'element', { props: { 'data-id': props.id } }),
-    };
-    mountVue(FADE, () =>
-      h(TransitionGroup, { name: 't' }, () =>
-        list.value.map((id) =>
-          h(Part, { key: id, id }, { element: ({ props }: any) => h('section', props, id) }),
-        ),
-      ),
+  ])('the group writes a move on the stack when $name ($writes)', async ({ css, writes }) => {
+    const scene = reactive({ list: ['b', 'c'] });
+    html(
+      `<style>.vp { position: fixed; bottom: 20px; right: 20px; width: 200px } .toast { position: absolute; bottom: 0; right: 0; width: 100%; height: 40px } ${css} .t-enter-from, .t-leave-to { opacity: 0 }</style>`,
     );
-    list.value = ['a', 'b'];
+    const { root } = mount(MeasureToastStack, { scene });
+    let written = false;
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        const target = record.target as HTMLElement;
+        if (target.style.transform || target.classList.contains('t-move')) written = true;
+      }
+    });
+    observer.observe(root, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['style', 'class'],
+    });
+    scene.list = ['a', 'b', 'c'];
     await nextTick();
-    const a = document.querySelector('[data-id="a"]')!;
+    const toasts = root.querySelectorAll('.toast');
+    expect(toasts).toHaveLength(3);
+    const first = toasts[0]!;
+    expect(first.textContent).toBe('a');
+    await waitFor(() => expect(first.className).toBe('toast'));
+    scene.list = ['b', 'c'];
+    await waitFor(() => expect(first.isConnected).toBe(false));
+    observer.disconnect();
+    expect(written).toBe(writes);
+  });
+
+  test('the element of a slot at the root of an item gets the enter and leave classes', async () => {
+    const scene = reactive({ list: ['b'] });
+    html(`<style>${FADE}</style>`);
+    const { root } = mount(MeasureToastGroup, { scene, slotRoot: true });
+    scene.list = ['a', 'b'];
+    await nextTick();
+    const a = root.querySelector('section[data-id="a"]')!;
     expect(a.className).toBe('t-enter-from t-enter-active');
-    await wait(400);
-    list.value = ['b'];
+    await waitFor(() => expect(a.className).toBe(''));
+    scene.list = ['b'];
     await nextTick();
     expect(a.className).toBe('t-leave-from t-leave-active');
-    // The root of the component is the fragment of the slot.
-    const messages = takeReportedMessages();
-    expect(messages.length).toBeGreaterThan(0);
-    for (const message of messages) {
-      expect(message).toContain('renders non-element root node that cannot be animated');
+    await waitFor(() => expect(a.isConnected).toBe(false));
+    for (const message of takeReportedMessages()) {
+      expect(message).toContain(slotWarning);
     }
   });
 
+  // Only Vue's virtual DOM represents the slot as a fragment and warns about its root.
+  // https://github.com/vuejs/core/blob/v3.6.0-rc.19/packages/runtime-core/src/componentRenderUtils.ts
+  test('the virtual DOM warns about the fragment that renderSlot returns at the item root', () => {
+    const Item = defineComponent({
+      setup(_, { slots }) {
+        return () => renderSlot(slots, 'element');
+      },
+    });
+    const host = document.createElement('div');
+    render(
+      h(TransitionGroup, null, () => h(Item, { key: 'a' }, { element: () => h('section') })),
+      host,
+    );
+    render(null, host);
+    const messages = takeReportedMessages();
+    expect(messages.length).toBeGreaterThan(0);
+    for (const message of messages) expect(message).toContain(slotWarning);
+  });
+
   test('with `duration`, the keyed element stays while its child animates; with none, Vue removes it at once', async () => {
+    html(
+      '<style>.inner { transition: opacity 200ms } .t-enter-from .inner, .t-leave-to .inner { opacity: 0 }</style>',
+    );
     const results: boolean[] = [];
     for (const duration of [undefined, 200]) {
-      const list = ref(['a']);
-      mountVue(
-        '.inner { transition: opacity 200ms } .t-enter-from .inner, .t-leave-to .inner { opacity: 0 }',
-        () =>
-          h(TransitionGroup, { name: 't', duration }, () =>
-            list.value.map((id) =>
-              h('div', { key: id, 'data-id': id }, [h('div', { class: 'inner' }, id)]),
-            ),
-          ),
-      );
-      const outer = document.querySelector('[data-id="a"]')!;
-      list.value = [];
+      const scene = reactive({ list: ['a'] });
+      const { root, unmount } = mount(MeasureToastGroup, { scene, duration });
+      const outer = root.querySelector('[data-id="a"]')!;
+      scene.list = [];
       await nextTick();
       await wait(100);
       results.push(outer.isConnected);
-      app!.unmount();
-      app = undefined;
-      root!.remove();
+      unmount();
     }
     expect(results).toEqual([false, true]);
   });
@@ -423,35 +383,19 @@ describe('a container that has the tab stop of its content', () => {
   });
 
   test('a render that a `keydown` listener of Tab starts comes before the move of the focus in Chromium and WebKit, and after it in Firefox', async () => {
-    const keyboard = ref(false);
-    mountVue('', () =>
-      h('div', [
-        h('input', { id: 'before', 'aria-label': 'Before' }),
-        h(
-          'div',
-          {
-            id: 'vp',
-            tabindex: keyboard.value ? -1 : 0,
-            onKeydown: (event: KeyboardEvent) => {
-              if (event.key === 'Tab') keyboard.value = true;
-            },
-          },
-          h('div', { id: 't', tabindex: 0 }, [
-            h('button', { id: 'button', tabindex: keyboard.value ? undefined : -1 }, 'Button'),
-          ]),
-        ),
-        h('input', { id: 'after', 'aria-label': 'After' }),
-      ]),
-    );
+    const { exposed } = mount(MeasureToastTab);
     const order: (string | undefined)[] = [];
     element('t').focus();
     await userEvent.keyboard('{Tab}');
     order.push(activeId());
-    keyboard.value = false;
+    expect(element('button').tabIndex).toBe(0);
+    exposed.keyboard = false;
     await nextTick();
+    expect(element('vp').tabIndex).toBe(0);
     element('t').focus();
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     order.push(activeId());
+    expect(element('vp').tabIndex).toBe(-1);
     // In Chromium and WebKit, Tab reaches the button that the render gives a tab stop, and Shift+Tab
     // skips the container that the render takes out of the tab order.
     expect(order).toEqual(engine === 'firefox' ? ['after', 'vp'] : ['button', 'before']);
