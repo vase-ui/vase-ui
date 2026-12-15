@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { defineComponent, h, nextTick, reactive, render, renderSlot, TransitionGroup } from 'vue';
+import { nextEvent } from '../animation';
 import MeasureToastGroup from '../fixtures/MeasureToastGroup.vue';
 import MeasureToastStack from '../fixtures/MeasureToastStack.vue';
 import MeasureToastTab from '../fixtures/MeasureToastTab.vue';
@@ -44,13 +45,15 @@ describe('<TransitionGroup>', () => {
 
   test('a key that comes back while its old element leaves gets a new element at once, with the enter classes and no class at the end', async () => {
     const scene = reactive({ list: ['a', 'b'] });
-    html(`<style>${FADE}</style>`);
+    html(`<style>${FADE} .t-leave-active { transition-duration: 100s }</style>`);
     const { root } = mount(MeasureToastGroup, { scene });
     const original = root.querySelector('[data-id="a"]')!;
     const read = () => [...root.querySelectorAll('[data-id="a"]')].map((each) => each.className);
     scene.list = ['b'];
     await nextTick();
     expect(read()).toEqual(['t-leave-from t-leave-active']);
+    await nextEvent(original, 'transitionrun');
+    expect(original.getAnimations()[0]?.playState).toBe('running');
     expect(original).toBeInTheDocument();
     scene.list = ['a', 'b'];
     await nextTick();
@@ -84,7 +87,8 @@ describe('<TransitionGroup>', () => {
     const c = root.querySelector('[data-id="c"]')!;
     scene.list = [];
     await nextTick();
-    await waitFor(() => expect(c.isConnected).toBe(false));
+    await frames();
+    expect(c.isConnected).toBe(false);
     expect(a.isConnected).toBe(true);
   });
 
@@ -138,22 +142,24 @@ describe('<TransitionGroup>', () => {
   test('the element of a slot at the root of an item gets the enter and leave classes', async () => {
     const scene = reactive({ list: ['b'] });
     html(`<style>${FADE}</style>`);
-    const { root } = mount(MeasureToastGroup, { scene, slotRoot: true });
+    const { exposed } = mount(MeasureToastGroup, { scene, slotRoot: true });
     scene.list = ['a', 'b'];
     await nextTick();
-    const a = root.querySelector('section[data-id="a"]')!;
-    expect(a.className).toBe('t-enter-from t-enter-active');
-    await waitFor(() => expect(a.className).toBe(''));
+    const sections: HTMLElement[] | null = exposed.sections;
+    const a = sections?.find((element) => element.dataset.id === 'a');
+    expect(a?.localName).toBe('section');
+    expect(a?.className).toBe('t-enter-from t-enter-active');
+    await waitFor(() => expect(a?.className).toBe(''));
     scene.list = ['b'];
     await nextTick();
-    expect(a.className).toBe('t-leave-from t-leave-active');
-    await waitFor(() => expect(a.isConnected).toBe(false));
+    expect(a?.className).toBe('t-leave-from t-leave-active');
+    await waitFor(() => expect(a?.isConnected).toBe(false));
     for (const message of takeReportedMessages()) {
       expect(message).toContain(slotWarning);
     }
   });
 
-  // Only Vue's virtual DOM represents the slot as a fragment and warns about its root.
+  // Vue's virtual DOM warns when renderSlot returns a fragment at the transition root.
   // https://github.com/vuejs/core/blob/v3.6.0-rc.19/packages/runtime-core/src/componentRenderUtils.ts
   test('the virtual DOM warns about the fragment that renderSlot returns at the item root', () => {
     const Item = defineComponent({

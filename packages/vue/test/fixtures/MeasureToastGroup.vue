@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue';
 import MeasureToastItem from './MeasureToastItem.vue';
 import MeasureToastSlot from './MeasureToastSlot.vue';
 
@@ -8,6 +9,8 @@ defineProps<{
   slotRoot?: boolean;
   duration?: number;
 }>();
+const sections = useTemplateRef<HTMLElement[]>('sections');
+defineExpose({ sections });
 </script>
 
 <template>
@@ -17,7 +20,7 @@ defineProps<{
   <TransitionGroup v-else-if="slotRoot" name="t">
     <MeasureToastSlot v-for="id in scene.list" :key="id" :id>
       <template #element="{ props }">
-        <section v-bind="props">{{ id }}</section>
+        <section ref="sections" v-bind="props">{{ id }}</section>
       </template>
     </MeasureToastSlot>
   </TransitionGroup>
