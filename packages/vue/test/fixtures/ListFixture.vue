@@ -23,16 +23,21 @@ const props = defineProps({
   virtual: Boolean,
   canLeave: Boolean,
   dir: String,
+  /** Items in a box before the container. */
+  before: { type: Array as PropType<Item[]>, default: () => [] },
   /** Runs each time the highlight state of an item gets a notice of a change. */
   onHighlightNotice: Function as PropType<() => void>,
 });
 const emit = defineEmits<{ highlight: [entry: string] }>();
 const container = shallowRef<HTMLElement | null>(null);
+const outerBox = shallowRef<HTMLElement | null>(null);
+// The container is the box around the items of `before` and the box of `items`.
+const outer = shallowRef(false);
 const input = shallowRef<HTMLElement | null>(null);
 const list = useList({
   orientation: () => props.orientation,
   loop: () => props.loop,
-  container: () => container.value,
+  container: () => (outer.value ? outerBox.value : container.value),
   owner: () => (props.virtual ? input.value : null),
   canLeave: () => props.canLeave,
   onHighlight: (item, reason: HighlightReason) =>
@@ -41,7 +46,7 @@ const list = useList({
 const typeahead = useTypeahead(list);
 provide('list', list);
 provide('highlightNotice', props.onHighlightNotice);
-defineExpose({ list });
+defineExpose({ list, outer });
 
 function onKeydown(event: KeyboardEvent) {
   if (!typeahead.onKeydown(event)) list.onKeydown(event);
@@ -55,25 +60,30 @@ function onKeydown(event: KeyboardEvent) {
     aria-label="Owner"
     @keydown="onKeydown"
   />
-  <div
-    :ref="(el) => (container = el as HTMLElement)"
-    data-testid="container"
-    tabindex="-1"
-    :dir="dir"
-    style="height: 90px; width: 200px; overflow: auto"
-    @keydown="onKeydown"
-  >
-    <ListFixtureItem
-      v-for="item in items"
-      :key="item.key"
-      :item-key="item.key"
-      :text="item.text"
-      :disabled="item.disabled"
-      :native="item.native"
-      :hidden="item.hidden"
-      :invisible="item.invisible"
-      :link="item.link"
-      :absent="item.absent"
-    />
+  <div :ref="(el) => (outerBox = el as HTMLElement)">
+    <div>
+      <ListFixtureItem v-for="item in before" :key="item.key" :item-key="item.key" />
+    </div>
+    <div
+      :ref="(el) => (container = el as HTMLElement)"
+      data-testid="container"
+      tabindex="-1"
+      :dir="dir"
+      style="height: 90px; width: 200px; overflow: auto"
+      @keydown="onKeydown"
+    >
+      <ListFixtureItem
+        v-for="item in items"
+        :key="item.key"
+        :item-key="item.key"
+        :text="item.text"
+        :disabled="item.disabled"
+        :native="item.native"
+        :hidden="item.hidden"
+        :invisible="item.invisible"
+        :link="item.link"
+        :absent="item.absent"
+      />
+    </div>
   </div>
 </template>

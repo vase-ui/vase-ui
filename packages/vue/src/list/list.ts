@@ -50,7 +50,15 @@ export interface List {
   find(match?: (item: ListItem) => boolean): ListItem | undefined;
   /** The last item of `items()` that matches. It checks only the items from the end to that item. */
   findLast(match?: (item: ListItem) => boolean): ListItem | undefined;
-  /** The place of the item in `items()`, or -1. It checks only the items up to that item. */
+  /**
+   * The item of `items()` that is the element or holds it. A walk up from the element reads no
+   * other item.
+   */
+  itemAround(element: Element): ListItem | undefined;
+  /**
+   * The place of the item in `items()`, or -1. It checks only the items up to that item. When the
+   * container holds each item, it reads only the elements before that item.
+   */
   indexOf(item: ListItem): number;
   /**
    * The first or the last item that is not disabled. A key that opens a popup highlights it, and
@@ -209,6 +217,35 @@ export function useList(options: ListOptions): List {
     return inDocumentOrder(inDocument, (item) => item.element, options.container());
   }
 
+  let adds = 0;
+  let lastHoldsEach: { adds: number; container: Element; value: boolean } | undefined;
+  // The container holds each item. Then a walk of the container gives the order of the items. Only
+  // a new item or a new container can change a `true`. A keyed reorder moves the elements in their
+  // parent (test/measurements/list.test.ts).
+  function holdsEach(container: Element) {
+    if (lastHoldsEach?.adds !== adds || lastHoldsEach.container !== container) {
+      const value = [...toRaw(added).keys()].every((element) => container.contains(element));
+      lastHoldsEach = { adds, container, value };
+    }
+    return lastHoldsEach.value;
+  }
+
+  // The place of the item among the items before it that a key can reach. A walk back from the item
+  // reads only the elements before it in the container. `undefined`: a walk of the container does
+  // not give the order.
+  function placeInContainer(item: ListItem) {
+    const container = options.container();
+    if (!container || !holdsEach(container)) return undefined;
+    const walker = ownerDocument(container).createTreeWalker(container, NodeFilter.SHOW_ELEMENT);
+    walker.currentNode = item.element;
+    let index = 0;
+    for (let node = walker.previousNode(); node; node = walker.previousNode()) {
+      const each = toRaw(added).get(node as Element);
+      if (each && reachable(each.element)) index += 1;
+    }
+    return index;
+  }
+
   function items(itemOptions?: { hidden?: boolean }) {
     return connected().filter(({ element }) => reachable(element, itemOptions?.hidden));
   }
@@ -339,6 +376,7 @@ export function useList(options: ListOptions): List {
     add(item) {
       itemHighlights.set(item, shallowRef(false));
       added.set(item.element, item);
+      adds += 1;
       return () => {
         // Vue can stop the item watcher in the parent render. A tracked read here would make
         // the deletion schedule that render again.
@@ -352,10 +390,22 @@ export function useList(options: ListOptions): List {
     items,
     find: (match) => find(match),
     findLast: (match) => find(match, true),
+    itemAround(element) {
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        const item = added.get(node);
+        if (item && reachable(item.element)) return item;
+      }
+      return undefined;
+    },
     indexOf(item) {
+      // `size` runs a reactive reader again when an item comes or leaves, as the order does.
+      if (added.size === 0 || toRaw(added).get(item.element) !== item) return -1;
+      if (!reachable(item.element)) return -1;
+      const place = placeInContainer(item);
+      if (place !== undefined) return place;
       let index = 0;
       for (const each of connected()) {
-        if (each === item) return reachable(item.element) ? index : -1;
+        if (each === item) return index;
         if (reachable(each.element)) index += 1;
       }
       return -1;
@@ -467,7 +517,7 @@ export function useListItem(
       if (!current || list.highlighted !== current || !hovers()) return;
       if (options.keepOnLeave?.(current)) return;
       const related = event.relatedTarget as Element | null;
-      if (related && list.find((other) => other.element.contains(related))) return;
+      if (related && list.itemAround(related)) return;
       list.highlight(null, 'pointer', event);
     },
     // A screen reader and a touch can give an item the real focus.

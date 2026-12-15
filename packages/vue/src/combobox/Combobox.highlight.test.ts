@@ -574,6 +574,67 @@ describe('the highlight of a multiple combobox', () => {
   });
 });
 
+describe('the index of a highlight', () => {
+  test('counts the items of the groups before the item', async () => {
+    const log: string[] = [];
+    mount(ComboboxParts, {
+      grouped: true,
+      items: [
+        { name: 'Fruits', items: ['apple', 'banana'] },
+        { name: 'Vegetables', items: ['carrot', 'leek'] },
+      ],
+      root: logHighlights(log),
+    });
+    await userEvent.click(input());
+    await opened();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await expectHighlight('carrot');
+    expect(log.at(-1)).toBe('carrot 2 keyboard');
+  });
+
+  test('counts only the items that a filter keeps', async () => {
+    const log: string[] = [];
+    mount(ComboboxParts, { root: logHighlights(log) });
+    await userEvent.click(input());
+    await opened();
+    await userEvent.keyboard('an');
+    await waitFor(() => expect(byTestId('item-Apple')).toBe(null));
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await expectHighlight('Mango');
+    expect(log.at(-1)).toBe('Mango 1 keyboard');
+  });
+
+  test('follows a keyed reorder, which moves the elements of the items', async () => {
+    const log: string[] = [];
+    const items = reactive(['apple', 'banana', 'cherry', 'date']);
+    mount(ComboboxParts, { items, root: logHighlights(log) });
+    await userEvent.click(input());
+    await opened();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await expectHighlight('banana');
+    const apple = item('apple');
+    items.reverse();
+    await waitFor(() =>
+      expect([...popup()!.querySelectorAll('[role="option"]')].at(-1)).toBe(apple),
+    );
+    await userEvent.keyboard('{ArrowDown}');
+    await expectHighlight('apple');
+    expect(log.at(-1)).toBe('apple 3 keyboard');
+  });
+
+  test('changes when an item before the item leaves, with the reason `none`', async () => {
+    const log: string[] = [];
+    const items = reactive(['apple', 'banana', 'cherry']);
+    mount(ComboboxParts, { items, root: logHighlights(log) });
+    await userEvent.click(input());
+    await opened();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await expectHighlight('cherry');
+    items.splice(0, 1);
+    await waitFor(() => expect(log.at(-1)).toBe('cherry 1 none'));
+  });
+});
+
 describe('the chips of a multiple combobox', () => {
   test.each([{ disabled: true }, { readonly: true }])(
     'with $0, a press on a remove button removes nothing',

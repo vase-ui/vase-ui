@@ -3,6 +3,7 @@ import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive, watchEffect } from 'vue';
 import ComboboxGrid from '../../test/fixtures/ComboboxGrid.vue';
 import ListFixture from '../../test/fixtures/ListFixture.vue';
+import type { List } from './list';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
@@ -85,6 +86,72 @@ describe('the order', () => {
     items[0]!.link = true;
     await waitFor(() => expect(log.at(-1)).toBe('none none'));
     expect(highlighted()).toBe(null);
+  });
+});
+
+describe('the index', () => {
+  const entryOf = (list: List, key: string) =>
+    list.items({ hidden: true }).find((each) => each.element === item(key))!;
+
+  test('follows the document after a keyed reorder', async () => {
+    const items = reactive<Item[]>(keys('a', 'b', 'c', 'd'));
+    const { exposed } = await mountList({ items });
+    const { list } = exposed;
+    const [a, c] = [entryOf(list, 'a'), entryOf(list, 'c')];
+    expect([list.indexOf(a), list.indexOf(c)]).toEqual([0, 2]);
+    items.reverse();
+    await nextTick();
+    expect(entryOf(list, 'a')).toBe(a);
+    expect([list.indexOf(a), list.indexOf(c)]).toEqual([3, 1]);
+  });
+
+  test('counts no hidden, invisible or native disabled item, and an item that hides has none', async () => {
+    const items = reactive<Item[]>([
+      { key: 'a' },
+      { key: 'h', hidden: true },
+      { key: 'v', invisible: true },
+      { key: 'n', native: true, disabled: true },
+      { key: 'b' },
+    ]);
+    const { exposed } = await mountList({ items });
+    const { list } = exposed;
+    const [a, b] = [entryOf(list, 'a'), entryOf(list, 'b')];
+    expect(list.indexOf(b)).toBe(1);
+    items[0]!.hidden = true;
+    await nextTick();
+    expect([list.indexOf(a), list.indexOf(b)]).toEqual([-1, 0]);
+  });
+
+  test('an item that left has none, also while its element stays in the document, as in a leave transition', async () => {
+    const items = reactive<Item[]>(keys('a', 'b'));
+    const { exposed } = await mountList({ items });
+    const b = entryOf(exposed.list, 'b');
+    items.pop();
+    await nextTick();
+    container().append(b.element);
+    expect(exposed.list.indexOf(b)).toBe(-1);
+  });
+
+  test('an item out of the container counts in the order of the document, also one that comes later', async () => {
+    const before = reactive<Item[]>([]);
+    const { exposed } = await mountList({ items: keys('a', 'b'), before });
+    const { list } = exposed;
+    const b = entryOf(list, 'b');
+    expect(list.indexOf(b)).toBe(1);
+    before.push({ key: 'x' });
+    await nextTick();
+    expect([list.indexOf(entryOf(list, 'x')), list.indexOf(b)]).toEqual([0, 2]);
+  });
+
+  test('a new container that does not hold each item gives the order of the document', async () => {
+    const { exposed } = await mountList({ items: keys('a', 'b'), before: keys('x') });
+    exposed.outer = true;
+    await nextTick();
+    const b = entryOf(exposed.list, 'b');
+    expect(exposed.list.indexOf(b)).toBe(2);
+    exposed.outer = false;
+    await nextTick();
+    expect(exposed.list.indexOf(b)).toBe(2);
   });
 });
 
@@ -186,6 +253,24 @@ describe('the work of a step', () => {
     expect(notices).toBe(6);
   });
 
+  test('a pointer move to the next item in 100 items orders no item', async () => {
+    const items = Array.from({ length: 100 }, (_, index) => ({ key: `i${index}` }));
+    await mountList({ items });
+    await userEvent.hover(item('i0'));
+    await waitFor(() => expect(highlighted()).toBe('i0'));
+    const walk = vi.spyOn(Element.prototype, 'getElementsByTagName');
+    const compare = vi.spyOn(Node.prototype, 'compareDocumentPosition');
+    try {
+      await userEvent.hover(item('i1'));
+      await waitFor(() => expect(highlighted()).toBe('i1'));
+      expect(walk).not.toHaveBeenCalled();
+      expect(compare).not.toHaveBeenCalled();
+    } finally {
+      walk.mockRestore();
+      compare.mockRestore();
+    }
+  });
+
   test('a step from an item in 100 items reads the next item only', async () => {
     const items = Array.from({ length: 100 }, (_, index) => ({ key: `i${index}` }));
     await mountList({ items });
@@ -248,6 +333,16 @@ describe('the keys that the list does not use', () => {
 });
 
 describe('the pointer', () => {
+  test('a move from the highlighted item to a native disabled item moves the focus to the container', async () => {
+    await mountList({
+      items: [{ key: 'a' }, { key: 'b', native: true, disabled: true }, { key: 'c' }],
+    });
+    await userEvent.hover(item('a'));
+    await waitFor(() => expect(document.activeElement).toBe(item('a')));
+    await userEvent.hover(item('b'));
+    await waitFor(() => expect(document.activeElement).toBe(container()));
+  });
+
   test('a move highlights an item and gives it the focus; a scroll under a pointer that rests highlights nothing', async () => {
     await mountList({ items: keys('a', 'b', 'c', 'd', 'e', 'f') });
     await userEvent.hover(item('a'));

@@ -161,6 +161,39 @@ describe('the renders', () => {
     }
   });
 
+  test('a highlight step over 300 items reads no element after the next item', async () => {
+    await openList();
+    const highlighted = () => document.querySelector('[data-highlighted]');
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(highlighted()).toHaveTextContent('Item 0'));
+    await nextTick();
+    const read: Node[] = [];
+    const steps = (['nextNode', 'previousNode'] as const).map((step) => {
+      const original = TreeWalker.prototype[step];
+      return vi.spyOn(TreeWalker.prototype, step).mockImplementation(function (this: TreeWalker) {
+        const node = original.call(this);
+        if (node) read.push(node);
+        return node;
+      });
+    });
+    const walk = vi.spyOn(Element.prototype, 'getElementsByTagName');
+    try {
+      await userEvent.keyboard('{ArrowDown}');
+      await waitFor(() => expect(highlighted()).toHaveTextContent('Item 1'));
+      await nextTick();
+      expect(walk).not.toHaveBeenCalled();
+    } finally {
+      for (const step of steps) step.mockRestore();
+      walk.mockRestore();
+    }
+    const next = document.querySelector('[data-testid="Item 1"]')!;
+    const after = read.filter(
+      (node) => next.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(read).not.toEqual([]);
+    expect(after).toEqual([]);
+  });
+
   test('a pointer move to the next item over 300 items checks the visibility of the items up to it only', async () => {
     await openList();
     const highlighted = () => document.querySelector('[data-highlighted]');

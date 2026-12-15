@@ -588,7 +588,7 @@ export function useMenuRoot<Payload>(
     },
     highlightUnder(target) {
       if (!props.highlightItemOnHover) return;
-      const item = list.find((each) => each.element.contains(target));
+      const item = list.itemAround(target);
       if (item) list.highlight(item, 'pointer');
     },
   };
