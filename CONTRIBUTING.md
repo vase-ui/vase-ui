@@ -48,7 +48,7 @@ pnpm --filter @vase-ui/vue exec playwright install chromium firefox webkit
 | `pnpm test:vapor-parts` | Compiles the parts as Vapor components and runs the files for `vapor-parts` in `packages/vue/test/vaporParts/expectedFailures.json` in Chromium. It needs Vue 3.6, and it runs alone. |
 | `pnpm --filter @vase-ui/vue test:vue-3.6` | Runs the browser tests of the `.test.ts` files of `src` and `test/measurements`, and of `test/as.test.ts`, with Vue 3.6. Each file runs in four setups: a virtual DOM app or a Vapor app, with the parts compiled in either mode. |
 | `pnpm test:nuxt` | Tests the Nuxt fixture, `fixtures/nuxt`, which uses the Nuxt module of the package. It runs a production build, then the development server, in Chromium. Then it runs a production build with no `Temporal` in Chromium, Firefox and WebKit. Run `pnpm build` first. |
-| `pnpm --filter @vase-ui/nuxt-fixture typecheck` | Runs `nuxt prepare`, then the vue-tsc of `packages/vue` on the app of the Nuxt fixture. Run `pnpm build` first. |
+| `pnpm --filter @vase-ui/nuxt-fixture typecheck` | Runs `nuxt prepare`, then `vue-tsc` on the app of the Nuxt fixture. Run `pnpm build` first. |
 
 To run one test file, add a part of its name: `pnpm test:chromium Collapsible`.
 
@@ -433,14 +433,14 @@ A production build has no error texts:
 - A file `*.spec.ts`, `*.spec.tsx` or `*.spec.vue` is a type test. vue-tsc checks it, and no test runner runs it. A `.spec.vue` file starts with `<!-- @strictTemplates true -->`, so vue-tsc reports an unknown prop as it does for a consumer that sets `strictTemplates`.
 - [Setup](#setup) gives the commands that run the tests with Vue 3.6. Only an SFC compiles in Vapor mode, so a test of a family mounts SFC fixtures.
 - `test/vaporParts/expectedFailures.json` lists each expected Vue failure by file, case and setup. Use `vapor`, `vapor-parts` or a setup name from `vitest.vue-3.6.config.ts` without the browser. An empty `fails` runs the file in `vapor-parts` with no expected failure. Link each cause to a Vue issue, pull request or commit. Set `fixedOnMinor` when the case must pass on the pinned Vue commit. A fault of Vase UI gets no entry.
-- The job `test-published-heroes` installs the tarball in the Vite fixture with Vue 3.6. It mounts and hydrates the hero demos in each browser with the `vapor` condition and without it. The check `required` needs this job. The other Vue 3.6 jobs do not block a merge.
+- The job `test-published-heroes` installs the tarball in the Vite fixture with Vue 3.6. It mounts and hydrates the hero demos in each browser with the `vapor` condition and without it. The check `required` needs this job. The jobs `test-vue-rc`, `test-vue-minor` and `test-vapor-parts` do not block a merge.
 - `test/server/engineInstances.ts` runs the test files of Firefox one at a time, because Firefox has one mouse for all its windows. Its comments give the reasons for the preferences of Firefox.
 - The job `test-browser` of CI runs the Firefox tests and the WebKit tests in shards. To run one shard on your machine, add its flag: `pnpm test:firefox --shard=1/3`. Add a WebKit shard when the files of a shard pass about 400.
 - On a pull request, the job `select` runs `scripts/ci/selectTests.ts` on the changed files. Each test job then runs only what those files can change. The merge queue skips `select`, so each test job there runs each test file.
 - A test can read a file by its path and not import it. Keep such a file in the folder of the test or below it. For a file elsewhere, add its path to the files of `scripts/ci/selectTests.ts` that run each test file.
 - Set the `timeout-minutes` of a job to 1.5 times the 95th percentile of its passed runs in the merge queue. Round it up to a multiple of 5 minutes. For a job with a matrix, use the slowest entry. When a passed run takes more than two thirds of the limit, measure the job again.
 - On macOS, `test/server/engineInstances.ts` starts WebKit with full keyboard access through `test/webkitFullKeyboardAccess.sh`. Full keyboard access does not put a link in the order of the Tab key. So a case that tabs to a link fails in WebKit on macOS.
-- The tests of `fixtures/nuxt` run in Node and read the pages of the Nuxt app in Chromium. The cases of an engine with no `Temporal` also run in Firefox and WebKit. The job `test-nuxt` runs them, and `required` needs that job.
+- The tests of `fixtures/nuxt` run in Node and read the pages of the Nuxt app in Chromium. The cases with no `Temporal` and the Vapor check also run in Firefox and WebKit. The job `test-nuxt` installs the tarball and runs these tests. The check `required` needs that job.
 
 ### Test helpers
 

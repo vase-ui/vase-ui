@@ -4,6 +4,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { createSSRApp, version } from 'vue';
 import { renderToString, type SSRContext } from 'vue/server-renderer';
 import { heroes } from './heroes';
+import Prehydration from './Prehydration.vue';
 
 declare const PublishedHeroes: {
   version: string;
@@ -30,10 +31,24 @@ it.each(Object.entries({ chromium, firefox, webkit }))(
       if (message.type() === 'error' || message.type() === 'warning') messages.push(message.text());
     });
     page.on('pageerror', (error) => messages.push(error.message));
-    await page.addScriptTag({ path: resolve(import.meta.dirname, 'dist/heroes.js') });
-    expect(await page.evaluate(() => PublishedHeroes.version)).toBe(version);
     using warn = vi.spyOn(console, 'warn');
     using error = vi.spyOn(console, 'error');
+
+    const html = await renderToString(createSSRApp(Prehydration));
+    await page.setContent(`<div id="app">${html}</div>`);
+    const indicator = await page.getByTestId('indicator').elementHandle();
+    const width = () =>
+      indicator.evaluate((node) => node.style.getPropertyValue('--active-tab-width'));
+    expect(await width()).toBe('80px');
+    await page.addScriptTag({ path: resolve(import.meta.dirname, 'dist/heroes.js') });
+    expect(await page.evaluate(() => PublishedHeroes.version)).toBe(version);
+    const unmount = await page.evaluateHandle(() => PublishedHeroes.mount('prehydration', true));
+    expect(await page.locator('#app script').count()).toBe(0);
+    await page.getByRole('tab', { name: 'B' }).click();
+    await expect.poll(width).toBe('120px');
+    await unmount.evaluate((stop) => stop());
+    await unmount.dispose();
+    expect(messages).toEqual([]);
 
     for (const { name, component } of heroes) {
       const context: SSRContext = {};

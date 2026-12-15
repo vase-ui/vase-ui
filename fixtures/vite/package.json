@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "pnpm --filter @vase-ui/vue exec vue-tsc -p ../../fixtures/vite/tsconfig.json",
-    "test:published:floor": "pnpm --filter @vase-ui/vue exec vue-tsc -p ../../fixtures/vite/published/tsconfig.floor.json && vite build --config published/vite.config.ts --mode floor && vitest run --config published/vite.config.ts --mode floor",
+    "typecheck": "vue-tsc -p tsconfig.json",
+    "test:published:floor": "vue-tsc -p published/tsconfig.floor.json && vite build --config published/vite.config.ts --mode floor && vitest run --config published/vite.config.ts --mode floor",
     "test:published:heroes": "vite build --config published/heroes.config.ts --mode vapor && vitest run --config published/heroes.config.ts --mode vapor && vite build --config published/heroes.config.ts --mode dist && vitest run --config published/heroes.config.ts --mode dist",
     "test:published:vapor": "vite build --config published/vite.config.ts --mode vapor && vitest run --config published/vite.config.ts --mode vapor"
   },
@@ -13,9 +13,13 @@
     "vue": "3.5.46"
   },
   "devDependencies": {
+    "@tsconfig/strictest": "2.0.9",
+    "@types/node": "26.6.6",
     "@vitejs/plugin-vue": "6.0.10",
     "playwright-core": "1.65.0",
+    "typescript": "6.0.3",
     "vite": "8.3.7",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.1"
   }
 }

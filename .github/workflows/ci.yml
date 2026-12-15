@@ -217,12 +217,23 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - name: Pack release files
+        working-directory: packages/vue
+        run: npm pack --pack-destination "$RUNNER_TEMP"
+      - name: Install tarball in fixtures
+        run: pnpm --filter @vase-ui/nuxt-fixture --filter @vase-ui/vite-fixture add "$RUNNER_TEMP"/vase-ui-vue-*.tgz
       - run: pnpm --filter @vase-ui/nuxt-fixture typecheck
       - run: pnpm --filter @vase-ui/vite-fixture typecheck
       - run: pnpm test:nuxt
       - run: pnpm --filter @vase-ui/vue --filter @vase-ui/vite-fixture update --save-exact vue@3.5.46
       - run: pnpm --filter @vase-ui/vite-fixture test:published:floor
+      - name: Use same Vue release candidate for Nuxt and app
+        run: |
+          echo "overrides:" >> pnpm-workspace.yaml
+          echo "  vue: '3.6.0-rc.19'" >> pnpm-workspace.yaml
+          pnpm install --no-frozen-lockfile
+      - name: Test Vapor SSR and hydration in Nuxt
+        run: pnpm --filter @vase-ui/nuxt-fixture test:published:vapor
 
   test-published-heroes:
     name: Test published heroes

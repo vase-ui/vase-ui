@@ -10,7 +10,7 @@ const INDICATOR_STYLE =
 </script>
 
 <template>
-  <main>
+  <main :data-parts="'__vapor' in Tabs.Root ? 'vapor' : 'vdom'">
     <CSPProvider nonce="test-nonce">
       <Tabs.Root data-testid="panels-after" default-value="b">
         <Tabs.List :style="LIST_STYLE">
