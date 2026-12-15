@@ -3,7 +3,7 @@ import { computed, mergeProps, toRaw, useAttrs } from 'vue';
 import { useButton } from '../common/button';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { isRichLabel } from '../common/label';
-import { hasContent, useHasSlot } from './label';
+import { hasContent, useHasSlot, useToastControl } from './label';
 import { injectToastRoot } from './root';
 import type { ToastActionProps, ToastActionState } from './types';
 
@@ -18,6 +18,7 @@ defineSlots<{
 const root = injectToastRoot('Action');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+useToastControl(element);
 const button = useButton({
   element,
   disabled: () => props.disabled,
@@ -37,7 +38,7 @@ function elementProps() {
   const { children: _children, ...actionAttrs } = root.toast.actionProps ?? {};
   // The attributes of the toast win, because they are of one toast.
   return button.mergeAttributes(
-    { 'data-type': state.value.type, ...(root.ariaHidden ? { tabindex: -1 } : {}) },
+    { 'data-type': state.value.type, ...(root.skipTab ? { tabindex: -1 } : {}) },
     mergeProps(attrs, actionAttrs as Record<string, unknown>),
   );
 }

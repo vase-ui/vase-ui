@@ -1,18 +1,20 @@
 import {
   computed,
   inject,
-  nextTick,
   onMounted,
   onUnmounted,
   provide,
-  reactive,
+  shallowReactive,
   shallowRef,
   toRaw,
   watch,
+  watchPostEffect,
   type InjectionKey,
+  type Ref,
 } from 'vue';
 import { createError } from '../common/createError';
-import { useIsHydrated } from '../common/hydration';
+import { activeElement, contains, parentElementOrShadowRoot } from '../common/shadowDom';
+import { toastElements } from '../popup/layer';
 import { nextToastId } from './manager';
 import type {
   ToastManagerAddOptions,
@@ -24,14 +26,43 @@ import type {
   UseToastManagerReturnValue,
 } from './types';
 
+// A Teleport can change the path a modal must keep without a change to the element ref.
+export function useToastRegion(
+  element: Readonly<Ref<HTMLElement | null>>,
+  target?: Readonly<Ref<Element | ShadowRoot | null>>,
+) {
+  watchPostEffect((onCleanup) => {
+    const region = element.value;
+    if (!region || (target && !target.value)) return;
+    toastElements.add(region);
+    onCleanup(() => toastElements.delete(region));
+  });
+}
+
 /** What `Toast.Viewport` gives to its provider. */
 export interface ToastViewportOfProvider {
   readonly element: HTMLElement | null;
   /**
-   * Moves the focus to the element that had it before F6, else to the element that had it when the
-   * focus came into the viewport. Gives `true` when the focus is then outside the viewport.
+   * Restores the F6 origin. With toasts left, the point of entry can also take the focus.
    */
   returnFocus(): boolean;
+}
+
+interface ToastRoot {
+  readonly id: string;
+  readonly element: HTMLElement | null;
+  text(): string;
+}
+
+interface RenderedMessage {
+  root: ToastRoot | null;
+  text: string;
+}
+
+interface Announcement {
+  id: string;
+  text: string;
+  high: boolean;
 }
 
 /** The interaction state that stops the timers. */
@@ -55,7 +86,7 @@ export interface ToastProviderForParts extends Omit<UseToastManagerReturnValue, 
   /** The index of the toast in the list, and the heights of the toasts before it. */
   place(id: string): { readonly index: number; readonly offsetY: number };
   setHeight(id: string, height: number): void;
-  addRoot(root: { readonly id: string; readonly element: HTMLElement | null }): () => void;
+  addRoot(root: ToastRoot): () => void;
   /** The element of the mounted root of the open toast with the id. */
   rootElement(id: string): HTMLElement | null;
   /** Counts a root in its leave. The result ends it. */
@@ -63,8 +94,7 @@ export interface ToastProviderForParts extends Omit<UseToastManagerReturnValue, 
   /** Sets the viewport. The result removes it. */
   setViewport(viewport: ToastViewportOfProvider): () => void;
   setInteraction(state: ToastInteraction): void;
-  /** Tells that the focus comes into the root of the toast, or leaves it. */
-  setRootFocus(id: string, within: boolean): void;
+  dismissAnnouncement(id: string): void;
 }
 
 interface Timer {
@@ -96,21 +126,27 @@ export function useToastProvider(
   let hidden = false;
   let mounted = false;
   const viewport = shallowRef<ToastViewportOfProvider | null>(null);
-  const roots = new Set<{ readonly id: string; readonly element: HTMLElement | null }>();
+  const roots = shallowReactive(new Set<ToastRoot>());
   const timers = new Map<string, Timer>();
   let running = false;
-  // A screen reader announces an alert row when it renders. A row exists only for an event that the
-  // viewport does not announce: an add, an add with the id of an open toast, and an update that
-  // changes the text. A move of the focus and a change of the priority alone are no events, so they
-  // render no row. The viewport announces a toast that has no `aria-hidden`: each toast while the
-  // focus is in the viewport, and a toast that a press gave the focus. It announces a new toast and
-  // new text, so such a toast gets a row only for an add again with the same text. The focus into
-  // the viewport removes the rows of all toasts, and a press focus into a toast removes its row.
-  // The value of an id is the key of its row.
-  const alertKeys = reactive(new Map<string, number>());
-  let lastAlertKey = 0;
-  // The ids of the roots that have the focus.
-  const rootsWithFocus = new Set<string>();
+  // Map order preserves writes across toasts. An add also announces unchanged text.
+  const pending = new Map<string, 'add' | 'update'>();
+  // Vue can insert several replacement nodes in reverse order. Mount each flush as one fragment.
+  const batches = shallowReactive(new Map<number, Announcement[]>());
+  let lastKey = 0;
+
+  function dismiss(id: string) {
+    for (const [key, rows] of toRaw(batches)) {
+      if (!rows.some((row) => row.id === id)) continue;
+      if (rows.length === 1) batches.delete(key);
+      else
+        batches.set(
+          key,
+          rows.filter((row) => row.id !== id),
+        );
+      break;
+    }
+  }
 
   // A part below that adds a toast in the same update gets the new values.
   watch(
@@ -177,22 +213,6 @@ export function useToastProvider(
     if (running) startTimer(toast.id, timer);
   }
 
-  function setAlert(id: string, alert: boolean) {
-    if (alert) alertKeys.set(id, ++lastAlertKey);
-    else alertKeys.delete(id);
-  }
-
-  // The viewport announces new text of a toast that a press gave the focus, unless its root has
-  // `aria-hidden` after the render: the root mounts again, or loses the focus. The attribute
-  // decides: Firefox and WebKit send no `focusout` when the focused control leaves the document,
-  // so the root keeps its focus state (test/measurements/toast.test.ts).
-  function alertIfHidden(id: string) {
-    void nextTick(() => {
-      const root = rootElement(id);
-      if (find(id) && (!root || root.getAttribute('aria-hidden') === 'true')) setAlert(id, true);
-    });
-  }
-
   function add(options: ToastManagerAddOptions): string {
     const id = options.id || nextToastId();
     if (find(id)) {
@@ -200,7 +220,7 @@ export function useToastProvider(
       return id;
     }
     const toast: ToastObject = { ...options, id, updateKey: 0 };
-    setAlert(id, !focusIn);
+    pending.set(id, 'add');
     setList([toast, ...current]);
     setTimer(toast);
     return id;
@@ -225,14 +245,9 @@ export function useToastProvider(
     if (!previous) return;
     const { id: _id, ...changes } = options;
     const next: ToastObject = { ...previous, ...changes, updateKey: (previous.updateKey ?? 0) + 1 };
-    const sameText =
-      toRaw(previous.title) === toRaw(next.title) &&
-      toRaw(previous.description) === toRaw(next.description);
-    const pressed = !focusIn && rootsWithFocus.has(id);
-    if (restart || !sameText) setAlert(id, !(focusIn || pressed) || sameText);
-    else if (previous.priority !== next.priority) alertKeys.delete(id);
+    if (restart || !pending.has(id)) pending.set(id, restart ? 'add' : 'update');
+    if (previous.priority !== next.priority) dismiss(id);
     setList(current.map((toast) => (toast === previous ? next : toast)));
-    if (pressed && !sameText) alertIfHidden(id);
     const delay = next.timeout ?? timeout;
     if (next.type === 'loading' || !(delay > 0)) clearTimer(id);
     else if (
@@ -254,15 +269,21 @@ export function useToastProvider(
     const element = id === undefined ? viewport.value?.element : rootElement(id);
     for (const toast of closing) {
       clearTimer(toast.id);
-      alertKeys.delete(toast.id);
+      pending.delete(toast.id);
+      dismiss(toast.id);
     }
     setList(id === undefined ? [] : before.filter((toast) => toast.id !== id));
     for (const toast of closing) toast.onClose?.();
     for (const toast of closing) {
-      const mountedRoot = [...roots].some((root) => root.id === toast.id);
+      const mountedRoot = [...toRaw(roots)].some((root) => root.id === toast.id);
       if (!mountedRoot && !find(toast.id)) toast.onRemove?.();
     }
-    moveFocus(element, id === undefined ? null : before.slice(index + 1));
+    const region = viewport.value?.element;
+    if (!current.length && region && contains(region, activeElement(region.ownerDocument))) {
+      if (!viewport.value?.returnFocus()) region.focus({ preventScroll: true });
+    } else {
+      moveFocus(element, id === undefined ? null : before.slice(index + 1));
+    }
   }
 
   /**
@@ -271,8 +292,9 @@ export function useToastProvider(
    * before. A close of each toast moves it there.
    */
   function moveFocus(closed: Element | null | undefined, older: readonly ToastObject[] | null) {
-    const active = closed?.ownerDocument.activeElement;
-    if (!closed || !active || !closed.contains(active) || !active.matches(':focus-visible')) return;
+    const active = closed && activeElement(closed.ownerDocument);
+    if (!closed || !active || !contains(closed, active) || !active.matches(':focus-visible'))
+      return;
     const olderIds = new Set(older?.map((toast) => toast.id));
     const newer = current.filter((toast) => !olderIds.has(toast.id)).reverse();
     const next = older
@@ -318,7 +340,7 @@ export function useToastProvider(
   });
 
   function rootElement(id: string) {
-    for (const root of roots) {
+    for (const root of toRaw(roots)) {
       if (root.id === id && root.element?.isConnected) return root.element;
     }
     return null;
@@ -327,23 +349,13 @@ export function useToastProvider(
   function setInteraction(state: ToastInteraction) {
     if (state.hover !== undefined) hover.value = state.hover;
     if (state.focus !== undefined) {
-      if (state.focus && !focusIn) alertKeys.clear();
+      if (state.focus && !focusIn) batches.clear();
       focusIn = state.focus;
       focus.value = state.focus;
     }
     if (state.windowFocused !== undefined) windowFocused = state.windowFocused;
     if (state.hidden !== undefined) hidden = state.hidden;
     syncTimers();
-  }
-
-  function setRootFocus(id: string, within: boolean) {
-    if (!within) {
-      rootsWithFocus.delete(id);
-      return;
-    }
-    rootsWithFocus.add(id);
-    // The focus in the viewport has removed the rows already.
-    if (!focusIn) alertKeys.delete(id);
   }
 
   function onManagerEvent({ action, options }: ToastManagerEvent) {
@@ -358,6 +370,14 @@ export function useToastProvider(
   // and no timer starts there.
   onMounted(() => {
     mounted = true;
+    // A slot can patch without a provider update. Read it in the observer, before the next Vue flush.
+    const observer = new MutationObserver(() => {
+      if (!pending.size) announce(observer);
+    });
+    watchPostEffect((onCleanup) => {
+      announce(observer);
+      onCleanup(() => observer.disconnect());
+    });
     syncTimers();
     watch(
       () => props.toastManager,
@@ -399,7 +419,6 @@ export function useToastProvider(
       roots.add(root);
       return () => {
         roots.delete(root);
-        rootsWithFocus.delete(root.id);
       };
     },
     rootElement,
@@ -415,27 +434,90 @@ export function useToastProvider(
     setViewport(next) {
       viewport.value = next;
       return () => {
-        if (viewport.value === next) viewport.value = null;
+        if (viewport.value !== next) return;
+        viewport.value = null;
+        batches.clear();
       };
     },
     setInteraction,
-    setRootFocus,
+    dismissAnnouncement(id) {
+      if (!focusIn) dismiss(id);
+    },
   };
   provide(providerKey, context);
 
-  // The viewport is a polite live region, so the provider renders the alerts of the toasts of high
-  // priority in the parent of the viewport, after the mount.
-  const hydrated = useIsHydrated();
-  const alertTarget = computed(() =>
-    hydrated.value ? (viewport.value?.element?.parentNode as Element | null | undefined) : null,
-  );
-  const alerts = computed(() =>
-    list.value.flatMap((toast) => {
-      const key = alertKeys.get(toast.id);
-      return toast.priority === 'high' && key !== undefined ? [{ key, toast }] : [];
-    }),
-  );
-  return { alertTarget, alerts };
+  const target = shallowRef<Element | ShadowRoot | null>(null);
+
+  function updateTarget() {
+    const parent = parentElementOrShadowRoot(viewport.value?.element);
+    if (parent === target.value) return;
+    batches.clear();
+    target.value = parent;
+  }
+
+  // A Teleport can move the viewport without a change to its element ref.
+  watch(target, (parent, _, onCleanup) => {
+    if (!parent) return;
+    const observer = new MutationObserver(updateTarget);
+    observer.observe(parent, { childList: true });
+    onCleanup(() => observer.disconnect());
+  });
+
+  let previous = new Map<string, RenderedMessage>();
+
+  function announce(observer: MutationObserver) {
+    updateTarget();
+    const messages = new Map<string, RenderedMessage>();
+    const toasts = new Map(list.value.map((toast) => [toast.id, toast]));
+    for (const root of roots) {
+      const id = root.id;
+      if (!root.element?.isConnected) continue;
+      observer.observe(root.element, {
+        subtree: true,
+        attributes: true,
+        childList: true,
+        characterData: true,
+      });
+      const text = root.text();
+      if (!target.value || !toasts.has(id)) continue;
+      messages.set(id, { root, text });
+      const before = previous.get(id);
+      if (before?.root === root && before.text !== text && !pending.has(id)) {
+        pending.set(id, 'update');
+      }
+    }
+    for (const [id, before] of previous) {
+      const message = messages.get(id);
+      if (before.root && message?.root !== before.root) dismiss(id);
+      // A root can mount again with the same open toast and an update to its timeout alone.
+      if (!message && toasts.has(id)) messages.set(id, { root: null, text: before.text });
+    }
+    const batch: Announcement[] = [];
+    for (const [id, event] of pending) {
+      const message = messages.get(id);
+      if (!message?.root) continue;
+      pending.delete(id);
+      // The first root after an expired add has no earlier text to compare.
+      const before = previous.get(id);
+      if (event === 'update' && (!before || before.text === message.text)) continue;
+      dismiss(id);
+      if (message.text) {
+        batch.push({ id, text: message.text, high: toasts.get(id)?.priority === 'high' });
+      }
+    }
+    previous = messages;
+    // Child mounts and portal registration can still run in this flush.
+    if (pending.size) {
+      queueMicrotask(() => {
+        for (const id of pending.keys()) {
+          if (find(id) === toasts.get(id)) pending.delete(id);
+        }
+      });
+    }
+    if (batch.length) batches.set(++lastKey, batch);
+  }
+
+  return { target, batches };
 }
 
 function optionsOf<Value>(

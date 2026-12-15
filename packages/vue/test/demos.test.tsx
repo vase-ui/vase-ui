@@ -241,7 +241,7 @@ describe('toast/promise', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Run promise' }));
     vi.advanceTimersByTime(2000);
     await flushMicrotasks();
-    expect(screen.getByText('Error: operation failed')).toBeVisible();
+    expect(within(screen.getByRole('group')).getByText('Error: operation failed')).toBeVisible();
 
     // The browser reports each rejection that has no handler in the sequence of the rejections:
     // https://html.spec.whatwg.org/multipage/webappapis.html#notify-about-rejected-promises
@@ -263,6 +263,24 @@ describe('toast/promise', () => {
   });
 });
 
+describe('toast viewport focus', () => {
+  it.each(demos.filter(({ name }) => name === 'toast/hero'))(
+    'F6 gives the $variant viewport a visible outline around the toast',
+    async ({ Demo }) => {
+      await mountDemo(Demo);
+      const button = screen.getByRole('button', { name: 'Create toast' });
+      await userEvent.click(button);
+      const region = screen.getByRole('region', { name: 'Notifications' });
+      await userEvent.keyboard('{F6}');
+      expect(region).toHaveFocus();
+      expect(region.matches(':focus-visible')).toBe(true);
+      expect(region.offsetHeight).toBeGreaterThan(0);
+      expect(region.offsetWidth).toBeGreaterThan(0);
+      expect(getComputedStyle(region).outlineStyle).not.toBe('none');
+    },
+  );
+});
+
 describe('the Tailwind toast demos', () => {
   const tailwind = (name: string) =>
     demos.find((demo) => demo.name === name && demo.variant === 'tailwind')!.Demo;
@@ -281,15 +299,13 @@ describe('the Tailwind toast demos', () => {
       onTestFinished(() => style.remove());
       await mountDemo(Demo);
       await fireEvent.click(screen.getByRole('button', { name: 'Create toast' }));
-      const toast = await screen.findByRole('dialog');
+      const toast = await screen.findByRole('group');
       const offset = () => new DOMMatrix(getComputedStyle(toast).transform).m42;
       await waitFor(() => {
         expect(toast).not.toHaveClass('toast-starting');
         expect(offset()).toBe(0);
       });
-      // The close button is the only button of the toast. It has `aria-hidden` while the stack is
-      // collapsed.
-      await fireEvent.click(within(toast).getByRole('button', { hidden: true }));
+      await fireEvent.click(within(toast).getByRole('button'));
       await waitFor(() => expect(toast).toHaveClass('toast-ending'));
       expect(toast).toHaveAttribute('inert');
       await finishAnimations(toast);

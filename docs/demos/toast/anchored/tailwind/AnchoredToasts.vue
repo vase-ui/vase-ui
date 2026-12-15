@@ -9,7 +9,7 @@ const endingClass = 'toast-ending';
 
 <template>
   <Toast.Portal>
-    <Toast.Viewport class="outline-0" aria-label="Anchored notifications">
+    <Toast.Viewport class="group" aria-label="Anchored notifications">
       <TransitionGroup
         :enter-from-class="startingClass"
         :leave-to-class="endingClass"
@@ -23,7 +23,7 @@ const endingClass = 'toast-ending';
         >
           <Toast.Root
             :toast="toast"
-            class="w-max border border-neutral-950 bg-white px-2 py-1 text-sm text-neutral-950 origin-[var(--transform-origin)] shadow-[0.25rem_0.25rem_0] shadow-black/12 transition-[scale,opacity] duration-100 ease-out [.toast-ending_&]:opacity-0 [.toast-ending_&]:scale-[0.98] [.toast-starting_&]:opacity-0 [.toast-starting_&]:scale-[0.98] dark:border-white dark:bg-neutral-950 dark:text-white dark:shadow-none focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white"
+            class="group-focus-visible:outline-2 group-focus-visible:outline-offset-3 w-max border border-neutral-950 bg-white px-2 py-1 text-sm text-neutral-950 origin-[var(--transform-origin)] shadow-[0.25rem_0.25rem_0] shadow-black/12 transition-[scale,opacity] duration-100 ease-out [.toast-ending_&]:opacity-0 [.toast-ending_&]:scale-[0.98] [.toast-starting_&]:opacity-0 [.toast-starting_&]:scale-[0.98] dark:border-white dark:bg-neutral-950 dark:text-white dark:shadow-none focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white"
           >
             <Toast.Content>
               <Toast.Description />

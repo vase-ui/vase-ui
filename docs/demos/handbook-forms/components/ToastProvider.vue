@@ -10,7 +10,7 @@ defineOptions({ inheritAttrs: false });
     <slot />
     <Toast.Portal>
       <Toast.Viewport
-        class="fixed z-10 top-auto right-[1rem] bottom-[1rem] mx-auto flex w-[250px] sm:right-[2rem] sm:bottom-[2rem] sm:w-[360px]"
+        class="fixed h-(--toast-frontmost-height) focus-visible:min-h-4 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-neutral-950 dark:focus-visible:outline-white z-10 top-auto right-[1rem] bottom-[1rem] mx-auto flex w-[250px] sm:right-[2rem] sm:bottom-[2rem] sm:w-[360px]"
         v-bind="$attrs"
       >
         <Toasts />

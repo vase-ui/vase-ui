@@ -3,7 +3,7 @@ import { computed, mergeProps, onScopeDispose, toRaw, useAttrs, useId } from 'vu
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { isRichLabel } from '../common/label';
-import { hasContent, useHasContent, useHasSlot } from './label';
+import { hasContent, useLabelContent, useHasSlot } from './label';
 import { injectToastRoot } from './root';
 import type { ToastDescriptionProps, ToastDescriptionState } from './types';
 
@@ -23,9 +23,11 @@ const elementId = computed(() => givenId(props.id) ?? generatedId);
 const hasSlot = useHasSlot();
 const label = computed(() => root.toast.description);
 const shown = computed(() => hasSlot.value || hasContent(label.value));
-const filled = useHasContent(element);
+const { filled, refresh, text } = useLabelContent(element);
 
 const unregister = root.addLabel('description', {
+  refresh,
+  text,
   get id() {
     return elementId.value;
   },

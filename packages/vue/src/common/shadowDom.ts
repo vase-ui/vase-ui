@@ -11,6 +11,12 @@ export function activeElement(doc: Document) {
   return element;
 }
 
+/** The parent that can receive a sibling in the same tree. */
+export function parentElementOrShadowRoot(element: Element | null | undefined) {
+  const parent = element?.parentNode;
+  return parent && (isElement(parent) || isShadowRoot(parent)) ? parent : null;
+}
+
 function getComposedParent(node: Node): Node | null {
   return (
     (node as Element | Text).assignedSlot ??

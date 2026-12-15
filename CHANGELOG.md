@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026.12.4
+
+Unreleased.
+
+### Changed
+
+- `Toast.Root` has the role `group` for both priorities. `Toast.Viewport` is a non-live region. Temporary messages use `status` for low priority and `alert` for high priority. ([#942](https://github.com/vase-ui/vase-ui/pull/942))
+
+### Fixed
+
+- NVDA can read open toasts in browse mode before and after F6. Announcements use the rendered title and description, including slot text. Focus returns to the F6 origin or stays on the viewport when the last toast closes. ([#942](https://github.com/vase-ui/vase-ui/pull/942))
+
 ## 2026.12.3
 
 Same Base UI release and commit as 2026.12.2.
