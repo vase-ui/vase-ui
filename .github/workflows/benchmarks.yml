@@ -147,6 +147,30 @@ jobs:
           name: results
           path: results.json
 
+  highlights:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --user 1001 --ipc=host
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm benchmarks:build
+      - name: Compare WebKit highlights
+        run: node benchmarks/traceWebkit.mjs
+
   # One round of each setup in Chromium. The job fails when the failed scenarios of the virtual DOM
   # app and of the React app differ from those of the recorded run. The Vapor app uses a prerelease
   # of Vue, so its differences go only to the summary.
@@ -173,8 +197,6 @@ jobs:
       - run: cp benchmarks/results.json "$RUNNER_TEMP/recorded.json"
       - run: pnpm benchmarks:size
       - run: pnpm benchmarks:build
-      - name: Trace WebKit highlights
-        run: node benchmarks/traceWebkit.mjs
       - run: pnpm benchmarks:time --engine chromium --setup vdom --rounds 1
       - run: pnpm benchmarks:time --engine chromium --setup vapor-interop --rounds 1
       - name: Compare the failed scenarios with the recorded run
