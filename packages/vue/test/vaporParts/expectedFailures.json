@@ -66,10 +66,22 @@
     "src/select/Select.test.ts": {
       "fails": {}
     },
+    "test/measurements/combobox.test.ts": {
+      "fails": {}
+    },
     "test/measurements/locale-provider.test.ts": {
       "fails": {}
     },
     "test/measurements/popup.test.ts": {
+      "fails": {}
+    },
+    "test/measurements/scroll-area.test.ts": {
+      "fails": {}
+    },
+    "test/measurements/select.test.ts": {
+      "fails": {}
+    },
+    "test/measurements/toast.test.ts": {
       "fails": {}
     },
     "test/modelOwnership.test.tsx": {
