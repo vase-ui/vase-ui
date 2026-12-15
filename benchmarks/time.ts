@@ -108,11 +108,10 @@ function pathOf(visit: Visit, setup: Setup, library: Library): string {
 }
 
 /** Runs the steps of a visit on a loaded page. */
-export async function runSteps(
+async function runSteps(
   page: Page,
   cdp: CDPSession | undefined,
   visit: Visit,
-  immediate = false,
 ): Promise<Partial<Record<Measure, number>>> {
   const { scenario } = visit;
   switch (visit.kind) {
@@ -134,10 +133,8 @@ export async function runSteps(
     case 'list': {
       await openAndCloseToWarmUp(page, scenario);
       const openLong = await open(page, scenario);
-      // In WebKit the first check can include a frame from the open, even without ArrowDown.
-      if (!immediate) {
-        await page.evaluate(() => window.benchmarkDriver.nextFrames());
-      }
+      // After a long list opens, WebKit can delay the first check by a frame even without a key press.
+      await page.evaluate(() => window.benchmarkDriver.nextFrames());
       const highlight = await measure(page, { kind: 'arrowDown' }, { kind: 'highlight' });
       if (scenario !== 'Combobox') {
         return { openLong, highlight };
