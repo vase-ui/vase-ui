@@ -13,7 +13,12 @@ declare module 'vitest/browser' {
   }
 }
 
+function createInteropApp(component: Component, props: Record<string, unknown>, hydrate: boolean) {
+  return installPartsInterop((hydrate ? createSSRApp : createApp)(component, props));
+}
+
 export interface HydrateOptions {
+  create?: typeof createInteropApp;
   /** The HTML that a server made for the component. */
   serverHtml: string;
   props?: Record<string, unknown> | undefined;
@@ -69,10 +74,10 @@ function insertServerHtml(serverHtml: string): HTMLElement {
 // goes.
 async function mountServerHtml(
   component: Component,
-  props: Record<string, unknown> | undefined,
+  { props = {}, create = createInteropApp }: HydrateOptions,
   container: HTMLElement,
 ) {
-  const app = installPartsInterop(createSSRApp(component, props));
+  const app = create(component, props, true);
   recordVueWarnings(app);
   onTestFinished(() => {
     try {
@@ -101,12 +106,12 @@ async function mountAndSettle(app: App, container: HTMLElement) {
  */
 export async function hydrate(
   component: Component,
-  { serverHtml, props }: HydrateOptions,
+  options: HydrateOptions,
 ): Promise<HydrateResult> {
-  const clientDom = await renderOnClient(component, props);
+  const clientDom = await renderOnClient(component, options);
 
-  const container = insertServerHtml(serverHtml);
-  await mountServerHtml(component, props, container);
+  const container = insertServerHtml(options.serverHtml);
+  await mountServerHtml(component, options, container);
   const hydratedDom = serializeChildren(container);
 
   // Vue writes some hydration messages only to the console.
@@ -134,11 +139,11 @@ export async function hydrate(
  */
 export async function hydrateAfter(
   component: Component,
-  { serverHtml, props, before }: HydrateAfterOptions,
+  options: HydrateAfterOptions,
 ): Promise<HydrateResult> {
-  const container = insertServerHtml(serverHtml);
-  await before(container);
-  await mountServerHtml(component, props, container);
+  const container = insertServerHtml(options.serverHtml);
+  await options.before(container);
+  await mountServerHtml(component, options, container);
 
   // Vue writes some hydration messages only to the console.
   const messages = takeReportedMessages();
@@ -153,11 +158,11 @@ export async function hydrateAfter(
 
 async function renderOnClient(
   component: Component,
-  props: Record<string, unknown> | undefined,
+  { props = {}, create = createInteropApp }: HydrateOptions,
 ): Promise<string> {
   const container = document.createElement('div');
   document.body.append(container);
-  const app = installPartsInterop(createApp(component, props));
+  const app = create(component, props, false);
   recordVueWarnings(app);
 
   try {

@@ -560,7 +560,7 @@
       "relation": "merged-into",
       "destination": "packages/vue/src/tabs/PrehydrationScript.vue",
       "behavior": "Renders the script of a part only in the server HTML, with the nonce of `CSPProvider`.",
-      "witness": "packages/vue/src/tabs/PrehydrationScript.test.tsx"
+      "witness": "packages/vue/src/tabs/PrehydrationScript.test.ts"
     },
     {
       "upstream": "packages/react/src/internals/composite/listIndex.ts",
