@@ -7,6 +7,7 @@ import {
   provide,
   reactive,
   shallowRef,
+  toRaw,
   watch,
   type InjectionKey,
 } from 'vue';
@@ -224,7 +225,9 @@ export function useToastProvider(
     if (!previous) return;
     const { id: _id, ...changes } = options;
     const next: ToastObject = { ...previous, ...changes, updateKey: (previous.updateKey ?? 0) + 1 };
-    const sameText = previous.title === next.title && previous.description === next.description;
+    const sameText =
+      toRaw(previous.title) === toRaw(next.title) &&
+      toRaw(previous.description) === toRaw(next.description);
     const pressed = !focusIn && rootsWithFocus.has(id);
     if (restart || !sameText) setAlert(id, !(focusIn || pressed) || sameText);
     else if (previous.priority !== next.priority) alertKeys.delete(id);

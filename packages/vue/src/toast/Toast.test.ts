@@ -2604,7 +2604,7 @@ describe('the names and the announcements', () => {
     ])(
       'the focused viewport announces an add once with the same $name and with another $name',
       async ({ label, replacement }) => {
-        const manager = await mountToast({ ...save, title: label });
+        const manager = await mountToast(reactive({ ...save, title: label }));
         await focusViewport();
         expect(await announcedBy(() => manager.add({ ...save, title: label }))).toEqual([
           'Save failed',
@@ -2616,6 +2616,16 @@ describe('the names and the announcements', () => {
         expect(alerts()).toHaveLength(0);
       },
     );
+
+    test('an update between raw and reactive labels keeps the same alert silent', async () => {
+      const labels = { title: SaveFailed, description: SavedDescription };
+      const manager = await mountToast(reactive({ ...save, ...labels }));
+      const [alert] = alerts();
+      for (const next of [labels, reactive(labels)]) {
+        expect(await announcedBy(() => manager.update('save', next))).toEqual([]);
+        expect(alerts()[0]).toBe(alert);
+      }
+    });
 
     test('an update that changes the text after an add in the viewport is announced once, and the alert of the add goes', async () => {
       const manager = await mountToast();
