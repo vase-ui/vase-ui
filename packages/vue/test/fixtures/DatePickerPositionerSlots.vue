@@ -5,8 +5,7 @@ import PartForm from './PartForm.vue';
 
 defineProps<{
   hasElementSlot: boolean;
-  active: boolean;
-  onPartRender: () => void;
+  scene: { active: boolean };
   onInnerRender: () => void;
 }>();
 </script>
@@ -18,28 +17,16 @@ defineProps<{
       <DatePicker.Positioner
         v-if="hasElementSlot"
         data-testid="positioner"
-        :data-active="active"
-        @vue:mounted="onPartRender"
-        @vue:updated="onPartRender"
+        :data-active="scene.active"
       >
         <template #element="{ props, elementRef }">
           <section v-bind="props" :ref="elementRef">
-            <PartForm data-testid="inner" @vue:mounted="onInnerRender" @vue:updated="onInnerRender"
-              >Content</PartForm
-            >
+            <PartForm :on-render="onInnerRender">Content</PartForm>
           </section>
         </template>
       </DatePicker.Positioner>
-      <DatePicker.Positioner
-        v-else
-        data-testid="positioner"
-        :data-active="active"
-        @vue:mounted="onPartRender"
-        @vue:updated="onPartRender"
-      >
-        <PartForm data-testid="inner" @vue:mounted="onInnerRender" @vue:updated="onInnerRender"
-          >Content</PartForm
-        >
+      <DatePicker.Positioner v-else data-testid="positioner" :data-active="scene.active">
+        <PartForm :on-render="onInnerRender">Content</PartForm>
       </DatePicker.Positioner>
     </Popover.Portal>
   </DatePicker.Root>

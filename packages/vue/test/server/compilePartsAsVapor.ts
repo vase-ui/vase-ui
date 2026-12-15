@@ -5,7 +5,10 @@ import { vaporFiles, vaporSource } from '../../scripts/vapor.ts';
 const src = normalizePath(resolve(import.meta.dirname, '../../src'));
 
 export function compilePartsAsVapor(): Plugin {
-  const files = new Set(vaporFiles(src));
+  const files = new Map<string, string>();
+  for (const root of [src, normalizePath(resolve(import.meta.dirname, '../package-check/src'))]) {
+    for (const file of vaporFiles(root)) files.set(`${root}/${file}`, file);
+  }
   return {
     name: 'vase-ui:compile-parts-as-vapor',
     enforce: 'pre',
@@ -19,9 +22,8 @@ export function compilePartsAsVapor(): Plugin {
       );
     },
     transform(code, id) {
-      if (!id.startsWith(src + '/')) return null;
-      const file = id.slice(src.length + 1);
-      if (!files.has(file)) return null;
+      const file = files.get(id);
+      if (!file) return null;
       const source = vaporSource(code, file);
       return source === code ? null : { code: source, map: null };
     },

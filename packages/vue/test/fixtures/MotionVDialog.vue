@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { animate } from 'motion-v';
-import { Dialog } from '../src/dialog';
+import { ref } from 'vue';
+import { Dialog } from '../../src/dialog';
 
 // A dialog whose popup enters and leaves with motion-v in the JavaScript hooks of `<Transition>`.
 const props = defineProps<{
-  open: boolean;
   /** The duration of each animation, in seconds. */
   duration: number;
 }>();
 
+const open = ref(true);
 const emit = defineEmits<{
-  'update:open': [open: boolean];
   enter: [];
   afterEnter: [];
   afterLeave: [];
@@ -27,7 +27,7 @@ function leave(element: Element, done: () => void) {
 </script>
 
 <template>
-  <Dialog.Root :open="open" @update:open="emit('update:open', $event)">
+  <Dialog.Root v-model:open="open">
     <Dialog.Portal>
       <Transition
         :css="false"

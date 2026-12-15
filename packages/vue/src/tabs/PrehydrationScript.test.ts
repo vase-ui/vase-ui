@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { createApp, nextTick } from 'vue';
+import { nextTick } from 'vue';
 import { hydrate, renderOnServer } from '#test-utils';
+import { createAppOf, mount } from '../../test/render';
 import PrehydrationScriptPart from '../../test/fixtures/PrehydrationScriptPart.vue';
 
 const PART = 'test/fixtures/PrehydrationScriptPart.vue';
@@ -13,18 +14,6 @@ function insertServerHtml(html: string, targetDocument: Document = document) {
   const range = targetDocument.createRange();
   range.selectNodeContents(container);
   container.append(range.createContextualFragment(html));
-  return container;
-}
-
-function mountPart() {
-  const container = document.createElement('div');
-  document.body.append(container);
-  const app = createApp(PrehydrationScriptPart);
-  onTestFinished(() => {
-    app.unmount();
-    container.remove();
-  });
-  app.mount(container);
   return container;
 }
 
@@ -56,6 +45,7 @@ describe('PrehydrationScript', () => {
   it('hydrates with no message and removes the script after the mount', async () => {
     const { container } = await hydrate(PrehydrationScriptPart, {
       serverHtml: await renderOnServer(PART),
+      create: createAppOf,
     });
 
     expect(readElement(container)).toEqual({ hidden: false, prehydrated: '1' });
@@ -63,7 +53,7 @@ describe('PrehydrationScript', () => {
   });
 
   it('renders an empty script that does not run in a mount with no server HTML', async () => {
-    const container = mountPart();
+    const { root: container } = mount(PrehydrationScriptPart);
 
     expect(container.querySelector('script')?.textContent).toBe('');
     expect(readElement(container)).toEqual({ hidden: true, prehydrated: '' });
@@ -76,7 +66,7 @@ describe('PrehydrationScript', () => {
   it('assigns no innerHTML to the script in a mount with no server HTML', async () => {
     const readAssignments = recordScriptHtmlAssignments();
 
-    mountPart();
+    mount(PrehydrationScriptPart);
     await nextTick();
 
     expect(readAssignments()).toEqual([]);
@@ -86,7 +76,7 @@ describe('PrehydrationScript', () => {
     const serverHtml = await renderOnServer(PART);
     const readAssignments = recordScriptHtmlAssignments();
 
-    await hydrate(PrehydrationScriptPart, { serverHtml });
+    await hydrate(PrehydrationScriptPart, { serverHtml, create: createAppOf });
 
     expect(readAssignments()).toEqual([]);
   });

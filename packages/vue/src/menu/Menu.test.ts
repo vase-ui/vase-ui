@@ -822,6 +822,18 @@ describe('press, drag, release', () => {
 });
 
 describe('the keys of the list', () => {
+  test('an arrow step starts at the item that hides as it receives the key', async () => {
+    const { trigger } = await mountMenu();
+    await openWithKeyboard(trigger);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(active()).toBe(item('b'));
+    item('b').addEventListener('keydown', () => (item('b').style.visibility = 'hidden'), {
+      once: true,
+    });
+    await userEvent.keyboard('{ArrowDown}');
+    expect(active()).toBe(item('c'));
+  });
+
   test('the arrow keys loop, Home and End go to the ends, and a disabled item keeps the highlight', async () => {
     const { trigger } = await mountMenu({
       items: [{ key: 'a' }, { key: 'b', attrs: { disabled: true } }, { key: 'c' }],

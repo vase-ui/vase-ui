@@ -1,7 +1,7 @@
-import { h, mergeProps, Transition } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Combobox } from '@vase-ui/vue/combobox';
-import ClearIcon from './ClearIcon.vue';
+import ClearWrapper from './ComboboxClear.vue';
+import PopupWrapper from './ComboboxPopup.vue';
+import EmptyWrapper from './ComboboxEmpty.vue';
 import { withProps } from './withProps';
 
 export const Root = Combobox.Root;
@@ -16,20 +16,6 @@ export const InputGroup = withProps(Combobox.InputGroup, {
     'relative h-8 w-64 border border-neutral-950 bg-white focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-neutral-950 dark:focus-within:outline-white dark:border-white dark:bg-neutral-950 [&>input]:pr-[2.5rem] has-[.combobox-clear]:[&>input]:pr-[calc(0.5rem+2rem*2)]',
 });
 
-const ClearWrapper: FunctionalComponent = (_, { attrs, slots }) =>
-  h(
-    Combobox.Clear,
-    mergeProps(
-      {
-        'aria-label': 'Clear selection',
-        class:
-          'combobox-clear flex h-full w-6 items-center justify-center border-0 bg-transparent p-0 text-neutral-950 dark:text-white',
-      },
-      attrs,
-    ),
-    { ...slots, default: () => h(ClearIcon) },
-  );
-ClearWrapper.inheritAttrs = false;
 export const Clear = ClearWrapper as unknown as typeof Combobox.Clear;
 
 export const Trigger = withProps(Combobox.Trigger, {
@@ -41,46 +27,8 @@ export const Portal = Combobox.Portal;
 
 export const Positioner = withProps(Combobox.Positioner, { class: 'outline-none', sideOffset: 4 });
 
-// The enter-from and leave-to class of the `<Transition>` around the popup.
-const POPUP_HIDDEN = 'scale-95 opacity-0';
-
-const PopupWrapper: FunctionalComponent = (_, { attrs, slots }) =>
-  h(Transition, { enterFromClass: POPUP_HIDDEN, leaveToClass: POPUP_HIDDEN }, () =>
-    h(
-      Combobox.Popup,
-      mergeProps(
-        {
-          class:
-            'w-(--anchor-width) max-w-(--available-width) origin-(--transform-origin) border border-neutral-950 bg-white text-neutral-950 shadow-[0.25rem_0.25rem_0_rgb(0_0_0/12%)] transition-[scale,opacity] duration-100 dark:border-white dark:bg-neutral-950 dark:text-white dark:shadow-none',
-        },
-        attrs,
-      ),
-      slots,
-    ),
-  );
-PopupWrapper.inheritAttrs = false;
 export const Popup = PopupWrapper as unknown as typeof Combobox.Popup;
 
-const EmptyWrapper: FunctionalComponent = (_, { attrs, slots }) => {
-  const { class: className, ...props } = attrs;
-  return h(Combobox.Empty, props, {
-    ...slots,
-    default: () =>
-      slots.default
-        ? h(
-            'div',
-            {
-              class: [
-                'py-4 pr-4 pl-2 text-sm leading-4 text-neutral-500 dark:text-neutral-400',
-                className,
-              ],
-            },
-            slots.default(),
-          )
-        : null,
-  });
-};
-EmptyWrapper.inheritAttrs = false;
 export const Empty = EmptyWrapper as unknown as typeof Combobox.Empty;
 
 export const List = withProps(Combobox.List, {

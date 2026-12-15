@@ -3,35 +3,14 @@ import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import vueJsx from '@vitejs/plugin-vue-jsx';
-import { playwright } from '@vitest/browser-playwright';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { postcssFollowSiteTheme } from '../../docs/.vitepress/postcssFollowSiteTheme.ts';
 import { compileFixturesAsVapor } from './test/server/compileFixturesAsVapor.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
 import { failuresFor, files } from './test/vaporParts/failures.ts';
-import { appSupport, compileProbe, firstTestFile } from './test/server/appSupport.ts';
-import { lockClipboard, unlockClipboard } from './test/server/clipboard.ts';
-import { collectGarbage } from './test/server/collectGarbage.ts';
-import { inspectBrowserFrame } from './test/server/inspectBrowserFrame.ts';
-import { renderOnServer } from './test/server/renderOnServer.ts';
-import { contextOptions, engineInstances } from './test/server/engineInstances.ts';
+import { browserOptions } from './test/server/browserOptions.ts';
+import { engineInstances } from './test/server/engineInstances.ts';
 
-const browserOptions = {
-  enabled: true as const,
-  provider: playwright({ contextOptions }),
-  headless: true,
-  screenshotFailures: false,
-  commands: {
-    appSupport,
-    compileProbe,
-    firstTestFile,
-    collectGarbage,
-    inspectBrowserFrame,
-    lockClipboard,
-    renderOnServer,
-    unlockClipboard,
-  },
-};
 // Dialog has expected failures only in a Vapor app with virtual DOM parts.
 const vaporPartsFiles = ['src/dialog/Dialog.hydration.test.ts'];
 for (const [file, { fails }] of Object.entries(files)) {
@@ -53,6 +32,7 @@ export default defineConfig({
   },
   resolve: {
     tsconfigPaths: true,
+    dedupe: ['vue'],
     // A demo is outside this package, so the `paths` of this package do not apply to it.
     // A test job has no `dist`.
     alias: [
@@ -99,12 +79,11 @@ export default defineConfig({
               // The helpers of `test/render.ts` mount a fixture in an app of its own mode. This
               // project compiles no fixture as Vapor, so it gives `app: 'vdom'`.
               // `vitest.vue-3.6.config.ts` runs those tests in Vapor apps.
-              {
-                browser: 'chromium',
-                name: 'vapor',
+              ...engineInstances('vapor').map((instance) => ({
+                ...instance,
                 setupFiles: [resolve(import.meta.dirname, 'test/vaporParts/expectFailures.ts')],
                 provide: { testApp: 'vapor', app: 'vdom' },
-              },
+              })),
             ],
           },
         },
@@ -120,7 +99,7 @@ export default defineConfig({
           provide: { testApp: 'vapor', testParts: 'vapor', app: 'vapor-interop' },
           browser: {
             ...browserOptions,
-            instances: [{ browser: 'chromium', name: 'vapor-parts' }],
+            instances: engineInstances('vapor-parts'),
           },
         },
       },
