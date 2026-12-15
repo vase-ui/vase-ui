@@ -10,8 +10,8 @@ export type { SwipeDirection };
 
 /**
  * Text, a number, a component or a function that returns the content. The component gets no props.
- * A high-priority toast shows its title and description twice. A vnode that mounts a second time
- * on a hydrated page loses its components.
+ * A high-priority toast shows its title and description at two places. A vnode that mounts
+ * two times on a hydrated page loses its components.
  */
 export type ToastLabel = string | number | RichLabel;
 

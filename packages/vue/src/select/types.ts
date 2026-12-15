@@ -208,7 +208,7 @@ export interface SelectValueProps
   extends AsProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as' | 'placeholder'> {
   /**
    * The content when the select has no value. Use text, a number, a component or a function
-   * that returns the content. The component gets no props. The label of a `null` item takes precedence.
+   * that returns the content. The component gets no props. The label of a `null` item wins over it.
    */
   placeholder?: ItemLabel;
 }

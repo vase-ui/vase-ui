@@ -5,7 +5,7 @@
     "https://github.com/mui/base-ui/blob/5aacdbb7852487518b982ea397885c8322a3ebc6/packages/react/src/internals/resolveValueLabel.tsx#L72-L75",
     "https://github.com/mui/base-ui/blob/315eba7a3d8a0a53d47fe7b902cb75daa21f6814/packages/react/src/select/value/SelectValue.test.tsx#L143"
   ],
-  "behavior": "An item label can be a component or a function that returns the content. The value and the item can show the same label at the same time. The text of the item comes from `itemToStringLabel` or its value. Base UI takes a React element as a label, and the text of that item is `[object Object]`. A function that returns vnodes needs the virtual DOM runtime. A Vapor app without `vaporInteropPlugin` can use a Vapor component.",
+  "behavior": "An item label can be a component or a function that returns the content. The value and the item can show the same label at the same time. The text of the item comes from `itemToStringLabel` or its value. Base UI takes a React element as a label, and the text of that item is `[object Object]`. A label function needs the virtual DOM runtime. A Vapor app uses `vaporInteropPlugin` to render the parts and can pass a Vapor component as a label.",
   "dueWith": "packages/react/src/internals/resolveValueLabel.tsx",
   "families": ["select", "combobox", "autocomplete"]
 }

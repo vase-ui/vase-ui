@@ -167,11 +167,11 @@ Put a `<Transition>` in the portal, around the part that it animates. See [Anima
 
 ## Vapor mode
 
-To use virtual DOM parts in a Vapor application, install the `vaporInteropPlugin` of Vue.
+Vase UI ships virtual DOM components. To render them in a Vapor application, install the `vaporInteropPlugin` of Vue.
 
 - In the `element` slot, bind `elementRef` with `:ref`. Vapor ignores a `ref` key in the object of `v-bind`.
 - A Vapor component that you give to `as`, or render in the `element` slot, must expose its element: `defineExpose({ element })`, with `element` a template ref of its root element. A Vapor component has no root element that the part can read. [useElement](/utils/use-element) gives such a component its `element`.
-- For rich content without `vaporInteropPlugin`, pass a Vapor component. This applies to item labels and `Value` placeholders in Select and Combobox, and to `title`, `description` and `actionProps.children` in Toast. The component gets no props. A function that returns vnodes needs the virtual DOM runtime.
+- For rich content, pass a Vapor component. Use it for item labels and `Value` placeholders in Select and Combobox. In Toast, use it for `title`, `description` and `actionProps.children`. The component gets no props. A label function needs the virtual DOM runtime, even when it returns text.
 
 ## Differences from Base UI
 
