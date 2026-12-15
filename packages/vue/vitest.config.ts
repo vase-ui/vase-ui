@@ -6,6 +6,7 @@ import vueJsx from '@vitejs/plugin-vue-jsx';
 import { playwright } from '@vitest/browser-playwright';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { postcssFollowSiteTheme } from '../../docs/.vitepress/postcssFollowSiteTheme.ts';
+import { compileFixturesAsVapor } from './test/server/compileFixturesAsVapor.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
 import { failuresFor, files } from './test/vaporParts/failures.ts';
 import { appSupport, compileProbe } from './test/server/appSupport.ts';
@@ -110,7 +111,7 @@ export default defineConfig({
       // in one run.
       {
         extends: true,
-        plugins: [compilePartsAsVapor()],
+        plugins: [compileFixturesAsVapor(), compilePartsAsVapor()],
         test: {
           include: vaporPartsFiles,
           setupFiles: ['./test/vaporParts/expectFailures.ts'],

@@ -17,7 +17,13 @@
     }
   },
   "files": {
+    "src/common/hydration.test.ts": {
+      "fails": {}
+    },
     "src/common/shadowDom.test.ts": {
+      "fails": {}
+    },
+    "src/common/styles.target.test.ts": {
       "fails": {}
     },
     "src/common/styles.test.tsx": {
@@ -41,6 +47,9 @@
           "vdom app, vapor parts": "iframeVNode"
         }
       }
+    },
+    "src/popup/viewport.test.ts": {
+      "fails": {}
     },
     "test/modelOwnership.test.tsx": {
       "fails": {}

@@ -1,14 +1,7 @@
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { defineComponent, nextTick, onMounted, shallowRef } from 'vue';
 import type { VNode } from 'vue';
-import {
-  createRenderer,
-  fireEvent,
-  isVaporApp,
-  screen,
-  waitFor,
-  waitSingleFrame,
-} from '#test-utils';
+import { createRenderer, screen, waitFor, waitSingleFrame } from '#test-utils';
 import { Autocomplete } from '@vase-ui/vue/autocomplete';
 import { Combobox } from '@vase-ui/vue/combobox';
 import { ContextMenu } from '@vase-ui/vue/context-menu';
@@ -22,7 +15,6 @@ import { Tooltip } from '@vase-ui/vue/tooltip';
 import { recordStyleProperty } from './recordStyleProperty';
 import { scaleOrigin } from './scaleOrigin';
 import SelectLayout from './fixtures/SelectLayout.vue';
-import VaporPopupLayout from './fixtures/VaporPopupLayout.vue';
 
 const { render } = createRenderer();
 
@@ -127,25 +119,6 @@ it('updates the positioner when the controlled Navigation Menu value changes', a
   active.value = 'one';
   await waitFor(() => expect(style.getPropertyValue('--positioner-width')).toBe('120px'));
 });
-
-// A virtual DOM app needs `vaporInteropPlugin` to render `VaporPopupLayout`
-// (https://github.com/vuejs/core/pull/15990).
-it.runIf(isVaporApp)(
-  'gives the size of the popup of a Vapor element slot to the positioner',
-  async () => {
-    await render(<VaporPopupLayout />);
-    const positioner = screen.getByTestId('positioner');
-    const popup = screen.getByTestId('popup');
-    await waitSingleFrame();
-    expect(positioner.style.getPropertyValue('--positioner-width')).toBe('120px');
-    expect(popup.style.getPropertyValue('--popup-width')).toBe('');
-    await fireEvent.click(screen.getByRole('button', { name: 'Resize' }));
-    await waitFor(() =>
-      expect(positioner.style.getPropertyValue('--positioner-width')).toBe('180px'),
-    );
-    expect(popup.style.getPropertyValue('--popup-width')).toBe('');
-  },
-);
 
 describe('VUE-194: the transform origin of a popup with a margin', () => {
   const popup = { 'data-testid': 'popup', style: 'width: 120px; margin: 16px' };

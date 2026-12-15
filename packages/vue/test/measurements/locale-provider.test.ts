@@ -1,6 +1,6 @@
 // Measurements with plain Vue, with no code of the library, for `LocaleProvider`. Each one states
 // what Vue does, so that the provider has code only where Vue does not do it.
-import { describe, expect, inject, test } from 'vitest';
+import { beforeAll, describe, expect, inject, test } from 'vitest';
 import { nextTick, reactive } from 'vue';
 import MeasureProvideAcrossModes from '../fixtures/MeasureProvideAcrossModes.vue';
 import MeasureVaporInjector from '../fixtures/MeasureVaporInjector.vue';
@@ -13,7 +13,7 @@ const texts = (root: Element) => [...root.querySelectorAll('span')].map((span) =
 // An app needs `vaporInteropPlugin` to render virtual DOM and Vapor components together
 // (https://github.com/vuejs/core/issues/14692).
 describe.runIf(inject('app').endsWith('interop'))('provide and inject across modes', () => {
-  test('the components have the modes that the cases name', () => {
+  beforeAll(() => {
     const isVapor = (component: object) => (component as { __vapor?: boolean }).__vapor === true;
     const components = [VdomProvider, VdomInjector, MeasureVaporProvider, MeasureVaporInjector];
     expect(components.map(isVapor)).toEqual([false, false, true, true]);

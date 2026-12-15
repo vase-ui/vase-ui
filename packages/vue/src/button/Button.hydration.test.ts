@@ -1,4 +1,4 @@
-import { describe, expect, inject, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { nextTick, reactive } from 'vue';
 import { userEvent } from 'vitest/browser';
 import ButtonAsComponent from '../../test/fixtures/ButtonAsComponent.vue';
@@ -7,7 +7,6 @@ import ButtonInSlot from '../../test/fixtures/ButtonInSlot.vue';
 import Buttons from '../../test/fixtures/Buttons.vue';
 import ButtonsInFieldset from '../../test/fixtures/ButtonsInFieldset.vue';
 import ButtonLazyHydration from '../../test/fixtures/ButtonLazyHydration.vue';
-import VaporButtonLazyHydration from '../../test/fixtures/VaporButtonLazyHydration.vue';
 import { hydrate, renderOnServer, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
@@ -98,9 +97,8 @@ describe('server render and hydration', () => {
   );
 
   test('VUE-233: before a lazy hydration, Tab reaches a <div> component in `as`, and its focus starts the hydration', async () => {
-    const vapor = inject('app') === 'vapor';
-    const root = await renderOnServer(vapor ? 'VaporButtonLazyHydration' : 'ButtonLazyHydration');
-    hydrate(vapor ? VaporButtonLazyHydration : ButtonLazyHydration, {}, root);
+    const root = await renderOnServer('ButtonLazyHydration');
+    hydrate(ButtonLazyHydration, {}, root);
     // The loader of the async component resolves, and the component waits for a focus.
     await settle();
     const button = root.querySelector('div')!;

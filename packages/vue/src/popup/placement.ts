@@ -528,8 +528,7 @@ export function usePlacement(
   // intercept the pointer. `nextTick` waits until the flush finishes (including the popup show and
   // content mount updates), then switches to `positionMethod` in the same tick that gives the
   // element to Floating UI: Vue flushes that style before Floating UI reads the offset parent
-  // after `isRTL()`, so a positioned container and a content-sized popup place on the first frame
-  // with no extra render (`Menu.renders.test.ts`).
+  // after `isRTL()`, so a positioned container and a content-sized popup place on the first frame.
   const measuring = shallowRef(false);
   watch(
     [() => root.open, options.positioner],

@@ -1439,9 +1439,10 @@ describe('item alignment', () => {
     expect(Math.abs(positioner.getBoundingClientRect().top - 10)).toBeLessThan(1);
     const before = positioner.getBoundingClientRect().height;
     popup().scrollTop -= 10;
+    // One pixel of the list at `zoom: 2` spans two pixels of the view.
     await waitFor(() =>
       expect(Math.abs(positioner.getBoundingClientRect().height - (before + 2 * 10))).toBeLessThan(
-        1,
+        2,
       ),
     );
   });

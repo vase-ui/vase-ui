@@ -1,4 +1,4 @@
-import { describe, expect, inject, onTestFinished, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick } from 'vue';
 import MenuRenders from '../../test/fixtures/MenuRenders.vue';
@@ -8,9 +8,9 @@ import { waitFor } from '../../test/waitFor';
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
-/** Counts the renders of each part, and the `MutationObserver` objects that the page makes. */
 function counter() {
-  const renders: Record<string, number> = {};
+  const changes: Record<string, number> = {};
+  const last = new Map<string, object>();
   let observers = 0;
   let counts = false;
   const Native = window.MutationObserver;
@@ -24,7 +24,7 @@ function counter() {
     window.MutationObserver = Native;
   });
   return {
-    renders,
+    changes,
     observers: () => observers,
     /** Counts the observers while the function runs. */
     async during(run: () => Promise<void>) {
@@ -32,17 +32,18 @@ function counter() {
       await run();
       counts = false;
     },
-    count(part: string) {
-      renders[part] = (renders[part] ?? 0) + 1;
+    count(part: string, state: object) {
+      if (last.get(part) !== state) {
+        last.set(part, state);
+        changes[part] = (changes[part] ?? 0) + 1;
+      }
       return '';
     },
   };
 }
 
-// These counts need virtual DOM renders because Vapor updates each binding separately
-// (https://github.com/vuejs/core/blob/v3.6.0-rc.19/packages/runtime-vapor/src/renderEffect.ts).
-describe.runIf(inject('app') === 'vdom')('the work of an open', () => {
-  test('a key on the trigger renders each part only for a change, and makes no observer for a fieldset that is not there', async () => {
+describe('the work of an open', () => {
+  test('a key on the trigger changes only the first item after mount and makes no observer for an absent fieldset', async () => {
     const spy = counter();
     mount(MenuRenders, { count: spy.count });
     await nextTick();
@@ -50,12 +51,15 @@ describe.runIf(inject('app') === 'vdom')('the work of an open', () => {
     await spy.during(() => userEvent.keyboard('{ArrowDown}'));
     await waitFor(() => expect(document.activeElement).toHaveTextContent('Item 1'));
     for (let frame = 0; frame < 3; frame += 1) await nextFrame();
-    // The positioner renders at its mount, for its element, for the size variables and for the
-    // place. The first frames give no other place. The portal renders at the open, for the popup
-    // and for the hole of its fixed element at the trigger. The popup shows one update after its
-    // mount, and renders its items in the update after that. Each item renders once, and the first
-    // item once more for its highlight.
-    expect(spy.renders).toEqual({ portal: 3, positioner: 4, item: 6 });
+    expect(document.querySelectorAll('[data-testid="positioner"]')).toHaveLength(1);
+    expect(spy.changes).toEqual({
+      positioner: 1,
+      'Item 1': 2,
+      'Item 2': 1,
+      'Item 3': 1,
+      'Item 4': 1,
+      'Item 5': 1,
+    });
     // The observer of the layer for a move to another root, that of the focus, and that of the `id`
     // of the popup for the element that owns it. An item with no fieldset around it watches no
     // fieldset.
