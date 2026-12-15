@@ -1,15 +1,12 @@
 <script setup lang="ts">
-import { defineAsyncComponent, type PropType } from 'vue';
+import type { PropType } from 'vue';
 import { Dialog } from '../../src/dialog';
+import AsyncContent from './AsyncContent.vue';
 
 // An open dialog in a `<Suspense>`, with an async component in its popup. The component loads when
 // `loaded` resolves.
-const props = defineProps({
+defineProps({
   loaded: { type: Object as PropType<Promise<void>>, required: true },
-});
-const Greeting = defineAsyncComponent(async () => {
-  await props.loaded;
-  return { render: () => 'Greetings' };
 });
 </script>
 
@@ -18,7 +15,7 @@ const Greeting = defineAsyncComponent(async () => {
     <Dialog.Root default-open>
       <Dialog.Portal>
         <Dialog.Popup data-testid="popup">
-          <Greeting />
+          <AsyncContent :gate="loaded">Greetings</AsyncContent>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

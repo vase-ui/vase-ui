@@ -1,11 +1,18 @@
-import { expect, inject, test } from 'vitest';
+import { expect } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive, type Component } from 'vue';
+import { probeTest, supports } from './probes';
 import { mount } from './render';
 import { waitFor } from './waitFor';
 
-// Vue 3.6 defers the branch only in a virtual DOM app.
-export const suspenseTest = test.skipIf(inject('app').startsWith('vapor'));
+export const suspenseTest = probeTest(
+  supports.suspense,
+  'This app lacks Suspense fallback and reveal (vuejs/rfcs#838).',
+);
+export const replacementTest = probeTest(
+  supports.replacement,
+  'This app lacks Suspense branch replacement (vuejs/rfcs#838).',
+);
 
 export async function showPending(scene: { pending: boolean }) {
   scene.pending = true;

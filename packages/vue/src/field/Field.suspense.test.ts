@@ -8,7 +8,7 @@ import FieldPendingChange from '../../test/fixtures/FieldPendingChange.vue';
 import FieldPendingFirst from '../../test/fixtures/FieldPendingFirst.vue';
 import FieldSuspense from '../../test/fixtures/FieldSuspense.vue';
 import { mount } from '../../test/render';
-import { mountPending, showPending, suspenseTest } from '../../test/suspense';
+import { mountPending, replacementTest, showPending, suspenseTest } from '../../test/suspense';
 import { waitFor } from '../../test/waitFor';
 
 suspenseTest('the input drops the description and error that Suspense discards', async () => {
@@ -38,7 +38,7 @@ suspenseTest('the first visible input starts clean after a discard', async () =>
   expect(root.querySelector('.field')).not.toHaveAttribute('data-dirty');
 });
 
-suspenseTest('a second control changes the field only when Suspense reveals it', async () => {
+replacementTest('a second control changes the field only when Suspense reveals it', async () => {
   const changes: boolean[] = [];
   const validated: unknown[] = [];
   const scene = reactive({ pending: false, value: 'second' });

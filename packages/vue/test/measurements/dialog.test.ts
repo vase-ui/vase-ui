@@ -13,8 +13,10 @@ import MeasureMountOrder from '../fixtures/MeasureMountOrder.vue';
 import MeasurePageSwap from '../fixtures/MeasurePageSwap.vue';
 import MeasureWrappedDialog from '../fixtures/MeasureWrappedDialog.vue';
 import VaporMeasurePageSwap from '../fixtures/VaporMeasurePageSwap.vue';
+import { supports } from '../probes';
 import { hydrate, mount, renderOnServer } from '../render';
 import { takeReportedMessages } from '../reportedMessages';
+import { replacementTest } from '../suspense';
 import { waitFor } from '../waitFor';
 
 let root: HTMLElement | undefined;
@@ -313,8 +315,6 @@ describe('a dialog in place in a composite', () => {
 });
 
 describe('a component that replaces another one', () => {
-  const vapor = inject('app') === 'vapor';
-
   async function swap(wrapper: string, gates: Record<string, Promise<void>> = {}) {
     const log: string[] = [];
     const scene = reactive({ page: 'A' });
@@ -354,25 +354,30 @@ describe('a component that replaces another one', () => {
     },
   );
 
-  describe(vapor ? 'with an async page' : 'in a <Suspense>', () => {
-    test('the new Vapor page has the order of no wrapper; else the new page runs `setup` first, and the old one unmounts last', async () => {
-      const { log } = await swap(vapor ? 'async' : 'Suspense');
-      expect(log).toEqual(
-        vaporFixtures()
-          ? order
-          : [
-              'setup B',
-              'effect end A',
-              'scope end A',
-              'effect B',
-              'child mounted B',
-              'mounted B',
-              'unmounted A',
-            ],
-      );
-    });
+  describe(supports.suspense ? 'in a <Suspense>' : 'with an async page', () => {
+    test(
+      supports.replacement
+        ? 'the new page runs `setup` first and the old page unmounts last'
+        : 'the hooks run in the same order as without a wrapper',
+      async () => {
+        const { log } = await swap(supports.suspense ? 'Suspense' : 'async');
+        expect(log).toEqual(
+          !supports.replacement
+            ? order
+            : [
+                'setup B',
+                'effect end A',
+                'scope end A',
+                'effect B',
+                'child mounted B',
+                'mounted B',
+                'unmounted A',
+              ],
+        );
+      },
+    );
 
-    test.runIf(vapor)(
+    test.runIf(!supports.suspense)(
       'an async page runs its hooks once after it loads and never if another page replaces it first',
       async () => {
         let loadB = () => {};
@@ -399,9 +404,7 @@ describe('a component that replaces another one', () => {
       },
     );
 
-    // Even with interop, `<Suspense>` has no pending branch for a Vapor page in a Vapor template
-    // (https://github.com/vuejs/core/pull/16387).
-    test.skipIf(vaporFixtures())(
+    replacementTest(
       'the effect of a new page that waits runs after the wait, and never when the old page comes back',
       async () => {
         let open = () => {};

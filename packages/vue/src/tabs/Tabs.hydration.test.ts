@@ -1,9 +1,10 @@
-import { describe, expect, inject, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { nextTick } from 'vue';
 import TabsIndicatorLayouts from '../../test/fixtures/TabsIndicatorLayouts.vue';
 import TabsParts from '../../test/fixtures/TabsParts.vue';
 import VaporTabsLateIndicator from '../../test/fixtures/VaporTabsLateIndicator.vue';
 import { renderOnServer as renderHtmlOnServer } from '../../test/hydration';
+import { supports } from '../../test/probes';
 import { hydrate, mount, renderOnServer, settle } from '../../test/render';
 import { script } from './prehydrationScript.min';
 
@@ -211,14 +212,13 @@ describe('the indicator', () => {
   });
 
   test('hydrates with no message when its list is mounted before it', async () => {
-    const vapor = inject('app') === 'vapor';
-    const props = vapor ? layout : { ...layout, late: true };
+    const props = supports.suspense ? { ...layout, late: true } : layout;
     const root = await renderOnServer(
-      vapor ? 'VaporTabsLateIndicator' : 'TabsIndicatorLayouts',
+      supports.suspense ? 'TabsIndicatorLayouts' : 'VaporTabsLateIndicator',
       props,
     );
     const indicator = root.querySelector<HTMLElement>('.Indicator')!;
-    hydrate(vapor ? VaporTabsLateIndicator : TabsIndicatorLayouts, props, root);
+    hydrate(supports.suspense ? TabsIndicatorLayouts : VaporTabsLateIndicator, props, root);
     for (let tick = 0; tick < 10 && indicator.hasAttribute('hidden'); tick++) await settle();
     expect(readVariables(indicator)).toEqual(variables);
     expect(root.querySelector('.Indicator')).toBe(indicator);

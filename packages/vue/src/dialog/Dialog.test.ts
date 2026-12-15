@@ -1,4 +1,4 @@
-import { describe, expect, inject, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import { Dialog, type DialogRootChangeEventDetails } from '@vase-ui/vue/dialog';
@@ -20,6 +20,7 @@ import DialogWithSelect from '../../test/fixtures/DialogWithSelect.vue';
 import VaporDialogPages from '../../test/fixtures/VaporDialogPages.vue';
 import { isScrollLocked } from '../../test/fixtures/scrollDocument';
 import { sendTouch, touchDrag } from '../../test/pointer';
+import { supports } from '../../test/probes';
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import {
@@ -515,15 +516,14 @@ describe('the handle', () => {
     await waitFor(() => expect(byTestId('payload')).toHaveTextContent('second'));
   });
 
-  const vapor = inject('app') === 'vapor';
   test(
-    vapor
-      ? 'an async page that replaces a page with the same handle gets the handle'
-      : 'a <Suspense> that replaces a page by a page with the same handle gives the handle to the new page',
+    supports.suspense
+      ? 'a <Suspense> that replaces a page by a page with the same handle gives the handle to the new page'
+      : 'an async page that replaces a page with the same handle gets the handle',
     async () => {
       const handle = Dialog.createHandle();
       const scene = reactive({ page: 'a' });
-      const { root } = mount(vapor ? VaporDialogPages : DialogPages, { handle, scene });
+      const { root } = mount(supports.suspense ? DialogPages : VaporDialogPages, { handle, scene });
       await nextTick();
       scene.page = 'b';
       for (let tick = 0; tick < 4; tick += 1) await nextTick();
