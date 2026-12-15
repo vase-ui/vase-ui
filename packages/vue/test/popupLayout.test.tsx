@@ -21,7 +21,7 @@ import { Toast } from '@vase-ui/vue/toast';
 import { Tooltip } from '@vase-ui/vue/tooltip';
 import { recordStyleProperty } from './recordStyleProperty';
 import { scaleOrigin } from './scaleOrigin';
-import SelectLayout from './fixtures/SelectLayout.vue';
+import SelectLayout from './SelectLayout.test.vue';
 import VaporPopupLayout from './fixtures/VaporPopupLayout.vue';
 
 const { render } = createRenderer();
