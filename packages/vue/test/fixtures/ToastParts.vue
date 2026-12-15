@@ -2,6 +2,7 @@
 import { useTemplateRef, type PropType } from 'vue';
 import { Toast } from '../../src/toast';
 import ToastPartsList from './ToastPartsList.vue';
+import ToastUnkeyedList from './ToastUnkeyedList.vue';
 
 type Props = Record<string, unknown>;
 
@@ -11,6 +12,7 @@ defineProps({
   provider: Object as PropType<Props>,
   portal: Object as PropType<Props>,
   inPlace: Boolean,
+  unkeyed: Boolean,
   list: Object as PropType<Props>,
 });
 const listPart = useTemplateRef('listPart');
@@ -25,7 +27,8 @@ defineExpose({
   <input id="toast-before" aria-label="Before" />
   <Toast.Provider v-bind="provider">
     <Toast.Portal v-if="!inPlace" v-bind="portal">
-      <ToastPartsList ref="listPart" v-bind="list" />
+      <ToastUnkeyedList v-if="unkeyed" ref="listPart" v-bind="list" />
+      <ToastPartsList v-else ref="listPart" v-bind="list" />
     </Toast.Portal>
     <ToastPartsList v-else ref="listPart" v-bind="list" />
   </Toast.Provider>

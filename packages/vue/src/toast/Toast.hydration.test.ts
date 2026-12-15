@@ -24,6 +24,26 @@ describe('server render and hydration', () => {
     expect(root.querySelector('[role="alert"]')).toBe(null);
   });
 
+  test('the group names and description refer to the same labels before and after hydration', async () => {
+    const root = await renderOnServer('ToastServer');
+    const plain = root.querySelector('[data-id="b"]')!;
+    const bold = root.querySelector('[data-id="a"]')!;
+    const titleId = bold.querySelector('h2')!.id;
+    const descriptionId = bold.querySelector('p')!.id;
+    const check = () => {
+      expect(plain).toHaveAccessibleName('Plain');
+      expect(plain).not.toHaveAttribute('aria-describedby');
+      expect(bold).toHaveAttribute('aria-labelledby', titleId);
+      expect(bold).toHaveAttribute('aria-describedby', descriptionId);
+      expect(bold).toHaveAccessibleName('Bold');
+      expect(bold).toHaveAccessibleDescription('Saved');
+    };
+    check();
+    hydrate(ToastServer, {}, root);
+    await nextTick();
+    check();
+  });
+
   test('a viewport in a portal is not in the server HTML', async () => {
     const root = await renderOnServer('ToastServer', { portal: true });
     expect(root.querySelector('[role="region"]')).toBe(null);

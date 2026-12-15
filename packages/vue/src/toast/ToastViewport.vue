@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, mergeProps, shallowRef, useAttrs, watch } from 'vue';
+import { computed, inject, mergeProps, shallowRef, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { activeElement, contains } from '../common/shadowDom';
 import { visuallyHidden } from '../common/visuallyHidden';
-import { isComposing } from '../popup/layer';
-import { injectToastProvider, useToastRegion } from './provider';
+import { isComposing, shadowRootsOf } from '../popup/layer';
+import { injectToastProvider, toastPortalKey, useToastRegion } from './provider';
 import type { ToastViewportProps, ToastViewportState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -17,6 +17,7 @@ defineSlots<{
 }>();
 
 const provider = injectToastProvider('<Toast.Viewport>');
+const destination = inject(toastPortalKey, () => null);
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 useToastRegion(element);
@@ -108,7 +109,12 @@ function onFocusin(event: FocusEvent) {
   if (!passOn) return;
   // Tab from before the viewport moves the focus to the first toast, and Shift+Tab from after it to
   // the last toast. The toast then matches `:focus-visible` (test/measurements/toast.test.ts).
-  const fromAfter = viewport.compareDocumentPosition(related) & Node.DOCUMENT_POSITION_FOLLOWING;
+  let start: Element = viewport;
+  for (const shadow of shadowRootsOf(viewport)) {
+    if (shadow === related.getRootNode()) break;
+    start = shadow.host;
+  }
+  const fromAfter = start.compareDocumentPosition(related) & Node.DOCUMENT_POSITION_FOLLOWING;
   focusToast(fromAfter ? 'last' : 'first');
 }
 
@@ -126,6 +132,9 @@ watch(
     onCleanup(
       provider.setViewport({
         element: viewport,
+        get destination() {
+          return destination();
+        },
         returnFocus: () => {
           const target = origin.value ?? (provider.toasts.length ? entry : null);
           if (target !== viewport.ownerDocument.body && returnFocus(target)) return true;

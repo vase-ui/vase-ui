@@ -7,6 +7,7 @@ import {
   shallowReactive,
   shallowRef,
   toRaw,
+  triggerRef,
   watch,
   watchPostEffect,
   type InjectionKey,
@@ -14,7 +15,9 @@ import {
 } from 'vue';
 import { createError } from '../common/createError';
 import { activeElement, contains, parentElementOrShadowRoot } from '../common/shadowDom';
-import { toastElements } from '../popup/layer';
+import { toastElements, toastPortalMoved } from '../popup/layer';
+import type { PortalTarget } from '../popup/portal';
+import { labelMutations } from './label';
 import { nextToastId } from './manager';
 import type {
   ToastManagerAddOptions,
@@ -39,8 +42,13 @@ export function useToastRegion(
   });
 }
 
+export const toastPortalKey: InjectionKey<() => PortalTarget> = Symbol(
+  process.env.NODE_ENV !== 'production' ? 'toast portal' : undefined,
+);
+
 /** What `Toast.Viewport` gives to its provider. */
 export interface ToastViewportOfProvider {
+  readonly destination: PortalTarget;
   readonly element: HTMLElement | null;
   /**
    * Restores the F6 origin. With toasts left, the point of entry can also take the focus.
@@ -51,7 +59,7 @@ export interface ToastViewportOfProvider {
 interface ToastRoot {
   readonly id: string;
   readonly element: HTMLElement | null;
-  text(): string;
+  text(observer: MutationObserver, root: HTMLElement): string;
 }
 
 interface RenderedMessage {
@@ -130,7 +138,7 @@ export function useToastProvider(
   const timers = new Map<string, Timer>();
   let running = false;
   // Map order preserves writes across toasts. An add also announces unchanged text.
-  const pending = new Map<string, 'add' | 'update'>();
+  const pending = new Map<string, 'add' | ToastObject>();
   // Vue can insert several replacement nodes in reverse order. Mount each flush as one fragment.
   const batches = shallowReactive(new Map<number, Announcement[]>());
   let lastKey = 0;
@@ -245,7 +253,7 @@ export function useToastProvider(
     if (!previous) return;
     const { id: _id, ...changes } = options;
     const next: ToastObject = { ...previous, ...changes, updateKey: (previous.updateKey ?? 0) + 1 };
-    if (restart || !pending.has(id)) pending.set(id, restart ? 'add' : 'update');
+    if (restart || !pending.has(id)) pending.set(id, restart ? 'add' : previous);
     if (previous.priority !== next.priority) dismiss(id);
     setList(current.map((toast) => (toast === previous ? next : toast)));
     const delay = next.timeout ?? timeout;
@@ -275,7 +283,7 @@ export function useToastProvider(
     setList(id === undefined ? [] : before.filter((toast) => toast.id !== id));
     for (const toast of closing) toast.onClose?.();
     for (const toast of closing) {
-      const mountedRoot = [...toRaw(roots)].some((root) => root.id === toast.id);
+      const mountedRoot = [...toRaw(roots)].some((root) => toRaw(root).id === toast.id);
       if (!mountedRoot && !find(toast.id)) toast.onRemove?.();
     }
     const region = viewport.value?.element;
@@ -340,7 +348,9 @@ export function useToastProvider(
   });
 
   function rootElement(id: string) {
-    for (const root of toRaw(roots)) {
+    // Manager calls must not subscribe their caller to root changes.
+    for (const registration of toRaw(roots)) {
+      const root = toRaw(registration);
       if (root.id === id && root.element?.isConnected) return root.element;
     }
     return null;
@@ -448,11 +458,33 @@ export function useToastProvider(
 
   const target = shallowRef<Element | ShadowRoot | null>(null);
 
+  let destination: PortalTarget = null;
+  let focused: HTMLElement | null = null;
+  watch(
+    () => viewport.value?.destination,
+    () => {
+      const region = viewport.value?.element;
+      const active = region && activeElement(region.ownerDocument);
+      focused = region && active && contains(region, active) ? (active as HTMLElement) : null;
+    },
+    { flush: 'sync' },
+  );
+
   function updateTarget() {
-    const parent = parentElementOrShadowRoot(viewport.value?.element);
-    if (parent === target.value) return;
+    const region = viewport.value?.element;
+    const parent = parentElementOrShadowRoot(region);
+    const next = viewport.value?.destination ?? null;
+    if (parent === target.value && next === destination) return;
     batches.clear();
     target.value = parent;
+    destination = next;
+    if (!region) return;
+    triggerRef(toastPortalMoved);
+    const doc = region.ownerDocument;
+    if (focused && contains(region, focused) && activeElement(doc) === doc.body) {
+      focused.focus({ preventScroll: true });
+    }
+    focused = null;
   }
 
   // A Teleport can move the viewport without a change to its element ref.
@@ -472,18 +504,14 @@ export function useToastProvider(
     for (const root of roots) {
       const id = root.id;
       if (!root.element?.isConnected) continue;
-      observer.observe(root.element, {
-        subtree: true,
-        attributes: true,
-        childList: true,
-        characterData: true,
-      });
-      const text = root.text();
-      if (!target.value || !toasts.has(id)) continue;
+      observer.observe(root.element, labelMutations);
+      const text = root.text(observer, root.element);
+      const toast = toasts.get(id);
+      if (!target.value || !toast) continue;
       messages.set(id, { root, text });
       const before = previous.get(id);
       if (before?.root === root && before.text !== text && !pending.has(id)) {
-        pending.set(id, 'update');
+        pending.set(id, toast);
       }
     }
     for (const [id, before] of previous) {
@@ -495,14 +523,20 @@ export function useToastProvider(
     const batch: Announcement[] = [];
     for (const [id, event] of pending) {
       const message = messages.get(id);
-      if (!message?.root) continue;
+      const toast = toasts.get(id);
+      if (!message?.root || !toast) continue;
       pending.delete(id);
-      // The first root after an expired add has no earlier text to compare.
-      const before = previous.get(id);
-      if (event === 'update' && (!before || before.text === message.text)) continue;
+      if (event !== 'add') {
+        const before = previous.get(id);
+        // At the first mount only the manager values before this flush are available.
+        const unchanged = before
+          ? before.text === message.text
+          : event.title === toast.title && event.description === toast.description;
+        if (unchanged) continue;
+      }
       dismiss(id);
       if (message.text) {
-        batch.push({ id, text: message.text, high: toasts.get(id)?.priority === 'high' });
+        batch.push({ id, text: message.text, high: toast.priority === 'high' });
       }
     }
     previous = messages;

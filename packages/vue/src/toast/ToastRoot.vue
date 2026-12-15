@@ -4,14 +4,19 @@ import {
   mergeProps,
   onBeforeUnmount,
   onMounted,
+  onScopeDispose,
   onUnmounted,
+  shallowReactive,
   shallowRef,
   useAttrs,
+  useId,
   watch,
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { useIsHydrated } from '../common/hydration';
 import { contains } from '../common/shadowDom';
-import { isComposing } from '../popup/layer';
+import { isComposing, shadowRootsOf } from '../popup/layer';
+import { hasContent } from './label';
 import { injectToastProvider } from './provider';
 import { provideToastRoot, type ToastLabelPart, type ToastRootForParts } from './root';
 import { useToastSwipe } from './swipe';
@@ -53,6 +58,8 @@ type Label = {
   label: ToastLabelPart;
 };
 const labels = shallowRef<Label[]>([]);
+const mounted = useIsHydrated();
+const ids = { title: useId(), description: useId() };
 const lastLabel = (kind: Label['kind']) =>
   labels.value.findLast((entry) => entry.kind === kind && entry.label.shown)?.label;
 
@@ -84,6 +91,9 @@ const context: ToastRootForParts = {
   get focusWithin() {
     return focusWithin.value;
   },
+  labelId(kind) {
+    return labels.value.some((entry) => entry.kind === kind) ? useId() : ids[kind];
+  },
   addLabel(kind, label) {
     const entry = { kind, label };
     labels.value = [...labels.value, entry];
@@ -93,18 +103,20 @@ const context: ToastRootForParts = {
 };
 provideToastRoot(context);
 
-function text() {
-  for (const { label } of labels.value) label.refresh();
+function text(observer: MutationObserver, root: HTMLElement) {
+  for (const { label } of labels.value) label.refresh(observer, root);
   return [lastLabel('title')?.text(), lastLabel('description')?.text()].filter(Boolean).join(' ');
 }
 
-// Manager calls in an effect must not subscribe to the props or the element ref.
+const registration = shallowReactive({ id: props.toast.id, element: element.value, text });
+onScopeDispose(provider.addRoot(registration));
 watch(
   [() => props.toast.id, element],
-  ([id, root], _, onCleanup) => {
-    onCleanup(provider.addRoot({ id, element: root, text }));
+  ([id, root]) => {
+    registration.id = id;
+    registration.element = root;
   },
-  { immediate: true, flush: 'post' },
+  { flush: 'sync' },
 );
 
 // Vue clears the ref before `onUnmounted`.
@@ -133,7 +145,9 @@ onUnmounted(() => {
     observer.disconnect();
     removed();
   });
-  observer.observe(root.ownerDocument, { childList: true, subtree: true });
+  for (const tree of [...shadowRootsOf(root), root.ownerDocument]) {
+    observer.observe(tree, { childList: true, subtree: true });
+  }
 });
 
 function setFocusWithin(within: boolean) {
@@ -163,9 +177,15 @@ const state = computed<ToastRootState>(() => ({
 
 const isText = (value: unknown) => typeof value === 'string' && value.trim() !== '';
 
+function labelId(kind: Label['kind']) {
+  // A server writes the group attributes before the labels register.
+  if (mounted.value) return lastLabel(kind)?.id;
+  return hasContent(props.toast[kind]) ? ids[kind] : undefined;
+}
+
 function elementProps() {
-  const titleId = lastLabel('title')?.id;
-  const descriptionId = lastLabel('description')?.id;
+  const titleId = labelId('title');
+  const descriptionId = labelId('description');
   const named = isText(attrs['aria-label']) || isText(attrs['aria-labelledby']);
   const byDescription = !titleId && !named;
   const { height } = props.toast;

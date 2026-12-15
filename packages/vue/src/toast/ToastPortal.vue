@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { provide } from 'vue';
 import { usePortalTarget } from '../popup/portal';
+import { toastPortalKey } from './provider';
 import type { ToastPortalProps } from './types';
 
 const props = withDefaults(defineProps<ToastPortalProps>(), {
@@ -10,6 +12,7 @@ const props = withDefaults(defineProps<ToastPortalProps>(), {
 defineSlots<{ default?(): unknown }>();
 
 const portal = usePortalTarget(props);
+provide(toastPortalKey, () => (props.disabled ? null : portal.target.value));
 </script>
 
 <template>

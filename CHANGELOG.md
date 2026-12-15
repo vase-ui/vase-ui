@@ -11,6 +11,7 @@ Unreleased.
 ### Fixed
 
 - NVDA can read open toasts in browse mode before and after F6. Announcements use the rendered title and description, including slot text. Focus returns to the F6 origin or stays on the viewport when the last toast closes. ([#942](https://github.com/vase-ui/vase-ui/pull/942))
+- Toast messages follow visible text and label edits across mounts and portal moves. Server HTML links each toast to its default labels. A modal keeps the new portal available. A move preserves keyboard focus. Tab and leave transitions work in shadow roots. ([#944](https://github.com/vase-ui/vase-ui/pull/944))
 
 ## 2026.12.3
 

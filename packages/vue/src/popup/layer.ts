@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, shallowReactive, watch } from 'vue';
+import { computed, onMounted, onUnmounted, shallowReactive, shallowRef, watch } from 'vue';
 import { addEventListener } from '../common/addEventListener';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerDocument, ownerWindow } from '../common/owner';
@@ -63,6 +63,8 @@ export type LayerRules = Omit<Layer, 'root'>;
 
 // A document query misses the viewport and its live regions in a shadow root.
 export const toastElements = shallowReactive(new Set<Element>());
+// A portal can move without a change to the set of regions.
+export const toastPortalMoved = shallowRef<void>();
 export const LIVE = '[aria-live]:not([aria-live="off"]), [role="alert"]';
 
 interface Entry {
@@ -227,7 +229,7 @@ export function useLayer(root: PopupRoot, rules: () => LayerRules, onOpen?: () =
 const listeners = new Map<Node, { count: number; stop(): void }>();
 
 /** The shadow root of the node, and each shadow root around its host, from the inner one. */
-function shadowRootsOf(node: Node) {
+export function shadowRootsOf(node: Node) {
   const roots: ShadowRoot[] = [];
   for (let each = node.getRootNode(); isShadowRoot(each); each = each.host.getRootNode()) {
     roots.push(each);

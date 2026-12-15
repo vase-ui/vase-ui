@@ -6,7 +6,7 @@ import type { ToastObject } from './types';
 export interface ToastLabelPart {
   readonly id: string;
   readonly shown: boolean;
-  refresh(): void;
+  refresh(observer: MutationObserver, root: HTMLElement): void;
   text(): string;
 }
 
@@ -21,6 +21,7 @@ export interface ToastRootForParts {
   readonly skipTab: boolean;
   /** The focus is in the root, from the keyboard or from a press. */
   readonly focusWithin: boolean;
+  labelId(kind: 'title' | 'description'): string;
   /** Adds a title or a description. The root names the last one that shows. */
   addLabel(kind: 'title' | 'description', label: ToastLabelPart): () => void;
   /** Measures the natural height of the root. */

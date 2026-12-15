@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, toRaw, useAttrs, useId } from 'vue';
+import { computed, mergeProps, onScopeDispose, toRaw, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { isRichLabel } from '../common/label';
@@ -17,7 +17,7 @@ const slots = defineSlots<{
 
 const root = injectToastRoot('Description');
 const attrs = useAttrs();
-const generatedId = useId();
+const generatedId = root.labelId('description');
 const { element, setElement } = useElement<HTMLElement>();
 const elementId = computed(() => givenId(props.id) ?? generatedId);
 const hasSlot = useHasSlot();

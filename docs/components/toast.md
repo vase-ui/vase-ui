@@ -414,11 +414,15 @@ The viewport is a region and each toast is a group. Neither is a live region. A 
 
 A temporary message contains the rendered text of `<Toast.Title>` followed by `<Toast.Description>`, including text from slots and components. It omits hidden text, `aria-hidden="true"` subtrees, `<Toast.Action>` and `<Toast.Close>`. Links and controls stay in the toast. The message has the role `status` for low priority and `alert` for high priority.
 
+The message includes image alternatives and SVG text. It keeps inline words together and separates boxes such as inline grids. It respects `uppercase`, `lowercase` and simple `capitalize` styles. A visible child of a `visibility: hidden` element still supplies text, even if a browser omits it from the group name.
+
+Use plain text for complex word or language rules. The message does not use CSS pseudo-elements, external ARIA references or form control values.
+
 Each add or change to the rendered text produces one message per toast per Vue update. An add with the same ID repeats even unchanged text. Vue can overwrite intermediate values before it renders them. Only the final text is available to announce.
 
 A change to an attribute inside `<Toast.Root>` can reveal text. For example, a change to `class` on a wrapper can show the description. The message changes only if the text changes.
 
-The toast needs text, a root and a viewport by the end of that update. If the root mounts later, a timeout change at mount does not repeat the add. A portal move or a change of focus alone produces no message. A screen reader can read the contents of the viewport when it gets focus.
+The toast needs text, a root and a viewport by the end of that update. If the root mounts later, a title or description edit at mount produces a message. A timeout change alone does not repeat the add. A portal move or a change of focus alone produces no message. A screen reader can read the contents of the viewport when it gets focus.
 
 A high-priority toast, its `<Toast.Action>` and its `<Toast.Close>` have no tab stop until keyboard focus enters the viewport or a press focuses the toast. The viewport has the tab stop. <kbd>Tab</kbd> enters the first toast. <kbd>Shift</kbd>+<kbd>Tab</kbd> from after the viewport enters the last toast. Other controls keep their own tab stops.
 
