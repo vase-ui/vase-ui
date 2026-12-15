@@ -50,7 +50,14 @@ export interface List {
   find(match?: (item: ListItem) => boolean): ListItem | undefined;
   /** The last item of `items()` that matches. It checks only the items from the end to that item. */
   findLast(match?: (item: ListItem) => boolean): ListItem | undefined;
-  /** The place of the item in `items()`, or -1. It checks only the items up to that item. */
+  /** The item of `items()` with this element. */
+  itemAt(element: Element): ListItem | undefined;
+  /** The nearest item that matches, from the element to its ancestors. */
+  itemAround(
+    element: Element,
+    options?: { hidden?: boolean; match?: (item: ListItem) => boolean },
+  ): ListItem | undefined;
+  /** The place of the item in `items()`, or -1. */
   indexOf(item: ListItem): number;
   /**
    * The first or the last item that is not disabled. A key that opens a popup highlights it, and
@@ -151,12 +158,18 @@ export function useList(options: ListOptions): List {
     },
     { flush: 'post', immediate: true },
   );
+  let watchedContainer: HTMLElement | null = null;
+  let observer: MutationObserver | undefined;
   watch(
     () => options.container(),
     (container, _, onCleanup) => {
       if (!container) return;
       onCleanup(
         mergeCleanups(
+          () => {
+            watchedContainer = null;
+            clearContainment();
+          },
           addEventListener(
             container,
             'pointerover',
@@ -171,6 +184,7 @@ export function useList(options: ListOptions): List {
           }),
         ),
       );
+      watchedContainer = container;
     },
     { flush: 'post', immediate: true },
   );
@@ -209,6 +223,63 @@ export function useList(options: ListOptions): List {
     return inDocumentOrder(inDocument, (item) => item.element, options.container());
   }
 
+  function itemAt(element: Element, hidden?: boolean) {
+    const item = added.get(element);
+    return item && element.isConnected && reachable(element, hidden) ? item : undefined;
+  }
+
+  function clearContainment() {
+    observer?.disconnect();
+    observer = undefined;
+  }
+
+  // A Teleport can move an item without a new registration (test/measurements/list.test.ts).
+  // Only a removal can take an item out of the container.
+  function removedItem({ target, removedNodes }: MutationRecord) {
+    const items = toRaw(added);
+    const win = ownerWindow(target);
+    for (const node of removedNodes) {
+      if (node instanceof win.Text || node instanceof win.Comment) continue;
+      // A named field can hide a property or method of a form (test/measurements/list.test.ts).
+      if (!(node instanceof win.Element) || items.has(node)) return true;
+      for (const child of win.Element.prototype.getElementsByTagNameNS.call(node, '*', '*')) {
+        if (items.has(child)) return true;
+      }
+    }
+    return false;
+  }
+
+  function checkRemovals(records: MutationRecord[]) {
+    if (records.some(removedItem)) clearContainment();
+  }
+
+  function holdsEach(container: Element) {
+    // A late ref can appear and disappear before the watcher runs.
+    if (container !== watchedContainer) return false;
+    if (observer) checkRemovals(observer.takeRecords());
+    if (observer) return true;
+    for (const element of toRaw(added).keys()) {
+      if (!container.contains(element)) return false;
+    }
+    observer = new MutationObserver(checkRemovals);
+    observer.observe(container, { childList: true, subtree: true });
+    return true;
+  }
+
+  // An item outside the container needs the order of the document.
+  function placeInContainer(item: ListItem) {
+    const container = options.container();
+    if (!container || !holdsEach(container)) return undefined;
+    const walker = ownerDocument(container).createTreeWalker(container, NodeFilter.SHOW_ELEMENT);
+    walker.currentNode = item.element;
+    let index = 0;
+    for (let node = walker.previousNode(); node; node = walker.previousNode()) {
+      const each = toRaw(added).get(node as Element);
+      if (each && reachable(each.element)) index += 1;
+    }
+    return index;
+  }
+
   function items(itemOptions?: { hidden?: boolean }) {
     return connected().filter(({ element }) => reachable(element, itemOptions?.hidden));
   }
@@ -230,8 +301,8 @@ export function useList(options: ListOptions): List {
     walker.currentNode = from;
     const next = () => (forward ? walker.nextNode() : walker.previousNode());
     for (let node = next(); node; node = next()) {
-      const item = added.get(node as Element);
-      if (item && reachable(item.element)) return item;
+      const item = itemAt(node as Element);
+      if (item) return item;
     }
     return undefined;
   }
@@ -338,6 +409,7 @@ export function useList(options: ListOptions): List {
     },
     add(item) {
       itemHighlights.set(item, shallowRef(false));
+      clearContainment();
       added.set(item.element, item);
       return () => {
         // Vue can stop the item watcher in the parent render. A tracked read here would make
@@ -352,10 +424,23 @@ export function useList(options: ListOptions): List {
     items,
     find: (match) => find(match),
     findLast: (match) => find(match, true),
+    itemAt,
+    itemAround(element, options) {
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        const item = itemAt(node, options?.hidden);
+        if (item && (!options?.match || options.match(item))) return item;
+      }
+      return undefined;
+    },
     indexOf(item) {
+      // `size` runs a reactive reader again when an item comes or leaves, as the order does.
+      if (added.size === 0 || toRaw(added).get(item.element) !== item) return -1;
+      if (!reachable(item.element)) return -1;
+      const place = placeInContainer(item);
+      if (place !== undefined) return place;
       let index = 0;
       for (const each of connected()) {
-        if (each === item) return reachable(item.element) ? index : -1;
+        if (each === item) return index;
         if (reachable(each.element)) index += 1;
       }
       return -1;
@@ -467,7 +552,7 @@ export function useListItem(
       if (!current || list.highlighted !== current || !hovers()) return;
       if (options.keepOnLeave?.(current)) return;
       const related = event.relatedTarget as Element | null;
-      if (related && list.find((other) => other.element.contains(related))) return;
+      if (related && list.itemAround(related)) return;
       list.highlight(null, 'pointer', event);
     },
     // A screen reader and a touch can give an item the real focus.

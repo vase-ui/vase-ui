@@ -1,10 +1,11 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { MenuEntry } from '../../test/fixtures/menuEntries';
 import {
   active,
   activeDescendant,
+  byTestId,
   closed,
   highlighted,
   inSubmenu,
@@ -56,7 +57,10 @@ describe('the pointer and the focus of nested inputs', () => {
 
   test('the pointer on the trigger of the open submenu gives the focus back to the parent input; the submenu stays open', async () => {
     await mountOpen({
-      entries: [submenu('Move', entries('Documents'), { trigger: { delay: 0, closeDelay: 1000 } })],
+      entries: [
+        submenu('Move', entries('Documents'), { trigger: { delay: 0, closeDelay: 1000 } }),
+        { key: 'Rename' },
+      ],
     });
     await userEvent.hover(item('Move'));
     await opened('Move');
@@ -64,11 +68,14 @@ describe('the pointer and the focus of nested inputs', () => {
     await waitFor(() => expect(input('Move')).toHaveAttribute('data-highlighted'));
     await userEvent.click(input('Move')!);
     expect(active()).toBe(input('Move'));
+    const walk = vi.spyOn(byTestId('list')!, 'getElementsByTagName');
+    onTestFinished(() => walk.mockRestore());
     await userEvent.hover(item('Move'));
     await waitFor(() => expect(active()).toBe(input()));
     await waitFor(() => expect(input()).toHaveAttribute('data-highlighted'));
     expect(input('Move')).not.toHaveAttribute('data-highlighted');
     expect(popup('Move')).toBeVisible();
+    expect(walk).not.toHaveBeenCalled();
   });
 
   test('a mouse on the trigger after a tap in the submenu gives the focus back to the parent input', async () => {
@@ -150,13 +157,14 @@ describe('the pointer and the focus of nested inputs', () => {
     expect(active()).toBe(input('Move'));
   });
 
-  test('in a submenu with no portal, a focus that a key gave to its input stays when the pointer goes over the parent input', async () => {
+  test('in a submenu with no portal, a pointer move over the parent input or a plain item leaves keyboard focus in the submenu', async () => {
     await mountOpen({
       entries: [
         submenu('Move', entries('Documents', 'Archive'), {
           trigger: { openOnHover: false },
           portal: { disabled: true },
         }),
+        { key: 'Rename' },
       ],
     });
     await userEvent.keyboard('{ArrowDown}{ArrowRight}');
@@ -165,6 +173,10 @@ describe('the pointer and the focus of nested inputs', () => {
     await userEvent.hover(input()!);
     await frame();
     expect(popup('Move')).toBeVisible();
+    expect(active()).toBe(input('Move'));
+    item('Rename').dispatchEvent(
+      new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true }),
+    );
     expect(active()).toBe(input('Move'));
   });
 

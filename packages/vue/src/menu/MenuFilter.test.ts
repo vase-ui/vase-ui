@@ -1,4 +1,4 @@
-import { describe, expect, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { MenuFilterProviderChangeEventDetails } from '@vase-ui/vue/menu';
@@ -346,6 +346,8 @@ describe('the focus', () => {
   test('the focus that comes back to the input from an item removes the highlight; a pointer move in the popup gives the focus back to the input', async () => {
     const { trigger } = await mountFilter();
     await open(trigger);
+    const walk = vi.spyOn(byTestId('list')!, 'getElementsByTagName');
+    onTestFinished(() => walk.mockRestore());
     item('banana').focus();
     await nextTick();
     expect(highlighted()).toBe('banana');
@@ -355,6 +357,7 @@ describe('the focus', () => {
     item('banana').focus();
     await userEvent.hover(item('carrot'));
     await waitFor(() => expect(active()).toBe(input()));
+    expect(walk).not.toHaveBeenCalled();
   });
 
   test('a key on an item that has the real focus gives the focus back to the input', async () => {

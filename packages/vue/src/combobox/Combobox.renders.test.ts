@@ -25,9 +25,9 @@ function counter() {
   };
 }
 
-async function openList(root: Record<string, unknown> = {}) {
+async function openList(root: Record<string, unknown> = {}, marker = false) {
   const spy = counter();
-  mount(ComboboxRenders, { count: spy.count, root });
+  mount(ComboboxRenders, { count: spy.count, root, marker });
   await nextTick();
   const input = document.querySelector<HTMLInputElement>('[data-testid="input"]')!;
   await userEvent.click(input);
@@ -141,23 +141,61 @@ describe('the renders', () => {
     }
   });
 
-  test('a highlight step over 300 items checks the visibility of the next item, and of the items up to it for the index of its event', async () => {
+  test('a second ArrowDown over 300 items checks only the first two options for the highlight and its index', async () => {
     await openList();
+    const highlighted = () => document.querySelector('[data-highlighted]');
     await userEvent.keyboard('{ArrowDown}');
-    await waitFor(() =>
-      expect(document.querySelector('[data-highlighted]')).toHaveTextContent('Item 0'),
-    );
+    await waitFor(() => expect(highlighted()).toHaveTextContent('Item 0'));
     await nextTick();
-    const read = vi.spyOn(Element.prototype, 'checkVisibility');
+    const [first, next, ...later] = document.querySelectorAll('[role="option"]');
+    const visibility = vi.spyOn(Element.prototype, 'checkVisibility');
+    const contains = vi.spyOn(Node.prototype, 'contains');
+    const forward = vi.spyOn(TreeWalker.prototype, 'nextNode');
+    const backward = vi.spyOn(TreeWalker.prototype, 'previousNode');
+    const walk = vi.spyOn(Element.prototype, 'getElementsByTagName');
     try {
       await userEvent.keyboard('{ArrowDown}');
-      await waitFor(() =>
-        expect(document.querySelector('[data-highlighted]')).toHaveTextContent('Item 1'),
-      );
+      await waitFor(() => expect(highlighted()).toHaveTextContent('Item 1'));
       await nextTick();
-      expect(read).toHaveBeenCalledTimes(3);
+      expect(visibility).toHaveBeenCalledTimes(3);
+      expect(new Set(visibility.mock.contexts)).toEqual(new Set([first, next]));
+      const rest = new Set<Node | null>(later);
+      expect(contains.mock.calls.some(([node]) => rest.has(node))).toBe(false);
+      expect(walk).not.toHaveBeenCalled();
+      const steps = [...forward.mock.results, ...backward.mock.results];
+      expect(steps.length).toBeGreaterThan(0);
+      for (const { value } of steps) {
+        if (value)
+          expect(next.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(0);
+      }
     } finally {
-      read.mockRestore();
+      forward.mockRestore();
+      backward.mockRestore();
+      walk.mockRestore();
+      contains.mockRestore();
+      visibility.mockRestore();
+    }
+  });
+
+  test('each later ArrowDown checks only nearby options when a v-if marker follows the highlight', async () => {
+    await openList({}, true);
+    await userEvent.keyboard('{ArrowDown}');
+    const list = document.querySelector('[role="listbox"]')!;
+    const marker = () => list.querySelector('[data-highlighted] [data-marker]');
+    expect(marker()?.parentElement).toHaveTextContent('Item 0');
+    const contains = vi.spyOn(list, 'contains');
+    try {
+      for (const index of [1, 2, 3]) {
+        contains.mockClear();
+        await userEvent.keyboard('{ArrowDown}');
+        expect(marker()?.parentElement).toHaveTextContent(`Item ${index}`);
+        const options = contains.mock.calls.filter(
+          ([node]) => node instanceof Element && node.matches('[role="option"]'),
+        );
+        expect(options.length).toBeLessThanOrEqual(2);
+      }
+    } finally {
+      contains.mockRestore();
     }
   });
 

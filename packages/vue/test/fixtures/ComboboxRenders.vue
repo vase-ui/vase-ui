@@ -6,6 +6,7 @@ import { Combobox } from '../../src/combobox';
 // part gives the slot a scope, the call reads it. The test id of an item is its text.
 defineProps({
   count: { type: Function as PropType<(part: string, scope?: unknown) => string>, required: true },
+  marker: Boolean,
   root: Object as PropType<Record<string, unknown>>,
 });
 const ITEMS = Array.from({ length: 300 }, (_, index) => `Item ${index}`);
@@ -39,6 +40,7 @@ const ITEMS = Array.from({ length: 300 }, (_, index) => `Item ${index}`);
                 style="height: 20px"
               >
                 {{ count('item', itemState) }}{{ item }}
+                <span v-if="marker && itemState.highlighted" data-marker>★</span>
               </Combobox.Item>
             </template>
           </Combobox.List>
