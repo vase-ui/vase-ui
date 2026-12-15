@@ -1,13 +1,14 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import { Menu, type MenuRootChangeEventDetails } from '@vase-ui/vue/menu';
+import { fireEvent } from '../../test/fireEvent';
 import MenuHandlePayloads from '../../test/fixtures/MenuHandlePayloads.vue';
 import MenuItemOpensDialog from '../../test/fixtures/MenuItemOpensDialog.vue';
 import MenuParts from '../../test/fixtures/MenuParts.vue';
 import { isScrollLocked } from '../../test/fixtures/scrollDocument';
 import { mountTree } from '../../test/menuFilter';
-import { clientCenter, holdPress, touchDrag } from '../../test/pointer';
+import { clientCenter, firePointer, holdPress, touchDrag } from '../../test/pointer';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
@@ -72,9 +73,22 @@ describe('the hover', () => {
     });
     await waitFor(() => expect(popup()).not.toBe(null));
     expect(byTestId('sibling-popup')).toHaveAttribute('hidden');
-    await userEvent.hover(item('sibling'));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const sibling = item('sibling');
+    await firePointer.move(sibling, {
+      ...clientCenter(sibling),
+      pointerType: 'mouse',
+      timeStamp: 1,
+    });
     first.open = true;
     await waitFor(() => expect(byTestId('sub-popup')).not.toBe(null));
+    vi.advanceTimersByTime(99);
+    await nextTick();
+    expect(byTestId('sibling-popup')).toHaveAttribute('hidden');
+    vi.advanceTimersByTime(1);
     await waitFor(() => expect(byTestId('sibling-popup')).not.toHaveAttribute('hidden'));
     expect(item('sibling')).toHaveAttribute('aria-expanded', 'true');
   });
@@ -115,18 +129,37 @@ describe('the hover', () => {
     expect(log).toEqual(['true trigger-hover']);
   });
 
-  test('a hover again after a hover close, and a press, keep the menu open', async () => {
-    const { trigger } = await mountMenu({ trigger: { openOnHover: true, delay: 100 } });
-    await userEvent.hover(trigger);
-    await waitFor(() => expect(popup()).not.toBe(null));
-    await wait(500);
-    await userEvent.hover(document.getElementById('outside')!);
-    await waitFor(() => expect(popup()).toBe(null));
-    await userEvent.hover(trigger);
-    await userEvent.click(trigger);
-    await wait(150);
-    expect(popup()).not.toBe(null);
-  });
+  test.each([499, 500])(
+    'a press %i ms after a second hover open uses the time of that open',
+    async (elapsed) => {
+      const { trigger } = await mountMenu({ trigger: { openOnHover: true, delay: 100 } });
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+      onTestFinished(() => {
+        clock.mockRestore();
+        vi.useRealTimers();
+      });
+
+      await userEvent.hover(trigger);
+      vi.advanceTimersByTime(100);
+      await waitFor(() => expect(popup()).not.toBe(null));
+      clock.mockReturnValue(2000);
+      await userEvent.hover(document.getElementById('outside')!);
+      vi.advanceTimersByTime(0);
+      await waitFor(() => expect(popup()).toBe(null));
+      await userEvent.hover(trigger);
+      vi.advanceTimersByTime(100);
+      await waitFor(() => expect(popup()).not.toBe(null));
+      const press = { ...clientCenter(trigger), pointerType: 'mouse', timeStamp: 2000 + elapsed };
+      await firePointer.down(trigger, { ...press, buttons: 1 });
+      await firePointer.up(trigger, press);
+      await fireEvent.click(trigger, { detail: 1 });
+      vi.advanceTimersByTime(150);
+      await nextTick();
+      expect(trigger).toHaveAttribute('aria-expanded', String(elapsed < 500));
+      expect(popup() !== null).toBe(elapsed < 500);
+    },
+  );
 
   test('a hover close after a move to another trigger animates: the popup leaves with no `data-instant`', async () => {
     const handle = Menu.createHandle();

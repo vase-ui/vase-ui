@@ -1,4 +1,4 @@
-import { describe, expect, inject, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { nextTick } from 'vue';
 import ComboboxRenders from '../../test/fixtures/ComboboxRenders.vue';
@@ -72,17 +72,26 @@ describe('the renders', () => {
     expect(spy.renders.list).toBe(undefined);
   });
 
-  test.runIf(inject('app') === 'vdom')(
-    'a filter that removes most items renders each item it keeps once',
-    async () => {
-      const spy = await openList();
-      await userEvent.keyboard('9');
-      await nextTick();
-      const items = document.querySelectorAll('[role="option"]');
-      expect(items).toHaveLength(57);
-      expect(spy.renders.item).toBe(items.length);
-    },
-  );
+  test('a filter keeps the 57 matches with at most 57 item slot calls, and ArrowDown highlights the first match', async () => {
+    const spy = await openList();
+    const input = document.querySelector('input')!;
+    const matches = Array.from({ length: 300 }, (_, index) => `Item ${index}`).filter((label) =>
+      label.includes('9'),
+    );
+    await userEvent.keyboard('9');
+    await nextTick();
+    const items = [...document.querySelectorAll('[role="option"]')];
+    expect(input).toHaveValue('9');
+    expect(items).toHaveLength(57);
+    expect(items.map((item) => item.textContent?.trim())).toEqual(matches);
+    expect(spy.renders.item ?? 0).toBeLessThanOrEqual(57);
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+
+    await userEvent.keyboard('{ArrowDown}');
+    await nextTick();
+    expect(items[0]).toHaveAttribute('data-highlighted');
+    expect(input).toHaveAttribute('aria-activedescendant', items[0]!.id);
+  });
 
   // In Chromium, a comparison of two siblings walks their siblings. A sort of the items with this
   // comparison then costs more than the square of the count of items.

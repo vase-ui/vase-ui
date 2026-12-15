@@ -1,18 +1,18 @@
-<script setup vapor lang="ts">
+<script setup lang="ts">
 import type { PropType } from 'vue';
 import MeasureHookPage from './MeasureHookPage.vue';
-import { defineVaporAsyncComponent } from './defineVaporAsyncComponent';
+import { defineFixtureAsyncComponent } from './defineVaporAsyncComponent';
 
 const props = defineProps({
   scene: { type: Object as PropType<{ page: string }>, required: true },
   gates: { type: Object as PropType<Record<string, Promise<void>>>, required: true },
   log: { type: Object as PropType<{ add(entry: string): void }>, required: true },
 });
-const Page = defineVaporAsyncComponent(() => Promise.resolve(MeasureHookPage));
+const Page = defineFixtureAsyncComponent(() => Promise.resolve(MeasureHookPage));
 const pages = Object.fromEntries(
   Object.entries(props.gates).map(([name, gate]) => [
     name,
-    defineVaporAsyncComponent(() => gate.then(() => MeasureHookPage)),
+    defineFixtureAsyncComponent(() => gate.then(() => MeasureHookPage)),
   ]),
 );
 </script>

@@ -2,6 +2,7 @@ import { describe, expect, inject, onTestFinished, test } from 'vitest';
 import { nextTick, version } from 'vue';
 import AsParts from './fixtures/AsParts.vue';
 import MeasureRegisteredButton from './fixtures/MeasureRegisteredButton.vue';
+import Separators from './fixtures/Separators.vue';
 import { routerLinkTest } from './probes';
 import { createAppOf, hydrate, mount, renderOnServer, type Exposed } from './render';
 import { waitFor } from './waitFor';
@@ -190,13 +191,13 @@ describe('prop: as', () => {
   });
 
   test('a void element, such as <hr>, hydrates with no message', async () => {
-    const as = { Separator: 'hr' };
-    const root = await renderOnServer('AsParts', { as });
-    const separator = partElement(root, 'Separator');
+    const props = { separators: [{ as: 'hr' }] };
+    const root = await renderOnServer('Separators', props);
+    const separator = root.firstElementChild!;
     expect(separator.localName).toBe('hr');
-    const exposed = hydrate(AsParts, { as }, root);
+    const exposed = hydrate(Separators, props, root);
     await nextTick();
-    expect(elementOf(exposed, 'Separator')).toBe(separator);
+    expect(exposed.parts[0].element).toBe(separator);
   });
 
   test('the server HTML has the tag and the attributes of the client, and the hydration keeps each element with no message', async () => {

@@ -76,10 +76,7 @@ export interface FieldForControl {
   readonly name: string | undefined;
   /** The id of a control that has no `id` prop. */
   readonly controlId: string | undefined;
-  /**
-   * A `Field.Label` that names the control by `for` rendered. In the `setup` of a control, that
-   * label comes before the control in the document.
-   */
+  /** A `Field.Label` that names the control by `for` has registered. */
   readonly hasLabel: boolean;
   /** The id for labels while the control waits for mount. */
   setGivenId(id: () => string | undefined, afterLabel: boolean): void;

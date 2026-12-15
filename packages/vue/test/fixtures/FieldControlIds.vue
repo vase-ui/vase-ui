@@ -26,8 +26,8 @@ export type ControlKind =
   | 'otp-field';
 export type LabelPlace = 'before' | 'after' | 'none' | 'around' | 'both';
 
-// A control with the `id` "own" in a field, with a `Field.Label` before it, after it, around it or
-// none. A radio has its label in a `Field.Item`. `select-trigger` gives the `id` to the trigger.
+// A control with the `id` "own" in a field, with a `Field.Label` before, after, around, on both
+// sides or absent. A radio has its label in a `Field.Item`. `select-trigger` gives the `id` to the trigger.
 defineProps({
   control: { type: String as PropType<ControlKind>, required: true },
   label: { type: String as PropType<LabelPlace>, required: true },

@@ -382,7 +382,7 @@ export function usePopupHover(
     approaches(point: Point) {
       return following && approach(point);
     },
-    /** A press closes the open popup: it came more than 500 ms after the hover open of this open. */
+    /** A press closes the open popup: it came at least 500 ms after the hover open of this open. */
     closesAtPress(event: Event) {
       if (root()?.reason !== 'trigger-hover') return true;
       return !!hoverOpen && event.timeStamp - hoverOpen.time >= PATIENT_PRESS;

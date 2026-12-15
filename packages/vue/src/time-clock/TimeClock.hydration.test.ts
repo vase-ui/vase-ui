@@ -5,8 +5,8 @@ import { hydrateInFrame } from '../../test/hydrateInFrame';
 import { hydrate, mount, renderOnServer, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 
-// The parts compile as Vapor components in these setups of `vitest.vue-3.6.config.ts`.
-const isVaporParts = ['vapor', 'vdom-interop'].includes(inject('app'));
+// The virtual DOM reports a mismatch despite the children allowance (vuejs/core#16363).
+const isVaporParts = inject('testParts') === 'vapor';
 
 /** Each element of the clock, with its attributes in order of name, its text and its value. */
 const elementsOf = (root: Element) =>
