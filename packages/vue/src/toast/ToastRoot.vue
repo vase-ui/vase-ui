@@ -8,6 +8,7 @@ import {
   onUnmounted,
   shallowRef,
   useAttrs,
+  watch,
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { isComposing } from '../popup/layer';
@@ -41,6 +42,12 @@ const place = computed(() => provider.place(props.toast.id));
 const focusWithin = shallowRef(false);
 const outside = computed(() => !provider.focused && !focusWithin.value);
 const skipTab = computed(() => props.toast.priority === 'high' && outside.value);
+// When F6 reveals a toast, the polite viewport would announce its text as an addition.
+// Let the viewport announce the next edit, not the change of focus.
+const silent = shallowRef(skipTab.value);
+watch([skipTab, () => props.toast.updateKey], ([hidden, key], [, previous]) => {
+  if (hidden || key !== previous) silent.value = hidden;
+});
 const swipe = useToastSwipe({
   directions: (): SwipeDirection[] =>
     props.toast.positionerProps?.anchor === undefined ? [props.swipeDirection].flat() : [],
@@ -93,6 +100,9 @@ const context: ToastRootForParts = {
 provideToastRoot(context);
 
 const removeRoot = provider.addRoot({
+  get hidden() {
+    return skipTab.value && !props.toast.limited;
+  },
   get id() {
     return props.toast.id;
   },
@@ -170,13 +180,15 @@ function elementProps() {
   return mergeProps(
     {
       // In browse mode NVDA reads a dialog as one object and skips its description.
-      role: focusWithin.value ? (high ? 'alertdialog' : 'dialog') : 'group',
+      role: high ? 'alertdialog' : focusWithin.value ? 'dialog' : 'group',
       tabindex: skipTab.value ? -1 : 0,
-      'aria-modal': focusWithin.value ? 'false' : undefined,
+      'aria-modal': high || focusWithin.value ? 'false' : undefined,
+      'aria-hidden': skipTab.value ? 'true' : undefined,
       'aria-labelledby': byDescription ? descriptionId : titleId,
       'aria-describedby': byDescription ? undefined : descriptionId,
       // The event row announces both labels together. The polite viewport would repeat them.
-      'aria-live': outside.value && needsAnnouncement(props.toast) ? 'off' : undefined,
+      'aria-live':
+        silent.value || (outside.value && needsAnnouncement(props.toast)) ? 'off' : undefined,
       inert: props.toast.limited ? '' : undefined,
       'data-expanded': state.value.expanded ? '' : undefined,
       'data-type': state.value.type,

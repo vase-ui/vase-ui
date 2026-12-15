@@ -55,7 +55,9 @@ function onKeydown(event: KeyboardEvent) {
   if (f6) event.stopPropagation();
   const back =
     f6 ||
-    (event.key === 'Tab' && event.shiftKey && event.target === element.value) ||
+    (event.key === 'Tab' &&
+      event.shiftKey &&
+      (event.target === element.value || event.target === focusLabel)) ||
     // An Escape that no toast took (VUE-130).
     (event.key === 'Escape' && !isComposing(event));
   if (back && returnFocus()) {
@@ -91,7 +93,8 @@ watch(
 const tabStop = computed(
   () => !provider.focused && provider.toasts.some((toast) => toast.priority === 'high'),
 );
-/** F6 moves the focus to the viewport, and the focus stays there. */
+// NVDA reads the entire region on focus. Give F6 a target with just the name of the region.
+let focusLabel: HTMLSpanElement | undefined;
 let focusByF6 = false;
 
 function onFocusin(event: FocusEvent) {
@@ -116,6 +119,10 @@ function onFocusin(event: FocusEvent) {
 function onFocusout(event: FocusEvent) {
   const related = event.relatedTarget as Node | null;
   if (!related || !element.value?.contains(related)) provider.setInteraction({ focus: false });
+  if (related && event.target === focusLabel) {
+    focusLabel?.remove();
+    focusLabel = undefined;
+  }
 }
 
 // The window and the page stop the timers from the mount, so a toast that comes while the window
@@ -185,6 +192,21 @@ watch(
       focusByF6 = true;
       viewport.focus({ preventScroll: true });
       focusByF6 = false;
+      if (doc.activeElement === viewport) {
+        focusLabel?.remove();
+        const label = doc.createElement('span');
+        label.tabIndex = -1;
+        label.setAttribute('role', 'group');
+        label.setAttribute('aria-live', 'off');
+        for (const name of ['aria-label', 'aria-labelledby']) {
+          const value = viewport.getAttribute(name);
+          if (value) label.setAttribute(name, value);
+        }
+        Object.assign(label.style, visuallyHidden);
+        focusLabel = label;
+        viewport.prepend(label);
+        label.focus({ preventScroll: true });
+      }
       event.preventDefault();
     };
     // A touch device sends `mouseleave` only at the next tap on another element
@@ -197,6 +219,8 @@ watch(
     win.addEventListener('keydown', onWindowKeydown);
     doc.addEventListener('pointerdown', onPointerdown, true);
     onCleanup(() => {
+      focusLabel?.remove();
+      focusLabel = undefined;
       win.removeEventListener('keydown', onWindowKeydown);
       doc.removeEventListener('pointerdown', onPointerdown, true);
     });

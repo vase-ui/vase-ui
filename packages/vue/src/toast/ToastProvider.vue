@@ -10,12 +10,20 @@ const props = withDefaults(defineProps<ToastProviderProps>(), {
 });
 defineSlots<{ default?(): unknown }>();
 
-const { announcements, expire } = useToastProvider(props);
+const { announcements, expire, copies } = useToastProvider(props);
 </script>
 
 <template>
   <slot />
-  <Teleport v-for="{ key, toast, target } in announcements" :key="key" :to="target">
-    <ToastAnnouncement :toast @expire="expire(toast.id, key)" />
+  <Teleport v-for="{ priority, target, messages } in announcements" :key="priority" :to="target">
+    <ToastAnnouncement
+      v-for="{ key, toast } in messages"
+      :key="key"
+      :toast
+      @expire="expire(toast.id, key)"
+    />
+  </Teleport>
+  <Teleport v-if="copies && copies.toasts.length" :to="copies.target">
+    <ToastAnnouncement v-for="toast in copies.toasts" :key="toast.id" :toast copy />
   </Teleport>
 </template>

@@ -6,17 +6,20 @@ import { visuallyHidden } from '../common/visuallyHidden';
 import { hasContent } from './label';
 import type { ToastObject } from './types';
 
-defineProps<{ toast: ToastObject }>();
+const props = defineProps<{ toast: ToastObject; copy?: boolean }>();
 const emit = defineEmits<{ expire: [] }>();
 const timer = useTimeout();
 // Browsers give no event when a screen reader takes the text. Leave one second for it to do so.
-onMounted(() => timer.start(1000, () => emit('expire')));
+onMounted(() => {
+  if (!props.copy) timer.start(1000, () => emit('expire'));
+});
 </script>
 
 <template>
   <div
-    :role="toast.priority === 'high' ? 'alert' : undefined"
-    aria-atomic="true"
+    :aria-live="copy ? 'off' : undefined"
+    :role="!copy && toast.priority === 'high' ? 'alert' : undefined"
+    :aria-atomic="copy ? undefined : 'true'"
     :style="visuallyHidden"
   >
     <div>

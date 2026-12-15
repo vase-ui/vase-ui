@@ -6,6 +6,7 @@ import {
   onUnmounted,
   provide,
   reactive,
+  shallowReactive,
   shallowRef,
   toRaw,
   watch,
@@ -43,6 +44,12 @@ export interface ToastInteraction {
   hidden?: boolean;
 }
 
+interface Root {
+  readonly id: string;
+  readonly element: HTMLElement | null;
+  readonly hidden: boolean;
+}
+
 /** What `Toast.Provider` gives to its parts and to `useToastManager`. The properties are reactive. */
 export interface ToastProviderForParts extends Omit<UseToastManagerReturnValue, 'toasts'> {
   /** The open toasts, the newest first. */
@@ -56,7 +63,7 @@ export interface ToastProviderForParts extends Omit<UseToastManagerReturnValue, 
   /** The index of the toast in the list, and the heights of the toasts before it. */
   place(id: string): { readonly index: number; readonly offsetY: number };
   setHeight(id: string, height: number): void;
-  addRoot(root: { readonly id: string; readonly element: HTMLElement | null }): () => void;
+  addRoot(root: Root): () => void;
   /** The element of the mounted root of the open toast with the id. */
   rootElement(id: string): HTMLElement | null;
   /** Counts a root in its leave. The result ends it. */
@@ -97,7 +104,7 @@ export function useToastProvider(
   let hidden = false;
   let mounted = false;
   const viewport = shallowRef<ToastViewportOfProvider | null>(null);
-  const roots = new Set<{ readonly id: string; readonly element: HTMLElement | null }>();
+  const roots = shallowReactive(new Set<Root>());
   const timers = new Map<string, Timer>();
   let running = false;
   // Outside the viewport a single row announces both labels. Inside, the viewport announces
@@ -425,17 +432,28 @@ export function useToastProvider(
   const announcements = computed(() => {
     const element = hydrated.value && viewport.value?.element;
     if (!element) return [];
-    return list.value.flatMap((toast) => {
+    const rows = list.value.flatMap((toast) => {
       const key = announcementKeys.get(toast.id);
-      if (key === undefined || !needsAnnouncement(toast)) return [];
-      const target = toast.priority === 'high' ? (element.parentNode as Element | null) : element;
-      return target ? [{ key, toast, target }] : [];
+      return key !== undefined && needsAnnouncement(toast) ? [{ key, toast }] : [];
+    });
+    return [
+      { priority: 'high', target: element.parentNode as Element | null },
+      { priority: 'low', target: element },
+    ].flatMap(({ priority, target }) => {
+      const messages = rows.filter(({ toast }) => (toast.priority ?? 'low') === priority);
+      return target && messages.length ? [{ priority, target, messages }] : [];
     });
   });
   function expire(id: string, key: number) {
     if (announcementKeys.get(id) === key) announcementKeys.delete(id);
   }
-  return { announcements, expire };
+  const copies = computed(() => {
+    const target = hydrated.value && viewport.value?.element;
+    if (!target) return null;
+    const hidden = new Set([...roots].filter((root) => root.hidden).map((root) => root.id));
+    return { target, toasts: list.value.filter((toast) => hidden.has(toast.id)) };
+  });
+  return { announcements, expire, copies };
 }
 
 function optionsOf<Value>(

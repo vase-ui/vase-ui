@@ -42,7 +42,8 @@ for (const priority of ['high', 'low']) {
       await test.step('B. Enter and leave with F6', async () => {
         const heard = await speech('B', async () => {
           await nvda.press('F6');
-          await expect(viewport).toBeFocused();
+          await expect(viewport.and(page.locator(':focus-within'))).toHaveCount(1);
+          await expect(page.locator(':focus')).toHaveAccessibleName('Notifications');
           await nvda.press('F6');
           await expect(add).toBeFocused();
         });
