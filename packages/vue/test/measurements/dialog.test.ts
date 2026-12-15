@@ -315,8 +315,6 @@ describe('a dialog in place in a composite', () => {
 });
 
 describe('a component that replaces another one', () => {
-  const vapor = inject('app') === 'vapor';
-
   async function swap(wrapper: string, gates: Record<string, Promise<void>> = {}) {
     const log: string[] = [];
     const scene = reactive({ page: 'A' });
@@ -357,24 +355,29 @@ describe('a component that replaces another one', () => {
   );
 
   describe(supports.suspense ? 'in a <Suspense>' : 'with an async page', () => {
-    test('the new Vapor page has the order of no wrapper; else the new page runs `setup` first, and the old one unmounts last', async () => {
-      const { log } = await swap(supports.suspense ? 'Suspense' : 'async');
-      expect(log).toEqual(
-        vaporFixtures()
-          ? order
-          : [
-              'setup B',
-              'effect end A',
-              'scope end A',
-              'effect B',
-              'child mounted B',
-              'mounted B',
-              'unmounted A',
-            ],
-      );
-    });
+    test(
+      supports.replacement
+        ? 'the new page runs `setup` first and the old page unmounts last'
+        : 'the hooks run in the same order as without a wrapper',
+      async () => {
+        const { log } = await swap(supports.suspense ? 'Suspense' : 'async');
+        expect(log).toEqual(
+          !supports.replacement
+            ? order
+            : [
+                'setup B',
+                'effect end A',
+                'scope end A',
+                'effect B',
+                'child mounted B',
+                'mounted B',
+                'unmounted A',
+              ],
+        );
+      },
+    );
 
-    test.runIf(vapor)(
+    test.runIf(!supports.suspense)(
       'an async page runs its hooks once after it loads and never if another page replaces it first',
       async () => {
         let loadB = () => {};

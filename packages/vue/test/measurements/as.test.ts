@@ -10,7 +10,7 @@ import MeasureComponentIs from '../fixtures/MeasureComponentIs.vue';
 import MeasureComponentIsVapor from '../fixtures/MeasureComponentIsVapor.vue';
 import MeasureGlobalButton from '../fixtures/MeasureGlobalButton.vue';
 import MeasureRegisteredButton from '../fixtures/MeasureRegisteredButton.vue';
-import { supports } from '../probes';
+import { routerLinkTest } from '../probes';
 import { createAppOf, hydrate, mount, renderOnServer } from '../render';
 
 type Is = 'h2' | 'router-link' | 'vapor';
@@ -41,13 +41,6 @@ function read(value: unknown) {
   return { instance: { $el: localName(instance.$el), element: localName(instance.element) } };
 }
 
-function renders(is: Is, fixture: Component) {
-  if (is === 'router-link') return supports.routerLink;
-  const vaporParent = fixture === MeasureComponentIsVapor || (vue36 && vaporApp);
-  if (is === 'vapor') return !vue36 || vaporParent || interop;
-  return true;
-}
-
 const expected = {
   h2: { element: 'h2' },
   'router-link': { instance: { $el: 'a', element: null } },
@@ -56,46 +49,48 @@ const expected = {
   vapor: { instance: { $el: vue36 ? null : 'button', element: 'button' } },
 };
 
-const ALL: Is[] = ['h2', 'router-link', 'vapor'];
-const cases = fixtures.flatMap(([name, fixture]) =>
-  ALL.filter((is) => renders(is, fixture)).map((is) => ({ name, fixture, is })),
-);
+function testTargets(run: Pick<typeof test, 'each'>, targets: Is[]) {
+  const cases = fixtures.flatMap(([name, fixture]) => targets.map((is) => ({ name, fixture, is })));
 
-test.each(cases)(
-  'in $name, a function ref on <component :is> for $is gets the element, else the public instance with its root element or its exposed element',
-  async ({ fixture, is }) => {
-    const values: unknown[] = [];
-    const { root } = mount(fixture, {
-      is,
-      probe: { record: (value: unknown) => values.push(value) },
-    });
-    await nextTick();
-    const value = values.at(-1);
-    expect(read(value)).toEqual(expected[is]);
-    const element = root.querySelector('[data-probe]')!;
-    expect(element.localName).toBe(is === 'h2' ? 'h2' : is === 'router-link' ? 'a' : 'button');
-    const instance = value as { $el?: unknown; element?: unknown };
-    expect(value instanceof Element ? value : (instance.element ?? instance.$el)).toBe(element);
-  },
-);
+  run.each(cases)(
+    'in $name, a function ref on <component :is> for $is gets the element, else the public instance with its root element or its exposed element',
+    async ({ fixture, is }) => {
+      const values: unknown[] = [];
+      const { root } = mount(fixture, {
+        is,
+        probe: { record: (value: unknown) => values.push(value) },
+      });
+      await nextTick();
+      const value = values.at(-1);
+      expect(read(value)).toEqual(expected[is]);
+      const element = root.querySelector('[data-probe]')!;
+      expect(element.localName).toBe(is === 'h2' ? 'h2' : is === 'router-link' ? 'a' : 'button');
+      const instance = value as { $el?: unknown; element?: unknown };
+      expect(value instanceof Element ? value : (instance.element ?? instance.$el)).toBe(element);
+    },
+  );
 
-test.each(ALL.filter((is) => renders(is, MeasureComponentIs)))(
-  'the server HTML of <component :is> for %s hydrates with no message, and the function ref gets the server element',
-  async (is) => {
-    const root = await renderOnServer('MeasureComponentIs', { is });
-    const server = root.querySelector('[data-probe]')!;
-    expect(server.localName).toBe(is === 'h2' ? 'h2' : is === 'router-link' ? 'a' : 'button');
-    const values: unknown[] = [];
-    hydrate(
-      MeasureComponentIs,
-      { is, probe: { record: (value: unknown) => values.push(value) } },
-      root,
-    );
-    await nextTick();
-    expect(read(values.at(-1))).toEqual(expected[is]);
-    expect(root.querySelector('[data-probe]')).toBe(server);
-  },
-);
+  run.each(targets)(
+    'the server HTML of <component :is> for %s hydrates with no message, and the function ref gets the server element',
+    async (is) => {
+      const root = await renderOnServer('MeasureComponentIs', { is });
+      const server = root.querySelector('[data-probe]')!;
+      expect(server.localName).toBe(is === 'h2' ? 'h2' : is === 'router-link' ? 'a' : 'button');
+      const values: unknown[] = [];
+      hydrate(
+        MeasureComponentIs,
+        { is, probe: { record: (value: unknown) => values.push(value) } },
+        root,
+      );
+      await nextTick();
+      expect(read(values.at(-1))).toEqual(expected[is]);
+      expect(root.querySelector('[data-probe]')).toBe(server);
+    },
+  );
+}
+
+testTargets(test, !vue36 || vaporApp || interop ? ['h2', 'vapor'] : ['h2']);
+testTargets(routerLinkTest, ['router-link']);
 
 test('a string in <component :is> resolves a component of that name that the app registers: `button` renders a registered `Button`', async () => {
   const root = document.body.appendChild(document.createElement('div'));

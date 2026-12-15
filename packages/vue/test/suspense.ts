@@ -1,18 +1,18 @@
-import { expect, test } from 'vitest';
+import { expect } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive, type Component } from 'vue';
-import { supports } from './probes';
+import { probeTest, supports } from './probes';
 import { mount } from './render';
 import { waitFor } from './waitFor';
 
-function withSuspense(supported: boolean, behavior: string) {
-  return test.extend('suspense', { auto: true }, ({ skip }) => {
-    skip(!supported, `This app lacks Suspense ${behavior} (vuejs/rfcs#838).`);
-  });
-}
-
-export const suspenseTest = withSuspense(supports.suspense, 'fallback and reveal');
-export const replacementTest = withSuspense(supports.replacement, 'branch replacement');
+export const suspenseTest = probeTest(
+  supports.suspense,
+  'This app lacks Suspense fallback and reveal (vuejs/rfcs#838).',
+);
+export const replacementTest = probeTest(
+  supports.replacement,
+  'This app lacks Suspense branch replacement (vuejs/rfcs#838).',
+);
 
 export async function showPending(scene: { pending: boolean }) {
   scene.pending = true;

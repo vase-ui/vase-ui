@@ -70,10 +70,16 @@ function setup(
           ? [
               ...Object.keys(files).filter((file) => Object.keys(failuresFor(file, name)).length),
               'src/**/*.suspense.test.ts',
+              'src/dialog/Dialog.hydration.test.ts',
+              'src/dialog/Dialog.parts.test.ts',
+              'src/dialog/Dialog.test.ts',
               'src/navigation-menu/NavigationMenu.test.ts',
+              'src/resizable/Resizable.hydration.test.ts',
+              'src/tabs/Tabs.hydration.test.ts',
               'test/as.test.ts',
               'test/measurements/as.test.ts',
               'test/measurements/dialog.test.ts',
+              'test/measurements/probes.test.ts',
             ]
           : ['src/**/*.test.ts', 'test/measurements/*.test.ts', 'test/as.test.ts'],
       exclude: [...configDefaults.exclude, '**/*.node.test.{ts,tsx}'],

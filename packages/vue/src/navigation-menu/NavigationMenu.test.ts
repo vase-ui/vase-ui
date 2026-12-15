@@ -17,7 +17,7 @@ import {
   shownOpacity,
 } from '../../test/animation';
 import { movePointerThrough, touchDrag } from '../../test/pointer';
-import { supports } from '../../test/probes';
+import { routerLinkTest } from '../../test/probes';
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { readAfter, readWhen } from '../../test/wait';
@@ -722,24 +722,21 @@ describe('the keys', () => {
     expect(document.activeElement).toBe(tabs[1]);
   });
 
-  test.runIf(supports.routerLink)(
-    'ArrowDown moves the focus between two router links in a content',
-    async () => {
-      mount(NavigationMenuRouterLinks);
-      await nextTick();
-      await placed();
-      const links = await waitFor(() => {
-        const found = document.querySelectorAll<HTMLAnchorElement>('[data-testid="popup"] a');
-        expect(found).toHaveLength(2);
-        return found;
-      });
-      await waitFor(() => expect(links[0]).toHaveAttribute('aria-current', 'page'));
-      expect(links[1]).not.toHaveAttribute('aria-current');
-      links[0]!.focus();
-      await userEvent.keyboard('{ArrowDown}');
-      expect(document.activeElement).toBe(links[1]);
-    },
-  );
+  routerLinkTest('ArrowDown moves the focus between two router links in a content', async () => {
+    mount(NavigationMenuRouterLinks);
+    await nextTick();
+    await placed();
+    const links = await waitFor(() => {
+      const found = document.querySelectorAll<HTMLAnchorElement>('[data-testid="popup"] a');
+      expect(found).toHaveLength(2);
+      return found;
+    });
+    await waitFor(() => expect(links[0]).toHaveAttribute('aria-current', 'page'));
+    expect(links[1]).not.toHaveAttribute('aria-current');
+    links[0]!.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(links[1]);
+  });
 });
 
 describe('the Tab order', () => {
