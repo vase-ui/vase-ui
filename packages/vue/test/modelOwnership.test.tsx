@@ -4,7 +4,7 @@ import { shallowRef } from 'vue';
 import { Field } from '@vase-ui/vue/field';
 import { Input } from '@vase-ui/vue/input';
 import { createRenderer, flushMicrotasks, screen } from '#test-utils';
-import DefaultModel from './fixtures/DefaultModel.vue';
+import DefaultModel from './DefaultModel.test.vue';
 
 const { render } = createRenderer();
 

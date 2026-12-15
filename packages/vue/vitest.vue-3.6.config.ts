@@ -4,34 +4,17 @@
 //   pnpm exec vitest run --config vitest.vue-3.6.config.ts
 import vue from '@vitejs/plugin-vue';
 import { playwright } from '@vitest/browser-playwright';
-import type { Plugin } from 'vite';
 import { configDefaults, defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
 import { appSupport, compileProbe } from './test/server/appSupport.ts';
 import { lockClipboard, unlockClipboard } from './test/server/clipboard.ts';
+import { compileFixturesAsVapor } from './test/server/compileFixturesAsVapor.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
 import { collectGarbage } from './test/server/collectGarbage.ts';
 import { contextOptions, engineInstances } from './test/server/engineInstances.ts';
 import { renderOnServer } from './test/server/renderOnServer.ts';
 import { failuresFor, files } from './test/vaporParts/failures.ts';
 import type { AppKind } from './test/render.ts';
-
-/**
- * Compiles the fixtures of a Vapor app in Vapor mode. The option `features.vapor` of plugin-vue
- * does not fit: plugin-vue keeps each compiled script for a parsed source, so a project would get
- * the script that another project compiled from the same source.
- */
-function vaporFixtures(): Plugin {
-  return {
-    name: 'vapor-fixtures',
-    enforce: 'pre',
-    transform(code, id) {
-      return /\/test\/fixtures\/\w+\.vue$/.test(id)
-        ? code.replace(/<script\b[^>]*\bsetup\b(?! vapor)/, (tag) => `${tag} vapor`)
-        : undefined;
-    },
-  };
-}
 
 /**
  * Gives the specs of each browser to the shards in turn, in the order of their files. Vitest puts
@@ -53,7 +36,7 @@ class RoundRobinSequencer extends BaseSequencer {
 function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfiguration {
   return {
     plugins: [
-      app.startsWith('vapor') && vaporFixtures(),
+      app.startsWith('vapor') && compileFixturesAsVapor(),
       (app === 'vapor' || app === 'vdom-interop') && compilePartsAsVapor(),
       vue(),
     ],
@@ -70,15 +53,24 @@ function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfi
           ? [
               ...Object.keys(files).filter((file) => Object.keys(failuresFor(file, name)).length),
               'src/**/*.suspense.test.ts',
+              'src/button/Button.hydration.test.ts',
+              'src/common/hydration.test.ts',
+              'src/common/styles.target.test.ts',
               'src/dialog/Dialog.hydration.test.ts',
               'src/dialog/Dialog.parts.test.ts',
               'src/dialog/Dialog.test.ts',
+              'src/menu/Menu.renders.test.ts',
               'src/navigation-menu/NavigationMenu.test.ts',
+              'src/popup/portal.test.ts',
+              'src/popup/viewport.test.ts',
               'src/resizable/Resizable.hydration.test.ts',
+              'src/select/Select.test.ts',
               'src/tabs/Tabs.hydration.test.ts',
               'test/as.test.ts',
               'test/measurements/as.test.ts',
               'test/measurements/dialog.test.ts',
+              'test/measurements/locale-provider.test.ts',
+              'test/measurements/popup.test.ts',
               'test/measurements/probes.test.ts',
             ]
           : ['src/**/*.test.ts', 'test/measurements/*.test.ts', 'test/as.test.ts'],

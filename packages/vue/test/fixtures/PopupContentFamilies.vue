@@ -11,7 +11,6 @@ import { Select } from '../../src/select';
 import { Tooltip } from '../../src/tooltip';
 import PopupContentDirective from './PopupContentDirective.vue';
 import PopupContentOnMounted from './PopupContentOnMounted.vue';
-import VaporPopupContentDirective from './VaporPopupContentDirective.vue';
 import type { PopupContentMode, PopupContentReading } from './popupContent';
 
 const props = defineProps({
@@ -42,7 +41,6 @@ const open = ref(props.defaultOpen);
 const contents = {
   onMounted: PopupContentOnMounted,
   directive: PopupContentDirective,
-  vaporDirective: VaporPopupContentDirective,
 };
 const content = computed(() => contents[props.mode]);
 </script>
