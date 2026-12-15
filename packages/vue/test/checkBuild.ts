@@ -1,4 +1,5 @@
 import { expect, inject } from 'vitest';
+import { getCurrentInstance, h } from 'vue';
 import { Button } from '@vase-ui/vue/button';
 import { Checkbox } from '@vase-ui/vue/checkbox';
 import { Input } from '@vase-ui/vue/input';
@@ -7,7 +8,8 @@ import { OTPField } from '@vase-ui/vue/otp-field';
 import { Toggle } from '@vase-ui/vue/toggle';
 import { ToggleGroup } from '@vase-ui/vue/toggle-group';
 import { Toolbar } from '@vase-ui/vue/toolbar';
-import { createTestApp } from './testApp';
+import { createRenderer } from './createRenderer';
+import { isVaporApp } from './testApp';
 import Buttons from './fixtures/Buttons.vue';
 import Inputs from './fixtures/Inputs.vue';
 import NumberFields from './fixtures/NumberFields.vue';
@@ -36,14 +38,24 @@ const parts = {
   Toolbar: Toolbar.Root,
 };
 
-const app = inject('app');
-const vaporParts = app === 'vapor' || app === 'vdom-interop';
-const root = createTestApp({})._component;
-expect('__vapor' in root, 'test app').toBe(inject('testApp') === 'vapor');
-expect(inject('testParts')).toBe(vaporParts ? 'vapor' : 'vdom');
-for (const [name, component] of Object.entries(fixtures)) {
-  expect('__vapor' in component, name).toBe(app.startsWith('vapor'));
+function checkComponents(components: Record<string, object>, vapor: boolean) {
+  for (const [name, component] of Object.entries(components)) {
+    expect('__vapor' in component && component.__vapor === true, name).toBe(vapor);
+  }
 }
-for (const [name, component] of Object.entries(parts)) {
-  expect('__vapor' in component, name).toBe(vaporParts);
-}
+
+checkComponents(fixtures, inject('app').startsWith('vapor'));
+checkComponents(parts, inject('testParts') === 'vapor');
+
+const { render } = createRenderer();
+let vaporRoot: boolean | undefined;
+const { unmount, container } = await render(() => {
+  const root = getCurrentInstance()?.root;
+  if (root) vaporRoot = 'vapor' in root && root.vapor === true;
+  return h('span');
+});
+unmount();
+container.remove();
+const vaporApp = inject('testApp') === 'vapor';
+expect(vaporRoot, 'createRenderer root').toBe(vaporApp);
+expect(isVaporApp, 'isVaporApp').toBe(vaporApp);

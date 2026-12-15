@@ -1,7 +1,8 @@
-import { afterEach, beforeAll, beforeEach, expect, onTestFinished, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, onTestFinished, vi } from 'vitest';
 import { reset } from '../src/common/error';
 import { countEndedTest, endedTests } from './endedTests';
 import { failOnReportedMessages } from './reportedMessages';
+import { checkFragmentChildren } from './vaporParts/checkFragmentChildren';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -25,7 +26,14 @@ if (typeof document !== 'undefined') {
   const browserSetTimeout = globalThis.setTimeout;
   const { commands, server, userEvent } = await import('vitest/browser');
   const { waitFor } = await import('./waitFor');
-  if (await commands.firstTestFile()) await import('./checkBuild');
+
+  // A suite can create a fixture vnode while Vitest collects its cases.
+  afterAll(checkFragmentChildren());
+
+  // A test must register its platform mock before the parts import the platform.
+  beforeAll(async () => {
+    if (await commands.firstTestFile()) await import('./checkBuild');
+  });
 
   // Firefox collects the garbage of the earlier test files of the page late. One cycle collection
   // then visits millions of objects and stops the page for some seconds, in the test that runs at

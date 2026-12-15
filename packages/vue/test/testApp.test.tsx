@@ -1,4 +1,4 @@
-import { expect, it, onTestFinished, vi } from 'vitest';
+import { expect, inject, it, onTestFinished, vi } from 'vitest';
 import * as Vue from 'vue';
 import { createTestApp, installPartsInterop } from './testApp';
 import VaporRoot from './VaporRoot.vue';
@@ -31,6 +31,16 @@ it('returns the same app without interop for virtual DOM parts', () => {
   const use = vi.spyOn(app, 'use');
   expect(installPartsInterop(app, 'vdom')).toBe(app);
   expect(use).not.toHaveBeenCalled();
+});
+
+it('uses the part mode of the project by default', () => {
+  const app = Vue.createApp(content);
+  const explicit = Vue.createApp(content);
+  const use = vi.spyOn(app, 'use');
+  const expected = vi.spyOn(explicit, 'use');
+  installPartsInterop(explicit, inject('testParts'));
+  expect(installPartsInterop(app)).toBe(app);
+  expect(use.mock.calls).toEqual(expected.mock.calls);
 });
 
 it('installs interop once for Vapor parts and returns the same app', () => {

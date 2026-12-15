@@ -26,9 +26,8 @@ export const isVaporApp = inject('testApp') === 'vapor';
 const vaporVersionMessage = `The projects \`vapor\` and \`vapor-parts\` need Vue 3.6. The installed Vue is ${Vue.version}. Run \`pnpm install:vue-3.6\` first.`;
 
 /**
- * Makes the app of a test. In the projects `vapor` and `vapor-parts`, it is a Vapor app
- * with `vaporInteropPlugin`. Its Vapor root component renders `root`.
- * In each other project it is an ordinary app.
+ * Makes a test app. Omit `mode` to use the test app mode of the project.
+ * A Vapor app uses `vaporInteropPlugin` and a Vapor root component that renders `root`.
  */
 export function createTestApp(root: Component, mode = inject('testApp')): App {
   if (mode === 'vdom') {
@@ -46,7 +45,8 @@ export function createTestApp(root: Component, mode = inject('testApp')): App {
 }
 
 /**
- * Installs the interop plugin when the parts compile as Vapor components, and returns the app.
+ * Installs the interop plugin for Vapor parts and returns the app.
+ * Omit `parts` to use the part mode of the project.
  * A virtual DOM app needs that plugin to render a Vapor part.
  * Call this function on each app that a test or a helper makes without `createTestApp`.
  */

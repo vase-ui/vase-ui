@@ -1,9 +1,6 @@
-import { afterAll, expect, it, TestRunner, type RunnerTestCase } from 'vitest';
+import { expect, it, TestRunner, type RunnerTestCase } from 'vitest';
 import { createCommentVNode, Fragment, h } from 'vue';
-import { checkFragmentChildren } from './checkFragmentChildren';
 import { causes, files } from './failures';
-
-afterAll(checkFragmentChildren());
 
 let collectionError: unknown;
 try {
