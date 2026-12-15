@@ -11,11 +11,12 @@ describe('StyleDisableScrollbar on a server, in ScrollArea.Root', () => {
       </CSPProvider>,
     );
 
-    expect(html).toBe(
+    // Vue adds fragment and branch markers around the root and the slot.
+    expect(html.replace(/<!--(?:\[\d*|\])-->/g, '')).toBe(
       [
-        '<!--[--><div style="position:relative;--scroll-area-corner-width:0px;--scroll-area-corner-height:0px;">',
+        '<div style="position:relative;--scroll-area-corner-width:0px;--scroll-area-corner-height:0px;">',
         '<style nonce="test-nonce">.vase-ui-disable-scrollbar{scrollbar-width:none}.vase-ui-disable-scrollbar::-webkit-scrollbar{display:none}</style>',
-        '<!--[-->Content<!--]--></div><!--]-->',
+        'Content</div>',
       ].join(''),
     );
   });

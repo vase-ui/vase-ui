@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { configDefaults } from 'vitest/config';
 import config from '../vitest.config';
 import vue36 from '../vitest.vue-3.6.config';
 
@@ -32,22 +33,20 @@ function byName(a: { name: string }, b: { name: string }) {
   return a.name.localeCompare(b.name);
 }
 
-it.each(['test', 'vue-minor'])(
-  'sets the app and part modes of each browser project in %s',
-  (mode) => {
-    const matrix = vue36({ command: 'serve', mode });
-    const instances = [];
-    for (const project of [...(config.test?.projects ?? []), ...(matrix.test?.projects ?? [])]) {
-      if (typeof project !== 'object' || !('test' in project)) continue;
-      const test = project.test;
-      for (const instance of test?.browser?.instances ?? []) {
-        instances.push({
-          name: instance.name ?? instance.browser,
-          browser: instance.browser,
-          provide: { ...test?.provide, ...instance.provide },
-        });
-      }
+it('sets the app and part modes of each browser project', () => {
+  const instances = [];
+  for (const project of [...(config.test?.projects ?? []), ...(vue36.test?.projects ?? [])]) {
+    if (typeof project !== 'object' || !('test' in project)) continue;
+    const test = project.test;
+    for (const instance of test?.browser?.instances ?? []) {
+      expect(test?.include).toEqual(['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}']);
+      expect(test?.exclude).toEqual([...configDefaults.exclude, '**/*.node.test.{ts,tsx}']);
+      instances.push({
+        name: instance.name ?? instance.browser,
+        browser: instance.browser,
+        provide: { ...test?.provide, ...instance.provide },
+      });
     }
-    expect(instances.sort(byName)).toEqual(expected.toSorted(byName));
-  },
-);
+  }
+  expect(instances.sort(byName)).toEqual(expected.toSorted(byName));
+});

@@ -1,10 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, inject, it, vi } from 'vitest';
 import { renderToString } from 'vue/server-renderer';
 import SinglePart from './SinglePart.vue';
 
 describe('SinglePart', () => {
   it('has no DOM in the node project', () => {
     expect(typeof document).toBe('undefined');
+  });
+
+  it('uses the part build of the project', () => {
+    expect('__vapor' in SinglePart && SinglePart.__vapor).toBe(inject('testParts') === 'vapor');
   });
 
   it('renders on a server', async () => {
