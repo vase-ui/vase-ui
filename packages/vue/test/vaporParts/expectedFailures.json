@@ -126,6 +126,18 @@
     "test/createRenderer.test.tsx": {
       "fails": {}
     },
+    "test/demos.contrast.test.tsx": {
+      "fails": {}
+    },
+    "test/demos.ownVariants.test.tsx": {
+      "fails": {}
+    },
+    "test/demos.popups.test.tsx": {
+      "fails": {}
+    },
+    "test/demos.test.tsx": {
+      "fails": {}
+    },
     "test/fireEvent.test.tsx": {
       "fails": {}
     },
