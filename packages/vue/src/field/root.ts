@@ -27,6 +27,7 @@ export interface FieldForParts {
 }
 
 export interface FieldLabel {
+  readonly connectedControlId: string | undefined;
   readonly id: string;
   /** The element of the label is a `<label>`. It is `true` until the mount. */
   readonly native: boolean;

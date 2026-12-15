@@ -32,9 +32,9 @@ const controlId = useId();
 const { element, setElement } = useElement<HTMLDivElement>();
 const inDisabledFieldset = useInDisabledFieldset(element);
 const control = shallowRef<FieldControl>();
-const { givenControlId, setGivenId } = usePendingControlId();
 const describers = shallowReactive<{ readonly id: string; readonly shown: boolean }[]>([]);
 const labels = shallowReactive<FieldLabel[]>([]);
+const { givenControlId, setGivenId } = usePendingControlId(labels, controlId);
 
 const isDisabled = computed(() => props.disabled || !!field?.disabled || inDisabledFieldset.value);
 const state = computed<FieldItemState>(() => ({ ...parts.state, disabled: isDisabled.value }));

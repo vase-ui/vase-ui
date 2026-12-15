@@ -9,6 +9,7 @@ import {
 } from 'vue';
 import { useIsHydrated } from '../common/hydration';
 import { givenId } from '../common/id';
+import type { FieldLabel } from './root';
 
 export interface FieldState {
   /** The focus left the control one time or more. */
@@ -171,12 +172,20 @@ export function joinDescribedBy(attrs: Record<string, unknown>, field: FieldForC
 }
 
 /** A label can mount while Suspense still holds the control. */
-export function usePendingControlId() {
+export function usePendingControlId(labels: readonly FieldLabel[], controlId: string) {
   const mounted = useIsHydrated();
   const givenControlId = shallowRef<() => string | undefined>();
   function setGivenId(id: () => string | undefined, afterLabel: boolean) {
-    // All labels must agree with the first label until the field hydrates.
-    const read = () => (afterLabel && !mounted.value ? undefined : id());
+    function read() {
+      // Suspense can leave the server input in the document after the field mounts.
+      if (
+        afterLabel &&
+        (!mounted.value || labels.some((label) => label.connectedControlId === controlId))
+      ) {
+        return undefined;
+      }
+      return id();
+    }
     givenControlId.value = read;
     onScopeDispose(() => {
       if (givenControlId.value === read) givenControlId.value = undefined;

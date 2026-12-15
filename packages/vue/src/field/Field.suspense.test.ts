@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import { recordValidate } from '../../test/field';
 import FieldControlId from '../../test/fixtures/FieldControlId.vue';
@@ -6,8 +7,9 @@ import FieldInitialValue from '../../test/fixtures/FieldInitialValue.vue';
 import FieldLabelDiscard from '../../test/fixtures/FieldLabelDiscard.vue';
 import FieldPendingChange from '../../test/fixtures/FieldPendingChange.vue';
 import FieldPendingFirst from '../../test/fixtures/FieldPendingFirst.vue';
+import FieldPendingHydration from '../../test/fixtures/FieldPendingHydration.vue';
 import FieldSuspense from '../../test/fixtures/FieldSuspense.vue';
-import { mount } from '../../test/render';
+import { hydrate, mount, renderOnServer, settle } from '../../test/render';
 import { mountPending, replacementTest, showPending, suspenseTest } from '../../test/suspense';
 import { waitFor } from '../../test/waitFor';
 
@@ -18,6 +20,32 @@ suspenseTest('the input drops the description and error that Suspense discards',
   await discard();
   expect(input).not.toHaveAttribute('aria-describedby');
 });
+
+suspenseTest.each(['Root', 'Item'])(
+  'a label in Field.%s focuses the server input before and after Suspense reveals it',
+  async (part) => {
+    const item = part === 'Item';
+    const root = await renderOnServer('FieldPendingHydration', { item });
+    const label = root.querySelector('label')!;
+    const input = root.querySelector('input')!;
+    const serverId = input.id;
+    expect(serverId).not.toBe('own');
+    const gate = Promise.withResolvers<void>();
+    hydrate(FieldPendingHydration, { item, gate: gate.promise }, root);
+    await settle();
+    expect(input).toHaveAttribute('id', serverId);
+    await userEvent.click(label);
+    expect(input).toHaveFocus();
+    expect(label).toHaveAttribute('for', serverId);
+
+    input.blur();
+    gate.resolve();
+    await waitFor(() => expect(input).toHaveAttribute('id', 'own'));
+    expect(label).toHaveAttribute('for', 'own');
+    await userEvent.click(label);
+    expect(input).toHaveFocus();
+  },
+);
 
 suspenseTest('labels forget the ids of controls that Suspense discards', async () => {
   const scene = reactive({ pending: true });
