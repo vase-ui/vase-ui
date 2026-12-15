@@ -21,12 +21,12 @@ defineProps<{
       >
         <template #element="{ props, elementRef }">
           <section v-bind="props" :ref="elementRef">
-            <PartForm data-testid="inner">{{ onInnerRender() }}Content</PartForm>
+            <PartForm :on-render="onInnerRender">Content</PartForm>
           </section>
         </template>
       </DatePicker.Positioner>
       <DatePicker.Positioner v-else data-testid="positioner" :data-active="scene.active">
-        <PartForm data-testid="inner">{{ onInnerRender() }}Content</PartForm>
+        <PartForm :on-render="onInnerRender">Content</PartForm>
       </DatePicker.Positioner>
     </Popover.Portal>
   </DatePicker.Root>

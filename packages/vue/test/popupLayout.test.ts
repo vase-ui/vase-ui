@@ -1,5 +1,6 @@
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { nextTick, reactive } from 'vue';
+import { Toast } from '@vase-ui/vue/toast';
 import { screen, waitFor, waitSingleFrame } from '#test-utils';
 import NavigationLayout from './fixtures/NavigationLayout.vue';
 import PopupMargin from './fixtures/PopupMargin.vue';
@@ -107,8 +108,16 @@ describe('VUE-194: the transform origin of a popup with a margin', () => {
       const anchor = document.body.appendChild(document.createElement('div'));
       anchor.style.cssText = 'position: fixed; left: 100px; top: 200px; width: 50px; height: 20px';
       onTestFinished(() => anchor.remove());
-      mount(PopupMargin, { family, anchor });
-      const positioner = () => screen.getByTestId('positioner');
+      const toastManager = family === 'an anchored Toast' ? Toast.createToastManager() : undefined;
+      mount(PopupMargin, { family, anchor, toastManager });
+      const positionerId = toastManager
+        ? toastManager.add({
+            description: 'Copied',
+            timeout: 0,
+            positionerProps: { anchor, side: 'bottom', align: 'center', sideOffset: 8 },
+          })
+        : 'positioner';
+      const positioner = () => screen.getByTestId(positionerId);
       await waitFor(() => expect(positioner().style.opacity).toBe(''));
       await waitFor(() =>
         expect(positioner().style.getPropertyValue('--transform-origin')).toMatch(/px/),

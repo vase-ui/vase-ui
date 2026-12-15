@@ -1,7 +1,6 @@
 export * from '../src/common/testUtils';
 export { pasteText } from './clipboard';
 export { createRenderer, waitForLaterMillisecond } from './createRenderer';
-export { installPartsInterop, isVaporApp } from './testApp';
 export { mockBrowserToday, mockToday } from './mockBrowserToday';
 export { mockRuntimeDateTimeLocale, mockRuntimeLocale } from './mockRuntimeLocale';
 export {

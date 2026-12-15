@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
+import { computed, mergeProps, onMounted, onUpdated, useAttrs } from 'vue';
 import type { ElementSlotProps } from '../../src/types';
 import { useElement } from '../../src/use-element';
 
@@ -8,11 +8,18 @@ interface NoticeState {
   tone: 'info' | 'warning';
 }
 defineOptions({ inheritAttrs: false });
-const { tone = 'info' } = defineProps<{ tone?: NoticeState['tone'] }>();
+const { tone = 'info', onRender } = defineProps<{
+  tone?: NoticeState['tone'];
+  onRender?: () => void;
+}>();
 defineSlots<{
   default?(scope: { state: NoticeState }): unknown;
   element?(scope: ElementSlotProps<NoticeState>): unknown;
 }>();
+if (onRender) {
+  onMounted(onRender);
+  onUpdated(onRender);
+}
 const attrs = useAttrs();
 const { element, setElement } = useElement();
 const state = computed<NoticeState>(() => ({ tone }));

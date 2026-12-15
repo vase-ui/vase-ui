@@ -10,6 +10,8 @@ import { ToggleGroup } from '@vase-ui/vue/toggle-group';
 import { Toolbar } from '@vase-ui/vue/toolbar';
 import { createRenderer } from './createRenderer';
 import { isVaporApp } from './testApp';
+import MultiPartItem from './package-check/src/multi-part/item/MultiPartItem.vue';
+import SinglePart from './package-check/src/single-part/SinglePart.vue';
 import Buttons from './fixtures/Buttons.vue';
 import Inputs from './fixtures/Inputs.vue';
 import NumberFields from './fixtures/NumberFields.vue';
@@ -31,8 +33,10 @@ const parts = {
   Button,
   Checkbox,
   Input,
+  MultiPartItem,
   NumberField: NumberField.Root,
   OTPField: OTPField.Root,
+  SinglePart,
   Toggle,
   ToggleGroup,
   Toolbar: Toolbar.Root,

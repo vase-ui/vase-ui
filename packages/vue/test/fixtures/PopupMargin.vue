@@ -7,11 +7,11 @@ import { Menubar } from '@vase-ui/vue/menubar';
 import { NavigationMenu } from '@vase-ui/vue/navigation-menu';
 import { PreviewCard } from '@vase-ui/vue/preview-card';
 import { Select } from '@vase-ui/vue/select';
-import { Toast } from '@vase-ui/vue/toast';
+import { Toast, type ToastManager } from '@vase-ui/vue/toast';
 import { Tooltip } from '@vase-ui/vue/tooltip';
 import MarginToast from './MarginToast.vue';
 
-const props = defineProps<{ family: string; anchor: HTMLElement }>();
+const props = defineProps<{ family: string; anchor: HTMLElement; toastManager?: ToastManager }>();
 const popup = { 'data-testid': 'popup', style: 'width: 120px; margin: 16px' };
 const placement = {
   'data-testid': 'positioner',
@@ -135,5 +135,7 @@ const placement = {
       </Autocomplete.Positioner>
     </Autocomplete.Portal>
   </Autocomplete.Root>
-  <Toast.Provider v-else><MarginToast :popup="popup" :anchor="anchor" /></Toast.Provider>
+  <Toast.Provider v-else :toast-manager="toastManager">
+    <MarginToast :popup="popup" />
+  </Toast.Provider>
 </template>

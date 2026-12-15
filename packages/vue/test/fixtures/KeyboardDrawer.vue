@@ -173,14 +173,16 @@ const fixed = 'position: fixed; left: 0; top: calc(360px - var(--drawer-keyboard
             <template v-else-if="content === 'disabled label' || content === 'label button'">
               <label data-testid="label" for="note">Note</label>
               <input
+                v-if="content === 'disabled label'"
                 data-testid="input"
                 id="note"
                 type="text"
-                :disabled="content === 'disabled label'"
+                disabled
               />
-              <button v-if="content === 'label button'" data-testid="other" type="button">
-                Other
-              </button>
+              <template v-else>
+                <input data-testid="input" id="note" />
+                <button data-testid="other" type="button">Other</button>
+              </template>
             </template>
             <div v-else-if="content === 'editor'" data-testid="editor" contenteditable="true">
               Edit me
