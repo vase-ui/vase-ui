@@ -1,0 +1,48 @@
+import { expect, it } from 'vitest';
+import config from '../vitest.config';
+import vue36 from '../vitest.vue-3.6.config';
+
+const browsers = ['chromium', 'firefox', 'webkit'];
+const ordinary = { app: 'vdom', testApp: 'vdom', testParts: 'vdom' };
+const setups = [
+  ['vdom app, vdom parts', ordinary],
+  ['vapor app, vdom parts', { app: 'vapor-interop', testApp: 'vdom', testParts: 'vdom' }],
+  ['vdom app, vapor parts', { app: 'vdom-interop', testApp: 'vdom', testParts: 'vapor' }],
+  ['vapor app, vapor parts', { app: 'vapor', testApp: 'vdom', testParts: 'vapor' }],
+] as const;
+const expected = [
+  ...browsers.map((browser) => ({ name: browser, browser, provide: ordinary })),
+  { name: 'vapor', browser: 'chromium', provide: { ...ordinary, testApp: 'vapor' } },
+  {
+    name: 'vapor-parts',
+    browser: 'chromium',
+    provide: { app: 'vapor-interop', testApp: 'vapor', testParts: 'vapor' },
+  },
+  ...setups.flatMap(([setup, provide]) =>
+    browsers.map((browser) => ({ name: `${setup} (${browser})`, browser, provide })),
+  ),
+];
+
+function byName(a: { name: string }, b: { name: string }) {
+  return a.name.localeCompare(b.name);
+}
+
+it.each(['test', 'vue-minor'])(
+  'sets the app and part modes of each browser project in %s',
+  (mode) => {
+    const matrix = vue36({ command: 'serve', mode });
+    const instances = [];
+    for (const project of [...(config.test?.projects ?? []), ...(matrix.test?.projects ?? [])]) {
+      if (typeof project !== 'object' || !('test' in project)) continue;
+      const test = project.test;
+      for (const instance of test?.browser?.instances ?? []) {
+        instances.push({
+          name: instance.name ?? instance.browser,
+          browser: instance.browser,
+          provide: { ...test?.provide, ...instance.provide },
+        });
+      }
+    }
+    expect(instances.sort(byName)).toEqual(expected.toSorted(byName));
+  },
+);

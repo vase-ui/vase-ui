@@ -46,7 +46,7 @@ pnpm --filter @vase-ui/vue exec playwright install chromium firefox webkit
 | `pnpm docs:ios-backdrop` | Opens the first demo of the Dialog, Alert Dialog and Drawer pages on the built site, with the page scrolled. It applies the rules that only Safari on iOS applies, and it fails when the backdrop does not cover the view. It runs in Chromium, Firefox and WebKit. Run `pnpm docs:build` first. |
 | `pnpm test:vapor` | Runs the browser tests in Chromium. `createRenderer` of `#test-utils` then mounts each test in a Vapor app. It needs Vue 3.6. |
 | `pnpm test:vapor-parts` | Compiles the parts as Vapor components and runs the files for `vapor-parts` in `packages/vue/test/vaporParts/expectedFailures.json` in Chromium. It needs Vue 3.6, and it runs alone. |
-| `pnpm --filter @vase-ui/vue test:vue-3.6` | Runs the browser tests of the `.test.ts` files of `src` and `test/measurements`, and of `test/as.test.ts`, with Vue 3.6. Each file runs in four setups: a virtual DOM app or a Vapor app, with the parts compiled in either mode. |
+| `pnpm --filter @vase-ui/vue test:vue-3.6` | Runs the `.test.ts` files of `src` and `test/measurements` and the tests of `as`, `testApp` and `vaporParts`. Each file runs in all four combinations of virtual DOM and Vapor apps and parts. |
 | `pnpm test:nuxt` | Tests the Nuxt fixture, `fixtures/nuxt`, which uses the Nuxt module of the package. It runs a production build, then the development server, in Chromium. Then it runs a production build with no `Temporal` in Chromium, Firefox and WebKit. Run `pnpm build` first. |
 | `pnpm --filter @vase-ui/nuxt-fixture typecheck` | Runs `nuxt prepare`, then `vue-tsc` on the app of the Nuxt fixture. Run `pnpm build` first. |
 

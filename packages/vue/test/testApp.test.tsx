@@ -1,41 +1,55 @@
-import { expect, it, vi } from 'vitest';
-import { createApp, defineComponent, getCurrentInstance } from 'vue';
-import type { ComponentInternalInstance } from 'vue';
-import { createRenderer, installPartsInterop, isVaporApp, isVaporParts } from '#test-utils';
+import { expect, inject, it, onTestFinished, vi } from 'vitest';
+import * as Vue from 'vue';
+import { createTestApp, installPartsInterop } from './testApp';
+import VaporRoot from './VaporRoot.vue';
 
-const { render } = createRenderer();
+const content = () => Vue.h('span', 'Content');
 
-it('mounts the test in a Vapor app only in the Vapor projects', async ({ task }) => {
-  let root: ComponentInternalInstance['parent'] = null;
-  const Probe = defineComponent({
-    setup() {
-      root = getCurrentInstance();
-      while (root?.parent) {
-        root = root.parent;
-      }
-      return () => <span />;
-    },
-  });
+function mountContent(mode: 'vdom' | 'vapor') {
+  const app = createTestApp(content, mode);
+  const container = document.createElement('div');
+  app.mount(container);
+  onTestFinished(() => app.unmount());
+  expect(container.textContent).toBe('Content');
+  return app._component;
+}
 
-  await render(<Probe />);
-
-  // The instance of a Vapor component has `vapor: true`.
-  expect((root as { vapor?: boolean } | null)?.vapor === true).toBe(
-    task.file.projectName === 'vapor' || task.file.projectName === 'vapor-parts',
-  );
+it('mounts the content as the root of a virtual DOM app', () => {
+  expect(mountContent('vdom')).toBe(content);
 });
 
-it('reports the component mode of the project', ({ task }) => {
-  expect(isVaporParts).toBe(task.file.projectName === 'vapor-parts');
-  expect(isVaporApp).toBe(
-    task.file.projectName === 'vapor' || task.file.projectName === 'vapor-parts',
-  );
+it('mounts the content inside a Vapor root with interop', () => {
+  if (!('createVaporApp' in Vue)) {
+    expect(() => createTestApp(content, 'vapor')).toThrow('need Vue 3.6');
+    return;
+  }
+  expect(mountContent('vapor')).toMatchObject(VaporRoot);
 });
 
-it('installs interop on an ordinary app only for Vapor parts, and returns that app', () => {
-  const app = createApp({ render: () => <span /> });
+it('returns the same app without interop for virtual DOM parts', () => {
+  const app = Vue.createApp(content);
   const use = vi.spyOn(app, 'use');
+  expect(installPartsInterop(app, 'vdom')).toBe(app);
+  expect(use).not.toHaveBeenCalled();
+});
 
+it('uses the part mode of the project by default', () => {
+  const app = Vue.createApp(content);
+  const explicit = Vue.createApp(content);
+  const use = vi.spyOn(app, 'use');
+  const expected = vi.spyOn(explicit, 'use');
+  installPartsInterop(explicit, inject('testParts'));
   expect(installPartsInterop(app)).toBe(app);
-  expect(use).toHaveBeenCalledTimes(isVaporParts ? 1 : 0);
+  expect(use.mock.calls).toEqual(expected.mock.calls);
+});
+
+it('installs interop once for Vapor parts and returns the same app', () => {
+  const app = Vue.createApp(content);
+  const use = vi.spyOn(app, 'use');
+  if (!('vaporInteropPlugin' in Vue)) {
+    expect(() => installPartsInterop(app, 'vapor')).toThrow('need Vue 3.6');
+    return;
+  }
+  expect(installPartsInterop(app, 'vapor')).toBe(app);
+  expect(use).toHaveBeenCalledExactlyOnceWith(Vue.vaporInteropPlugin);
 });

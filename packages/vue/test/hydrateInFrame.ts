@@ -4,12 +4,10 @@ import type { hydrateComponent } from './hydrateComponent';
 
 // Vue 3.6.0-rc.18 keeps the fragment end when the client adds items. Then
 // `data-allow-mismatch="children"` covers them (https://github.com/vuejs/core/pull/15987).
-export function extraItemMessages(vapor: boolean) {
+export function extraItemMessages() {
   const rcOf36 = /^3\.6\.0-rc\.(\d+)$/.exec(version);
   const logsMismatch = version.startsWith('3.5.') || (rcOf36 !== null && Number(rcOf36[1]) < 18);
-  return !vapor && logsMismatch
-    ? ['console.error: Hydration completed but contains mismatches.']
-    : [];
+  return logsMismatch ? ['console.error: Hydration completed but contains mismatches.'] : [];
 }
 
 /**

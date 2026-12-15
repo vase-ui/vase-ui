@@ -1,7 +1,6 @@
-import { describe, expect, inject, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
-import { ToggleGroup } from '@vase-ui/vue/toggle-group';
 import ToggleGroupInSlot from '../../test/fixtures/ToggleGroupInSlot.vue';
 import ToggleGroupInToolbar from '../../test/fixtures/ToggleGroupInToolbar.vue';
 import ToggleGroupParts from '../../test/fixtures/ToggleGroupParts.vue';
@@ -51,13 +50,6 @@ function record(log: string[], attrs: Record<string, unknown> = {}, write = fals
 }
 
 const focused = () => (document.activeElement as HTMLElement).id || 'none';
-
-test('the project compiles ToggleGroup and the fixtures in the modes of its app', () => {
-  const app = inject('app');
-  const isVapor = (component: object) => '__vapor' in component;
-  expect(isVapor(ToggleGroup)).toBe(app === 'vapor' || app === 'vdom-interop');
-  expect(isVapor(ToggleGroupParts)).toBe(app.startsWith('vapor'));
-});
 
 describe('the element', () => {
   test('is one div with role group, data-orientation and the attributes of the developer; it has no aria-orientation', async () => {

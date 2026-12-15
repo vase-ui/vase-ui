@@ -1,7 +1,7 @@
 // Measurements with native elements and plain Vue, with no code of the library, for DateField and
 // TimeField. Each one states what the browser or Vue does, so that a part has code only where they
 // do not do it.
-import { afterEach, describe, expect, inject, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import { cdp, server, userEvent } from 'vitest/browser';
 import MeasureHydratedList, { type MeasuredItem } from '../fixtures/MeasureHydratedList.vue';
 import { extraItemMessages, hydrateInFrame } from '../hydrateInFrame';
@@ -229,9 +229,6 @@ function rightItems(items: MeasuredItem[]) {
   );
 }
 
-// The fixture compiles as a Vapor component in these setups of `vitest.vue-3.6.config.ts`.
-const isVaporFixture = ['vapor', 'vapor-interop'].includes(inject('app'));
-
 describe('Vue hydrates a list of inputs and spans that differs from the server HTML', () => {
   // `data-allow-mismatch` on the list covers the text of each span, and on each input its
   // attributes. Vue keeps each element of the same tag, and an element of another tag goes.
@@ -269,7 +266,7 @@ describe('Vue hydrates a list of inputs and spans that differs from the server H
       serverRoot,
     );
     expect(shownItems(container)).toEqual(rightItems(clientItems));
-    expect(takeReportedMessages()).toEqual(extraItemMessages(isVaporFixture));
+    expect(takeReportedMessages()).toEqual(extraItemMessages());
   });
 
   test('without `data-allow-mismatch`, Vue warns for a text', async () => {

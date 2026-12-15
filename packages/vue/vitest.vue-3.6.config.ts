@@ -1,12 +1,11 @@
-// Runs the browser tests of the `.test.ts` files of `src` and `test/measurements`, and of
-// `test/as.test.ts`, with Vue 3.6, in the setups of virtual DOM and Vapor. Run
+// Runs the browser tests with Vue 3.6 in the four setups of virtual DOM and Vapor. Run
 // `pnpm install:vue-3.6` at the root of the repository first. Then run:
 //   pnpm exec vitest run --config vitest.vue-3.6.config.ts
 import vue from '@vitejs/plugin-vue';
 import { playwright } from '@vitest/browser-playwright';
 import { configDefaults, defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
-import { appSupport, compileProbe } from './test/server/appSupport.ts';
+import { appSupport, compileProbe, firstTestFile } from './test/server/appSupport.ts';
 import { lockClipboard, unlockClipboard } from './test/server/clipboard.ts';
 import { compileFixturesAsVapor } from './test/server/compileFixturesAsVapor.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
@@ -34,10 +33,11 @@ class RoundRobinSequencer extends BaseSequencer {
 }
 
 function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfiguration {
+  const vaporParts = app === 'vapor' || app === 'vdom-interop';
   return {
     plugins: [
       app.startsWith('vapor') && compileFixturesAsVapor(),
-      (app === 'vapor' || app === 'vdom-interop') && compilePartsAsVapor(),
+      vaporParts && compilePartsAsVapor(),
       vue(),
     ],
     define: {
@@ -51,37 +51,57 @@ function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfi
       include:
         mode === 'vue-minor'
           ? [
-              ...Object.keys(files).filter((file) => Object.keys(failuresFor(file, name)).length),
-              'src/**/*.suspense.test.ts',
-              'src/button/Button.hydration.test.ts',
-              'src/common/hydration.test.ts',
-              'src/common/styles.target.test.ts',
-              'src/dialog/Dialog.hydration.test.ts',
-              'src/dialog/Dialog.parts.test.ts',
-              'src/dialog/Dialog.test.ts',
-              'src/menu/Menu.renders.test.ts',
-              'src/navigation-menu/NavigationMenu.test.ts',
-              'src/popup/portal.test.ts',
-              'src/popup/viewport.test.ts',
-              'src/resizable/Resizable.hydration.test.ts',
-              'src/select/Select.test.ts',
-              'src/tabs/Tabs.hydration.test.ts',
-              'test/as.test.ts',
-              'test/measurements/as.test.ts',
-              'test/measurements/combobox.test.ts',
-              'test/measurements/dialog.test.ts',
-              'test/measurements/locale-provider.test.ts',
-              'test/measurements/popup.test.ts',
-              'test/measurements/probes.test.ts',
-              'test/measurements/scroll-area.test.ts',
-              'test/measurements/select.test.ts',
-              'test/measurements/toast.test.ts',
+              ...new Set([
+                ...Object.keys(files).filter((file) => Object.keys(failuresFor(file, name)).length),
+                'src/**/*.suspense.test.ts',
+                'src/button/Button.hydration.test.ts',
+                'src/button/Button.test.ts',
+                'src/common/hydration.test.ts',
+                'src/common/styles.target.test.ts',
+                'src/date-field/DateField.hydration.test.ts',
+                'src/dialog/Dialog.hydration.test.ts',
+                'src/dialog/Dialog.parts.test.ts',
+                'src/dialog/Dialog.test.ts',
+                'src/input/Input.test.ts',
+                'src/menu/Menu.renders.test.ts',
+                'src/navigation-menu/NavigationMenu.test.ts',
+                'src/number-field/NumberField.test.ts',
+                'src/otp-field/OTPField.test.ts',
+                'src/popup/portal.test.ts',
+                'src/popup/viewport.test.ts',
+                'src/resizable/Resizable.hydration.test.ts',
+                'src/select/Select.test.ts',
+                'src/tabs/Tabs.hydration.test.ts',
+                'src/time-field/TimeField.hydration.test.ts',
+                'src/toggle-group/ToggleGroup.test.ts',
+                'src/toggle/Toggle.test.ts',
+                'src/toolbar/Toolbar.test.ts',
+                'test/as.test.ts',
+                'test/measurements/as.test.ts',
+                'test/measurements/combobox.test.ts',
+                'test/measurements/date-time-field.test.ts',
+                'test/measurements/dialog.test.ts',
+                'test/measurements/locale-provider.test.ts',
+                'test/measurements/popup.test.ts',
+                'test/measurements/probes.test.ts',
+                'test/measurements/scroll-area.test.ts',
+                'test/measurements/select.test.ts',
+                'test/measurements/toast.test.ts',
+                'test/testApp.test.tsx',
+                'test/vaporParts/vaporParts.test.tsx',
+              ]),
             ]
-          : ['src/**/*.test.ts', 'test/measurements/*.test.ts', 'test/as.test.ts'],
+          : [
+              'src/**/*.test.ts',
+              'test/measurements/*.test.ts',
+              'test/as.test.ts',
+              'test/testApp.test.tsx',
+              'test/vaporParts/vaporParts.test.tsx',
+            ],
       exclude: [...configDefaults.exclude, '**/*.node.test.{ts,tsx}'],
       retry: 0,
       setupFiles: ['./test/setup.ts', './test/vaporParts/expectFailures.ts'],
-      provide: { app, testApp: 'vdom', testParts: 'vdom' },
+      provide: { app, testApp: 'vdom', testParts: vaporParts ? 'vapor' : 'vdom' },
       browser: {
         enabled: true,
         provider: playwright({ contextOptions }),
@@ -90,6 +110,7 @@ function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfi
         commands: {
           appSupport,
           compileProbe,
+          firstTestFile,
           collectGarbage,
           lockClipboard,
           renderOnServer,

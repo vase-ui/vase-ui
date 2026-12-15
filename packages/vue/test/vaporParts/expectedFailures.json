@@ -20,6 +20,9 @@
     "src/button/Button.hydration.test.ts": {
       "fails": {}
     },
+    "src/button/Button.test.ts": {
+      "fails": {}
+    },
     "src/common/hydration.test.ts": {
       "fails": {}
     },
@@ -30,6 +33,9 @@
       "fails": {}
     },
     "src/common/styles.test.tsx": {
+      "fails": {}
+    },
+    "src/date-field/DateField.hydration.test.ts": {
       "fails": {}
     },
     "src/dialog/Dialog.hydration.test.ts": {
@@ -51,7 +57,16 @@
         }
       }
     },
+    "src/input/Input.test.ts": {
+      "fails": {}
+    },
     "src/menu/Menu.renders.test.ts": {
+      "fails": {}
+    },
+    "src/number-field/NumberField.test.ts": {
+      "fails": {}
+    },
+    "src/otp-field/OTPField.test.ts": {
       "fails": {}
     },
     "src/popup/portal.test.ts": {
@@ -66,7 +81,22 @@
     "src/select/Select.test.ts": {
       "fails": {}
     },
+    "src/time-field/TimeField.hydration.test.ts": {
+      "fails": {}
+    },
+    "src/toggle-group/ToggleGroup.test.ts": {
+      "fails": {}
+    },
+    "src/toggle/Toggle.test.ts": {
+      "fails": {}
+    },
+    "src/toolbar/Toolbar.test.ts": {
+      "fails": {}
+    },
     "test/measurements/combobox.test.ts": {
+      "fails": {}
+    },
+    "test/measurements/date-time-field.test.ts": {
       "fails": {}
     },
     "test/measurements/locale-provider.test.ts": {
