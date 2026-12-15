@@ -177,11 +177,29 @@ const rows: { name: string; changes: Change[]; selection: Selection; files?: str
   },
   {
     name: 'a demo: Vitest finds its test files in the module graph',
+    changes: modified('docs/demos/slider/marks/css-modules/index.vue'),
+    selection: {
+      tests: 'related',
+      related: ['docs/demos/slider/marks/css-modules/index.vue'],
+      fixtures: false,
+    },
+  },
+  {
+    name: 'the CSS Modules variant of a hero demo runs the fixtures',
     changes: modified('docs/demos/slider/hero/css-modules/index.vue'),
     selection: {
       tests: 'related',
       related: ['docs/demos/slider/hero/css-modules/index.vue'],
-      fixtures: false,
+      fixtures: true,
+    },
+  },
+  {
+    name: 'a style sheet that a family shares with its hero demo runs the fixtures',
+    changes: modified('docs/demos/accordion/_index.module.css'),
+    selection: {
+      tests: 'related',
+      related: ['docs/demos/accordion/_index.module.css'],
+      fixtures: true,
     },
   },
   {

@@ -5,7 +5,6 @@ import { defaultClientConditions, defaultServerConditions, type Plugin } from 'v
 import { defineConfig } from 'vitest/config';
 
 const demos = resolve(import.meta.dirname, '../../../docs/demos');
-const icon = /^const (\w+): FunctionalComponent = /gm;
 
 // Only the demos get a marker here. The parts must get it from the package.
 function vaporDemos(): Plugin {
@@ -14,16 +13,7 @@ function vaporDemos(): Plugin {
     enforce: 'pre',
     transform(code, id) {
       if (!id.startsWith(`${demos}/`) || !id.endsWith('.vue')) return;
-      const source = code.replace('<script setup', '<script setup vapor');
-      const icons = [...source.matchAll(icon)].map(([, name]) => name);
-      if (!icons.length) return source;
-      const wrappers = icons.map((name) => `const ${name} = vaporIcon(${name}Source);`);
-      return source
-        .replace(icon, 'const $1Source: FunctionalComponent = ')
-        .replace(
-          '</script>',
-          `import { vaporIcon } from '${import.meta.dirname}/vaporIcon.mjs';\n${wrappers.join('\n')}\n</script>`,
-        );
+      return code.replace('<script setup', '<script setup vapor');
     },
   };
 }
@@ -62,6 +52,10 @@ export default defineConfig(({ mode }) => {
         fileName: () => 'heroes.js',
       },
     },
-    test: { include: ['heroes.test.ts'] },
+    test: {
+      include: ['heroes.test.ts'],
+      // Use the same class names as the client build for hydration.
+      css: { include: [/\.css$/], modules: { classNameStrategy: 'scoped' } },
+    },
   };
 });

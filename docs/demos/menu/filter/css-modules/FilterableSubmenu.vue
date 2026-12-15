@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Menu } from '@vase-ui/vue/menu';
 import styles from './index.module.css';
 
@@ -16,33 +14,6 @@ function getSubmenuOffset({ side }: { side: Menu.Positioner.Props['side'] }) {
   return side === 'top' || side === 'bottom' ? 4 : -4;
 }
 
-const ClearIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm3.5 3.5 9 9m0-9-9 9' })],
-  );
-
-const CaretRightIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M6 12V4l4.5 4z' })],
-  );
-
 const popupHiddenClass = styles.PopupHidden;
 </script>
 
@@ -51,7 +22,9 @@ const popupHiddenClass = styles.PopupHidden;
     <Menu.SubmenuRoot>
       <Menu.SubmenuTrigger :class="styles.SubmenuTrigger">
         {{ label }}
-        <CaretRightIcon />
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="display: block">
+          <path d="M6 12V4l4.5 4z" />
+        </svg>
       </Menu.SubmenuTrigger>
       <Menu.Portal>
         <Menu.Positioner
@@ -68,7 +41,16 @@ const popupHiddenClass = styles.PopupHidden;
                   :placeholder="placeholder"
                 />
                 <Menu.Clear :class="styles.Clear">
-                  <ClearIcon />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    style="display: block"
+                  >
+                    <path d="m3.5 3.5 9 9m0-9-9 9" />
+                  </svg>
                 </Menu.Clear>
               </div>
               <Menu.Empty :class="styles.Empty">{{ emptyText }}</Menu.Empty>

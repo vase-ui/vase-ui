@@ -1,23 +1,8 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { NavigationMenu } from '@vase-ui/vue/navigation-menu';
 import styles from './index.module.css';
 
 const transition = { enterFromClass: styles.EnterFrom, leaveToClass: styles.LeaveTo };
-
-const CaretDownIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M12 6H4l4 4.5z' })],
-  );
 
 const base = import.meta.env.BASE_URL;
 
@@ -72,7 +57,15 @@ const handbookLinks = [
         <NavigationMenu.Trigger :class="styles.Trigger">
           Overview
           <NavigationMenu.Icon :class="styles.Icon">
-            <CaretDownIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              style="display: block"
+            >
+              <path d="M12 6H4l4 4.5z" />
+            </svg>
           </NavigationMenu.Icon>
         </NavigationMenu.Trigger>
         <NavigationMenu.Content :class="styles.Content" :transition="transition">
@@ -92,7 +85,15 @@ const handbookLinks = [
         <NavigationMenu.Trigger :class="styles.Trigger">
           Handbook
           <NavigationMenu.Icon :class="styles.Icon">
-            <CaretDownIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              style="display: block"
+            >
+              <path d="M12 6H4l4 4.5z" />
+            </svg>
           </NavigationMenu.Icon>
         </NavigationMenu.Trigger>
         <NavigationMenu.Content :class="styles.Content" :transition="transition">

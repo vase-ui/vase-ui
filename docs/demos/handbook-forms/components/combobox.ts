@@ -1,6 +1,7 @@
 import { h, mergeProps, Transition } from 'vue';
 import type { FunctionalComponent } from 'vue';
 import { Combobox } from '@vase-ui/vue/combobox';
+import ClearIcon from './ClearIcon.vue';
 import { withProps } from './withProps';
 
 export const Root = Combobox.Root;
@@ -26,7 +27,7 @@ const ClearWrapper: FunctionalComponent = (_, { attrs, slots }) =>
       },
       attrs,
     ),
-    { ...slots, default: () => h(XIcon) },
+    { ...slots, default: () => h(ClearIcon) },
   );
 ClearWrapper.inheritAttrs = false;
 export const Clear = ClearWrapper as unknown as typeof Combobox.Clear;
@@ -91,29 +92,3 @@ export const Item = withProps(Combobox.Item, {
   class:
     'grid cursor-default grid-cols-[1rem_1fr] items-center gap-2 p-2 text-sm leading-4 outline-none select-none data-highlighted:relative data-highlighted:z-0 data-highlighted:text-white data-highlighted:before:absolute data-highlighted:before:inset-0 data-highlighted:before:z-[-1] data-highlighted:before:bg-neutral-950 dark:data-highlighted:text-neutral-950 dark:data-highlighted:before:bg-white',
 });
-
-const ICON_PROPS = {
-  width: '16',
-  height: '16',
-  viewBox: '0 0 16 16',
-  style: { display: 'block' },
-};
-
-export const CaretDownIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', mergeProps({ ...ICON_PROPS, fill: 'currentColor' }, attrs), [
-    h('path', { d: 'M12 6H4l4 4.5z' }),
-  ]);
-CaretDownIcon.inheritAttrs = false;
-
-const XIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      ...ICON_PROPS,
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-    },
-    [h('path', { d: 'm4.5 4.5 7 7m-7 0 7-7' })],
-  );

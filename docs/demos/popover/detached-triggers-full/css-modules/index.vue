@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Popover } from '@vase-ui/vue/popover';
 import baseStyles from '../../_index.module.css';
 import styles from './index.module.css';
@@ -8,23 +6,6 @@ import styles from './index.module.css';
 type Panel = 'shipping' | 'returns' | 'profile';
 
 const demoPopover = Popover.createHandle<Panel>();
-
-const XIcon: FunctionalComponent = (_, { attrs }) =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      ...attrs,
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm4.5 4.5 7 7m-7 0 7-7' })],
-  );
 
 const popupHiddenClass = styles.PopupHidden;
 const contentEnterFromClass = styles.ContentEnterFrom;
@@ -92,7 +73,18 @@ const contentLeaveToClass = styles.ContentLeaveTo;
               </Popover.Viewport>
 
               <Popover.Close aria-label="Close" :class="styles.Close">
-                <XIcon />
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="square"
+                  stroke-linejoin="round"
+                  style="display: block"
+                >
+                  <path d="m4.5 4.5 7 7m-7 0 7-7" />
+                </svg>
               </Popover.Close>
             </Popover.Popup>
           </Transition>

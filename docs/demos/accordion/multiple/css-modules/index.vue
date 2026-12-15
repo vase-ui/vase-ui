@@ -1,24 +1,6 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Accordion } from '@vase-ui/vue/accordion';
 import styles from '../../_index.module.css';
-
-const PlusIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M1.5 8h13M8 14.5v-13' })],
-  );
 
 // The panel animates its height from 0 to the height of its content, and back.
 const enterFromClass = styles.PanelClosed;
@@ -34,7 +16,19 @@ const panelTransition = { enterFromClass, enterToClass, leaveFromClass, leaveToC
       <Accordion.Header :class="styles.Header">
         <Accordion.Trigger :class="styles.Trigger">
           What is Vase UI?
-          <PlusIcon :class="styles.Icon" />
+          <svg
+            :class="styles.Icon"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="square"
+            stroke-linejoin="round"
+            style="display: block"
+          >
+            <path d="M1.5 8h13M8 14.5v-13" />
+          </svg>
         </Accordion.Trigger>
       </Accordion.Header>
       <Transition v-bind="panelTransition">
@@ -51,7 +45,19 @@ const panelTransition = { enterFromClass, enterToClass, leaveFromClass, leaveToC
       <Accordion.Header :class="styles.Header">
         <Accordion.Trigger :class="styles.Trigger">
           How do I get started?
-          <PlusIcon :class="styles.Icon" />
+          <svg
+            :class="styles.Icon"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="square"
+            stroke-linejoin="round"
+            style="display: block"
+          >
+            <path d="M1.5 8h13M8 14.5v-13" />
+          </svg>
         </Accordion.Trigger>
       </Accordion.Header>
       <Transition v-bind="panelTransition">
@@ -68,7 +74,19 @@ const panelTransition = { enterFromClass, enterToClass, leaveFromClass, leaveToC
       <Accordion.Header :class="styles.Header">
         <Accordion.Trigger :class="styles.Trigger">
           Can I use it for my project?
-          <PlusIcon :class="styles.Icon" />
+          <svg
+            :class="styles.Icon"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="square"
+            stroke-linejoin="round"
+            style="display: block"
+          >
+            <path d="M1.5 8h13M8 14.5v-13" />
+          </svg>
         </Accordion.Trigger>
       </Accordion.Header>
       <Transition v-bind="panelTransition">

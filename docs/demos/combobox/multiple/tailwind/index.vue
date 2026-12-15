@@ -1,35 +1,8 @@
 <script setup lang="ts">
-import { h, useId } from 'vue';
-import type { FunctionalComponent } from 'vue';
+import { useId } from 'vue';
 import { Combobox } from '@vase-ui/vue/combobox';
 
 const id = useId();
-
-const ICON_PROPS = {
-  width: '16',
-  height: '16',
-  viewBox: '0 0 16 16',
-  style: { display: 'block' },
-};
-
-const CheckIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'none', stroke: 'currentColor', ...attrs }, [
-    h('path', { d: 'm2.5 8.5 4 4 7-9' }),
-  ]);
-
-const XIcon: FunctionalComponent = (_, { attrs }) =>
-  h(
-    'svg',
-    {
-      ...ICON_PROPS,
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      ...attrs,
-    },
-    [h('path', { d: 'm4.5 4.5 7 7m-7 0 7-7' })],
-  );
 
 interface ProgrammingLanguage {
   id: string;
@@ -81,7 +54,18 @@ const popupHiddenClass = 'scale-95 opacity-0';
                 class="flex size-4 items-center justify-center border-0 bg-transparent p-0 text-inherit hover:bg-neutral-200 group-focus-within:hover:bg-neutral-700 dark:hover:bg-neutral-700 dark:group-focus-within:hover:bg-neutral-200"
                 :aria-label="`Remove ${language.value}`"
               >
-                <XIcon />
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  style="display: block"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="square"
+                  stroke-linejoin="round"
+                >
+                  <path d="m4.5 4.5 7 7m-7 0 7-7" />
+                </svg>
               </Combobox.ChipRemove>
             </Combobox.Chip>
             <Combobox.Input
@@ -118,7 +102,16 @@ const popupHiddenClass = 'scale-95 opacity-0';
                   :value="language"
                 >
                   <span v-if="state.selected" class="col-start-1">
-                    <CheckIcon />
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      style="display: block"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      <path d="m2.5 8.5 4 4 7-9" />
+                    </svg>
                   </span>
                   <span class="col-start-2">{{ language.value }}</span>
                 </Combobox.Item>

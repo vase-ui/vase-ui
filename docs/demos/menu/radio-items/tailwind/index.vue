@@ -1,36 +1,8 @@
 <script setup lang="ts">
-import { h, shallowRef } from 'vue';
-import type { FunctionalComponent } from 'vue';
+import { shallowRef } from 'vue';
 import { Menu } from '@vase-ui/vue/menu';
 
 const value = shallowRef('date');
-
-const CaretDownIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M12 6H4l4 4.5z' })],
-  );
-
-const CheckIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm2.5 8.5 4 4 7-9' })],
-  );
 
 const radioItemClass =
   "grid cursor-default grid-cols-[1rem_1fr] items-center gap-2 py-2 pr-8 pl-2.5 text-sm leading-4 outline-hidden select-none data-highlighted:relative data-highlighted:z-0 data-highlighted:text-white data-highlighted:before:absolute data-highlighted:before:inset-x-1 data-highlighted:before:inset-y-0 data-highlighted:before:z-[-1] data-highlighted:before:bg-neutral-950 data-highlighted:before:content-[''] aria-disabled:text-neutral-500 dark:data-highlighted:text-neutral-950 dark:data-highlighted:before:bg-white dark:aria-disabled:text-neutral-400";
@@ -44,7 +16,9 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
       class="flex h-8 items-center justify-center gap-1.5 rounded-none border border-neutral-950 bg-white pl-3 pr-2 text-sm leading-none whitespace-nowrap font-normal text-neutral-950 select-none hover:not-disabled:bg-neutral-100 active:not-disabled:bg-neutral-200 data-pressed:bg-neutral-100 dark:border-white dark:bg-neutral-950 dark:text-white dark:hover:not-disabled:bg-neutral-800 dark:active:not-disabled:bg-neutral-700 disabled:border-neutral-500 disabled:text-neutral-500 dark:disabled:border-neutral-400 dark:disabled:text-neutral-400 dark:data-pressed:bg-neutral-800 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white"
     >
       Sort
-      <CaretDownIcon />
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="display: block">
+        <path d="M12 6H4l4 4.5z" />
+      </svg>
     </Menu.Trigger>
     <Menu.Portal>
       <Menu.Positioner class="outline-hidden" :side-offset="8" align="start">
@@ -55,19 +29,46 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
             <Menu.RadioGroup v-model="value">
               <Menu.RadioItem :class="radioItemClass" value="date" v-slot="{ state }">
                 <span v-if="state.checked" class="col-start-1">
-                  <CheckIcon />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    style="display: block"
+                  >
+                    <path d="m2.5 8.5 4 4 7-9" />
+                  </svg>
                 </span>
                 <span class="col-start-2">Date</span>
               </Menu.RadioItem>
               <Menu.RadioItem :class="radioItemClass" value="name" v-slot="{ state }">
                 <span v-if="state.checked" class="col-start-1">
-                  <CheckIcon />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    style="display: block"
+                  >
+                    <path d="m2.5 8.5 4 4 7-9" />
+                  </svg>
                 </span>
                 <span class="col-start-2">Name</span>
               </Menu.RadioItem>
               <Menu.RadioItem :class="radioItemClass" value="type" v-slot="{ state }">
                 <span v-if="state.checked" class="col-start-1">
-                  <CheckIcon />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    style="display: block"
+                  >
+                    <path d="m2.5 8.5 4 4 7-9" />
+                  </svg>
                 </span>
                 <span class="col-start-2">Type</span>
               </Menu.RadioItem>

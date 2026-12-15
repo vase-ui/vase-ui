@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Menu } from '@vase-ui/vue/menu';
 import {
   choiceItemClass,
@@ -58,60 +56,6 @@ function getSubmenuOffset({ side }: { side: Menu.Positioner.Props['side'] }) {
   return side === 'top' || side === 'bottom' ? 4 : -4;
 }
 
-const CaretDownIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M12 6H4l4 4.5z' })],
-  );
-
-const ClearIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm3.5 3.5 9 9m0-9-9 9' })],
-  );
-
-const CaretRightIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M6 12V4l4.5 4z' })],
-  );
-
-const CheckIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm2.5 8.5 4 4 7-9' })],
-  );
-
 const popupHiddenClass = 'scale-[0.98] opacity-0';
 </script>
 
@@ -122,7 +66,9 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
         class="flex h-8 items-center justify-center gap-1.5 rounded-none border border-neutral-950 bg-white pr-2 pl-3 text-sm leading-none font-normal whitespace-nowrap text-neutral-950 select-none hover:not-disabled:bg-neutral-100 active:not-disabled:bg-neutral-200 data-pressed:bg-neutral-100 disabled:border-neutral-500 disabled:text-neutral-500 focus-visible:-outline-offset-1 focus-visible:outline-2 focus-visible:outline-neutral-950 dark:border-white dark:bg-neutral-950 dark:text-white dark:hover:not-disabled:bg-neutral-800 dark:active:not-disabled:bg-neutral-700 dark:data-pressed:bg-neutral-800 dark:disabled:border-neutral-400 dark:disabled:text-neutral-400 dark:focus-visible:outline-white"
       >
         Actions
-        <CaretDownIcon />
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="display: block">
+          <path d="M12 6H4l4 4.5z" />
+        </svg>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner class="outline-hidden" :side-offset="8" align="start">
@@ -135,7 +81,16 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
                   placeholder="e.g. Save"
                 />
                 <Menu.Clear :class="clearClass">
-                  <ClearIcon />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    style="display: block"
+                  >
+                    <path d="m3.5 3.5 9 9m0-9-9 9" />
+                  </svg>
                 </Menu.Clear>
               </div>
               <Menu.Empty :class="emptyClass">No actions found.</Menu.Empty>
@@ -161,7 +116,15 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
                   <Menu.SubmenuRoot>
                     <Menu.SubmenuTrigger :class="submenuTriggerClass">
                       Share
-                      <CaretRightIcon />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="currentColor"
+                        style="display: block"
+                      >
+                        <path d="M6 12V4l4.5 4z" />
+                      </svg>
                     </Menu.SubmenuTrigger>
                     <Menu.Portal>
                       <Menu.Positioner
@@ -210,7 +173,16 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
                     v-slot="{ state }"
                   >
                     <span v-if="state.checked" class="col-start-1">
-                      <CheckIcon />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        style="display: block"
+                      >
+                        <path d="m2.5 8.5 4 4 7-9" />
+                      </svg>
                     </span>
                     <span class="col-start-2 min-w-0">{{ label }}</span>
                   </Menu.RadioItem>
@@ -221,19 +193,46 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
                   <Menu.GroupLabel :class="groupLabelClass">View</Menu.GroupLabel>
                   <Menu.CheckboxItem :class="choiceItemClass" default-checked v-slot="{ state }">
                     <span v-if="state.checked" class="col-start-1">
-                      <CheckIcon />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        style="display: block"
+                      >
+                        <path d="m2.5 8.5 4 4 7-9" />
+                      </svg>
                     </span>
                     <span class="col-start-2 min-w-0">Show details</span>
                   </Menu.CheckboxItem>
                   <Menu.CheckboxItem :class="choiceItemClass" v-slot="{ state }">
                     <span v-if="state.checked" class="col-start-1">
-                      <CheckIcon />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        style="display: block"
+                      >
+                        <path d="m2.5 8.5 4 4 7-9" />
+                      </svg>
                     </span>
                     <span class="col-start-2 min-w-0">Show sidebar</span>
                   </Menu.CheckboxItem>
                   <Menu.CheckboxItem :class="choiceItemClass" v-slot="{ state }">
                     <span v-if="state.checked" class="col-start-1">
-                      <CheckIcon />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        style="display: block"
+                      >
+                        <path d="m2.5 8.5 4 4 7-9" />
+                      </svg>
                     </span>
                     <span class="col-start-2 min-w-0">Keep available offline</span>
                   </Menu.CheckboxItem>

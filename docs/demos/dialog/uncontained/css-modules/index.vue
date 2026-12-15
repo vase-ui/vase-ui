@@ -1,28 +1,10 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Dialog } from '@vase-ui/vue/dialog';
 import styles from './index.module.css';
 
 const backdropHiddenClass = styles.BackdropHidden;
 const popupHiddenClass = styles.PopupRootHidden;
 const panelEnterFromClass = styles.PopupEnterFrom;
-
-const XIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm2.5 2.5 11 11m-11 0 11-11' })],
-  );
 </script>
 
 <template>
@@ -36,7 +18,18 @@ const XIcon: FunctionalComponent = () =>
         <Transition :enter-from-class="popupHiddenClass" :leave-to-class="popupHiddenClass">
           <Dialog.Popup :class="styles.PopupRoot" aria-label="Uncontained dialog">
             <Dialog.Close :class="styles.Close" aria-label="Close">
-              <XIcon />
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="square"
+                stroke-linejoin="round"
+                style="display: block"
+              >
+                <path d="m2.5 2.5 11 11m-11 0 11-11" />
+              </svg>
             </Dialog.Close>
             <Transition :enter-from-class="panelEnterFromClass" appear>
               <div :class="styles.Popup" />

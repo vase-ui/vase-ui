@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { h, useTemplateRef } from 'vue';
-import type { FunctionalComponent } from 'vue';
+import { useTemplateRef } from 'vue';
 import { Dialog } from '@vase-ui/vue/dialog';
 
 const backdropHiddenClass = 'opacity-0';
@@ -10,22 +9,6 @@ const popupLeaveToClass = 'translate-y-[max(100dvh,100%)]';
 const popupLeaveActiveClass = 'duration-[350ms]! ease-[cubic-bezier(0.375,0.015,0.545,0.455)]!';
 
 const popupRef = useTemplateRef('popup');
-
-const XIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm2.5 2.5 11 11m-11 0 11-11' })],
-  );
 
 const CONTENT_SECTIONS = [
   {
@@ -161,7 +144,18 @@ const RELATED_LINKS = [
                   class="absolute -top-1 -right-1 inline-flex items-center justify-center w-8 h-8 border-none bg-transparent p-0 text-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 active:bg-neutral-200 dark:active:bg-neutral-700 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white"
                   aria-label="Close"
                 >
-                  <XIcon />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="square"
+                    stroke-linejoin="round"
+                    style="display: block"
+                  >
+                    <path d="m2.5 2.5 11 11m-11 0 11-11" />
+                  </svg>
                 </Dialog.Close>
               </div>
 

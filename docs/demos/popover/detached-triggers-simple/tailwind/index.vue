@@ -1,47 +1,7 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Popover } from '@vase-ui/vue/popover';
 
 const demoPopover = Popover.createHandle();
-
-const InfoIcon: FunctionalComponent = (_, { attrs }) =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      ...attrs,
-      style: { display: 'block' },
-    },
-    [
-      h('circle', { cx: '8', cy: '8', r: '6.5' }),
-      h('path', { d: 'M8 7.5v3.5' }),
-      h('circle', { cx: '8', cy: '5', r: '0.75', fill: 'currentColor', stroke: 'none' }),
-    ],
-  );
-
-const XIcon: FunctionalComponent = (_, { attrs }) =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      ...attrs,
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm4.5 4.5 7 7m-7 0 7-7' })],
-  );
 
 const triggerClassName =
   'flex size-8 items-center justify-center rounded-none border border-neutral-950 bg-white text-neutral-950 select-none hover:not-disabled:bg-neutral-100 active:not-disabled:bg-neutral-200 data-pressed:bg-neutral-100 dark:border-white dark:bg-neutral-950 dark:text-white dark:hover:not-disabled:bg-neutral-800 dark:active:not-disabled:bg-neutral-700 disabled:border-neutral-500 disabled:text-neutral-500 dark:data-pressed:bg-neutral-800 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white';
@@ -55,7 +15,20 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
     :handle="demoPopover"
     aria-label="Shipping information"
   >
-    <InfoIcon />
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-linecap="square"
+      stroke-linejoin="round"
+      style="display: block"
+    >
+      <circle cx="8" cy="8" r="6.5" />
+      <path d="M8 7.5v3.5" />
+      <circle cx="8" cy="5" r="0.75" fill="currentColor" stroke="none" />
+    </svg>
   </Popover.Trigger>
 
   <Popover.Root :handle="demoPopover">
@@ -81,7 +54,18 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
               aria-label="Close"
               class="absolute top-2 right-2 flex size-7 items-center justify-center border-0 bg-transparent p-0 text-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 active:bg-neutral-200 dark:active:bg-neutral-700 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white"
             >
-              <XIcon />
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="square"
+                stroke-linejoin="round"
+                style="display: block"
+              >
+                <path d="m4.5 4.5 7 7m-7 0 7-7" />
+              </svg>
             </Popover.Close>
           </Popover.Popup>
         </Transition>

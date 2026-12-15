@@ -1,20 +1,5 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { NavigationMenu } from '@vase-ui/vue/navigation-menu';
-
-const CaretDownIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M12 6H4l4 4.5z' })],
-  );
 
 const base = import.meta.env.BASE_URL;
 
@@ -85,7 +70,15 @@ const linkCardClassName =
           <NavigationMenu.Icon
             class="transition-transform duration-200 ease-[ease] data-popup-open:rotate-180"
           >
-            <CaretDownIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              style="display: block"
+            >
+              <path d="M12 6H4l4 4.5z" />
+            </svg>
           </NavigationMenu.Icon>
         </NavigationMenu.Trigger>
         <NavigationMenu.Content :class="contentClassName" :transition="contentTransition">
@@ -109,7 +102,15 @@ const linkCardClassName =
           <NavigationMenu.Icon
             class="transition-transform duration-200 ease-[ease] data-popup-open:rotate-180"
           >
-            <CaretDownIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              style="display: block"
+            >
+              <path d="M12 6H4l4 4.5z" />
+            </svg>
           </NavigationMenu.Icon>
         </NavigationMenu.Trigger>
         <NavigationMenu.Content :class="contentClassName" :transition="contentTransition">

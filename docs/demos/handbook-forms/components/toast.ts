@@ -1,6 +1,6 @@
 import { defineComponent, h, mergeProps, TransitionGroup } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Toast } from '@vase-ui/vue/toast';
+import CloseIcon from './CloseIcon.vue';
 
 const Toasts = defineComponent(() => {
   const { toasts } = Toast.useToastManager();
@@ -38,7 +38,7 @@ const Toasts = defineComponent(() => {
                       'absolute top-3 right-3 flex size-8 items-center justify-center border-0 bg-transparent p-0 text-neutral-950 hover:bg-neutral-100 active:bg-neutral-200 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white dark:text-white dark:hover:bg-neutral-800 dark:active:bg-neutral-700',
                     'aria-label': 'Close',
                   },
-                  () => h(XIcon),
+                  () => h(CloseIcon),
                 ),
               ],
             ),
@@ -71,19 +71,3 @@ export const ToastProvider = defineComponent(
 );
 
 export const useToastManager = Toast.useToastManager;
-
-const XIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm2.5 2.5 11 11m-11 0 11-11' })],
-  );

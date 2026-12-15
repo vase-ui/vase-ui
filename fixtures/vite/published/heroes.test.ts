@@ -16,7 +16,9 @@ it.each(Object.entries({ chromium, firefox, webkit }))(
   { timeout: 120_000 },
   async (_name, engine) => {
     expect(version).toBe('3.6.0-rc.19');
-    expect(heroes).toHaveLength(46);
+    for (const variant of ['css-modules', 'tailwind']) {
+      expect(heroes.filter(({ name }) => name.endsWith(`/${variant}/index.vue`))).toHaveLength(46);
+    }
     const browser = await engine.launch();
     onTestFinished(() => browser.close());
     const page = await browser.newPage({ timezoneId: 'UTC' });

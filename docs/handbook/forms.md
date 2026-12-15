@@ -40,6 +40,8 @@ The demos on this page use Tailwind CSS, and the files in `components` give each
 
 <<< ../demos/handbook-forms/components/combobox.ts
 
+<<< ../demos/handbook-forms/components/ClearIcon.vue
+
 <<< ../demos/handbook-forms/components/field.ts
 
 <<< ../demos/handbook-forms/components/fieldset.ts
@@ -61,6 +63,8 @@ The demos on this page use Tailwind CSS, and the files in `components` give each
 <<< ../demos/handbook-forms/components/switch.ts
 
 <<< ../demos/handbook-forms/components/toast.ts
+
+<<< ../demos/handbook-forms/components/CloseIcon.vue
 
 <<< ../demos/handbook-forms/components/withProps.ts
 

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Menu } from '@vase-ui/vue/menu';
 import { Menubar } from '@vase-ui/vue/menubar';
 import styles from './index.module.css';
@@ -10,19 +8,6 @@ function handleClick(event: MouseEvent) {
     console.log(`${event.currentTarget.textContent} clicked`);
   }
 }
-
-const CaretRightIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M6 12V4l4.5 4z' })],
-  );
 
 const popupHiddenClass = styles.PopupHidden;
 </script>
@@ -42,7 +27,15 @@ const popupHiddenClass = styles.PopupHidden;
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger :class="styles.SubmenuTrigger">
                   Export
-                  <CaretRightIcon />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="currentColor"
+                    style="display: block"
+                  >
+                    <path d="M6 12V4l4.5 4z" />
+                  </svg>
                 </Menu.SubmenuTrigger>
                 <Menu.Portal>
                   <Menu.Positioner
@@ -99,7 +92,15 @@ const popupHiddenClass = styles.PopupHidden;
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger :class="styles.SubmenuTrigger">
                   Layout
-                  <CaretRightIcon />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="currentColor"
+                    style="display: block"
+                  >
+                    <path d="M6 12V4l4.5 4z" />
+                  </svg>
                 </Menu.SubmenuTrigger>
                 <Menu.Portal>
                   <Menu.Positioner

@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { h, shallowRef } from 'vue';
-import type { FunctionalComponent } from 'vue';
+import { shallowRef } from 'vue';
 import { AlertDialog } from '@vase-ui/vue/alert-dialog';
 import { Menu } from '@vase-ui/vue/menu';
 import styles from './index.module.css';
@@ -9,26 +8,15 @@ const dialogOpen = shallowRef(false);
 const backdropHiddenClass = styles.BackdropHidden;
 const menuPopupHiddenClass = styles.MenuPopupHidden;
 const dialogPopupHiddenClass = styles.DialogPopupHidden;
-
-const CaretDownIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M12 6H4l4 4.5z' })],
-  );
 </script>
 
 <template>
   <Menu.Root>
     <Menu.Trigger :class="styles.Button">
       Playlist
-      <CaretDownIcon />
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="display: block">
+        <path d="M12 6H4l4 4.5z" />
+      </svg>
     </Menu.Trigger>
     <Menu.Portal>
       <Menu.Positioner :class="styles.Positioner" :side-offset="8" align="start">

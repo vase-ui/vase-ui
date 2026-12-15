@@ -1,28 +1,9 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Popover } from '@vase-ui/vue/popover';
 
 type Panel = 'shipping' | 'returns' | 'profile';
 
 const demoPopover = Popover.createHandle<Panel>();
-
-const XIcon: FunctionalComponent = (_, { attrs }) =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      ...attrs,
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm4.5 4.5 7 7m-7 0 7-7' })],
-  );
 
 // The viewport has the side of the new trigger in `data-activation-direction`.
 const contentEnterFromClass =
@@ -132,7 +113,18 @@ const popupHiddenClass = 'scale-90 opacity-0';
                 aria-label="Close"
                 class="absolute top-1 right-1 flex size-7 items-center justify-center border-0 bg-transparent p-0 text-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 active:bg-neutral-200 dark:active:bg-neutral-700 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white"
               >
-                <XIcon />
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="square"
+                  stroke-linejoin="round"
+                  style="display: block"
+                >
+                  <path d="m4.5 4.5 7 7m-7 0 7-7" />
+                </svg>
               </Popover.Close>
             </Popover.Popup>
           </Transition>

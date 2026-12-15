@@ -1,21 +1,6 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { ContextMenu } from '@vase-ui/vue/context-menu';
 import styles from './index.module.css';
-
-const CaretRightIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M6 12V4l4.5 4z' })],
-  );
 
 const popupHiddenClass = styles.PopupHidden;
 </script>
@@ -32,7 +17,15 @@ const popupHiddenClass = styles.PopupHidden;
             <ContextMenu.SubmenuRoot>
               <ContextMenu.SubmenuTrigger :class="styles.SubmenuTrigger">
                 Add to Playlist
-                <CaretRightIcon />
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  style="display: block"
+                >
+                  <path d="M6 12V4l4.5 4z" />
+                </svg>
               </ContextMenu.SubmenuTrigger>
               <ContextMenu.Portal>
                 <ContextMenu.Positioner

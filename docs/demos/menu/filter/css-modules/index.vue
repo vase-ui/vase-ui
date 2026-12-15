@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { FunctionalComponent } from 'vue';
 import { Menu } from '@vase-ui/vue/menu';
 import FilterableSubmenu from './FilterableSubmenu.vue';
 import styles from './index.module.css';
@@ -45,60 +43,6 @@ function getSubmenuOffset({ side }: { side: Menu.Positioner.Props['side'] }) {
   return side === 'top' || side === 'bottom' ? 4 : -4;
 }
 
-const CaretDownIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M12 6H4l4 4.5z' })],
-  );
-
-const ClearIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm3.5 3.5 9 9m0-9-9 9' })],
-  );
-
-const CaretRightIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'M6 12V4l4.5 4z' })],
-  );
-
-const CheckIcon: FunctionalComponent = () =>
-  h(
-    'svg',
-    {
-      width: '16',
-      height: '16',
-      viewBox: '0 0 16 16',
-      fill: 'none',
-      stroke: 'currentColor',
-      style: { display: 'block' },
-    },
-    [h('path', { d: 'm2.5 8.5 4 4 7-9' })],
-  );
-
 const popupHiddenClass = styles.PopupHidden;
 </script>
 
@@ -107,7 +51,9 @@ const popupHiddenClass = styles.PopupHidden;
     <Menu.Root>
       <Menu.Trigger :class="styles.Trigger">
         Actions
-        <CaretDownIcon />
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="display: block">
+          <path d="M12 6H4l4 4.5z" />
+        </svg>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner :class="styles.Positioner" :side-offset="8" align="start">
@@ -120,7 +66,16 @@ const popupHiddenClass = styles.PopupHidden;
                   placeholder="e.g. Save"
                 />
                 <Menu.Clear :class="styles.Clear">
-                  <ClearIcon />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    style="display: block"
+                  >
+                    <path d="m3.5 3.5 9 9m0-9-9 9" />
+                  </svg>
                 </Menu.Clear>
               </div>
               <Menu.Empty :class="styles.Empty">No actions found.</Menu.Empty>
@@ -146,7 +101,15 @@ const popupHiddenClass = styles.PopupHidden;
                   <Menu.SubmenuRoot>
                     <Menu.SubmenuTrigger :class="styles.SubmenuTrigger">
                       Share
-                      <CaretRightIcon />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="currentColor"
+                        style="display: block"
+                      >
+                        <path d="M6 12V4l4.5 4z" />
+                      </svg>
                     </Menu.SubmenuTrigger>
                     <Menu.Portal>
                       <Menu.Positioner
@@ -195,7 +158,16 @@ const popupHiddenClass = styles.PopupHidden;
                     v-slot="{ state }"
                   >
                     <span v-if="state.checked" :class="styles.ChoiceIndicator">
-                      <CheckIcon />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        style="display: block"
+                      >
+                        <path d="m2.5 8.5 4 4 7-9" />
+                      </svg>
                     </span>
                     <span :class="styles.ChoiceText">{{ label }}</span>
                   </Menu.RadioItem>
@@ -206,19 +178,46 @@ const popupHiddenClass = styles.PopupHidden;
                   <Menu.GroupLabel :class="styles.GroupLabel">View</Menu.GroupLabel>
                   <Menu.CheckboxItem :class="styles.ChoiceItem" default-checked v-slot="{ state }">
                     <span v-if="state.checked" :class="styles.ChoiceIndicator">
-                      <CheckIcon />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        style="display: block"
+                      >
+                        <path d="m2.5 8.5 4 4 7-9" />
+                      </svg>
                     </span>
                     <span :class="styles.ChoiceText">Show details</span>
                   </Menu.CheckboxItem>
                   <Menu.CheckboxItem :class="styles.ChoiceItem" v-slot="{ state }">
                     <span v-if="state.checked" :class="styles.ChoiceIndicator">
-                      <CheckIcon />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        style="display: block"
+                      >
+                        <path d="m2.5 8.5 4 4 7-9" />
+                      </svg>
                     </span>
                     <span :class="styles.ChoiceText">Show sidebar</span>
                   </Menu.CheckboxItem>
                   <Menu.CheckboxItem :class="styles.ChoiceItem" v-slot="{ state }">
                     <span v-if="state.checked" :class="styles.ChoiceIndicator">
-                      <CheckIcon />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        style="display: block"
+                      >
+                        <path d="m2.5 8.5 4 4 7-9" />
+                      </svg>
                     </span>
                     <span :class="styles.ChoiceText">Keep available offline</span>
                   </Menu.CheckboxItem>

@@ -144,7 +144,7 @@ export function selectTests(
     (path) =>
       path.startsWith(FIXTURES) ||
       isReadByBuild(path) ||
-      /^docs\/demos\/[^/]+\/hero\/tailwind\//.test(path),
+      /^docs\/demos\/[^/]+\/(?:hero\/|[^/]+\.module\.css$)/.test(path),
   );
   const loadedPaths = paths.filter(
     (path) => matches(LOADED_BY_TESTS, path) && !matches(READ_BY_NO_TEST, path),

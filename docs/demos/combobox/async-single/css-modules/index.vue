@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, h, shallowRef, useId } from 'vue';
-import type { FunctionalComponent } from 'vue';
+import { computed, shallowRef, useId } from 'vue';
 import { Combobox } from '@vase-ui/vue/combobox';
 import styles from './index.module.css';
 
@@ -103,35 +102,6 @@ async function handleInputValueChange(
   error.value = result.error;
   isPending.value = false;
 }
-
-const ICON_PROPS = {
-  width: '16',
-  height: '16',
-  viewBox: '0 0 16 16',
-  style: { display: 'block' },
-};
-
-const CheckIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'none', stroke: 'currentColor', ...attrs }, [
-    h('path', { d: 'm2.5 8.5 4 4 7-9' }),
-  ]);
-
-const XIcon: FunctionalComponent = (_, { attrs }) =>
-  h(
-    'svg',
-    {
-      ...ICON_PROPS,
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-linecap': 'square',
-      'stroke-linejoin': 'round',
-      ...attrs,
-    },
-    [h('path', { d: 'm4.5 4.5 7 7m-7 0 7-7' })],
-  );
-
-const CaretDownIcon: FunctionalComponent = (_, { attrs }) =>
-  h('svg', { ...ICON_PROPS, fill: 'currentColor', ...attrs }, [h('path', { d: 'M12 6H4l4 4.5z' })]);
 
 interface DirectoryUser {
   id: string;
@@ -280,10 +250,29 @@ const popupInstantClass = styles.PopupInstant;
         <Combobox.Input :id="id" placeholder="e.g. Michael" :class="styles.Input" />
         <div :class="styles.ActionButtons">
           <Combobox.Clear :class="styles.Clear" aria-label="Clear selection">
-            <XIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              style="display: block"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="square"
+              stroke-linejoin="round"
+            >
+              <path d="m4.5 4.5 7 7m-7 0 7-7" />
+            </svg>
           </Combobox.Clear>
           <Combobox.Trigger :class="styles.Trigger" aria-label="Open popup">
-            <CaretDownIcon />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              style="display: block"
+              fill="currentColor"
+            >
+              <path d="M12 6H4l4 4.5z" />
+            </svg>
           </Combobox.Trigger>
         </div>
       </Combobox.InputGroup>
@@ -310,7 +299,16 @@ const popupInstantClass = styles.PopupInstant;
                 <template #item="{ item: user }">
                   <Combobox.Item v-slot="{ state }" :class="styles.Item" :value="user">
                     <span v-if="state.selected" :class="styles.ItemIndicator">
-                      <CheckIcon />
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        style="display: block"
+                        fill="none"
+                        stroke="currentColor"
+                      >
+                        <path d="m2.5 8.5 4 4 7-9" />
+                      </svg>
                     </span>
                     <span :class="styles.ItemText">
                       <span :class="styles.ItemTitle">{{ user.name }}</span>
