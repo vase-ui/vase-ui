@@ -2,9 +2,12 @@ import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { h, nextTick, reactive } from 'vue';
 import type { SelectRootChangeEventDetails } from '@vase-ui/vue/select';
+import AppleLabel from '../../test/fixtures/AppleLabel.vue';
+import BananaLabel from '../../test/fixtures/BananaLabel.vue';
+import PickOne from '../../test/fixtures/PickOne.vue';
 import SelectParts from '../../test/fixtures/SelectParts.vue';
 import { mount } from '../../test/render';
-import { vaporLabels } from '../../test/vaporLabels';
+import { vnodeLabelCases } from '../../test/vnodeLabelCases';
 import { wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
 
@@ -309,16 +312,19 @@ describe('Select.Value', () => {
     expect(valueText()).toBe('Green apple');
   });
 
-  test('VUE-36: a label function renders its content for a value, and for each value of `multiple`', async () => {
-    const labels = vaporLabels();
+  test.each([
+    { name: 'component', apple: AppleLabel, banana: BananaLabel },
+    ...vnodeLabelCases({
+      name: 'function',
+      apple: () => h('b', 'Apple'),
+      banana: () => h('i', 'Banana'),
+    }),
+  ])('VUE-36: a $name labels a value and each value of `multiple`', async ({ apple, banana }) => {
     const root = reactive<Props>({
-      items: {
-        apple: labels?.apple ?? (() => h('b', 'Apple')),
-        banana: labels?.banana ?? (() => h('i', 'Banana')),
-      },
+      items: { apple, banana },
       defaultValue: 'apple',
     });
-    const { unmount } = await mountSelect({ root });
+    const { unmount } = await mountSelect({ root, value: { as: 'span' } });
     expect(byTestId('value').querySelector('b')).toHaveTextContent('Apple');
     expect(valueText()).toBe('Apple');
     unmount();
@@ -327,15 +333,17 @@ describe('Select.Value', () => {
     });
     expect(byTestId('value').querySelector('b')).toHaveTextContent('Apple');
     expect(byTestId('value').querySelector('i')).toHaveTextContent('Banana');
+    expect(valueText()).toBe('Apple, Banana');
   });
 
-  test('VUE-36: a placeholder function renders its content', async () => {
-    await mountSelect({
-      value: {
-        placeholder:
-          vaporLabels()?.pick ?? (() => h('span', { 'data-testid': 'placeholder' }, 'Pick one')),
-      },
-    });
+  test.each([
+    { name: 'component', placeholder: PickOne },
+    ...vnodeLabelCases({
+      name: 'function',
+      placeholder: () => h('span', { 'data-testid': 'placeholder' }, 'Pick one'),
+    }),
+  ])('VUE-36: a $name renders the placeholder', async ({ placeholder }) => {
+    await mountSelect({ value: { placeholder } });
     expect(byTestId('placeholder')).toHaveTextContent('Pick one');
     expect(byTestId('value')).toHaveAttribute('data-placeholder', '');
   });

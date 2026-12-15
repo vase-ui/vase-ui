@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
 import ComboboxInField from '../../test/fixtures/ComboboxInField.vue';
 import ComboboxInline from '../../test/fixtures/ComboboxInline.vue';
+import ComboboxLabels from '../../test/fixtures/ComboboxLabels.vue';
 import ComboboxParts from '../../test/fixtures/ComboboxParts.vue';
 import { within } from '../../test/queries';
 import { hydrate, renderOnServer } from '../../test/render';
@@ -11,6 +12,23 @@ const byTestId = (root: ParentNode, id: string) =>
   root.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
 describe('server render and hydration', () => {
+  test.each([
+    { name: 'item label', selected: true, selector: 'strong', text: 'Bold Text' },
+    {
+      name: 'placeholder',
+      selected: false,
+      selector: '[data-testid="placeholder"]',
+      text: 'Select one',
+    },
+  ])('hydrates the component of the $name in place', async ({ selected, selector, text }) => {
+    const root = await renderOnServer('ComboboxLabels', { selected });
+    const label = root.querySelector(selector);
+    expect(label).toHaveTextContent(text);
+    hydrate(ComboboxLabels, { selected }, root);
+    await nextTick();
+    expect(root.querySelector(selector)).toBe(label);
+  });
+
   test('VUE-77: the server HTML of an open root has the root, the control and the form inputs, and no popup; the input names the list only after the mount', async () => {
     const props = {
       root: { defaultOpen: true, name: 'fruit', defaultValue: 'Apple' },

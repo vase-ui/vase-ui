@@ -22,7 +22,7 @@ For example, a tab renders a `<button>`. The first tab of the sample gives a com
 
 A part that is a native form control, another form element or an image has no `as`. Examples are `Input`, `NumberField.Input`, `Checkbox`, `Fieldset.Root`, `Field.Label` and `Avatar.Image`. Use the `element` slot.
 
-The component needs one root element, and Vue gives the attributes to it. The part reads the element from the `element` that the component exposes, else from its root element. A component in [Vapor mode](#vapor-mode) has no root element for the part, so it must expose `element`. Expose `element` as a ref, so that the part sees each change of it.
+The component needs one root element. Vue gives it the attributes. The part reads the exposed `element` or, by default, the root element. Expose `element` as a ref so that the part sees each change. For a Vapor component, see [Vapor mode](#vapor-mode).
 
 With `as`, the part keeps its content and its own nodes, such as the hidden text of `Progress.Root`.
 
@@ -169,9 +169,11 @@ Put a `<Transition>` in the portal, around the part that it animates. See [Anima
 
 Use Vue 3.6.0-rc.19 or later. With the `vapor` export condition, your app compiles the parts from `<script setup vapor>` files with its own Vue. Keep the same imports and types.
 
-Install `typescript` (version 5 or 6) as a dev dependency, even in a JavaScript app. The Vue compiler needs it to resolve the types that the parts import.
+The package lists `typescript` as an optional peer dependency. For `vapor`, install version 5 or 6 as a dev dependency, even in a JavaScript app. The Vue compiler needs it to resolve the types that the parts import.
 
-Use `createVaporApp` with a Vapor root component. The Vapor parts need no `vaporInteropPlugin` in this app. Without the condition, the package gives you virtual DOM parts. A Vapor app needs the plugin for those parts.
+Use `createVaporApp` with a Vapor root component. The Vapor parts need no `vaporInteropPlugin` in this app.
+
+Without the `vapor` condition, the package supplies virtual DOM parts. A Vapor app needs the plugin to render virtual DOM components such as these parts and `RouterLink`.
 
 ### Vite
 
@@ -219,10 +221,20 @@ export default defineNuxtConfig({
 ### Limits
 
 - In a Vapor app without the interop plugin, `<Suspense>` needs support from Vue. See [the proposal for stable Suspense](https://github.com/vuejs/rfcs/pull/838).
-- A virtual DOM component such as `RouterLink` needs the interop plugin in a Vapor app. Without the plugin, use an `<a>` or a Vapor component.
+- Without the plugin, use an `<a>` or a Vapor component for a link.
 - In the `element` slot, bind `elementRef` with `:ref`. Vapor ignores a `ref` key in the object of `v-bind`.
-- A Vapor component has no `$el`. For `as` or the `element` slot, expose a template ref to its root element with `defineExpose({ element })`. See [useElement](/utils/use-element).
-- A label function that returns vnodes needs the interop plugin. Without it, use text for labels in Select, Combobox and Toast. For other content, use a slot, for example on `Select.Value` or `Combobox.Value`.
+- A Vapor component has no `$el`. For `as` or the `element` slot, expose a template ref to its root element with `defineExpose({ element })`. [useElement](/utils/use-element) gives the component its `element`.
+
+### Labels
+
+A label function needs the virtual DOM runtime whether it returns vnodes or text. In a Vapor app, install `vaporInteropPlugin` to use a label function.
+
+In a pure Vapor app, use text for a plain label. For rich content, pass a Vapor component. The component gets no props.
+
+- In Select and Combobox, use it for item labels and `Value` placeholders.
+- In Toast, use it for `title`, `description` and `actionProps.children`.
+
+You can also use a slot for other content, for example on `Select.Value` or `Combobox.Value`.
 
 ## Differences from Base UI
 

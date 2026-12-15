@@ -406,11 +406,10 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   const filteredValues = computed(() =>
     flattenLeafItems(filteredItems.value as unknown[]).map(toValue),
   );
-  const mountedItems = shallowRef(0);
   const empty = computed(() =>
     data.value !== undefined || source.filteredItems
       ? filteredValues.value.length === 0
-      : mountedItems.value === 0,
+      : list.empty,
   );
 
   // The parts.
@@ -1154,7 +1153,6 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     setLabel: (label) => add(labels, label),
     addItem(element, item) {
       itemEntries.set(element, item);
-      mountedItems.value += 1;
       // The item of the value that a key reached in a virtual window gets the highlight.
       if (source.virtualized && lastHighlight.index !== -1) {
         const listItem = list.find((each) => each.element === element);
@@ -1162,7 +1160,6 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
       }
       return () => {
         if (itemEntries.get(element) === item) itemEntries.delete(element);
-        mountedItems.value -= 1;
       };
     },
     addInside: (element) => add(insideGetters, element),

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { defineAsyncComponent, type PropType } from 'vue';
+import type { PropType } from 'vue';
 import { CSPProvider } from '../../src/csp-provider';
 import { Tabs } from '../../src/tabs';
+import AsyncContent from './AsyncContent.vue';
 
 type LayoutTab = { value: unknown; style?: string; anchor?: boolean };
 
@@ -23,8 +24,6 @@ defineProps({
   nonce: String,
   renders: Object as PropType<{ add(entry: string): void }>,
 });
-
-const AsyncIndicator = defineAsyncComponent(() => Promise.resolve(Tabs.Indicator));
 </script>
 
 <template>
@@ -57,7 +56,9 @@ const AsyncIndicator = defineAsyncComponent(() => Promise.resolve(Tabs.Indicator
             </template>
           </template>
           <Suspense v-if="late">
-            <AsyncIndicator class="Indicator" data-testid="indicator-1" v-bind="indicator" />
+            <AsyncContent>
+              <Tabs.Indicator class="Indicator" data-testid="indicator-1" v-bind="indicator" />
+            </AsyncContent>
           </Suspense>
           <template v-else-if="slotted">
             <Tabs.Indicator v-bind="indicator">

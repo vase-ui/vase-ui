@@ -1,7 +1,7 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, VNodeChild } from 'vue';
+import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes } from 'vue';
 import type { AsProps } from '../common/element';
 import type { FieldState } from '../field/control';
-import type { Group } from '../common/resolveValueLabel';
+import type { Group, ItemLabel } from '../common/resolveValueLabel';
 import type { FocusTarget } from '../popup/focus';
 import type { Align, PlacementProps, Side } from '../popup/placement';
 import type { PopupPortalProps } from '../popup/portal';
@@ -26,7 +26,7 @@ export type {
   ComboboxPrimitiveValue,
   CreateComboboxItemsOptions,
 } from './items';
-export type { FocusTarget, InteractionType };
+export type { FocusTarget, InteractionType, ItemLabel };
 
 export type Orientation = 'horizontal' | 'vertical';
 
@@ -168,6 +168,13 @@ export interface ComboboxRootProps<
   Item = Value,
 >
   extends ComboboxSharedRootProps<Item>, AsProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as'> {
+  /**
+   * The root filters the data. The `item` slot of `List` renders each item that the filter keeps.
+   * For `Combobox.Value`, the `label` of an item can be text, a number, a component or a function
+   * that returns the content. A component gets no props. For a component or function label,
+   * the default text comes from the `value` of the item.
+   */
+  items?: ComboboxItems<Item, any> | undefined;
   /** The selected value. `v-model` binds it. With `multiple`, `null` is no value. */
   modelValue?: ComboboxValue<Value, Multiple> | null | undefined;
   /** The value of an uncontrolled root, at the mount and at a native reset of the form. */
@@ -186,7 +193,7 @@ export interface ComboboxRootProps<
   multiple?: (Multiple & boolean) | undefined;
   /** Compares the value of an item with a selected value. The default is `Object.is`. */
   isItemEqualToValue?: ((itemValue: Value, value: Value) => boolean) | undefined;
-  /** The label of a value. An object with `label` gives its `label`. */
+  /** The text of a value. This text also replaces the label in `Combobox.Value`. */
   itemToStringLabel?: ((itemValue: Value) => string) | undefined;
   /** The text of a value in the form data. An object with `value` and `label` gives its `value`. */
   itemToStringValue?: ((itemValue: Value) => string) | undefined;
@@ -318,8 +325,11 @@ export interface ComboboxTriggerProps
 export interface ComboboxTriggerState extends ComboboxInputGroupState {}
 
 export interface ComboboxValueProps {
-  /** The text with no value, or a function that gives nodes. */
-  placeholder?: string | (() => VNodeChild) | undefined;
+  /**
+   * The content when the combobox has no value. Use text, a number, a component or a function
+   * that returns the content. The component gets no props.
+   */
+  placeholder?: ItemLabel;
 }
 
 export interface ComboboxValueState {}

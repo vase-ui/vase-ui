@@ -6,7 +6,7 @@ import { createRenderer, installPartsInterop, isVaporApp, isVaporParts } from '#
 const { render } = createRenderer();
 
 it('mounts the test in a Vapor app only in the Vapor projects', async ({ task }) => {
-  let root: ComponentInternalInstance | null = null;
+  let root: ComponentInternalInstance['parent'] = null;
   const Probe = defineComponent({
     setup() {
       root = getCurrentInstance();

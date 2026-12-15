@@ -1,9 +1,10 @@
-import { describe, expect, inject, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
 import { Dialog } from '@vase-ui/vue/dialog';
 import DialogHandles from '../../test/fixtures/DialogHandles.vue';
 import DialogLateTrigger from '../../test/fixtures/DialogLateTrigger.vue';
 import DialogParts from '../../test/fixtures/DialogParts.vue';
+import { supports } from '../../test/probes';
 import { hydrate, renderOnServer } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
@@ -86,17 +87,17 @@ describe('server render and hydration', () => {
       const handle = Dialog.createHandle();
       let resume = () => {};
       const gate = new Promise<void>((resolve) => (resume = resolve));
-      const vapor = inject('app') === 'vapor';
+      const vapor = !supports.suspense;
       const root = await renderOnServer('DialogLateTrigger', { vapor });
       const trigger = root.querySelector('#trigger')!;
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
       const exposed = hydrate(DialogLateTrigger, { vapor, handle, gate }, root);
       await waitFor(() => expect(handle.isOpen).toBe(true));
-      if (vapor) expect(exposed.trigger).toBe(null);
+      expect(exposed.trigger).toBe(null);
       if (!open) handle.close();
       resume();
       await gate;
-      if (vapor) await waitFor(() => expect(exposed.trigger?.element).toBe(trigger));
+      await waitFor(() => expect(exposed.trigger?.element).toBe(trigger));
       await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', String(open)));
       expect(root.querySelector('#trigger')).toBe(trigger);
     },

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, toRaw } from 'vue';
+import { isRichLabel } from '../common/label';
 import {
   hasNullItemLabel,
   resolveMultipleLabels,
@@ -38,7 +39,7 @@ const labels = computed<NonNullable<ItemLabel>[]>(() => {
   <slot v-if="$slots.default" :value="context.value" />
   <template v-else>
     <template v-for="(label, index) in labels" :key="index">
-      <component :is="label" v-if="typeof label === 'function'" />
+      <component :is="toRaw(label)" v-if="isRichLabel(label)" />
       <template v-else>{{ label }}</template>
     </template>
   </template>

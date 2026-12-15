@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, watch } from 'vue';
+import { computed, mergeProps, toRaw, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { isRichLabel } from '../common/label';
 import {
   hasNullItemLabel,
   resolveMultipleLabels,
@@ -69,7 +70,7 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :value="state.value" :state="state">
       <template v-for="(label, index) in labels" :key="index">
-        <component :is="label" v-if="typeof label === 'function'" />
+        <component :is="toRaw(label)" v-if="isRichLabel(label)" />
         <template v-else>{{ label }}</template>
       </template>
     </slot>
@@ -77,7 +78,7 @@ defineExpose({ element });
   <span v-else v-bind="elementProps()" :ref="setElement">
     <slot :value="state.value" :state="state">
       <template v-for="(label, index) in labels" :key="index">
-        <component :is="label" v-if="typeof label === 'function'" />
+        <component :is="toRaw(label)" v-if="isRichLabel(label)" />
         <template v-else>{{ label }}</template>
       </template>
     </slot>

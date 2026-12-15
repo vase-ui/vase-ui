@@ -1,4 +1,4 @@
-import { expect } from 'vitest';
+import { expect, test } from 'vitest';
 import { nextTick, reactive } from 'vue';
 import PopoverPendingPopup from '../../test/fixtures/PopoverPendingPopup.vue';
 import PopoverPendingPortal from '../../test/fixtures/PopoverPendingPortal.vue';
@@ -112,7 +112,7 @@ suspenseTest(
   },
 );
 
-suspenseTest('a second positioner keeps the page locked when the first leaves', async () => {
+test('a second positioner keeps the page locked when the first leaves', async () => {
   const scene = reactive({ pending: false, live: true, replacement: false });
   mount(PopoverPendingPositioner, { scene });
   await waitFor(() => expect(isScrollLocked()).toBe(true));

@@ -66,6 +66,7 @@ export type {
   CreateComboboxItemsOptions,
   FocusTarget,
   InteractionType,
+  ItemLabel,
   OffsetFunction,
   Side,
   VirtualElement,

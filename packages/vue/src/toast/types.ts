@@ -1,11 +1,6 @@
-import type {
-  ButtonHTMLAttributes,
-  ComputedRef,
-  HTMLAttributes,
-  StyleValue,
-  VNodeChild,
-} from 'vue';
+import type { ButtonHTMLAttributes, ComputedRef, HTMLAttributes, StyleValue } from 'vue';
 import type { AsProps } from '../common/element';
+import type { RichLabel } from '../common/label';
 import type { SwipeDirection } from './swipe';
 import type { Align, PlacementProps, Side } from '../popup/placement';
 import type { PopupPortalProps } from '../popup/portal';
@@ -14,20 +9,26 @@ export type { Align, OffsetFunction, Side } from '../popup/placement';
 export type { SwipeDirection };
 
 /**
- * A text, or a function that gives the content. A vnode is no label, because a vnode that mounts a
- * second time on a hydrated page loses its components, and a toast of high priority shows its
- * labels at two places.
+ * Text, a number, a component or a function that returns the content. The component gets no props.
+ * A high-priority toast shows its title and description at two places. A vnode that mounts
+ * two times on a hydrated page loses its components.
  */
-export type ToastLabel = string | number | (() => VNodeChild);
+export type ToastLabel = string | number | RichLabel;
 
 export interface ToastObject<Data extends object = any> {
   /** The id of the toast. An `add` with the id of an open toast updates that toast. */
   id: string;
-  /** The title. `Toast.Title` shows it when the part has no content of its own. */
+  /**
+   * The title when `Toast.Title` has no content of its own. Use text, a number, a component
+   * or a function that returns the content.
+   */
   title?: ToastLabel | undefined;
   /** The type of the toast, such as `'success'`, for styles and for the content. */
   type?: string | undefined;
-  /** The description. `Toast.Description` shows it when the part has no content of its own. */
+  /**
+   * The description when `Toast.Description` has no content of its own. Use text, a number, a component
+   * or a function that returns the content.
+   */
   description?: ToastLabel | undefined;
   /**
    * The time in milliseconds before the toast closes. `0` keeps the toast open. With no value, the
@@ -58,7 +59,7 @@ export interface ToastObject<Data extends object = any> {
 }
 
 export interface ToastManagerActionProps extends ButtonHTMLAttributes {
-  /** The content of the button. */
+  /** The button content. Use text, a number, a component or a function that returns the content. */
   children?: ToastLabel | undefined;
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, inject, onTestFinished, test } from 'vitest';
 import { nextTick, version } from 'vue';
 import AsParts from './fixtures/AsParts.vue';
 import MeasureRegisteredButton from './fixtures/MeasureRegisteredButton.vue';
+import { routerLinkTest } from './probes';
 import { createAppOf, hydrate, mount, renderOnServer, type Exposed } from './render';
 import { waitFor } from './waitFor';
 
@@ -68,15 +69,15 @@ const PARTS = Object.keys(TAGS);
 const SECTIONS = Object.fromEntries(PARTS.map((part) => [part, 'section']));
 
 const app = inject('app');
-// A Vapor part renders a virtual DOM component, and a virtual DOM part renders a Vapor component,
-// only with the interop plugin. With Vue 3.5, `<script setup vapor>` compiles as virtual DOM.
 const COMPONENTS = [
   // The root element of `RouterLink`, which exposes nothing.
-  ...(app === 'vapor' ? [] : [{ name: 'RouterLink', element: 'a' }]),
+  { name: 'RouterLink', element: 'a', run: routerLinkTest },
   // The `<span>` that the component exposes in a `<div>`.
-  { name: 'ExposedInner', element: 'span' },
+  { name: 'ExposedInner', element: 'span', run: test },
   // The `<button>` that a Vapor component exposes.
-  ...(version.startsWith('3.6') && app === 'vdom' ? [] : [{ name: 'Vapor', element: 'button' }]),
+  ...(version.startsWith('3.6') && app === 'vdom'
+    ? []
+    : [{ name: 'Vapor', element: 'button', run: test }]),
 ];
 
 function partElement(root: Element, part: string) {
@@ -125,16 +126,18 @@ describe('prop: as', () => {
     }
   });
 
-  test.each(PARTS.flatMap((part) => COMPONENTS.map((component) => ({ part, ...component }))))(
-    'with the component $name, the template ref of $part gives the element of the component',
-    async ({ part, name, element }) => {
-      const { root, exposed } = mount(AsParts, { as: { [part]: name } });
-      await nextTick();
-      const given = partElement(root, part);
-      expect(given.localName).toBe(element);
-      expect(elementOf(exposed, part)).toBe(given);
-    },
-  );
+  for (const { name, element, run } of COMPONENTS) {
+    run.each(PARTS)(
+      `with the component ${name}, the template ref of %s gives the element of the component`,
+      async (part) => {
+        const { root, exposed } = mount(AsParts, { as: { [part]: name } });
+        await nextTick();
+        const given = partElement(root, part);
+        expect(given.localName).toBe(element);
+        expect(elementOf(exposed, part)).toBe(given);
+      },
+    );
+  }
 
   test('a component that exposes `element` gives the part its exposed element only, also while it is null', async () => {
     const { root, exposed } = mount(AsParts, { as: { Separator: 'LateElement' } });

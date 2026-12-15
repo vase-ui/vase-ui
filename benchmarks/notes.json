@@ -129,18 +129,6 @@
       ]
     },
     {
-      "id": "note-slider-size",
-      "title": "Slider: size",
-      "measures": ["Slider.size"],
-      "reason": "The bytes give the behaviors of the Base UI slider: `thumbCollisionBehavior`, `thumbAlignment`, `minStepsBetweenValues`, `largeStep` and the `valueCommitted` event. Each thumb also has a form input and joins the Field.",
-      "sources": [
-        {
-          "name": "Slider",
-          "url": "/components/slider#api-reference"
-        }
-      ]
-    },
-    {
       "id": "note-tabs-size",
       "title": "Tabs: size",
       "measures": ["Tabs.size"],
@@ -164,11 +152,9 @@
       "title": "Mount a closed popup",
       "measures": [
         "Combobox.mount",
-        "Dialog.mount",
         "Menu.mount",
         "Popover.mount",
         "Select.mount",
-        "Tooltip.mount",
         "Combobox.heap",
         "Dialog.heap",
         "Menu.heap",
@@ -187,8 +173,8 @@
     {
       "id": "note-tabs-indicator",
       "title": "Tabs: the indicator",
-      "measures": ["Tabs.mount", "Tabs.heap"],
-      "reason": "The Vase UI app mounts `Tabs.Indicator`, the Base UI part that follows the active tab, and the Headless UI and Vuetify0 apps have no indicator. In Chromium, 100 indicators add 55 ms to the mount, mostly for one more layout of the page, and 1 MB of memory.",
+      "measures": ["Tabs.heap"],
+      "reason": "The Vase UI app mounts `Tabs.Indicator` to follow the active tab. In Chromium, 100 indicators add 1 MB of memory.",
       "sources": [
         {
           "name": "Tabs",
@@ -253,6 +239,22 @@
       ]
     },
     {
+      "id": "note-select-highlight",
+      "title": "Select: move the highlight",
+      "measures": ["Select.highlight"],
+      "reason": "ArrowDown moves the focus and the tab stop to the next option that can take focus. Select scrolls only far enough to show that option.",
+      "sources": [
+        {
+          "name": "#806",
+          "url": "https://github.com/vase-ui/vase-ui/pull/806"
+        },
+        {
+          "name": "Scroll distance",
+          "url": "https://github.com/vase-ui/vase-ui/blob/776d1dc8429246c641c3e7470af42ef8e8fab573/packages/vue/test/measurements/menu.test.ts#L229-L247"
+        }
+      ]
+    },
+    {
       "id": "note-combobox-long-list",
       "title": "Combobox: open a list of 1,000 options",
       "measures": ["Combobox.openLong"],
@@ -265,6 +267,22 @@
         {
           "name": "#828",
           "url": "https://github.com/vase-ui/vase-ui/pull/828"
+        }
+      ]
+    },
+    {
+      "id": "note-combobox-highlight",
+      "title": "Combobox: move the highlight",
+      "measures": ["Combobox.highlight"],
+      "reason": "Combobox reads the options in document order to give the index of the highlighted option in the `itemHighlighted` event. It counts only the options that a key can reach.",
+      "sources": [
+        {
+          "name": "#806",
+          "url": "https://github.com/vase-ui/vase-ui/pull/806"
+        },
+        {
+          "name": "Index of the highlighted option",
+          "url": "https://github.com/vase-ui/vase-ui/blob/e053c8ac19f82870069fd8e13e1da96efaed64d5/packages/vue/src/combobox/Combobox.renders.test.ts#L144-L162"
         }
       ]
     }

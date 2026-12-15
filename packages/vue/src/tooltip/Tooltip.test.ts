@@ -6,6 +6,7 @@ import TooltipComposed from '../../test/fixtures/TooltipComposed.vue';
 import TooltipPartAlone from '../../test/fixtures/TooltipPartAlone.vue';
 import TooltipParts from '../../test/fixtures/TooltipParts.vue';
 import {
+  duringLeave,
   finishAnimations,
   mostMatches,
   opacityUntilRest,
@@ -602,9 +603,10 @@ describe('the hover', () => {
     });
     await userEvent.hover(trigger());
     const element = await opened();
-    await hoverAway();
-    await waitFor(() => expect(element.className).toContain('tip-leave-active'));
-    expect(trigger()).not.toHaveAttribute('data-popup-open');
+    expect(trigger()).toHaveAttribute('data-popup-open');
+    await duringLeave(element, 'tip-leave-active', hoverAway, () => {
+      expect(trigger()).not.toHaveAttribute('data-popup-open');
+    });
   });
 
   test('a hover opens on a disabled toolbar button with `aria-disabled` in the `element` slot', async () => {
@@ -1384,9 +1386,9 @@ describe('the group', () => {
     await userEvent.hover(trigger('b'));
     const second = await opened('b');
     expect(second).toHaveAttribute('data-instant', 'delay');
-    await hoverAway();
-    await waitFor(() => expect(second.className).toContain('tip-leave-active'));
-    expect(second).not.toHaveAttribute('data-instant');
+    await duringLeave(second, 'tip-leave-active', hoverAway, () => {
+      expect(second).not.toHaveAttribute('data-instant');
+    });
   });
 
   test('the group stays active for `timeout` after the last close; then a hover waits its delay; a tooltip reads `timeout` at its close', async () => {

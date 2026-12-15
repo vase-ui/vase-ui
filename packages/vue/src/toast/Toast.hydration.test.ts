@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
 import ToastServer from '../../test/fixtures/ToastServer.vue';
 import { hydrate, renderOnServer } from '../../test/render';
-import { vaporLabels } from '../../test/vaporLabels';
+import { vnodeLabelCases } from '../../test/vnodeLabelCases';
 import { waitFor } from '../../test/waitFor';
 
 describe('server render and hydration', () => {
@@ -25,20 +25,36 @@ describe('server render and hydration', () => {
     expect(root.querySelector('[role="region"]')).toBe(null);
   });
 
-  test('hydrates with no message; the alert of the toast of high priority comes after the mount, with the component of its title', async () => {
-    const root = await renderOnServer('ToastServer');
-    const toast = root.querySelector('[data-id="a"]');
-    hydrate(ToastServer, { title: vaporLabels()?.title }, root);
-    await nextTick();
-    expect(root.querySelector('[data-id="a"]')).toBe(toast);
-    const alert = await waitFor(() => {
-      const found = root.querySelector('[role="alert"]');
-      expect(found).not.toBe(null);
-      return found!;
-    });
-    expect(alert.querySelector('strong')).toHaveTextContent('Bold');
-    expect(alert).toHaveTextContent('BoldSaved');
-  });
+  test.each([
+    { name: 'component', props: {} },
+    ...vnodeLabelCases({ name: 'function', props: { functionTitle: true } }),
+  ])(
+    'hydrates a title $name in place and renders the high-priority labels again in the alert after mount',
+    async ({ props }) => {
+      const root = await renderOnServer('ToastServer', props);
+      const toast = root.querySelector('[data-id="a"]')!;
+      const title = toast.querySelector('h2 strong');
+      const description = toast.querySelector('p em');
+      const action = toast.querySelector('button span');
+      expect(title).toHaveTextContent('Bold');
+      expect(description).toHaveTextContent('Saved');
+      expect(action).toHaveTextContent('Save failed');
+      hydrate(ToastServer, props, root);
+      await nextTick();
+      expect(root.querySelector('[data-id="a"]')).toBe(toast);
+      expect(toast.querySelector('h2 strong')).toBe(title);
+      expect(toast.querySelector('p em')).toBe(description);
+      expect(toast.querySelector('button span')).toBe(action);
+      const alert = await waitFor(() => {
+        const found = root.querySelector('[role="alert"]');
+        expect(found).not.toBe(null);
+        return found!;
+      });
+      expect(alert.querySelector('strong')).toHaveTextContent('Bold');
+      expect(alert.querySelector('em')).toHaveTextContent('Saved');
+      expect(alert.textContent).toBe('BoldSaved');
+    },
+  );
 
   test('a manager of a module gives no toast to a server render, also in a second render', async () => {
     for (let render = 0; render < 2; render += 1) {

@@ -5,6 +5,7 @@ import type { ComboboxRootChangeEventDetails } from '@vase-ui/vue/combobox';
 import ComboboxInTransition from '../../test/fixtures/ComboboxInTransition.vue';
 import ComboboxInlineScene from '../../test/fixtures/ComboboxInlineScene.vue';
 import ComboboxParts from '../../test/fixtures/ComboboxParts.vue';
+import { duringLeave } from '../../test/animation';
 import { clientCenter } from '../../test/pointer';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
@@ -39,10 +40,6 @@ async function opened() {
 
 async function closed() {
   await waitFor(() => expect(popup()).toBe(null));
-}
-
-async function leaving() {
-  await waitFor(() => expect(popup()?.className).toContain('combobox-leave-leave-active'));
 }
 
 async function reopened() {
@@ -479,6 +476,13 @@ describe('a value that the parent keeps after the user emptied the input', () =>
 });
 
 describe('VUE-220: a popup that leaves in a <Transition>', () => {
+  const escape = () => userEvent.keyboard('{Escape}');
+  const pickApple = () => userEvent.click(item('apple'));
+
+  function whilePopupLeaves(close: () => Promise<void>, check: () => void) {
+    return duringLeave(popup()!, 'combobox-leave-leave-active', close, check);
+  }
+
   test('keeps its filtered items while it leaves', async () => {
     const after: string[] = [];
     mount(ComboboxInTransition, {
@@ -492,10 +496,10 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'ap');
     await waitFor(() => expect(options()).toEqual(['apple', 'apricot']));
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(popup()?.className).toContain('combobox-leave-leave-active'));
-    expect(options()).toEqual(['apple', 'apricot']);
-    expect(input().value).toBe('ap');
+    await whilePopupLeaves(escape, () => {
+      expect(options()).toEqual(['apple', 'apricot']);
+      expect(input().value).toBe('ap');
+    });
     await waitFor(() => expect(after.slice(-2)).toEqual(['after-leave', 'child unmounted']));
     expect(after.filter((entry) => entry === 'after-leave')).toHaveLength(1);
   });
@@ -512,10 +516,8 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     const first = popup()!;
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'banana');
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(popup()?.className).toContain('combobox-leave-leave-active'));
-    await userEvent.click(trigger(), { force: true });
-    await waitFor(() => expect(popup()?.className ?? '').not.toContain('leave'));
+    await whilePopupLeaves(escape, () => trigger().click());
+    await reopened();
     expect(popup()).toBe(first);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     expect(input().value).toBe('');
@@ -537,10 +539,10 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
       await userEvent.type(input(), 'app');
       await opened();
       await waitFor(() => expect(options()).toEqual(['apple']));
-      await userEvent.keyboard('{Escape}');
-      await leaving();
-      expect(input().value).toBe('');
-      await userEvent.click(trigger(), { force: true });
+      await whilePopupLeaves(escape, () => {
+        expect(input().value).toBe('');
+        trigger().click();
+      });
       await reopened();
       expect(input().value).toBe('');
       await waitFor(() => expect(options()).toEqual(['apple', 'apricot', 'banana']));
@@ -561,9 +563,15 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     await opened();
     await emptyInput();
     expect(input().value).toBe('');
-    await userEvent.keyboard('{Escape}');
-    await leaving();
-    await userEvent.keyboard('a');
+    await whilePopupLeaves(escape, () => {
+      expect(input()).toHaveFocus();
+      const items = root.items;
+      input().value += 'a';
+      input().dispatchEvent(
+        new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'a' }),
+      );
+      expect(root.items).not.toBe(items);
+    });
     await settle();
     expect(input().value).toBe('a');
   });
@@ -576,9 +584,9 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     await nextTick();
     await userEvent.type(input(), 'app');
     await opened();
-    await userEvent.keyboard('{Escape}');
-    await leaving();
-    root.open = true;
+    await whilePopupLeaves(escape, () => {
+      root.open = true;
+    });
     await reopened();
     expect(input().value).toBe('');
     await waitFor(() => expect(options()).toEqual(['apple', 'apricot', 'banana']));
@@ -602,11 +610,11 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'ap');
     await waitFor(() => expect(options()).toEqual(['apple', 'apricot']));
-    await userEvent.click(item('apple'));
-    await leaving();
-    expect(input().value).toBe('ap');
-    expect(options()).toEqual(['apple', 'apricot']);
-    await userEvent.click(trigger(), { force: true });
+    await whilePopupLeaves(pickApple, () => {
+      expect(input().value).toBe('ap');
+      expect(options()).toEqual(['apple', 'apricot']);
+      trigger().click();
+    });
     await reopened();
     await waitFor(() => expect(input().value).toBe(''));
     await waitFor(() => expect(options()).toEqual(['apple', 'apricot', 'banana']));
@@ -623,11 +631,11 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     await opened();
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'ap');
-    await userEvent.keyboard('{Escape}');
-    await leaving();
-    log.length = 0;
-    root.inputValue = 'banana';
-    root.open = true;
+    await whilePopupLeaves(escape, () => {
+      log.length = 0;
+      root.inputValue = 'banana';
+      root.open = true;
+    });
     await reopened();
     await settle();
     expect(input().value).toBe('banana');
@@ -640,11 +648,11 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     await userEvent.type(input(), 'ap');
     await opened();
     await waitFor(() => expect(options()).toEqual(['apple', 'apricot']));
-    await userEvent.click(item('apple'));
-    await leaving();
-    expect(input().value).toBe('apple');
-    expect(options()).toEqual(['apple', 'apricot']);
-    await userEvent.click(trigger(), { force: true });
+    await whilePopupLeaves(pickApple, () => {
+      expect(input().value).toBe('apple');
+      expect(options()).toEqual(['apple', 'apricot']);
+      trigger().click();
+    });
     await reopened();
     await waitFor(() => expect(options()).toEqual(['apple', 'apricot', 'banana']));
   });
@@ -656,10 +664,10 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     await opened();
     await userEvent.keyboard('x{Backspace}');
     await waitFor(() => expect(options()).toEqual(['apple']));
-    await userEvent.keyboard('{Escape}');
-    await leaving();
-    expect(input().value).toBe('apple');
-    expect(options()).toEqual(['apple']);
+    await whilePopupLeaves(escape, () => {
+      expect(input().value).toBe('apple');
+      expect(options()).toEqual(['apple']);
+    });
     await closed();
     await userEvent.click(trigger());
     await opened();

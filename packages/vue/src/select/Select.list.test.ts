@@ -1,4 +1,4 @@
-import { describe, expect, onTestFinished, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { SelectRootOpenChangeEventDetails } from '@vase-ui/vue/select';
@@ -6,6 +6,7 @@ import SelectGroups from '../../test/fixtures/SelectGroups.vue';
 import SelectInToolbar from '../../test/fixtures/SelectInToolbar.vue';
 import SelectInTransition from '../../test/fixtures/SelectInTransition.vue';
 import SelectParts from '../../test/fixtures/SelectParts.vue';
+import { duringLeave } from '../../test/animation';
 import { clientCenter } from '../../test/pointer';
 import { mount } from '../../test/render';
 import { wait } from '../../test/wait';
@@ -387,21 +388,29 @@ describe('the highlight', () => {
   });
 
   test('the item keeps the highlight while the popup leaves in a <Transition>', async () => {
-    const style = document.head.appendChild(document.createElement('style'));
-    style.textContent = '[data-testid="popup"].pop-leave-active { transition: opacity 10s }';
-    onTestFinished(() => style.remove());
     mount(SelectInTransition);
     await nextTick();
     trigger().focus();
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
     const b = () => popup().querySelectorAll<HTMLElement>('[role="option"]')[1]!;
     await focused(b);
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(popup()).toHaveClass('pop-leave-active'));
-    expect(b()).toHaveAttribute('data-highlighted', '');
-    const a = popup().querySelector('[role="option"]')!;
-    await userEvent.pointer({ coords: centerOf(a) });
-    expect(b()).toHaveAttribute('data-highlighted', '');
+    await duringLeave(
+      popup(),
+      'pop-leave-active',
+      () => userEvent.keyboard('{Escape}'),
+      async () => {
+        expect(b()).toHaveAttribute('data-highlighted', '');
+        const a = popup().querySelector('[role="option"]')!;
+        const point = clientCenter(a);
+        document
+          .elementFromPoint(point.clientX, point.clientY)!
+          .dispatchEvent(
+            new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', ...point }),
+          );
+        await nextTick();
+        expect(b()).toHaveAttribute('data-highlighted', '');
+      },
+    );
   });
 
   test('a Tab out of an open popup leaves no tab stop in the closed popup', async () => {

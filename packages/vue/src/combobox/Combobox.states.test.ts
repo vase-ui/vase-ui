@@ -3,6 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import ComboboxChips from '../../test/fixtures/ComboboxChips.vue';
 import ComboboxParts from '../../test/fixtures/ComboboxParts.vue';
+import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
 import { clientCenter } from '../../test/pointer';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
@@ -133,6 +134,20 @@ describe('the state attributes', () => {
     await userEvent.keyboard('zzz');
     await waitFor(() => expect(input()).toHaveAttribute('data-list-empty', ''));
     expect(trigger()).toHaveAttribute('data-list-empty', '');
+  });
+
+  test('with no `items` prop, the list is empty only while no item is mounted', async () => {
+    const items = reactive(['Apple']);
+    mount(ComboboxStatic, { items, root: { defaultOpen: true } });
+    await opened();
+    await nextTick();
+    expect(input()).not.toHaveAttribute('data-list-empty');
+    items.pop();
+    await nextTick();
+    expect(input()).toHaveAttribute('data-list-empty', '');
+    items.push('Banana');
+    await nextTick();
+    expect(input()).not.toHaveAttribute('data-list-empty');
   });
 
   test('the list of a read-only root has `aria-readonly`; the input has `readonly`, `aria-required` and keeps its text', async () => {

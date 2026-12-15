@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
+import { computed, mergeProps, onScopeDispose, toRaw, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
+import { isRichLabel } from '../common/label';
 import { hasContent, useHasContent, useHasSlot } from './label';
 import { injectToastRoot } from './root';
 import type { ToastTitleProps, ToastTitleState } from './types';
@@ -53,13 +54,13 @@ defineExpose({ element });
   />
   <component :is="as" v-else-if="shown && as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state">
-      <component :is="label" v-if="typeof label === 'function'" />
+      <component :is="toRaw(label)" v-if="isRichLabel(label)" />
       <template v-else>{{ label }}</template>
     </slot>
   </component>
   <h2 v-else-if="shown" v-bind="elementProps()" :ref="setElement">
     <slot :state="state">
-      <component :is="label" v-if="typeof label === 'function'" />
+      <component :is="toRaw(label)" v-if="isRichLabel(label)" />
       <template v-else>{{ label }}</template>
     </slot>
   </h2>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
+import { computed, mergeProps, toRaw, useAttrs } from 'vue';
 import { useButton } from '../common/button';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
+import { isRichLabel } from '../common/label';
 import { hasContent, useHasSlot } from './label';
 import { injectToastRoot } from './root';
 import type { ToastActionProps, ToastActionState } from './types';
@@ -53,12 +54,12 @@ defineExpose({ element });
     :state="state"
   />
   <component :is="as" v-else-if="shown && as" v-bind="elementProps()" :ref="setElement">
-    <component :is="content" v-if="typeof content === 'function'" />
+    <component :is="toRaw(content)" v-if="isRichLabel(content)" />
     <template v-else-if="content !== undefined">{{ content }}</template>
     <slot v-else :state="state" />
   </component>
   <button v-else-if="shown" v-bind="elementProps()" :ref="setElement">
-    <component :is="content" v-if="typeof content === 'function'" />
+    <component :is="toRaw(content)" v-if="isRichLabel(content)" />
     <template v-else-if="content !== undefined">{{ content }}</template>
     <slot v-else :state="state" />
   </button>

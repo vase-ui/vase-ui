@@ -7,6 +7,7 @@ import { playwright } from '@vitest/browser-playwright';
 import type { Plugin } from 'vite';
 import { configDefaults, defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
+import { appSupport, compileProbe } from './test/server/appSupport.ts';
 import { lockClipboard, unlockClipboard } from './test/server/clipboard.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
 import { collectGarbage } from './test/server/collectGarbage.ts';
@@ -66,7 +67,20 @@ function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfi
       name,
       include:
         mode === 'vue-minor'
-          ? Object.keys(files).filter((file) => Object.keys(failuresFor(file, name)).length)
+          ? [
+              ...Object.keys(files).filter((file) => Object.keys(failuresFor(file, name)).length),
+              'src/**/*.suspense.test.ts',
+              'src/dialog/Dialog.hydration.test.ts',
+              'src/dialog/Dialog.parts.test.ts',
+              'src/dialog/Dialog.test.ts',
+              'src/navigation-menu/NavigationMenu.test.ts',
+              'src/resizable/Resizable.hydration.test.ts',
+              'src/tabs/Tabs.hydration.test.ts',
+              'test/as.test.ts',
+              'test/measurements/as.test.ts',
+              'test/measurements/dialog.test.ts',
+              'test/measurements/probes.test.ts',
+            ]
           : ['src/**/*.test.ts', 'test/measurements/*.test.ts', 'test/as.test.ts'],
       exclude: [...configDefaults.exclude, '**/*.node.test.{ts,tsx}'],
       retry: 0,
@@ -77,7 +91,14 @@ function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfi
         provider: playwright({ contextOptions }),
         headless: true,
         screenshotFailures: false,
-        commands: { collectGarbage, lockClipboard, renderOnServer, unlockClipboard },
+        commands: {
+          appSupport,
+          compileProbe,
+          collectGarbage,
+          lockClipboard,
+          renderOnServer,
+          unlockClipboard,
+        },
         instances: engineInstances(name),
       },
     },
