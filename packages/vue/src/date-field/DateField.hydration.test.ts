@@ -1,12 +1,9 @@
-import { describe, expect, inject, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
 import DateTimeFieldsOnServer from '../../test/fixtures/DateTimeFieldsOnServer.vue';
 import { extraItemMessages, hydrateInFrame } from '../../test/hydrateInFrame';
 import { hydrate, renderOnServer } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
-
-// The parts compile as Vapor components in these setups of `vitest.vue-3.6.config.ts`.
-const isVaporParts = ['vapor', 'vdom-interop'].includes(inject('app'));
 
 const segmentsOf = (root: Element) => [
   ...root.querySelectorAll<HTMLInputElement>('[role="spinbutton"]'),
@@ -99,6 +96,6 @@ describe('server render and hydration', () => {
       null,
     ]);
     expect(spans.at(-2)).toHaveAttribute('data-type', 'literal');
-    expect(takeReportedMessages()).toEqual(extraItemMessages(isVaporParts));
+    expect(takeReportedMessages()).toEqual(extraItemMessages());
   });
 });
