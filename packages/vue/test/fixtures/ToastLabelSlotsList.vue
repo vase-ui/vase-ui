@@ -5,6 +5,7 @@ import type { LabelSlot } from './ToastLabelSlots.vue';
 import TextHeading from './TextHeading.vue';
 
 defineProps({
+  withoutRoots: Boolean,
   title: { type: String as PropType<LabelSlot>, required: true },
   description: { type: String as PropType<LabelSlot>, required: true },
   heading: { type: Object as PropType<{ text: string }>, required: true },
@@ -16,7 +17,7 @@ defineExpose({ manager });
 <template>
   <Toast.Viewport aria-label="Notifications">
     <Toast.Root
-      v-for="toast in manager.toasts.value"
+      v-for="toast in withoutRoots ? [] : manager.toasts.value"
       :key="toast.id"
       :toast="toast"
       :data-id="toast.id"

@@ -14,9 +14,7 @@ export interface Layer {
   /** Escape closes the popup. */
   readonly escape: boolean;
   /**
-   * A press outside closes the popup. With `'except-live'`, a press on a live region or an alert,
-   * such as a toast, closes nothing. A layer that hides the rest of the page leaves such an element
-   * in use (`LIVE`), so a person can operate it above the popup.
+   * With `'except-live'`, a press on a live region, an alert or a toast viewport leaves the popup open.
    */
   readonly outsidePress: boolean | 'except-live';
   /**
@@ -63,10 +61,8 @@ export interface Layer {
 
 export type LayerRules = Omit<Layer, 'root'>;
 
-/**
- * A modal layer leaves live regions and alerts in use, so that the page announces its messages,
- * such as toasts, under the popup.
- */
+// A document query misses the viewport and its live regions in a shadow root.
+export const toastElements = shallowReactive(new Set<Element>());
 export const LIVE = '[aria-live]:not([aria-live="off"]), [role="alert"]';
 
 interface Entry {
@@ -370,7 +366,7 @@ function closeOutside(event: Event, entries: Entry[]) {
 }
 
 function isOnLive(path: readonly EventTarget[]) {
-  return path.some((node) => isElement(node) && node.matches(LIVE));
+  return path.some((node) => isElement(node) && (node.matches(LIVE) || toastElements.has(node)));
 }
 
 /** The entries that a press is outside of, from the top one. */

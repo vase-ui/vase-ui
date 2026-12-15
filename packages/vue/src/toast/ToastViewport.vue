@@ -2,9 +2,10 @@
 import { computed, mergeProps, shallowRef, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
+import { activeElement, contains } from '../common/shadowDom';
 import { visuallyHidden } from '../common/visuallyHidden';
 import { isComposing } from '../popup/layer';
-import { injectToastProvider } from './provider';
+import { injectToastProvider, useToastRegion } from './provider';
 import type { ToastViewportProps, ToastViewportState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -18,13 +19,11 @@ defineSlots<{
 const provider = injectToastProvider('<Toast.Viewport>');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+useToastRegion(element);
 const mounted = useIsHydrated();
 /** The element that had the focus before F6. */
 const origin = shallowRef<Element | null>(null);
-/**
- * The element that had the focus when the focus came into the viewport from outside. A close of the
- * last toast returns the focus to it when F6 gave no origin.
- */
+/** The last entry point for a move past a toast that is still inert. */
 let entry: Element | null = null;
 /**
  * The active element when the window lost the focus. When the window gets the focus back, Chromium
@@ -41,9 +40,9 @@ function returnFocus(target = origin.value) {
   const viewport = element.value;
   if (!target || !viewport) return false;
   const doc = viewport.ownerDocument;
-  if (target === doc.body) (doc.activeElement as HTMLElement | null)?.blur();
+  if (target === doc.body) (activeElement(doc) as HTMLElement | null)?.blur();
   else (target as HTMLElement).focus({ preventScroll: true });
-  const outside = !viewport.contains(doc.activeElement);
+  const outside = !contains(viewport, activeElement(doc));
   if (outside) origin.value = null;
   return outside;
 }
@@ -87,12 +86,7 @@ watch(
   },
 );
 
-/**
- * A toast of high priority can have `aria-hidden` and no tab stop while the keyboard focus is
- * outside the viewport, so the viewport takes the tab stop. `inert` would also stop a press on the
- * toast (test/measurements/popup.test.ts, "a press on inert content has the element under it that
- * is not inert as its target, and no listener of the content runs").
- */
+// One tab stop leads to the stack while a toast of high priority has no tab stop of its own.
 const tabStop = computed(
   () => !provider.focused && provider.toasts.some((toast) => toast.priority === 'high'),
 );
@@ -103,13 +97,13 @@ function onFocusin(event: FocusEvent) {
   const target = event.target as Element;
   const viewport = element.value;
   const related = event.relatedTarget as Element | null;
-  if (related ? !viewport?.contains(related) : target !== activeAtWindowBlur) entry = related;
+  if (related ? !contains(viewport, related) : target !== activeAtWindowBlur) entry = related;
   // A press gives no `:focus-visible` focus, so it does not keep the stack expanded
   // (test/measurements/toast.test.ts).
-  if (!target.matches(':focus-visible')) return;
+  if (!provider.toasts.length || !target.matches(':focus-visible')) return;
   // A focus that comes from no element, such as the focus that the window gets back, stays.
   const passOn =
-    target === viewport && tabStop.value && !focusByF6 && !!related && !viewport.contains(related);
+    target === viewport && tabStop.value && !focusByF6 && !!related && !contains(viewport, related);
   provider.setInteraction({ focus: true });
   if (!passOn) return;
   // Tab from before the viewport moves the focus to the first toast, and Shift+Tab from after it to
@@ -119,8 +113,8 @@ function onFocusin(event: FocusEvent) {
 }
 
 function onFocusout(event: FocusEvent) {
-  const related = event.relatedTarget as Node | null;
-  if (!related || !element.value?.contains(related)) provider.setInteraction({ focus: false });
+  const related = event.relatedTarget as Element | null;
+  if (!related || !contains(element.value, related)) provider.setInteraction({ focus: false });
 }
 
 // The window and the page stop the timers from the mount, so a toast that comes while the window
@@ -132,7 +126,12 @@ watch(
     onCleanup(
       provider.setViewport({
         element: viewport,
-        returnFocus: () => returnFocus(origin.value ?? entry),
+        returnFocus: () => {
+          const target = origin.value ?? (provider.toasts.length ? entry : null);
+          if (target !== viewport.ownerDocument.body && returnFocus(target)) return true;
+          if (!provider.toasts.length) origin.value = null;
+          return false;
+        },
       }),
     );
     const doc = viewport.ownerDocument;
@@ -142,11 +141,11 @@ watch(
     // The window gets `blur` when the focus goes into a frame of the page. The page has the focus
     // then, and the frame is the active element one task later (test/measurements/toast.test.ts).
     const onBlur = () => {
-      activeAtWindowBlur = doc.activeElement;
+      activeAtWindowBlur = activeElement(doc);
       provider.setInteraction({ windowFocused: false });
       clearTimeout(check);
       check = setTimeout(() => {
-        if (doc.activeElement?.localName === 'iframe' && doc.hasFocus()) {
+        if (activeElement(doc)?.localName === 'iframe' && doc.hasFocus()) {
           provider.setInteraction({ windowFocused: true });
         }
       });
@@ -175,6 +174,15 @@ watch(
   { immediate: true, flush: 'post' },
 );
 
+// A last close can leave focus on the empty viewport. A refill sends no focusin.
+watch(
+  () => provider.toasts.length > 0,
+  (any) => {
+    if (any && element.value?.matches(':focus-visible')) provider.setInteraction({ focus: true });
+  },
+  { flush: 'sync' },
+);
+
 watch(
   [element, () => provider.toasts.length > 0],
   ([viewport, any], _, onCleanup) => {
@@ -185,7 +193,7 @@ watch(
     const onWindowKeydown = (event: KeyboardEvent) => {
       if (event.key !== 'F6' || event.defaultPrevented) return;
       // A focus listener of the developer can close the toasts.
-      origin.value = doc.activeElement;
+      origin.value = activeElement(doc);
       // The viewport then matches `:focus-visible` (test/measurements/toast.test.ts).
       focusByF6 = true;
       viewport.focus({ preventScroll: true });
@@ -195,7 +203,7 @@ watch(
     // A touch device sends `mouseleave` only at the next tap on another element
     // (test/measurements/toast.test.ts).
     const onPointerdown = (event: PointerEvent) => {
-      if (event.pointerType === 'touch' && !viewport.contains(event.target as Node)) {
+      if (event.pointerType === 'touch' && !event.composedPath().includes(viewport)) {
         provider.setInteraction({ hover: false, focus: false });
       }
     };
@@ -216,7 +224,7 @@ watch(
   ([viewport, expanded], _, onCleanup) => {
     if (!viewport || !expanded) return;
     const onMouseover = (event: MouseEvent) => {
-      if (!viewport.contains(event.target as Node)) leave();
+      if (!event.composedPath().includes(viewport)) leave();
     };
     viewport.ownerDocument.addEventListener('mouseover', onMouseover, true);
     onCleanup(() => viewport.ownerDocument.removeEventListener('mouseover', onMouseover, true));
@@ -246,7 +254,7 @@ function focusToast(edge: 'first' | 'last') {
 function onSentinelFocus(edge: 'first' | 'last', event: FocusEvent) {
   const viewport = element.value;
   const related = event.relatedTarget as Element | null;
-  const fromToast = !!related && related !== viewport && !!viewport?.contains(related);
+  const fromToast = !!related && related !== viewport && contains(viewport, related);
   if (fromToast || !focusToast(edge)) returnFocus();
 }
 
@@ -258,9 +266,6 @@ function elementProps() {
     {
       role: 'region',
       tabindex: tabStop.value ? 0 : -1,
-      'aria-live': 'polite',
-      'aria-atomic': 'false',
-      'aria-relevant': 'additions text',
       'data-expanded': state.value.expanded ? '' : undefined,
       style: { '--toast-frontmost-height': height ? `${height}px` : undefined },
       onMouseenter: enter,

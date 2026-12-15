@@ -1,4 +1,12 @@
 .Viewport {
+  height: var(--toast-frontmost-height, 0px);
+
+  &:focus-visible {
+    min-height: 1rem;
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
   position: fixed;
   z-index: 1;
   width: calc(100vw - 2rem);

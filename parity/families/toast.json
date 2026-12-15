@@ -88,7 +88,7 @@
       "upstream": "packages/react/src/toast/close/ToastClose.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/toast/Toast.test.ts",
-      "reason": "`Toast.test.ts` tests the close button: its `<button type=\"button\">`, the close at a press, and `aria-hidden` and no tab stop while the stack is collapsed and the focus is not in its toast (VUE-232)."
+      "reason": "`Toast.test.ts` tests the close button: its `<button type=\"button\">`, the close at a press, and its presence in the accessibility tree even when the collapsed stack removes its tab stop (VUE-232)."
     },
     {
       "upstream": "packages/react/src/toast/content/ToastContent.test.tsx",
@@ -136,7 +136,7 @@
       "upstream": "packages/react/src/toast/root/ToastRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/toast/Toast.test.ts",
-      "reason": "`Toast.test.ts` tests the root: the role, the variables, the ids, Escape (VUE-127), the priority `high`, the `inert` of a limited toast and the leave in `<TransitionGroup>`. `Toast.swipe.test.ts` tests the swipe with a real pointer. A list with an index key gives a root another toast, so a list of toasts needs `:key=\"toast.id\"`, as the Vue guide asks. The attribute that stops a swipe has one name, `data-vase-ui-swipe-ignore`, and no second name `data-swipe-ignore`. The list has the open toasts only, and `<TransitionGroup>` around the roots animates their enter and leave, so the parts have no transition status and no `data-starting-style` or `data-ending-style`."
+      "reason": "`Toast.test.ts` tests the root: the group role, the variables, the ids, Escape (VUE-127), the priority `high`, the `inert` of a limited toast and the leave in `<TransitionGroup>`. `Toast.swipe.test.ts` tests the swipe with a real pointer. A list with an index key gives a root another toast, so a list of toasts needs `:key=\"toast.id\"`, as the Vue guide asks. The attribute that stops a swipe has one name, `data-vase-ui-swipe-ignore`, and no second name `data-swipe-ignore`. The list has the open toasts only, and `<TransitionGroup>` around the roots animates their enter and leave, so the parts have no transition status and no `data-starting-style` or `data-ending-style`."
     },
     {
       "upstream": "packages/react/src/toast/store.test.ts",
@@ -166,7 +166,7 @@
       "upstream": "packages/react/src/toast/viewport/ToastViewport.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/toast/Toast.test.ts",
-      "reason": "`Toast.test.ts` tests the viewport: the region, F6, Tab and Shift+Tab with the sentinels, the tab stop of the viewport while a toast of high priority has none (VUE-232), Escape (VUE-130), the focus at a close, the hover, the window and the page (BUG-6174, VUE-76), and the alerts. The developer gives the viewport an `aria-label` in the language of the page, so the viewport has no default name."
+      "reason": "`Toast.test.ts` tests the viewport: the region, F6, Tab and Shift+Tab with the sentinels, the tab stop of the viewport while a toast of high priority has none (VUE-232), Escape (VUE-130), the focus at a close, the hover, the window and the page (BUG-6174, VUE-76), and the temporary status and alert messages. The developer names the viewport with `aria-label` or `aria-labelledby`."
     },
     {
       "upstream": "packages/react/src/toast/createToastManager.spec.tsx",
@@ -410,7 +410,7 @@
       "upstream": "packages/react/src/toast/provider/ToastProvider.tsx",
       "relation": "merged-into",
       "destination": "packages/vue/src/toast/ToastProvider.vue",
-      "behavior": "The provider of the toasts and its alerts.",
+      "behavior": "The provider and its temporary status and alert messages.",
       "witness": "packages/vue/src/toast/Toast.test.ts"
     },
     {
@@ -424,7 +424,7 @@
       "upstream": "packages/react/src/toast/root/ToastRoot.tsx",
       "relation": "merged-into",
       "destination": "packages/vue/src/toast/ToastRoot.vue",
-      "behavior": "One toast: its roles, its variables, its keys and its leave.",
+      "behavior": "The toast group, its variables, its keys and its leave.",
       "witness": "packages/vue/src/toast/Toast.test.ts"
     },
     {

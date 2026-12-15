@@ -4,15 +4,16 @@ import {
   mergeProps,
   onBeforeUnmount,
   onMounted,
-  onScopeDispose,
   onUnmounted,
   shallowRef,
   useAttrs,
+  watch,
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { contains } from '../common/shadowDom';
 import { isComposing } from '../popup/layer';
 import { injectToastProvider } from './provider';
-import { provideToastRoot, type ToastRootForParts } from './root';
+import { provideToastRoot, type ToastLabelPart, type ToastRootForParts } from './root';
 import { useToastSwipe } from './swipe';
 import type { SwipeDirection, ToastRootProps, ToastRootState } from './types';
 
@@ -35,12 +36,10 @@ const place = computed(() => provider.place(props.toast.id));
 /**
  * The focus is in the root, from the keyboard or from a press. At Tab, Firefox moves the focus
  * before Vue renders a change that a `keydown` listener makes (test/measurements/toast.test.ts).
- * So the press ends the hidden state of the parts, before the Tab.
+ * So the press restores the tab stops of the parts before Tab.
  */
 const focusWithin = shallowRef(false);
-// An alert in the parent of the viewport announces a toast of high priority, so the polite viewport
-// does not announce it a second time.
-const ariaHidden = computed(
+const skipTab = computed(
   () => props.toast.priority === 'high' && !provider.focused && !focusWithin.value,
 );
 const swipe = useToastSwipe({
@@ -51,11 +50,11 @@ const swipe = useToastSwipe({
 
 type Label = {
   kind: 'title' | 'description';
-  label: { readonly id: string; readonly shown: boolean };
+  label: ToastLabelPart;
 };
 const labels = shallowRef<Label[]>([]);
 const lastLabel = (kind: Label['kind']) =>
-  labels.value.findLast((entry) => entry.kind === kind && entry.label.shown)?.label.id;
+  labels.value.findLast((entry) => entry.kind === kind && entry.label.shown)?.label;
 
 function measure() {
   const root = element.value;
@@ -79,8 +78,8 @@ const context: ToastRootForParts = {
   get behind() {
     return place.value.index > 0;
   },
-  get ariaHidden() {
-    return ariaHidden.value;
+  get skipTab() {
+    return skipTab.value;
   },
   get focusWithin() {
     return focusWithin.value;
@@ -94,15 +93,19 @@ const context: ToastRootForParts = {
 };
 provideToastRoot(context);
 
-const removeRoot = provider.addRoot({
-  get id() {
-    return props.toast.id;
+function text() {
+  for (const { label } of labels.value) label.refresh();
+  return [lastLabel('title')?.text(), lastLabel('description')?.text()].filter(Boolean).join(' ');
+}
+
+// Manager calls in an effect must not subscribe to the props or the element ref.
+watch(
+  [() => props.toast.id, element],
+  ([id, root], _, onCleanup) => {
+    onCleanup(provider.addRoot({ id, element: root, text }));
   },
-  get element() {
-    return element.value;
-  },
-});
-onScopeDispose(removeRoot);
+  { immediate: true, flush: 'post' },
+);
 
 // Vue clears the ref before `onUnmounted`.
 let unmountedElement: HTMLElement | null = null;
@@ -135,11 +138,11 @@ onUnmounted(() => {
 
 function setFocusWithin(within: boolean) {
   focusWithin.value = within;
-  provider.setRootFocus(props.toast.id, within);
+  if (within) provider.dismissAnnouncement(props.toast.id);
 }
 
 function onFocusout(event: FocusEvent) {
-  if (!element.value?.contains(event.relatedTarget as Node | null)) setFocusWithin(false);
+  if (!contains(element.value, event.relatedTarget as Element | null)) setFocusWithin(false);
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -161,22 +164,18 @@ const state = computed<ToastRootState>(() => ({
 const isText = (value: unknown) => typeof value === 'string' && value.trim() !== '';
 
 function elementProps() {
-  const high = props.toast.priority === 'high';
-  const titleId = lastLabel('title');
-  const descriptionId = lastLabel('description');
-  // WAI-ARIA requires a name for a `dialog` and an `alertdialog`. A toast with no title and no name
-  // of the developer takes the name of its description (VUE-99).
+  const titleId = lastLabel('title')?.id;
+  const descriptionId = lastLabel('description')?.id;
   const named = isText(attrs['aria-label']) || isText(attrs['aria-labelledby']);
   const byDescription = !titleId && !named;
   const { height } = props.toast;
   return mergeProps(
     {
-      role: high ? 'alertdialog' : 'dialog',
-      tabindex: ariaHidden.value ? -1 : 0,
-      'aria-modal': 'false',
+      // In browse mode NVDA reads a dialog as one object and skips its description.
+      role: 'group',
+      tabindex: skipTab.value ? -1 : 0,
       'aria-labelledby': byDescription ? descriptionId : titleId,
       'aria-describedby': byDescription ? undefined : descriptionId,
-      'aria-hidden': ariaHidden.value ? 'true' : undefined,
       inert: props.toast.limited ? '' : undefined,
       'data-expanded': state.value.expanded ? '' : undefined,
       'data-type': state.value.type,

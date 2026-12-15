@@ -1085,9 +1085,9 @@ async function expectToastViewport(page: Page) {
   expect(await readAttributes(page.getByTestId('viewport'), TOAST_VIEWPORT_ATTRIBUTES)).toEqual({
     role: 'region',
     tabindex: '-1',
-    'aria-live': 'polite',
-    'aria-atomic': 'false',
-    'aria-relevant': 'additions text',
+    'aria-live': null,
+    'aria-atomic': null,
+    'aria-relevant': null,
     'aria-label': 'Notifications',
   });
   expect(await page.getByTestId('toast').count()).toBe(0);
