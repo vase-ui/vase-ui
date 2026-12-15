@@ -173,6 +173,8 @@ jobs:
       - run: cp benchmarks/results.json "$RUNNER_TEMP/recorded.json"
       - run: pnpm benchmarks:size
       - run: pnpm benchmarks:build
+      - name: Trace WebKit highlights
+        run: node benchmarks/traceWebkit.mjs
       - run: pnpm benchmarks:time --engine chromium --setup vdom --rounds 1
       - run: pnpm benchmarks:time --engine chromium --setup vapor-interop --rounds 1
       - name: Compare the failed scenarios with the recorded run

@@ -108,10 +108,11 @@ function pathOf(visit: Visit, setup: Setup, library: Library): string {
 }
 
 /** Runs the steps of a visit on a loaded page. */
-async function runSteps(
+export async function runSteps(
   page: Page,
   cdp: CDPSession | undefined,
   visit: Visit,
+  mode?: string,
 ): Promise<Partial<Record<Measure, number>>> {
   const { scenario } = visit;
   switch (visit.kind) {
@@ -133,8 +134,11 @@ async function runSteps(
     case 'list': {
       await openAndCloseToWarmUp(page, scenario);
       const openLong = await open(page, scenario);
+      if (mode === 'settle') {
+        await page.evaluate(() => window.benchmarkDriver.nextFrames());
+      }
       const highlight = await measure(page, { kind: 'arrowDown' }, { kind: 'highlight' });
-      if (scenario !== 'Combobox') {
+      if (mode || scenario !== 'Combobox') {
         return { openLong, highlight };
       }
       const filter = await measure(
