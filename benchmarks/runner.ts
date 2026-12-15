@@ -71,14 +71,14 @@ export function timeout(milliseconds: number): { promise: Promise<never>; clear:
   return { promise, clear: () => clearTimeout(timer) };
 }
 
-/** The first line of the error with the step in place of the Playwright prefix. */
+/** The first line of the message of an error, with no prefix of Playwright. */
 export function reasonOf(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  return (message.split('\n')[0] ?? '')
-    .replace(/^page\.goto: /, 'load: ')
+  const [line = ''] = message.split('\n');
+  const reason = line
     .replace(/^(?:page|locator|mouse|keyboard)\.\w+: /, '')
-    .replace(/^Error: /, '')
-    .replace(/^(?:No|The) "[^"]+" state /, 'state: $&');
+    .replace(/^Error: /, '');
+  return line.startsWith('page.goto: ') ? `load: ${reason}` : reason;
 }
 
 export function machine(): TimeResults['machine'] {
