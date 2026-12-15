@@ -1,9 +1,14 @@
 import { resolve } from 'node:path';
+import { Toggle } from '@vase-ui/vue';
 import { chromium, firefox, webkit } from 'playwright-core';
-import { expect, it, onTestFinished, vi } from 'vitest';
+import { beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { createSSRApp, version } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import App from './App.vue';
+
+beforeAll(() => {
+  expect('__vapor' in Toggle && Toggle.__vapor === true).toBe(import.meta.env.MODE === 'vapor');
+});
 
 it.each(Object.entries({ chromium, firefox, webkit }))(
   'hydrates the built Toggle and its wrapper in %s and forwards the first update, slot state and element',
