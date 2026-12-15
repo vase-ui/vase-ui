@@ -4,6 +4,7 @@ import { server, userEvent } from 'vitest/browser';
 import { h, nextTick, reactive, watchEffect, type Component } from 'vue';
 import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
 import { isInaccessible, within } from '../../test';
+import { chromiumNodes } from '../../test/accessibilityTree';
 import { finishAnimations } from '../../test/animation';
 import { expectNoAxeViolations } from '../../test/axe';
 import BoldTitle from '../../test/fixtures/BoldTitle.vue';
@@ -15,13 +16,16 @@ import SaveFailed from '../../test/fixtures/SaveFailed.vue';
 import SavedDescription from '../../test/fixtures/SavedDescription.vue';
 import ToastAnchored from '../../test/fixtures/ToastAnchored.vue';
 import ToastConformance from '../../test/fixtures/ToastConformance.vue';
+import ToastDetails from '../../test/fixtures/ToastDetails.vue';
 import ToastElementSlots from '../../test/fixtures/ToastElementSlots.vue';
 import ToastLabelInTransition from '../../test/fixtures/ToastLabelInTransition.vue';
 import ToastLabelSlots, { type LabelSlot } from '../../test/fixtures/ToastLabelSlots.vue';
 import ToastLink from '../../test/fixtures/ToastLink.vue';
 import ToastPartAlone from '../../test/fixtures/ToastPartAlone.vue';
 import ToastParts from '../../test/fixtures/ToastParts.vue';
+import ToastServer from '../../test/fixtures/ToastServer.vue';
 import ToastTwoProviders from '../../test/fixtures/ToastTwoProviders.vue';
+import { flushMicrotasks } from '../../test/flushMicrotasks';
 import { clientCenter, firePointer, touchDrag } from '../../test/pointer';
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
@@ -72,7 +76,7 @@ function style(css: string) {
 /**
  * Records additions and text changes in live regions. The NVDA tests check actual speech.
  */
-function listenForAnnouncements() {
+function listenForAnnouncements(container: Node = document) {
   const heard: string[] = [];
   const elementOf = (node: Node) => (node instanceof Element ? node : node.parentElement);
   const record = (records: MutationRecord[]) => {
@@ -95,7 +99,7 @@ function listenForAnnouncements() {
     }
   };
   const observer = new MutationObserver(record);
-  observer.observe(document, { childList: true, characterData: true, subtree: true });
+  observer.observe(container, { childList: true, characterData: true, subtree: true });
   return () => {
     record(observer.takeRecords());
     observer.disconnect();
@@ -572,6 +576,22 @@ describe('the list', () => {
     });
     onTestFinished(stop);
     await waitFor(() => expect(toastRoot('effect')).not.toBe(null));
+    await focusViewport();
+    expect(runs).toBe(1);
+  });
+
+  test('an effect that changes priority does not subscribe to live rows', async () => {
+    const { manager } = await mountToasts();
+    await added(manager, { id: 'effect', title: 'Failed' });
+    const heard = listenForAnnouncements();
+    let runs = 0;
+    const stop = watchEffect(() => {
+      runs += 1;
+      manager.add({ id: 'effect', priority: 'high' });
+    });
+    onTestFinished(stop);
+    await flushMicrotasks();
+    expect(heard()).toEqual(['Failed']);
     await focusViewport();
     expect(runs).toBe(1);
   });
@@ -2504,6 +2524,70 @@ describe('the names and the announcements', () => {
     expect(toastRoot('a')).toHaveAttribute('aria-labelledby', title.id);
   });
 
+  test('a child can add a toast at mount before its root registers', async () => {
+    mount(ToastElementSlots);
+    await flushMicrotasks();
+    expect(toastRoot('a')).toHaveTextContent('Title');
+    expect(document.querySelectorAll('[role="status"]')).toHaveLength(1);
+    expect(document.querySelector('[role="status"]')).toHaveTextContent('Title');
+  });
+
+  test('a client portal announces both adds from setup once the viewport registers', async () => {
+    mount(ToastServer, { portal: true });
+    await flushMicrotasks();
+    expect(document.querySelectorAll('[role="group"]')).toHaveLength(2);
+    expect(document.querySelectorAll('[aria-atomic="true"]')).toHaveLength(2);
+    expect(document.querySelector('[role="alert"]')).toHaveTextContent('Bold Saved');
+    expect(document.querySelector('[role="status"]')).toHaveTextContent('Plain');
+  });
+
+  test('an empty viewport with keyboard focus pauses a new toast and admits Tab', async () => {
+    const { manager } = await mountToasts({ inPlace: true });
+    await added(manager, { id: 'first', title: 'First', priority: 'high' });
+    byId('toast-before').focus();
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(toastRoot('first'));
+    manager.close();
+    await nextTick();
+    expect(viewport().matches(':focus-visible')).toBe(true);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    manager.add({ id: 'next', title: 'Next', priority: 'high', timeout: 150 });
+    await nextTick();
+    expect(document.querySelector('[role="alert"]')).toHaveTextContent('Next');
+    vi.advanceTimersByTime(200);
+    await nextTick();
+    expect(toastRoot('next')).toHaveAttribute('tabindex', '0');
+    vi.useRealTimers();
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(toastRoot('next'));
+  });
+
+  function portalHost() {
+    const host = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => host.remove());
+    return host;
+  }
+
+  test.each([false, true])('a shadow portal restores the F6 origin after Tab=%s', async (tab) => {
+    const shadow = portalHost().attachShadow({ mode: 'open' });
+    const { manager } = await mountToasts({ portal: { to: shadow } });
+    const origin = portalHost()
+      .attachShadow({ mode: 'open' })
+      .appendChild(document.createElement('input'));
+    manager.add({ id: 'file', title: 'Ready', timeout: 0 });
+    await nextTick();
+    origin.focus();
+    await pressF6();
+    expect(shadow.activeElement).toBe(shadow.querySelector('[role="region"]'));
+    if (tab) {
+      await userEvent.keyboard('{Tab}');
+      expect(shadow.activeElement).toBe(shadow.querySelector('[role="group"]'));
+    }
+    manager.close(tab ? 'file' : undefined);
+    await nextTick();
+    expect(origin.matches(':focus')).toBe(true);
+  });
+
   describe.each(['high', 'low'] as const)('%s priority toast events', (priority) => {
     const file = {
       id: 'file',
@@ -2530,31 +2614,40 @@ describe('the names and the announcements', () => {
       expect(root).toHaveAccessibleName(file.title);
       expect(root).toHaveAccessibleDescription(file.description);
       expect(within(root).getByRole('button', { name: 'Close' })).toBeVisible();
-      const checkLabels = () => {
+      const checkLabels = async () => {
         expect(viewport().contains(document.activeElement)).toBe(false);
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         const visible: Node[] = [];
         while (walker.nextNode()) {
-          if (!isInaccessible(walker.currentNode.parentElement!)) visible.push(walker.currentNode);
+          const parent = walker.currentNode.parentElement!;
+          if (!parent.closest('[inert]') && !isInaccessible(parent))
+            visible.push(walker.currentNode);
         }
+        const nodes = server.browser === 'chromium' ? await chromiumNodes() : null;
         for (const text of [file.title, file.description]) {
+          if (nodes) {
+            const spoken = nodes.filter(
+              (node) => node.role?.value === 'StaticText' && node.name?.value.includes(text),
+            );
+            expect(spoken).toHaveLength(1 + rows().length);
+          }
           const labels = visible.filter((node) => node.textContent?.includes(text));
           expect(labels).toHaveLength(1 + rows().length);
           expect(labels.filter((node) => root.contains(node))).toHaveLength(1);
           for (const row of rows()) expect(labels.some((node) => row.contains(node))).toBe(true);
         }
       };
-      checkLabels();
+      await checkLabels();
       vi.advanceTimersByTime(1000);
       await nextTick();
       vi.useRealTimers();
       expect(rows()).toHaveLength(0);
-      checkLabels();
+      await checkLabels();
       await pressF6();
       expect(document.activeElement).toBe(viewport());
       await pressF6();
       expect(document.activeElement).toBe(byId('toast-before'));
-      checkLabels();
+      await checkLabels();
       manager.close(file.id);
       await waitFor(() => expect(root.isConnected).toBe(false));
       expect(within(document.body).queryByText(file.title)).toBe(null);
@@ -2634,6 +2727,100 @@ describe('the names and the announcements', () => {
       expect(messages()).toEqual(['Ready Own description']);
       heading.text = 'Saved';
       await waitFor(() => expect(messages()).toEqual(['Saved Own description']));
+    });
+
+    test('an edit that fills an empty element slot announces both labels together', async () => {
+      const { exposed } = mount(ToastLabelSlots, {
+        slots: { title: 'label', description: 'label' },
+        heading: { text: '' },
+      });
+      const manager = exposed.manager as Manager;
+      await added(manager, { ...file, description: '' });
+      const heard = listenForAnnouncements();
+      manager.update(file.id, { title: 'Success', description: 'Document saved' });
+      await flushMicrotasks();
+      expect(heard()).toEqual(['Success Document saved']);
+    });
+
+    test('a remount of both element slots supplies a silent baseline', async () => {
+      const slots = reactive({ title: 'label', description: 'label', withoutRoots: false });
+      const { exposed } = mount(ToastLabelSlots, { slots, heading: { text: '' } });
+      const manager = exposed.manager as Manager;
+      await added(manager, file);
+      for (const update of [false, true]) {
+        slots.withoutRoots = true;
+        await nextTick();
+        expect(toastRoot(file.id)).toBe(null);
+        const heard = listenForAnnouncements();
+        slots.withoutRoots = false;
+        if (update) manager.update(file.id, { timeout: 0 });
+        await flushMicrotasks();
+        expect(toastRoot(file.id)).toHaveAccessibleDescription(file.description);
+        expect(heard()).toEqual([]);
+      }
+    });
+
+    test('each slot edit in its own flush gets a row', async () => {
+      const list = reactive({ titleText: 'A' });
+      const { manager } = await mountToasts({ list });
+      await added(manager, file);
+      const heard = listenForAnnouncements();
+      for (const text of ['B', 'C']) {
+        list.titleText = text;
+        await nextTick();
+        expect(toastRoot(file.id)!.querySelector('h2')).toHaveTextContent(text);
+      }
+      await flushMicrotasks();
+      expect(heard()).toEqual(['B Disk full', 'C Disk full']);
+    });
+
+    test('a shadow portal announces adds, repeats and edits beside its viewport', async () => {
+      const shadow = portalHost().attachShadow({ mode: 'open' });
+      const { manager } = await mountToasts({ portal: { to: shadow } });
+      const heard = listenForAnnouncements(shadow);
+      manager.add(file);
+      await nextTick();
+      manager.add(file);
+      await nextTick();
+      manager.update(file.id, { title: 'Changed' });
+      await nextTick();
+      expect(shadow.querySelector('[role="group"]')).toHaveTextContent('Changed');
+      expect(heard()).toEqual([
+        'Upload failed Disk full',
+        'Upload failed Disk full',
+        'Changed Disk full',
+      ]);
+    });
+
+    test('a portal move sends only the next edit to the new target', async () => {
+      const from = portalHost();
+      const to = portalHost();
+      const portal = reactive({ to: from });
+      const { manager } = await mountToasts({ portal });
+      await added(manager, file);
+      expect(from.querySelector('[aria-atomic]')).toBeInTheDocument();
+      portal.to = to;
+      await nextTick();
+      from.remove();
+      expect(to.querySelector('[role="region"]')).toBeInTheDocument();
+      expect(to.querySelector('[aria-atomic]')).toBe(null);
+      manager.update(file.id, { title: 'Changed' });
+      await nextTick();
+      expect(to.querySelector('[aria-atomic]')).toHaveTextContent('Changed Disk full');
+      expect(from.querySelector('[aria-atomic]')).toBe(null);
+    });
+
+    test('only exposed label text enters a row when details open and close', async () => {
+      const { manager } = await mountToasts({ list: { description: { as: 'div' } } });
+      await added(manager, { ...file, description: ToastDetails });
+      const details = toastRoot(file.id)!.querySelector('details')!;
+      expect(messages()).toEqual(['Upload failed Reason']);
+      details.open = true;
+      await flushMicrotasks();
+      expect(messages()).toEqual(['Upload failed Reason Disk full']);
+      details.open = false;
+      await flushMicrotasks();
+      expect(messages()).toEqual(['Upload failed Reason']);
     });
 
     test('the row has only text and Shift+Tab reaches the only link in the group', async () => {

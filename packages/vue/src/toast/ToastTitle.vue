@@ -23,9 +23,10 @@ const elementId = computed(() => givenId(props.id) ?? generatedId);
 const hasSlot = useHasSlot();
 const label = computed(() => root.toast.title);
 const shown = computed(() => hasSlot.value || hasContent(label.value));
-const { filled, text } = useLabelContent(element);
+const { filled, observe, text } = useLabelContent(element);
 
 const unregister = root.addLabel('title', {
+  observe,
   text,
   get id() {
     return elementId.value;

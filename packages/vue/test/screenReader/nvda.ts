@@ -35,7 +35,7 @@ for (const priority of ['high', 'low']) {
         }
       }
 
-      async function speech(name: string, action: () => Promise<void>) {
+      async function phrases(name: string, action: () => Promise<void>) {
         await nvda.clearSpokenPhraseLog();
         let log: string[];
         try {
@@ -47,7 +47,11 @@ for (const priority of ['high', 'low']) {
             `${info.project.name} ${priority} ${name} ${JSON.stringify(log)}\n`,
           );
         }
-        return log.join(' ').toLowerCase().replaceAll(/\s+/g, ' ');
+        return log.map((phrase) => phrase.toLowerCase().replaceAll(/\s+/g, ' '));
+      }
+
+      async function speech(name: string, action: () => Promise<void>) {
+        return (await phrases(name, action)).join(' ');
       }
 
       async function browse(name: string) {
@@ -88,9 +92,37 @@ for (const priority of ['high', 'low']) {
         await test.step(`B-in. Focus the viewport before exit with ${exit}`, async () => {
           await add.focus();
           await quiet();
-          const heard = await speech(`B-in (${exit})`, () => nvda.press('F6'));
+          const stop = await page.evaluateHandle(() => {
+            const selector = '[role="alert"], [role="status"]';
+            let added = false;
+            const observer = new MutationObserver((records) => {
+              for (const record of records) {
+                for (const node of record.addedNodes) {
+                  if (
+                    node instanceof Element &&
+                    (node.matches(selector) || node.querySelector(selector))
+                  ) {
+                    added = true;
+                  }
+                }
+              }
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+            return () => {
+              observer.disconnect();
+              return added;
+            };
+          });
+          const log = await phrases(`B-in (${exit})`, () => nvda.press('F6'));
+          expect.soft(await stop.evaluate((finish) => finish())).toBe(false);
+          await stop.dispose();
           await expect(viewport).toBeFocused();
-          once(heard, ['notifications']);
+          once(log.join(' '), ['notifications']);
+          // NVDA can include the group and its labels in the focused region's phrase.
+          for (const phrase of log) {
+            if (phrase.includes('notifications')) continue;
+            for (const text of original) expect.soft(phrase).not.toContain(text);
+          }
         });
         await test.step(`B-out. Leave with ${exit}`, async () => {
           if (exit === 'Tab') {

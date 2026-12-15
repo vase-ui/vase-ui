@@ -25,12 +25,18 @@ function renderedText(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
   if (node.nodeType !== Node.ELEMENT_NODE) return '';
   const element = node as Element;
-  if (controls.has(element) || element.matches('[hidden], [aria-hidden="true"], [inert]'))
+  if (controls.has(element) || element.matches('[hidden], [aria-hidden="true" i], [inert]'))
     return '';
   const style = getComputedStyle(element);
-  if (style.display === 'none' || style.visibility === 'hidden') return '';
+  if (style.contentVisibility === 'hidden' || style.visibility !== 'visible') return '';
+  // A display: contents wrapper has no box, but its children can still have one.
+  if (style.display !== 'contents' && !element.checkVisibility()) return '';
   if (element.localName === 'img') return element.getAttribute('alt') ?? '';
   if (element.localName === 'br') return ' ';
+  if (element.matches('details:not([open])')) {
+    const summary = element.querySelector(':scope > summary');
+    return summary ? ` ${renderedText(summary)} ` : '';
+  }
   const text = Array.from(element.childNodes, renderedText).join('');
   return style.display === 'block' ? ` ${text} ` : text;
 }
@@ -51,40 +57,22 @@ export function useHasSlot() {
   });
 }
 
-/**
- * The element is in the document and has text or an element child. A part does not know the content
- * of an element of its `element` slot before the render, and a component in the slot can change that
- * content with no render of the part.
- */
+// An element slot can first render empty. Read both labels before the root selects its name.
 export function useLabelContent(element: Readonly<Ref<HTMLElement | null>>) {
   const filled = shallowRef(false);
-  const revision = shallowRef(0);
-  watch(
-    element,
-    (el, _, onCleanup) => {
-      const read = () => {
-        filled.value = !!el && (el.childElementCount > 0 || !!el.textContent?.trim());
-      };
-      read();
-      if (!el) return;
-      const observer = new MutationObserver(() => {
-        read();
-        revision.value += 1;
-      });
-      observer.observe(el, {
-        childList: true,
-        characterData: true,
-        subtree: true,
-        attributeFilter: ['hidden', 'aria-hidden', 'inert', 'alt', 'class', 'style'],
-      });
-      onCleanup(() => observer.disconnect());
-    },
-    { immediate: true, flush: 'post' },
-  );
-  // A manager write can reach the post-render watcher before the observer runs.
+  function observe(observer: MutationObserver) {
+    const el = element.value;
+    filled.value = !!el && (el.childElementCount > 0 || !!el.textContent?.trim());
+    if (!el) return;
+    observer.observe(el, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributeFilter: ['hidden', 'aria-hidden', 'inert', 'alt', 'class', 'style', 'open'],
+    });
+  }
   function text() {
-    void revision.value;
     return element.value ? renderedText(element.value).replace(/\s+/g, ' ').trim() : '';
   }
-  return { filled, text };
+  return { filled, observe, text };
 }

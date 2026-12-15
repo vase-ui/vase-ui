@@ -6,10 +6,13 @@ import {
   provide,
   shallowReactive,
   shallowRef,
+  toRaw,
   watch,
+  watchPostEffect,
   type InjectionKey,
 } from 'vue';
 import { createError } from '../common/createError';
+import { activeElement, contains, parentElementOrShadowRoot } from '../common/shadowDom';
 import { nextToastId } from './manager';
 import type {
   ToastManagerAddOptions,
@@ -33,7 +36,12 @@ export interface ToastViewportOfProvider {
 interface ToastRoot {
   readonly id: string;
   readonly element: HTMLElement | null;
-  text(): string;
+  text(observer: MutationObserver): string;
+}
+
+interface RenderedMessage {
+  root: ToastRoot | null;
+  text: string;
 }
 
 interface Announcement {
@@ -113,7 +121,7 @@ export function useToastProvider(
   let lastKey = 0;
 
   function dismiss(id: string) {
-    for (const [key, rows] of batches) {
+    for (const [key, rows] of toRaw(batches)) {
       if (!rows.some((row) => row.id === id)) continue;
       if (rows.length === 1) batches.delete(key);
       else
@@ -256,7 +264,7 @@ export function useToastProvider(
       if (!mountedRoot && !find(toast.id)) toast.onRemove?.();
     }
     const region = viewport.value?.element;
-    if (!current.length && region?.contains(region.ownerDocument.activeElement)) {
+    if (!current.length && region && contains(region, activeElement(region.ownerDocument))) {
       if (!viewport.value?.returnFocus()) region.focus({ preventScroll: true });
     } else {
       moveFocus(element, id === undefined ? null : before.slice(index + 1));
@@ -269,8 +277,9 @@ export function useToastProvider(
    * before. A close of each toast moves it there.
    */
   function moveFocus(closed: Element | null | undefined, older: readonly ToastObject[] | null) {
-    const active = closed?.ownerDocument.activeElement;
-    if (!closed || !active || !closed.contains(active) || !active.matches(':focus-visible')) return;
+    const active = closed && activeElement(closed.ownerDocument);
+    if (!closed || !active || !contains(closed, active) || !active.matches(':focus-visible'))
+      return;
     const olderIds = new Set(older?.map((toast) => toast.id));
     const newer = current.filter((toast) => !olderIds.has(toast.id)).reverse();
     const next = older
@@ -346,7 +355,14 @@ export function useToastProvider(
   // and no timer starts there.
   onMounted(() => {
     mounted = true;
-    watch(renderedMessages, announce, { immediate: true, flush: 'post' });
+    // A slot can patch without a provider update. Read it in the observer, before the next Vue flush.
+    const observer = new MutationObserver(() => {
+      if (!pending.size) announce(observer);
+    });
+    watchPostEffect((onCleanup) => {
+      announce(observer);
+      onCleanup(() => observer.disconnect());
+    });
     syncTimers();
     watch(
       () => props.toastManager,
@@ -406,7 +422,6 @@ export function useToastProvider(
         if (viewport.value !== next) return;
         viewport.value = null;
         batches.clear();
-        pending.clear();
       };
     },
     setInteraction,
@@ -416,47 +431,69 @@ export function useToastProvider(
   };
   provide(providerKey, context);
 
-  function renderedMessages() {
-    const messages = new Map<string, { root: ToastRoot; text: string; high: boolean }>();
-    const toasts = new Map(list.value.map((toast) => [toast.id, toast]));
-    if (!viewport.value?.element) return messages;
-    for (const root of roots) {
-      const toast = toasts.get(root.id);
-      if (toast && root.element?.isConnected) {
-        messages.set(root.id, { root, text: root.text(), high: toast.priority === 'high' });
-      }
-    }
-    return messages;
+  const target = shallowRef<Element | ShadowRoot | null>(null);
+
+  function updateTarget() {
+    const parent = parentElementOrShadowRoot(viewport.value?.element);
+    if (parent === target.value) return;
+    batches.clear();
+    target.value = parent;
   }
 
-  function announce(
-    messages: ReturnType<typeof renderedMessages>,
-    previous?: ReturnType<typeof renderedMessages>,
-  ) {
-    // A new root supplies a baseline. Only a manager write can carry an event across a remount.
-    for (const [id, message] of messages) {
-      const before = previous?.get(id);
-      if (before?.root === message.root && before.text !== message.text && !pending.has(id)) {
+  // A Teleport can move the viewport without a change to its element ref.
+  watch(target, (parent, _, onCleanup) => {
+    if (!parent) return;
+    const observer = new MutationObserver(updateTarget);
+    observer.observe(parent, { childList: true });
+    onCleanup(() => observer.disconnect());
+  });
+
+  let previous = new Map<string, RenderedMessage>();
+
+  function announce(observer: MutationObserver) {
+    updateTarget();
+    const messages = new Map<string, RenderedMessage>();
+    const toasts = new Map(list.value.map((toast) => [toast.id, toast]));
+    for (const root of roots) {
+      const id = root.id;
+      if (!root.element?.isConnected) continue;
+      const text = root.text(observer);
+      if (!target.value || !toasts.has(id)) continue;
+      messages.set(id, { root, text });
+      const before = previous.get(id);
+      if (before?.root === root && before.text !== text && !pending.has(id)) {
         pending.set(id, 'update');
       }
     }
-    for (const [id, before] of previous ?? []) {
-      if (messages.get(id)?.root !== before.root) dismiss(id);
+    for (const [id, before] of previous) {
+      const message = messages.get(id);
+      if (before.root && message?.root !== before.root) dismiss(id);
+      // A root can mount again with the same open toast and an update to its timeout alone.
+      if (!message && toasts.has(id)) messages.set(id, { root: null, text: before.text });
     }
     const batch: Announcement[] = [];
     for (const [id, event] of pending) {
       const message = messages.get(id);
-      if (!message) continue;
-      if (event === 'update' && previous?.get(id)?.text === message.text) continue;
+      if (!message?.root) continue;
+      pending.delete(id);
+      if (event === 'update' && previous.get(id)?.text === message.text) continue;
       dismiss(id);
-      const { text, high } = message;
-      if (text) batch.push({ id, text, high });
+      if (message.text) {
+        batch.push({ id, text: message.text, high: toasts.get(id)?.priority === 'high' });
+      }
     }
-    pending.clear();
+    previous = messages;
+    // Child mounts and portal registration can still run in this flush.
+    if (pending.size) {
+      queueMicrotask(() => {
+        for (const id of pending.keys()) {
+          if (find(id) === toasts.get(id)) pending.delete(id);
+        }
+      });
+    }
     if (batch.length) batches.set(++lastKey, batch);
   }
 
-  const target = computed(() => viewport.value?.element?.parentElement);
   return { target, batches };
 }
 

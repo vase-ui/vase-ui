@@ -10,6 +10,7 @@ import {
   useAttrs,
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { contains } from '../common/shadowDom';
 import { isComposing } from '../popup/layer';
 import { injectToastProvider } from './provider';
 import { provideToastRoot, type ToastLabelPart, type ToastRootForParts } from './root';
@@ -93,7 +94,8 @@ const context: ToastRootForParts = {
 provideToastRoot(context);
 
 const removeRoot = provider.addRoot({
-  text() {
+  text(observer) {
+    for (const { label } of labels.value) label.observe(observer);
     return [lastLabel('title')?.text(), lastLabel('description')?.text()].filter(Boolean).join(' ');
   },
   get id() {
@@ -140,7 +142,7 @@ function setFocusWithin(within: boolean) {
 }
 
 function onFocusout(event: FocusEvent) {
-  if (!element.value?.contains(event.relatedTarget as Node | null)) setFocusWithin(false);
+  if (!contains(element.value, event.relatedTarget as Element | null)) setFocusWithin(false);
 }
 
 function onKeydown(event: KeyboardEvent) {

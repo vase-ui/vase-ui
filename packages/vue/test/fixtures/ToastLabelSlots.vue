@@ -13,7 +13,7 @@ export type LabelSlot = 'label' | 'text' | 'none' | 'component';
 // the slots of the title and of the description render.
 defineProps({
   slots: {
-    type: Object as PropType<{ title: LabelSlot; description: LabelSlot }>,
+    type: Object as PropType<{ title: LabelSlot; description: LabelSlot; withoutRoots?: boolean }>,
     required: true,
   },
   heading: { type: Object as PropType<{ text: string }>, required: true },

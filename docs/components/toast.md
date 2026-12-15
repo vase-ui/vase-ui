@@ -412,9 +412,11 @@ Do not pass a vnode. Use a function to create one.
 
 The viewport is a region and each toast is a group. Neither is a live region. A screen reader can read the open toast in browse mode before and after <kbd>F6</kbd>.
 
-A temporary message announces the rendered text of `<Toast.Title>`, then `<Toast.Description>`. It has the role `status` for low priority and `alert` for high priority. This includes text from slots and components. The message omits hidden content, `<Toast.Action>` and `<Toast.Close>`. Links and controls stay in the toast.
+A temporary message contains the text of `<Toast.Title>` followed by `<Toast.Description>`, including text from slots and components. It omits hidden content, `<Toast.Action>` and `<Toast.Close>`. Links and controls stay in the toast. The message has the role `status` for low priority and `alert` for high priority.
 
-An add, another add with the same ID, or a change to the rendered text produces one announcement per toast per Vue update. A repeat announces even the same text. Vue can replace intermediate values before it renders them. Only the final text is available to announce. A change of focus or a new root with the same text produces no announcement.
+Each add or change to the rendered text produces one message per toast per Vue update. An add with the same ID repeats even unchanged text. Vue can overwrite intermediate values before it renders them. Only the final text is available to announce.
+
+The toast needs text, a root and a viewport by the end of that update. A later mount, a portal move or a change of focus does not repeat the message. A screen reader can read the contents of the viewport when it gets focus.
 
 A high-priority toast, its `<Toast.Action>` and its `<Toast.Close>` have no tab stop until keyboard focus enters the viewport or a press focuses the toast. The viewport has the tab stop. <kbd>Tab</kbd> enters the first toast. <kbd>Shift</kbd>+<kbd>Tab</kbd> from after the viewport enters the last toast. Other controls keep their own tab stops.
 
