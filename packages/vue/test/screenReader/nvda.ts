@@ -96,6 +96,9 @@ for (const priority of ['high', 'low']) {
 
       await test.step('D. Change both labels', async () => {
         await page.getByRole('button', { name: 'Change message' }).focus();
+        // DOM focus can move before NVDA finishes reporting the button.
+        await nvda.perform(nvda.keyboardCommands.reportCurrentFocus);
+        expect(await nvda.lastSpokenPhrase()).toMatch(/change message/i);
         const heard = await speech('D', async () => {
           await nvda.act();
           await expect(viewport.getByRole('heading')).toHaveText('Transfer complete');
