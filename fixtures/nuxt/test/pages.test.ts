@@ -1,11 +1,8 @@
-import { fileURLToPath } from 'node:url';
 import { clearServerLogs, createPage, getServerLogs, setup, url } from '@nuxt/test-utils/e2e';
 import { chromium, firefox, webkit } from 'playwright-core';
 import type { Browser, Locator, Page } from 'playwright-core';
 import { describe, expect, it } from 'vitest';
-import nuxtConfig from '../nuxt.config';
-
-const rootDir = fileURLToPath(new URL('..', import.meta.url));
+import { config, parts, production, rootDir } from './config';
 
 const CURRENCY_TEXT = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(
   2000,
@@ -454,6 +451,7 @@ async function expectIndicatorUnderTab(
 // Panel `a` is not mounted, so no tab names it. The server HTML names only the part that comes
 // before: the panels after the list name their tabs, and a tab after its panel names the panel.
 async function expectTabIds(page: Page, hydrated: boolean) {
+  expect(await page.locator('main').getAttribute('data-parts')).toBe(parts);
   const after = await readTabsRoot(page, 'panels-after');
   const before = await readTabsRoot(page, 'panels-before');
 
@@ -1710,9 +1708,11 @@ const PAGES: PageCase[] = [
     path: '/date-layout',
     expectPage: (page) => expectDateLayoutPage(page, { hydrated: false }),
     expectHydratedPage: (page) => expectDateLayoutPage(page, { hydrated: true }),
-    // The face of the server has 24 numbers and that of the browser 12. Vue logs this message for
-    // a list with another count of items, also under `data-allow-mismatch`.
-    hydrationMessages: ['console error: Hydration completed but contains mismatches.'],
+    // The virtual DOM reports a mismatch for the 24 to 12 hour change (vuejs/core#16363).
+    hydrationMessages: {
+      vdom: ['console error: Hydration completed but contains mismatches.'],
+      vapor: [],
+    }[parts],
   },
   {
     path: '/date-field',
@@ -1830,11 +1830,8 @@ function waitForTwoFrames(page: Page) {
 
 describe.each(MODES)('in $name', async ({ dev }) => {
   await setup({
-    rootDir,
     browser: true,
-    dev,
-    // `setup` replaces the date of `nuxt.config.ts` with its own default date.
-    nuxtConfig: { compatibilityDate: nuxtConfig.compatibilityDate },
+    ...(dev ? { rootDir, dev, nuxtConfig: config } : production),
   });
 
   it.each(PAGES)('renders $path on a server', async ({ path, expectPage }) => {
@@ -2797,10 +2794,11 @@ async function openDatePicker(browser: Browser, { withTemporal }: { withTemporal
 // polyfill, and the date parts render with it.
 describe('in an engine with no Temporal', async () => {
   await setup({
-    rootDir,
-    dev: false,
-    nuxtConfig: { compatibilityDate: nuxtConfig.compatibilityDate },
-    env: { NODE_OPTIONS: '--import=data:text/javascript,delete%20globalThis.Temporal' },
+    ...production,
+    env: {
+      ...production.env,
+      NODE_OPTIONS: '--import=data:text/javascript,delete%20globalThis.Temporal',
+    },
   });
 
   it.each(Object.keys(BROWSERS) as (keyof typeof BROWSERS)[])(

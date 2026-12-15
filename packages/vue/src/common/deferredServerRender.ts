@@ -1,6 +1,9 @@
 import { onServerPrefetch } from 'vue';
 import { NOOP } from './empty';
 
+// Nuxt replaces a direct call on the client. Its stub uses getCurrentInstance(), which is null in Vapor.
+const registerPrefetch = onServerPrefetch;
+
 /**
  * A part calls it in `setup` when it binds the id of a part that can render after it. Examples are
  * the id of a label and of a message.
@@ -15,5 +18,5 @@ import { NOOP } from './empty';
  * differ between the server HTML and the browser.
  */
 export function useDeferredServerRender(): void {
-  onServerPrefetch(NOOP);
+  registerPrefetch(NOOP);
 }

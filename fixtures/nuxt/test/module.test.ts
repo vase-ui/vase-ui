@@ -1,14 +1,12 @@
-import { fileURLToPath } from 'node:url';
 import type { ModuleOptions } from '@vase-ui/vue/nuxt';
 import { loadNuxt } from 'nuxt/kit';
 import type { Component, Import } from 'nuxt/schema';
 import { describe, expect, it } from 'vitest';
-
-const rootDir = fileURLToPath(new URL('..', import.meta.url));
+import { config, rootDir } from './config';
 
 // What the module adds to a Nuxt app with the options `vaseUi`.
 async function loadModule(vaseUi: ModuleOptions) {
-  const nuxt = await loadNuxt({ cwd: rootDir, overrides: { vaseUi } });
+  const nuxt = await loadNuxt({ cwd: rootDir, overrides: { ...config, vaseUi } });
   try {
     const components: Component[] = [];
     await nuxt.callHook('components:extend', components);

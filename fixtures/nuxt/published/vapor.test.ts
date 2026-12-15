@@ -3,19 +3,13 @@ import { resolve } from 'node:path';
 import { setup, url } from '@nuxt/test-utils/e2e';
 import { chromium, firefox, webkit } from 'playwright-core';
 import { expect, it, onTestFinished } from 'vitest';
+import { production, rootDir } from '../test/config';
 
-const rootDir = resolve(import.meta.dirname, '..');
 if (!realpathSync(resolve(rootDir, 'node_modules/@vase-ui/vue')).includes('/node_modules/')) {
   throw new Error('Install the tarball of @vase-ui/vue in the fixture first.');
 }
 
-await setup({
-  rootDir,
-  dev: false,
-  build: false,
-  nuxtConfig: { nitro: { output: { dir: resolve(rootDir, '.output') } } },
-  env: { NODE_ENV: 'production' },
-});
+await setup(production);
 
 it.each(Object.entries({ chromium, firefox, webkit }))(
   'renders Vapor tabs on the server and hydrates them in %s',

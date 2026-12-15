@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "nuxt dev",
-    "test": "vitest run",
+    "test": "nuxt build && vitest run",
     "test:published:vapor": "nuxt build --envName vapor && vitest run --mode vapor",
     "typecheck": "nuxt prepare && vue-tsc --noEmit --project .nuxt/tsconfig.app.json"
   },
