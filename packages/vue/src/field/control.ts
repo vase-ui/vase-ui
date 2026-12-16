@@ -1,5 +1,6 @@
 import {
   computed,
+  onMounted,
   onScopeDispose,
   shallowRef,
   watch,
@@ -173,19 +174,20 @@ export function joinDescribedBy(attrs: Record<string, unknown>, field: FieldForC
 
 /** A label can mount while Suspense still holds the control. */
 export function usePendingControlId(labels: readonly FieldLabel[], controlId: string) {
-  const mounted = useIsHydrated();
   const givenControlId = shallowRef<() => string | undefined>();
+  const usesServerId = shallowRef(false);
+  let mounted = false;
+  function hasServerControl() {
+    return labels.some((label) => label.connectedControlId === controlId);
+  }
+  onMounted(() => {
+    mounted = true;
+    // A label can disappear while Suspense still holds its server input.
+    usesServerId.value &&= hasServerControl();
+  });
   function setGivenId(id: () => string | undefined, afterLabel: boolean) {
-    function read() {
-      // Suspense can leave the server input in the document after the field mounts.
-      if (
-        afterLabel &&
-        (!mounted.value || labels.some((label) => label.connectedControlId === controlId))
-      ) {
-        return undefined;
-      }
-      return id();
-    }
+    usesServerId.value = afterLabel && (!mounted || hasServerControl());
+    const read = () => (usesServerId.value ? controlId : id());
     givenControlId.value = read;
     onScopeDispose(() => {
       if (givenControlId.value === read) givenControlId.value = undefined;

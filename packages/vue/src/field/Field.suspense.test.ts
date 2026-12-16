@@ -21,18 +21,29 @@ suspenseTest('the input drops the description and error that Suspense discards',
   expect(input).not.toHaveAttribute('aria-describedby');
 });
 
-suspenseTest.each(['Root', 'Item'])(
-  'a label in Field.%s focuses the server input before and after Suspense reveals it',
-  async (part) => {
+suspenseTest.each([
+  ['Root', 'original'],
+  ['Root', 'replacement'],
+  ['Item', 'original'],
+  ['Item', 'replacement'],
+])(
+  'in Field.%s the %s label focuses the server input before and after Suspense reveals it',
+  async (part, labelKind) => {
     const item = part === 'Item';
-    const root = await renderOnServer('FieldPendingHydration', { item });
-    const label = root.querySelector('label')!;
+    const props = { item, scene: { replace: false } };
+    const root = await renderOnServer('FieldPendingHydration', props);
+    const original = root.querySelector('label')!;
     const input = root.querySelector('input')!;
     const serverId = input.id;
     expect(serverId).not.toBe('own');
     const gate = Promise.withResolvers<void>();
-    hydrate(FieldPendingHydration, { item, gate: gate.promise }, root);
+    const scene = reactive(props.scene);
+    hydrate(FieldPendingHydration, { item, scene, gate: gate.promise }, root);
+    expect(original).toHaveAttribute('for', serverId);
+    scene.replace = labelKind === 'replacement';
     await settle();
+    const label = root.querySelector('label')!;
+    if (scene.replace) expect(label).not.toBe(original);
     expect(input).toHaveAttribute('id', serverId);
     await userEvent.click(label);
     expect(input).toHaveFocus();
