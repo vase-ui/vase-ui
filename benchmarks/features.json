@@ -342,7 +342,7 @@
             },
             "reka-ui": {
               "value": "partial",
-              "note": "27 of 37, through the experimental entry `reka-ui/vapor`, with no server render. The guide lists Autocomplete, Drawer, Field, Form and Toolbar as not supported. Reka UI has no Button, Fieldset, Input or Meter. Our check: `reka-ui/vapor` does not export `CheckboxGroupRoot`.",
+              "note": "27 of 37, through the experimental entry `reka-ui/vapor`, with no server render. The guide lists Autocomplete, Drawer, Field, Form and Toolbar as not supported, and the entry has no `CheckboxGroupRoot`. Reka UI has no Button, Fieldset, Input or Meter.",
               "source": "https://reka-ui.com/docs/guides/vapor"
             },
             "ark-ui": {
