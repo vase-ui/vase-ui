@@ -6,16 +6,19 @@ import { ScrollArea } from '@vase-ui/vue/scroll-area';
 import { TimeClock } from '@vase-ui/vue/time-clock';
 import { TimeField } from '@vase-ui/vue/time-field';
 import { TimePicker } from '@vase-ui/vue/time-picker';
+import StyleDisableScrollbar from '../../src/scroll-area/StyleDisableScrollbar.vue';
 import PrehydrationScript from '../../src/tabs/PrehydrationScript.vue';
 import SinglePart from '../package-check/src/single-part/SinglePart.vue';
 
 const parts = {
+  'DateField.Input': DateField.Input,
   'DateField.Root': DateField.Root,
   'DatePicker.Root': DatePicker.Root,
   'DateRangePicker.Root': DateRangePicker.Root,
   PrehydrationScript,
   'ScrollArea.Root': ScrollArea.Root,
   SinglePart,
+  StyleDisableScrollbar,
   'TimeClock.Root': TimeClock.Root,
   'TimeField.Root': TimeField.Root,
   'TimePicker.Root': TimePicker.Root,
