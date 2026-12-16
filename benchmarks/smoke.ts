@@ -20,14 +20,26 @@ function differences(title: string, recorded: Set<string>, current: Set<string>)
     : [];
 }
 
-function failures(metrics: TimeResults['metrics'] = {}) {
+/** The failed cells of a setup, of each library that `includes` accepts. */
+function failures(metrics: TimeResults['metrics'] = {}, includes = (_library: string) => true) {
   const lines = new Set<string>();
   for (const [metric, cells] of Object.entries(metrics)) {
     for (const [library, cell] of Object.entries(cells)) {
-      if (cell && !Array.isArray(cell)) lines.add(`${metric}, ${library}: ${cell.failed}`);
+      if (cell && !Array.isArray(cell) && includes(library)) {
+        lines.add(`${metric}, ${library}: ${cell.failed}`);
+      }
     }
   }
   return lines;
+}
+
+/**
+ * Whether a failed cell of a library must stay as recorded. A Vapor app renders the other libraries
+ * through `vaporInteropPlugin`, or through a Vapor entry that the library calls experimental, so
+ * their differences go to the summary only.
+ */
+function isRequired(setup: string, library: string): boolean {
+  return setup === 'vdom' || setup === 'vdom-3.6' || (setup === 'vapor' && library === 'vase-ui');
 }
 
 export function compareTime(recorded: Timings = {}, current: Timings = {}) {
@@ -42,7 +54,7 @@ export function compareTime(recorded: Timings = {}, current: Timings = {}) {
     failed = true;
   }
 
-  for (const setup of ['vdom', 'vapor-interop', 'vapor']) {
+  for (const setup of ['vdom', 'vdom-3.6', 'vapor-interop', 'vapor']) {
     const metrics = current[setup]?.metrics;
     if (!metrics || !Object.keys(metrics).length) {
       summary.push(`The current results have no run of ${setup}.`);
@@ -50,13 +62,14 @@ export function compareTime(recorded: Timings = {}, current: Timings = {}) {
       continue;
     }
     if (!recorded[setup]) summary.push(`The recorded results have no run of ${setup}.`);
-    const changes = differences(
-      `Failed scenarios of ${setup}`,
-      failures(recorded[setup]?.metrics),
-      failures(metrics),
+    const before = recorded[setup]?.metrics;
+    summary.push(
+      ...differences(`Failed scenarios of ${setup}`, failures(before), failures(metrics)),
     );
-    summary.push(...changes);
-    if (changes.length && setup !== 'vapor-interop') failed = true;
+    const required = (library: string) => isRequired(setup, library);
+    if (differences('', failures(before, required), failures(metrics, required)).length) {
+      failed = true;
+    }
   }
   return { failed, summary: summary.join('\n') };
 }

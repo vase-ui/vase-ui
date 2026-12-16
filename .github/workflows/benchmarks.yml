@@ -57,15 +57,17 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
       options: --user 1001 --ipc=host
-    # One job times one engine and one setup, so that each job stays below this limit.
-    timeout-minutes: 240
+    # One job times one engine. The setups of a job share each round, so the page compares Vase UI
+    # in `vdom`, `vdom-3.6` and `vapor`. In Chromium, that job took 2.6 hours on an Intel Xeon
+    # 6975P-C, and a slower CPU of `ubuntu-latest` takes longer. GitHub stops a job after 6 hours.
+    timeout-minutes: 345
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, firefox, webkit]
-        setup: [vdom, vapor-interop, vapor]
+        setup: ['vdom,vdom-3.6,vapor', vapor-interop]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -171,9 +173,8 @@ jobs:
       - run: mv benchmarks/results.json "$RUNNER_TEMP/recorded.json"
       - run: pnpm benchmarks:size
       - run: pnpm benchmarks:build
-      - run: pnpm benchmarks:time --engine chromium --setup vdom --rounds 1
+      - run: pnpm benchmarks:time --engine chromium --setup vdom,vdom-3.6,vapor --rounds 1
       - run: pnpm benchmarks:time --engine chromium --setup vapor-interop --rounds 1
-      - run: pnpm benchmarks:time --engine chromium --setup vapor --rounds 1
       - name: Compare the failed scenarios with the recorded run
         run: node benchmarks/smoke.ts time "$RUNNER_TEMP/recorded.json" >> "$GITHUB_STEP_SUMMARY"
 

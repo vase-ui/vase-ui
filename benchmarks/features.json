@@ -303,12 +303,13 @@
           "cells": {
             "vase-ui": {
               "value": "yes",
-              "note": "Through `vaporInteropPlugin`.",
+              "note": "Vapor parts through the export condition `vapor`, or virtual DOM parts through `vaporInteropPlugin`.",
               "source": "https://vase-ui.com/handbook/composition#vapor-mode"
             },
             "reka-ui": {
-              "value": "no",
-              "source": "https://reka-ui.com/docs/overview/installation"
+              "value": "yes",
+              "note": "Vapor components through the experimental entry `reka-ui/vapor`, or virtual DOM components through `vaporInteropPlugin`.",
+              "source": "https://reka-ui.com/docs/guides/vapor"
             },
             "ark-ui": {
               "value": "no",
@@ -331,18 +332,54 @@
           }
         },
         {
-          "feature": "Hydration of the server HTML of each app, in a Vapor app",
+          "feature": "Vapor components for each Base UI component",
           "kind": "support",
           "cells": {
             "vase-ui": {
-              "value": "partial",
-              "note": "Our check: Checkbox hydrates with no message. Dialog, Menu, Popover and Select show a hydration mismatch, and then work. Accordion, Combobox, Slider, Tabs, Tooltip and the app of all ten show a mismatch and stop with an error. With the fix of vuejs/core#16376 in the server render of Vue, each app hydrates with no message.",
+              "value": "yes",
+              "note": "37 of 37. The export condition `vapor` selects a Vapor part for each of the 46 components.",
               "source": "https://vase-ui.com/handbook/composition#vapor-mode"
             },
             "reka-ui": {
               "value": "partial",
-              "note": "Our check: Select, Tooltip and the app of all ten show a hydration mismatch and stop with an error. The other apps hydrate with no message. With the fix of vuejs/core#16376 in the server render of Vue, each app hydrates with no message.",
-              "source": "https://reka-ui.com/docs/guides/server-side-rendering"
+              "note": "27 of 37, through the experimental entry `reka-ui/vapor`, with no server render. The guide lists Autocomplete, Drawer, Field, Form and Toolbar as not supported, and the entry has no `CheckboxGroupRoot`. Reka UI has no Button, Fieldset, Input or Meter.",
+              "source": "https://reka-ui.com/docs/guides/vapor"
+            },
+            "ark-ui": {
+              "value": "no",
+              "note": "The Vue docs do not name Vapor mode.",
+              "source": "https://ark-ui.com/llms-vue.txt"
+            },
+            "headless-ui": {
+              "value": "no",
+              "note": "The Vue docs do not name Vapor mode.",
+              "source": "https://headlessui.com/v1/vue"
+            },
+            "vuetify0": {
+              "value": "no",
+              "note": "The components are virtual DOM components. A Vapor app renders them through `vaporInteropPlugin`.",
+              "source": "https://0.vuetifyjs.com/guide/integration/vapor"
+            },
+            "base-ui": {
+              "value": "not-applicable",
+              "note": "A React library.",
+              "source": "https://base-ui.com/react/overview/quick-start"
+            }
+          }
+        },
+        {
+          "feature": "Hydration of the server HTML of each app, in a Vapor app",
+          "kind": "support",
+          "cells": {
+            "vase-ui": {
+              "value": "yes",
+              "note": "Our check: each app hydrates with no message, with the virtual DOM parts through `vaporInteropPlugin` and with the Vapor parts.",
+              "source": "https://vase-ui.com/handbook/composition#vapor-mode"
+            },
+            "reka-ui": {
+              "value": "yes",
+              "note": "Our check: through `vaporInteropPlugin`, each app hydrates with no message. The Vapor entry `reka-ui/vapor` has no server render.",
+              "source": "https://reka-ui.com/docs/guides/vapor"
             },
             "ark-ui": {
               "value": "yes",
@@ -356,7 +393,7 @@
             },
             "vuetify0": {
               "value": "partial",
-              "note": "Our check: the server render of Combobox, Menu and the app of all ten fails with `ReferenceError: HTMLElement is not defined`. Accordion, Dialog, Slider and Tabs show a hydration mismatch and stop with an error. Popover, Select and Tooltip show a mismatch, and then work. Checkbox hydrates with no message. With the fix of vuejs/core#16376 in the server render of Vue, only the errors of the server render stay.",
+              "note": "Our check: the server render of Combobox, Menu and the app of all ten fails with `ReferenceError: HTMLElement is not defined`. The other apps hydrate with no message.",
               "source": "https://0.vuetifyjs.com/guide/integration/vapor"
             },
             "base-ui": {

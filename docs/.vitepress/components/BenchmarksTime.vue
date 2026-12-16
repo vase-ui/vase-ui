@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TimeGroup, TimeRun } from '../../../scripts/docs/benchmarksReport.ts';
 import { data } from '../../benchmarks.data.ts';
-import { engineName, setupHeading } from './benchmarksFormat.ts';
+import { engineHeading, setupHeading } from './benchmarksFormat.ts';
 import BenchmarksTimeTable from './BenchmarksTimeTable.vue';
 
 const props = defineProps<{
@@ -9,12 +9,11 @@ const props = defineProps<{
 }>();
 
 function headingOf(run: TimeRun): string {
-  const slowdown = run.cpuThrottle === null ? '' : `, CPU ${String(run.cpuThrottle)} times slower`;
-  return `${setupHeading(run.setup)}: ${engineName(run.engine)} ${run.browserVersion}${slowdown}`;
+  return `${setupHeading(run.setup)}: ${engineHeading(run)}`;
 }
 
 const tables = data.timeTables
-  .filter((table) => table.group === props.group)
+  .filter((table) => table.group === props.group && data.comparisonSetups.includes(table.run.setup))
   .map((table) => ({ table, heading: headingOf(table.run) }));
 </script>
 

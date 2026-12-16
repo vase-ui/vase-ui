@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import type { Check, Group } from '../../benchmarks/behavior/types.ts';
-import type { BehaviorCase, BehaviorResults } from '../../benchmarks/results.ts';
+import type { BehaviorCase, BehaviorResults, TimeResults } from '../../benchmarks/results.ts';
 import { readRepositoryFile, REPOSITORY_ROOT } from '../parity/repository.ts';
 import { benchmarksReportOf, loadBenchmarksReport, LOSSES_ANCHOR } from './benchmarksReport.ts';
 import type { BehaviorCell, Note, Results, Size } from './benchmarksReport.ts';
@@ -19,7 +19,9 @@ const results: Results = {
   libraries: {},
   setups: {
     vdom: { package: 'vue', version: '3.5.0' },
+    'vdom-3.6': { package: 'vue', version: '3.6.0' },
     'vapor-interop': { package: 'vue', version: '3.6.0' },
+    vapor: { package: 'vue', version: '3.6.0' },
     react: { package: 'react', version: '19.0.0' },
   },
   tools: {},
@@ -61,6 +63,7 @@ const timed = benchmarksReportOf(
           playwright: '1.0.0',
           machine: { os: 'Linux', cpu: 'CPU', cores: 4, memory: 2 ** 34 },
           cpuThrottle: 4,
+          setups: ['vdom'],
           rounds: 30,
           metrics: {
             'Dialog.mount': { 'vase-ui': rounds(), 'reka-ui': rounds(0.8) },
@@ -82,6 +85,7 @@ const timed = benchmarksReportOf(
           playwright: '1.0.0',
           machine: { os: 'Linux', cpu: 'CPU', cores: 4, memory: 2 ** 34 },
           cpuThrottle: null,
+          setups: ['vdom'],
           rounds: 30,
           metrics: {
             'Dialog.mount': { 'vase-ui': rounds(), 'reka-ui': rounds(1.2) },
@@ -778,3 +782,101 @@ test('a size table tells a missing component from a missing measure', () => {
   assert.equal(dialog?.app['ark-ui'], 'not-measured');
   assert.deepEqual(dialog?.added['vase-ui'], { raw: 150, gzip: 50, brotli: 50 });
 });
+
+/** One setup of a timing job in Chromium, with the samples of each metric by library. */
+function part(setups: string[], metrics: TimeResults['metrics']): TimeResults {
+  return {
+    browserVersion: '1.0',
+    playwright: '1.0.0',
+    machine: { os: 'Linux', cpu: 'CPU', cores: 4, memory: 2 ** 34 },
+    cpuThrottle: 4,
+    setups,
+    rounds: 30,
+    metrics,
+  };
+}
+
+const JOB = ['vdom', 'vdom-3.6', 'vapor'];
+
+const vapor = benchmarksReportOf(
+  {
+    ...results,
+    size: {
+      emptyApp: {
+        vdom: size(100),
+        'vdom-3.6': size(110),
+        'vapor-interop': size(80),
+        vapor: size(80),
+      },
+      apps: {
+        Dialog: {
+          vdom: { 'vase-ui': size(150) },
+          'vdom-3.6': { 'vase-ui': size(165) },
+          'vapor-interop': { 'vase-ui': size(250), 'ark-ui': size(200) },
+          vapor: { 'vase-ui': size(120), 'reka-ui': size(300) },
+        },
+      },
+    },
+    time: {
+      chromium: {
+        vdom: part(JOB, { 'Dialog.open': { 'vase-ui': rounds() } }),
+        'vdom-3.6': part(JOB, { 'Dialog.open': { 'vase-ui': rounds(0.9) } }),
+        vapor: part(JOB, {
+          'Dialog.open': { 'vase-ui': rounds(0.6), 'reka-ui': rounds(0.5), 'ark-ui': rounds() },
+        }),
+      },
+      firefox: {
+        vdom: part(['vdom'], { 'Dialog.open': { 'vase-ui': rounds() } }),
+        vapor: part(['vapor'], { 'Dialog.open': { 'vase-ui': rounds(0.6) } }),
+      },
+    },
+  },
+  { groups: [] },
+  { notes: [note('open', ['Dialog.open'])] },
+  [],
+);
+
+test('the table of Vapor mode gives the bytes of the Vapor app over each virtual DOM app', () => {
+  const dialog = vapor.vaporChange.size.find((row) => row.scenario === 'Dialog');
+  assert.deepEqual(dialog?.cells, { vdom: size(150), 'vdom-3.6': size(165), vapor: size(120) });
+  assert.equal(dialog?.ratios.vdom?.gzip, 120 / 150);
+  assert.equal(dialog?.ratios['vdom-3.6']?.gzip, 120 / 165);
+  const accordion = vapor.vaporChange.size.find((row) => row.scenario === 'Accordion');
+  assert.equal(accordion?.cells.vapor, 'not-measured');
+  assert.equal(accordion?.ratios.vdom, undefined);
+});
+
+test('the table of Vapor mode compares the setups of one job only', () => {
+  const [chromium, firefox] = vapor.vaporChange.time.map((table) =>
+    table.rows.find((row) => row.metric === 'Dialog.open'),
+  );
+  assert.equal(chromium?.comparisons.vdom?.ratio, 0.6);
+  assert.equal(chromium?.comparisons.vdom?.verdict, 'faster');
+  assert.equal(Math.round((chromium?.comparisons['vdom-3.6']?.ratio ?? 0) * 100) / 100, 0.67);
+  assert.deepEqual(firefox?.comparisons, { vdom: undefined, 'vdom-3.6': undefined });
+  assert.equal(firefox?.cells['vdom-3.6'], 'not-measured');
+});
+
+test('in the Vapor app, a library with no Vapor components has its app of vapor-interop', () => {
+  const table = vapor.sizeTables.find((item) => item.setup === 'vapor');
+  const dialog = table?.rows.find((row) => row.scenario === 'Dialog');
+  assert.deepEqual(table?.columns, ['vase-ui', 'reka-ui', 'ark-ui', 'headless-ui', 'vuetify0']);
+  assert.deepEqual(dialog?.added['ark-ui'], minusEmpty(size(200), size(80)));
+  assert.deepEqual(dialog?.added['reka-ui'], minusEmpty(size(300), size(80)));
+});
+
+test('a loss in the Vapor app is a loss, and the summary has the comparison setups only', () => {
+  assert.deepEqual(
+    vapor.timeLosses.map((loss) => [loss.engine, loss.setup, loss.library, loss.note]),
+    [['chromium', 'vapor', 'reka-ui', 'open']],
+  );
+  assert.deepEqual(vapor.speed, []);
+});
+
+function minusEmpty(app: Size, empty: Size): Size {
+  return {
+    raw: app.raw - empty.raw,
+    gzip: app.gzip - empty.gzip,
+    brotli: app.brotli - empty.brotli,
+  };
+}

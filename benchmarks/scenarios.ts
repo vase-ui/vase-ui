@@ -1,7 +1,7 @@
 export type Framework = 'vue' | 'react';
 
 export interface Setup {
-  id: 'vdom' | 'vapor-interop' | 'vapor' | 'react';
+  id: 'vdom' | 'vdom-3.6' | 'vapor-interop' | 'vapor' | 'react';
   framework: Framework;
   /** The package of the framework. Each app of the setup uses this one copy. */
   frameworkPackage: string;
@@ -21,13 +21,32 @@ export interface Library {
   id: 'vase-ui' | 'reka-ui' | 'ark-ui' | 'headless-ui' | 'vuetify0' | 'base-ui';
   package: string;
   framework: Framework;
+  /**
+   * How the setup `vapor` gets the Vapor components of the library. `condition`: the export
+   * condition `vapor` selects them, and the fixtures stay the same. `entry`: the fixtures of
+   * `libraries/<library>/vapor` import the Vapor entry of the library. A library with no Vapor
+   * components has no value, and a Vapor app renders it through `vaporInteropPlugin`.
+   */
+  vaporComponents?: 'condition' | 'entry';
 }
 
-export const COMPARISON_SETUPS = [
+export const SETUPS: readonly Setup[] = [
   {
     id: 'vdom',
     framework: 'vue',
     frameworkPackage: 'vue',
+    entry: 'vue/vdom.ts',
+    emptyAppEntry: 'vue/vdom.ts',
+    hydrateEntry: 'vue/hydrateVdom.ts',
+    serverEntry: 'vue/server.ts',
+    vapor: false,
+  },
+  {
+    // The virtual DOM app of `vdom` on the Vue of the Vapor setups. It measures Vase UI only, so
+    // that the page separates the gain of Vapor from the other changes of Vue 3.6.
+    id: 'vdom-3.6',
+    framework: 'vue',
+    frameworkPackage: 'vue-3.6',
     entry: 'vue/vdom.ts',
     emptyAppEntry: 'vue/vdom.ts',
     hydrateEntry: 'vue/hydrateVdom.ts',
@@ -47,21 +66,7 @@ export const COMPARISON_SETUPS = [
     vapor: true,
   },
   {
-    id: 'react',
-    framework: 'react',
-    frameworkPackage: 'react',
-    entry: 'react/main.tsx',
-    emptyAppEntry: 'react/main.tsx',
-    hydrateEntry: 'react/hydrate.tsx',
-    serverEntry: 'react/server.tsx',
-    vapor: false,
-  },
-] as const satisfies readonly Setup[];
-
-// The comparison tables use the virtual DOM parts of each library. Measure the Vapor parts alone.
-export const SETUPS: readonly Setup[] = [
-  ...COMPARISON_SETUPS,
-  {
+    // A Vapor app with the Vapor components of each library that has them, and no plugin.
     id: 'vapor',
     framework: 'vue',
     frameworkPackage: 'vue-3.6',
@@ -71,16 +76,37 @@ export const SETUPS: readonly Setup[] = [
     serverEntry: 'vue/server.ts',
     vapor: true,
   },
+  {
+    id: 'react',
+    framework: 'react',
+    frameworkPackage: 'react',
+    entry: 'react/main.tsx',
+    emptyAppEntry: 'react/main.tsx',
+    hydrateEntry: 'react/hydrate.tsx',
+    serverEntry: 'react/server.tsx',
+    vapor: false,
+  },
 ];
 
 export const LIBRARIES: readonly Library[] = [
-  { id: 'vase-ui', package: '@vase-ui/vue', framework: 'vue' },
-  { id: 'reka-ui', package: 'reka-ui', framework: 'vue' },
+  { id: 'vase-ui', package: '@vase-ui/vue', framework: 'vue', vaporComponents: 'condition' },
+  { id: 'reka-ui', package: 'reka-ui', framework: 'vue', vaporComponents: 'entry' },
   { id: 'ark-ui', package: '@ark-ui/vue', framework: 'vue' },
   { id: 'headless-ui', package: '@headlessui/vue', framework: 'vue' },
   { id: 'vuetify0', package: '@vuetify/v0', framework: 'vue' },
   { id: 'base-ui', package: '@base-ui/react', framework: 'react' },
 ];
+
+/**
+ * The setup of the app of a library in a setup. Base UI is a React app. In `vapor`, a library with
+ * no Vapor components renders through `vaporInteropPlugin`, with its app of `vapor-interop`.
+ */
+export function appSetupOf(setup: Setup['id'], library: Library): Setup['id'] {
+  if (library.framework === 'react') {
+    return 'react';
+  }
+  return setup === 'vapor' && library.vaporComponents === undefined ? 'vapor-interop' : setup;
+}
 
 /** Each scenario is a fixture file `libraries/<library>/<scenario>.vue`, or `.tsx` for React. */
 export const SCENARIOS: readonly string[] = [
