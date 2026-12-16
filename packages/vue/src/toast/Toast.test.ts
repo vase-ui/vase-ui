@@ -2013,9 +2013,13 @@ describe('the focus and the timers', () => {
     expect(document.activeElement).toBe(toastRoot('a'));
     await wait(300);
     expect(manager.toasts.value).toHaveLength(1);
+    // The timers run while the focus is at the origin, between the two presses of F6.
+    manager.update('a', { timeout: 0 });
     await pressF6();
+    expect(document.activeElement).toBe(byId('toast-before'));
     await pressF6();
     expect(document.activeElement).toBe(viewport());
+    manager.update('a', { timeout: 100 });
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     expect(document.activeElement).toBe(byId('toast-before'));
     await waitFor(() => expect(manager.toasts.value).toEqual([]));
