@@ -303,12 +303,13 @@
           "cells": {
             "vase-ui": {
               "value": "yes",
-              "note": "Through `vaporInteropPlugin`.",
+              "note": "Vapor parts through the export condition `vapor`, or virtual DOM parts through `vaporInteropPlugin`.",
               "source": "https://vase-ui.com/handbook/composition#vapor-mode"
             },
             "reka-ui": {
-              "value": "no",
-              "source": "https://reka-ui.com/docs/overview/installation"
+              "value": "yes",
+              "note": "Vapor components through the experimental entry `reka-ui/vapor`, or virtual DOM components through `vaporInteropPlugin`.",
+              "source": "https://reka-ui.com/docs/guides/vapor"
             },
             "ark-ui": {
               "value": "no",
@@ -321,6 +322,42 @@
             "vuetify0": {
               "value": "yes",
               "note": "Through `vaporInteropPlugin`. The guide calls it pre-release until Vue 3.6 is stable.",
+              "source": "https://0.vuetifyjs.com/guide/integration/vapor"
+            },
+            "base-ui": {
+              "value": "not-applicable",
+              "note": "A React library.",
+              "source": "https://base-ui.com/react/overview/quick-start"
+            }
+          }
+        },
+        {
+          "feature": "Vapor components for each Base UI component",
+          "kind": "support",
+          "cells": {
+            "vase-ui": {
+              "value": "yes",
+              "note": "37 of 37. The export condition `vapor` selects a Vapor part for each of the 46 components.",
+              "source": "https://vase-ui.com/handbook/composition#vapor-mode"
+            },
+            "reka-ui": {
+              "value": "partial",
+              "note": "27 of 37, through the experimental entry `reka-ui/vapor`, with no server render. The guide lists Autocomplete, Drawer, Field, Form and Toolbar as not supported. Reka UI has no Button, Fieldset, Input or Meter. Our check: `reka-ui/vapor` does not export `CheckboxGroupRoot`.",
+              "source": "https://reka-ui.com/docs/guides/vapor"
+            },
+            "ark-ui": {
+              "value": "no",
+              "note": "The Vue docs do not name Vapor mode.",
+              "source": "https://ark-ui.com/llms-vue.txt"
+            },
+            "headless-ui": {
+              "value": "no",
+              "note": "The Vue docs do not name Vapor mode.",
+              "source": "https://headlessui.com/v1/vue"
+            },
+            "vuetify0": {
+              "value": "no",
+              "note": "The components are virtual DOM components. A Vapor app renders them through `vaporInteropPlugin`.",
               "source": "https://0.vuetifyjs.com/guide/integration/vapor"
             },
             "base-ui": {

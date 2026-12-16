@@ -39,9 +39,13 @@ export interface App {
   outDir: string;
 }
 
-function fixtureFile(library: Library, scenario: string): string {
+function fixtureFile(setup: Setup, library: Library, scenario: string): string {
   const extension = library.framework === 'vue' ? 'vue' : 'tsx';
-  return join(LIBRARIES_FOLDER, library.id, `${scenario}.${extension}`);
+  const folder =
+    setup.id === 'vapor' && library.vaporComponents === 'entry'
+      ? join(LIBRARIES_FOLDER, library.id, 'vapor')
+      : join(LIBRARIES_FOLDER, library.id);
+  return join(folder, `${scenario}.${extension}`);
 }
 
 export function emptyApp(setup: Setup): App {
@@ -56,7 +60,7 @@ export function emptyApp(setup: Setup): App {
 
 /** The app of a scenario of a library, or `undefined` when the library has no fixture for it. */
 export function libraryApp(setup: Setup, library: Library, scenario: string): App | undefined {
-  const scenarioFile = fixtureFile(library, scenario);
+  const scenarioFile = fixtureFile(setup, library, scenario);
   if (!existsSync(scenarioFile)) {
     return undefined;
   }
@@ -92,11 +96,23 @@ export function hydrationApp(setup: Setup, library: Library): App | undefined {
   );
 }
 
+/**
+ * The libraries with apps in the setup. `vdom-3.6` has only Vase UI, and `vapor` has each library
+ * with Vapor components.
+ */
 export function librariesOf(setup: Setup): Library[] {
-  return LIBRARIES.filter(
-    (library) =>
-      library.framework === setup.framework && (setup.id !== 'vapor' || library.id === 'vase-ui'),
-  );
+  return LIBRARIES.filter((library) => {
+    switch (setup.id) {
+      case 'vdom-3.6':
+        return library.id === 'vase-ui';
+      case 'vapor':
+        return library.vaporComponents !== undefined;
+      case 'vdom':
+      case 'vapor-interop':
+      case 'react':
+        return library.framework === setup.framework;
+    }
+  });
 }
 
 /**
@@ -176,7 +192,9 @@ function appConfig(app: App, plugins: Plugin[] = []): InlineConfig {
     plugins: [
       ...frameworkPlugins(setup),
       entryScript(app.entry),
-      setup.id === 'vapor' && app.scenarioFile.startsWith(LIBRARIES_FOLDER) && checkVaporParts,
+      setup.id === 'vapor' &&
+        app.scenarioFile.startsWith(`${join(LIBRARIES_FOLDER, 'vase-ui')}/`) &&
+        checkVaporParts,
       ...plugins,
     ],
     resolve: {

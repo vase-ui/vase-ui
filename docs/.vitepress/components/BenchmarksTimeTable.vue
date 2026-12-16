@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { TimeTable, TimeTableCell } from '../../../scripts/docs/benchmarksReport.ts';
-import { columnName, formatInterval, formatMeasure, formatRatio } from './benchmarksFormat.ts';
+import type { TimeTable } from '../../../scripts/docs/benchmarksReport.ts';
+import { columnName, timeCellText } from './benchmarksFormat.ts';
 import BenchmarksNoteLink from './BenchmarksNoteLink.vue';
 import ScrollBox from './ScrollBox.vue';
 
@@ -8,46 +8,16 @@ const props = defineProps<{
   table: TimeTable;
   /** The accessible name of the table. */
   label: string;
+  /** `title`: each row names its scenario and its measure, for a table of all measures. */
+  rowName?: 'label' | 'title';
 }>();
-
-const VERDICTS = {
-  ms: { slower: 'Slower', faster: 'Faster', none: 'No difference above 5% detected' },
-  bytes: { slower: 'More', faster: 'Less', none: 'No difference above 5% detected' },
-} as const;
-
-/**
- * The first line of a cell, in bold, and the lines below it. `note` is the note of a verdict where
- * Vase UI loses, which the last line links.
- */
-function textOf(
-  cell: TimeTableCell | undefined,
-  unit: 'ms' | 'bytes',
-): { first: string; lines: string[]; note?: string | undefined } {
-  if (cell === undefined || cell === 'not-measured') {
-    return { first: 'Not measured yet', lines: [] };
-  }
-  if (cell === 'not-provided') {
-    return { first: 'Not provided', lines: [] };
-  }
-  if (cell.kind === 'failed') {
-    return { first: 'Fails', lines: [cell.reason] };
-  }
-  const lines = [`p90 ${formatMeasure(cell.p90, unit)}`];
-  if (cell.comparison) {
-    lines.push(
-      `${formatRatio(cell.comparison.ratio)} Vase UI (${formatInterval(cell.comparison.interval)})`,
-      VERDICTS[unit][cell.comparison.verdict],
-    );
-  }
-  return { first: formatMeasure(cell.median, unit), lines, note: cell.note };
-}
 
 const rows = props.table.rows.map((row) => ({
   metric: row.metric,
-  label: row.label,
+  label: row[props.rowName ?? 'label'],
   texts: props.table.columns.map((column) => ({
     column,
-    ...textOf(row.cells[column], row.unit),
+    ...timeCellText(row.cells[column], row.unit),
   })),
 }));
 </script>
@@ -59,7 +29,7 @@ const rows = props.table.rows.map((row) => ({
         <tr>
           <th scope="col">Measure</th>
           <th v-for="column in table.columns" :key="column" scope="col">
-            {{ columnName(column) }}
+            {{ columnName(column, table.run.setup) }}
           </th>
         </tr>
       </thead>

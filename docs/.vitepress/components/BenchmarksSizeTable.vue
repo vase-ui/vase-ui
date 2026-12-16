@@ -25,7 +25,7 @@ const rows = (props.measure === 'app' ? props.table.rows : props.table.rows.slic
         <tr>
           <th scope="col">App</th>
           <th v-for="column in table.columns" :key="column" scope="col">
-            {{ columnName(column) }}
+            {{ columnName(column, table.setup) }}
           </th>
         </tr>
       </thead>

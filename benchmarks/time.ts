@@ -160,6 +160,47 @@ function shuffled<T>(items: readonly T[]): T[] {
   return result;
 }
 
+function setupOf(id: Setup['id']): Setup {
+  const setup = SETUPS.find((item) => item.id === id);
+  if (setup === undefined) {
+    throw new Error(`scenarios.ts has no setup ${id}.`);
+  }
+  return setup;
+}
+
+/** A library in a setup of the job, with the setup of its app. */
+interface Entry {
+  setup: Setup;
+  library: Library;
+  appSetup: Setup;
+}
+
+/**
+ * The libraries that a job times in a setup. Base UI is the reference from React: its samples go
+ * with those of `vdom`. In `vapor`, a library with no Vapor components renders through
+ * `vaporInteropPlugin`, with its app of `vapor-interop`.
+ */
+function entriesOf(setup: Setup): Entry[] {
+  switch (setup.id) {
+    case 'vdom':
+      return LIBRARIES.map((library) => ({
+        setup,
+        library,
+        appSetup: library.framework === 'react' ? setupOf('react') : setup,
+      }));
+    case 'vapor':
+      return LIBRARIES.filter((library) => library.framework === 'vue').map((library) => ({
+        setup,
+        library,
+        appSetup: library.vaporComponents === undefined ? setupOf('vapor-interop') : setup,
+      }));
+    case 'vdom-3.6':
+    case 'vapor-interop':
+    case 'react':
+      return librariesOf(setup).map((library) => ({ setup, library, appSetup: setup }));
+  }
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
@@ -170,37 +211,38 @@ async function main(): Promise<void> {
   });
   const engine = values.engine;
   const browserType = browserTypeOf(engine);
-  const setup = SETUPS.find((item) => item.id === values.setup && item.framework === 'vue');
-  if (setup === undefined) {
-    throw new Error(`--setup is vdom, vapor-interop or vapor, not ${values.setup}.`);
-  }
+  // The setups of one job share each round, so the page can give the ratio of two of them.
+  const setups = values.setup.split(',').map((id) => {
+    const setup = SETUPS.find((item) => item.id === id && item.framework === 'vue');
+    if (setup === undefined) {
+      throw new Error(`--setup is a list of vdom, vdom-3.6, vapor-interop and vapor, not ${id}.`);
+    }
+    return setup;
+  });
   const rounds = Number(values.rounds);
-  // Base UI is the reference from React: its samples go with those of the virtual DOM app.
-  const libraries = setup.id === 'vdom' ? LIBRARIES : librariesOf(setup);
-  const reactSetup = SETUPS.find((item) => item.framework === 'react');
-  const setupOf = (library: Library): Setup =>
-    library.framework === 'react' && reactSetup ? reactSetup : setup;
+  const entries = setups.flatMap(entriesOf);
   const hasCdp = engine === 'chromium';
 
-  /** The page of each library for each visit, or a reason that the cell has no samples. */
-  const cells = new Map<Visit, Map<Library, { path: string } | { failed: string } | null>>();
-  const metrics: TimeResults['metrics'] = {};
+  /** The page of each entry for each visit, or a reason that the cell has no samples. */
+  const cells = new Map<Visit, Map<Entry, { path: string } | { failed: string } | null>>();
+  /** The metrics of each setup. */
+  const metrics = new Map<Setup, TimeResults['metrics']>(setups.map((setup) => [setup, {}]));
   for (const visit of VISITS) {
-    const visitCells = new Map<Library, { path: string } | { failed: string } | null>();
-    for (const library of libraries) {
-      const librarySetup = setupOf(library);
+    const visitCells = new Map<Entry, { path: string } | { failed: string } | null>();
+    for (const entry of entries) {
+      const { library, appSetup } = entry;
       const app =
         visit.kind === 'hydration'
-          ? hydrationApp(librarySetup, library)
-          : libraryApp(librarySetup, library, visit.scenario);
+          ? hydrationApp(appSetup, library)
+          : libraryApp(appSetup, library, visit.scenario);
       const serverError = app && join(app.outDir, SERVER_RENDER_ERROR_FILE);
       visitCells.set(
-        library,
+        entry,
         app === undefined
           ? null
           : serverError !== undefined && existsSync(serverError)
             ? { failed: readFileSync(serverError, 'utf8') }
-            : { path: pathOf(visit, librarySetup, library) },
+            : { path: pathOf(visit, appSetup, library) },
       );
     }
     cells.set(visit, visitCells);
@@ -208,27 +250,30 @@ async function main(): Promise<void> {
       if (measureName === 'heap' && !hasCdp) {
         continue;
       }
-      metrics[metricOf(visit.scenario, measureName)] = Object.fromEntries(
-        libraries.map((library) => {
-          const cell = visitCells.get(library);
-          return [
-            library.id,
-            cell === null || cell === undefined ? null : 'failed' in cell ? cell : [],
-          ];
-        }),
-      );
+      for (const [setup, setupMetrics] of metrics) {
+        setupMetrics[metricOf(visit.scenario, measureName)] = Object.fromEntries(
+          entries
+            .filter((entry) => entry.setup === setup)
+            .map((entry) => {
+              const cell = visitCells.get(entry);
+              return [
+                entry.library.id,
+                cell === null || cell === undefined ? null : 'failed' in cell ? cell : [],
+              ];
+            }),
+        );
+      }
     }
   }
 
   const server = await startPreview();
   const browser = await browserType.launch();
-  const part: TimeResults = {
+  const job = {
     browserVersion: browser.version(),
     playwright: PLAYWRIGHT_VERSION,
     machine: machine(),
     cpuThrottle: hasCdp ? CPU_THROTTLE : null,
-    rounds: 0,
-    metrics,
+    setups: setups.map((setup) => setup.id),
   };
 
   /** Runs one visit of one library in a new context, and gives its measures. */
@@ -272,40 +317,47 @@ async function main(): Promise<void> {
       const roundStart = performance.now();
       for (const visit of VISITS) {
         const visitCells = cells.get(visit);
-        for (const library of shuffled(libraries)) {
-          const cell = visitCells?.get(library);
+        for (const entry of shuffled(entries)) {
+          const cell = visitCells?.get(entry);
           if (cell === null || cell === undefined || 'failed' in cell) {
             continue;
           }
+          const setupMetrics = metrics.get(entry.setup);
           try {
             const measures = await sample(visit, cell.path);
             for (const [measureName, value] of Object.entries(measures)) {
               const samples =
-                metrics[metricOf(visit.scenario, measureName as Measure)]?.[library.id];
+                setupMetrics?.[metricOf(visit.scenario, measureName as Measure)]?.[
+                  entry.library.id
+                ];
               if (Array.isArray(samples)) {
                 samples.push(measureName === 'heap' ? value : Math.round(value * 100) / 100);
               }
             }
           } catch (error) {
             const failed = { failed: reasonOf(error) };
-            console.log(`${visit.scenario} ${visit.kind}, ${library.id}: ${failed.failed}`);
-            visitCells?.set(library, failed);
+            console.log(
+              `${visit.scenario} ${visit.kind}, ${entry.setup.id} ${entry.library.id}: ${failed.failed}`,
+            );
+            visitCells?.set(entry, failed);
             for (const measureName of visit.measures) {
-              const metric = metrics[metricOf(visit.scenario, measureName)];
+              const metric = setupMetrics?.[metricOf(visit.scenario, measureName)];
               if (metric) {
-                metric[library.id] = failed;
+                metric[entry.library.id] = failed;
               }
             }
           }
         }
       }
-      part.rounds = round;
       const results = readResults();
       const time = results.time as Record<string, Record<string, TimeResults>> | undefined;
-      writeResults({
-        ...results,
-        time: { ...time, [engine]: { ...time?.[engine], [setup.id]: part } },
-      });
+      const parts = Object.fromEntries(
+        [...metrics].map(([setup, setupMetrics]) => [
+          setup.id,
+          { ...job, rounds: round, metrics: setupMetrics } satisfies TimeResults,
+        ]),
+      );
+      writeResults({ ...results, time: { ...time, [engine]: { ...time?.[engine], ...parts } } });
       console.log(
         `Round ${String(round)} of ${String(rounds)}: ${String(Math.round((performance.now() - roundStart) / 1000))} s`,
       );

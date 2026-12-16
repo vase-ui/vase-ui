@@ -1,13 +1,18 @@
 /** The samples of a metric of a library: one for each round, in the order of the rounds. */
 export type TimeCell = number[] | { failed: string } | null;
 
-/** One timing job: one engine and one setup. */
+/** One setup of a timing job. A job times one engine and one or more setups. */
 export interface TimeResults {
   browserVersion: string;
   playwright: string;
   machine: { os: string; cpu: string; cores: number; memory: number };
   /** The CPU slowdown of Chromium, or `null` for an engine with no such control. */
   cpuThrottle: number | null;
+  /**
+   * The setups of the job. They share each round and the machine, so a ratio of two setups needs
+   * the samples of one job.
+   */
+  setups: string[];
   rounds: number;
   /** The samples of each metric, such as `Dialog.open`, by library. */
   metrics: Record<string, Record<string, TimeCell>>;

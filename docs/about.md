@@ -57,6 +57,7 @@ Vase UI is a port of Base UI to Vue. It gives the users and the developers of an
 - Toasts have a manager that a script calls, a stack, a limit, a swipe to close, and an announcement at once of an important toast ([Toast](#feature-a-toast-manager-that-a-script-calls), [swipe](#behavior-toasts-swipe-closes), [announcement](#behavior-toasts-important-is-assertive)).
 - The values of the date and time components are `Temporal` values ([Dates and times](#behavior-dates-and-times-value-type)).
 - In a virtual DOM app, the server HTML of each app hydrates with no message, and the docs show Vapor mode and a Nuxt module ([hydration](#feature-hydration-of-the-server-html-of-each-app-in-a-virtual-dom-app), [Vapor mode](#feature-vapor-mode-in-the-docs), [Nuxt](#feature-nuxt-module)).
+- Each Base UI component has a Vapor component, so a Vapor app needs no `vaporInteropPlugin` for Vase UI ([Vapor components](#feature-vapor-components-for-each-base-ui-component), [Vapor mode](#vapor-mode)).
 
 The first table gives the behavior checks of each group that each library passes in Chromium, Firefox and WebKit, of the checks that have a fixture of the library ([Behavior](#behavior)). A `*` marks each group where Vase UI does not pass a check. It links to the check in the list of the losses.
 
@@ -71,10 +72,10 @@ A `*` marks each cell below 1, where the other library is faster. It links to th
 
 ### How to read the numbers
 
-- We measure each Vue library in two setups. A virtual DOM app is a Vue 3.5 app of `createApp`. A Vapor app is a Vue 3.6 app of `createVaporApp`.
-- The comparison uses the virtual DOM components of each library. In `vapor-interop`, a Vapor app renders them through `vaporInteropPlugin`, so its size includes the plugin. The separate `vapor` benchmark measures a Vapor app with the Vapor parts of Vase UI and no plugin.
+- A virtual DOM app is a Vue 3.5 app of `createApp`. A Vapor app is a Vue 3.6 app of `createVaporApp`.
+- The sections Size and Render time compare the virtual DOM components of each library. In `vapor-interop`, a Vapor app renders them through `vaporInteropPlugin`, so its size includes the plugin. [Vapor mode](#vapor-mode) measures the Vapor components of each library that has them.
 - Vue 3.6 is a prerelease. A failure in a Vapor app can be a fault of the prerelease.
-- Each comparison is between libraries in one setup. The page does not compare the two setups.
+- Each comparison of libraries is in one setup. Only [Vapor mode](#vapor-mode) compares setups: Vase UI in a virtual DOM app of Vue 3.5, in a virtual DOM app of Vue 3.6 and in a Vapor app.
 - A time or memory cell gives the median and the 90th percentile (p90) of the samples. In each column of a Vue library except Vase UI, it also gives the ratio to Vase UI, with its 99% interval.
 - A time cell reads "Slower" or "Faster" only when the whole interval is above 1.05 or below 0.95. A memory cell reads "More" or "Less" by the same rule. Each other cell reads "No difference above 5% detected". A wide interval does not show that two libraries take the same time.
 - A `*` marks each loss of Vase UI to another Vue library: on the Vase UI cell of a size row, after "Faster" or "Less" in a time or memory cell, and after a ratio below 1 in the summary. It links to the behavior that costs the bytes, the time or the memory.
@@ -177,6 +178,29 @@ The heap that the mount of 100 instances adds in Chromium, after a garbage colle
 
 <BenchmarksTime group="memory" />
 
+### Vapor mode
+
+Vase UI has a Vapor part for each component ([Vapor components](#feature-vapor-components-for-each-base-ui-component)). The export condition `vapor` selects them, and a Vapor app needs no `vaporInteropPlugin`. Vue 3.6 is a prerelease, so a result of a Vapor app can change with a later Vue release.
+
+#### Vase UI before and after
+
+These tables give the apps of Vase UI in three setups. The virtual DOM app uses Vue 3.5. The setup `vdom-3.6` is the same virtual DOM app on Vue 3.6. The Vapor app uses the Vapor parts on Vue 3.6, with no interop plugin.
+
+- Each ratio is the measure of the Vapor app over the measure of the other setup. Below 1, the Vapor app is smaller, faster or uses less memory.
+- The ratio to the virtual DOM app of Vue 3.5 gives the change of a move to Vapor mode. The ratio to `vdom-3.6` gives the change of Vapor alone, with no other change of Vue 3.6.
+- A size is the bytes of the app, with the framework. The first table shows gzip bytes.
+- One job times the three setups in each engine, on one machine. A time ratio is the median of the ratios of the same round, with its 99% interval. "Faster" and "Slower" use the 5% rule of the other tables.
+
+<BenchmarksVaporChange />
+
+#### Libraries in a Vapor app
+
+These tables compare the libraries in a Vapor app of Vue 3.6. Reka UI uses its experimental entry `reka-ui/vapor` ([Vapor guide](https://reka-ui.com/docs/guides/vapor)). That entry has no server render, so its hydration fails. Ark UI, Headless UI and Vuetify0 have no Vapor components. The Vapor app renders them through `vaporInteropPlugin`, with their apps of `vapor-interop`. One job times each library in each engine. The cells read as in [How to read the numbers](#how-to-read-the-numbers).
+
+<BenchmarksSize measure="app" setup="vapor" />
+
+<BenchmarksVaporTime />
+
 ### Where Vase UI is larger, slower or fails a check
 
 The site build makes this list from the tables above. It has each row where another Vue library adds fewer gzip bytes than Vase UI. The percent is the difference divided by the bytes of the other library. It also has each time or memory cell that reads "Faster" or "Less". Each group starts with the behavior that costs the bytes, the time or the memory. The last table has each behavior check that Vase UI does not pass in one engine or more, with the reason and the other Vue libraries that pass it.
@@ -199,7 +223,7 @@ The site build makes this list from the tables above. It has each row where anot
 - **Close.** A browser closes a native dialog or a popover only on a real Escape press, so each library gets a real Escape press. The time starts at the `keydown` event. In Chromium, the next frame comes before the check, so a close also counts that frame. Before each Escape press, the runner waits for two frames, so each close starts at the same point of a frame.
 - **Start state.** Each timed open starts from a closed popup. Five untimed pairs of open and close come before the timed pair. A mount and a hydration have no untimed run.
 - **Failures.** A console error, a console warning or an uncaught error in one sample fails the cell. A server render that reports an error fails the hydration. A cell that fails shows the reason.
-- **Rounds.** In each round, each visit opens the page of each library once. The sequence of the libraries is random in each visit. The table "Runs of the render time" gives the count of rounds.
+- **Rounds.** In each round, each visit opens the page of each library in each setup of the job once. The sequence of the pages is random in each visit. The table "Runs of the render time" gives the count of rounds.
 - **Statistics.** The ratio to Vase UI is the median of the ratios of the same round, so the noise of the machine in a round reaches both sides. Each interval is a 99% bootstrap interval of 10,000 resamples. Each cell has the same 99% level and the same 5% band, so few verdicts come by chance.
-- **Machine.** The workflow `Benchmarks` runs on the `ubuntu-latest` machine of GitHub, in the Playwright image of the CI. The tables "Runs of the render time" and "Runs of the behavior checks" give the CPU and the browser version.
+- **Machine.** The workflow `Benchmarks` runs on the `ubuntu-latest` machine of GitHub, in the Playwright image of the CI. The tables "Runs of the render time" and "Runs of the behavior checks" give the CPU and the browser version. Each job can get another CPU. One job times the virtual DOM apps and the Vapor app, and another job times `vapor-interop`.
 - **Commands.** `pnpm build`, then `pnpm benchmarks:size`, writes the sizes. `pnpm benchmarks:build`, then `pnpm benchmarks:time`, writes the render times, and `pnpm benchmarks:behavior` writes the behavior results. The page shows only the results of the workflow `Benchmarks`. [`benchmarks`](https://github.com/vase-ui/vase-ui/tree/main/benchmarks) holds the fixtures, the build and the runner.

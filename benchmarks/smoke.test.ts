@@ -11,7 +11,7 @@ function timings() {
     );
     return { metrics };
   }
-  return { vdom: run(), 'vapor-interop': run(), vapor: run() };
+  return { vdom: run(), 'vdom-3.6': run(), 'vapor-interop': run(), vapor: run() };
 }
 
 test('the smoke check accepts a missing Vapor baseline but rejects an empty current run', () => {
@@ -47,7 +47,7 @@ test('the summary lists both absent Vapor metrics and failed scenarios', () => {
 });
 
 test('a failed hydration appears without a baseline and fails only the required comparisons', () => {
-  for (const setup of ['vdom', 'vapor-interop', 'vapor'] as const) {
+  for (const setup of ['vdom', 'vdom-3.6', 'vapor-interop', 'vapor'] as const) {
     const current = timings();
     current[setup].metrics['AllComponents.hydrate'] = { 'vase-ui': { failed: 'Server error' } };
     const result = compareTime(undefined, current);
@@ -55,6 +55,17 @@ test('a failed hydration appears without a baseline and fails only the required 
     assert.match(result.summary, /AllComponents.hydrate, vase-ui: Server error/);
     assert.equal(compareTime(current, current).failed, false);
   }
+});
+
+test('in the Vapor app, a new failure of another library goes to the summary only', () => {
+  const current = timings();
+  current.vapor.metrics['AllComponents.hydrate'] = {
+    'vase-ui': [1],
+    'reka-ui': { failed: 'The server render failed' },
+  };
+  const result = compareTime(timings(), current);
+  assert.equal(result.failed, false);
+  assert.match(result.summary, /AllComponents.hydrate, reka-ui: The server render failed/);
 });
 
 test('a change of behavior verdict goes to the summary and a change of error fails the job', () => {

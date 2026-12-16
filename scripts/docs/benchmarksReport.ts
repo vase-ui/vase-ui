@@ -21,8 +21,10 @@ import { readRepositoryFile, REPOSITORY_ROOT } from '../parity/repository.ts';
 
 type LibraryId = Library['id'];
 /** A setup with a table of its own on the page. The Base UI column goes in the `vdom` table. */
-export type TableSetup = 'vdom' | 'vapor-interop';
-export type ResultSetup = TableSetup | 'react';
+export type TableSetup = 'vdom' | 'vapor-interop' | 'vapor';
+/** A setup with a timing job. `vdom-3.6` has only Vase UI, for the table of Vapor mode. */
+export type TimeSetup = TableSetup | 'vdom-3.6';
+export type ResultSetup = TimeSetup | 'react';
 
 export interface Size {
   raw: number;
@@ -49,7 +51,7 @@ export interface Results {
     apps: Record<string, Partial<Record<ResultSetup, Partial<Record<LibraryId, Size | null>>>>>;
   };
   /** The timing job of each engine and setup. */
-  time?: Record<string, Partial<Record<TableSetup, TimeResults>>>;
+  time?: Record<string, Partial<Record<TimeSetup, TimeResults>>>;
   /** The behavior job of each engine. */
   behavior?: Record<string, BehaviorResults>;
 }
@@ -169,6 +171,44 @@ export interface TimeTable {
   group: TimeGroup;
   columns: LibraryId[];
   rows: TimeRow[];
+}
+
+/** A setup of the table of Vase UI before and after Vapor. */
+export type ChangeSetup = 'vdom' | 'vdom-3.6' | 'vapor';
+/** A setup that the table compares with the Vapor app. */
+export type ChangeBaseline = Exclude<ChangeSetup, 'vapor'>;
+
+/** A row of the size of Vase UI before and after Vapor. */
+export interface ChangeSizeRow {
+  /** The scenario, or `EmptyApp`. */
+  scenario: string;
+  label: string;
+  /** The bytes of the app in each setup. */
+  cells: Record<ChangeSetup, SizeCell>;
+  /** The bytes of the Vapor app over the bytes of the app of each baseline, in each unit. */
+  ratios: Record<ChangeBaseline, Record<SizeUnit, number> | undefined>;
+}
+
+/** A row of the time of Vase UI before and after Vapor. */
+export interface ChangeTimeRow {
+  metric: string;
+  title: string;
+  unit: 'ms' | 'bytes';
+  /** The samples of each setup, with no comparison. */
+  cells: Record<ChangeSetup, TimeTableCell>;
+  /**
+   * The Vapor app against each baseline. `undefined` when a side has no samples, or when the two
+   * setups come from different jobs, which run on different machines.
+   */
+  comparisons: Record<ChangeBaseline, Comparison | undefined>;
+}
+
+/** The time of Vase UI before and after Vapor in one engine. */
+export interface ChangeTimeTable {
+  engine: string;
+  browserVersion: string;
+  cpuThrottle: number | null;
+  rows: ChangeTimeRow[];
 }
 
 /** One metric where the whole interval of the ratio of another Vue library is below the band. */
@@ -314,7 +354,13 @@ export interface BenchmarksReport {
   date: string;
   commit: string;
   run: string | undefined;
-  libraries: { id: LibraryId; name: string; package: string; version: string }[];
+  libraries: {
+    id: LibraryId;
+    name: string;
+    package: string;
+    version: string;
+    vaporComponents: Library['vaporComponents'];
+  }[];
   setups: { id: ResultSetup; name: string; package: string; version: string }[];
   tools: Record<string, string>;
   sizeTables: SizeTable[];
@@ -324,6 +370,10 @@ export interface BenchmarksReport {
   timeLosses: TimeLoss[];
   /** The time of each other Vue library against Vase UI, for each engine. */
   speed: { engine: string; libraries: Speed[] }[];
+  /** The setups of the sections Size and Render time, and of the summary. */
+  comparisonSetups: TableSetup[];
+  /** Vase UI in a virtual DOM app on Vue 3.5 and on Vue 3.6, and in a Vapor app. */
+  vaporChange: { size: ChangeSizeRow[]; time: ChangeTimeTable[] };
   behaviorRuns: BehaviorRun[];
   behaviorTables: BehaviorTable[];
   behaviorSummary: { columns: LibraryId[]; rows: BehaviorSummaryRow[] };
@@ -348,12 +398,19 @@ const LIBRARY_NAMES: Record<LibraryId, string> = {
 
 const SETUP_NAMES: Record<ResultSetup, string> = {
   vdom: 'Virtual DOM app',
+  'vdom-3.6': 'Virtual DOM app (vdom-3.6)',
   'vapor-interop': 'Vapor app (vapor-interop)',
+  vapor: 'Vapor app (vapor)',
   react: 'React app',
 };
 
-const TABLE_SETUPS: TableSetup[] = ['vdom', 'vapor-interop'];
-const RESULT_SETUPS: ResultSetup[] = [...TABLE_SETUPS, 'react'];
+const TABLE_SETUPS: TableSetup[] = ['vdom', 'vapor-interop', 'vapor'];
+/**
+ * The setups of the comparison of the libraries in the sections Size and Render time, and in the
+ * summary. The section Vapor mode has the tables of `vapor`.
+ */
+const COMPARISON_SETUPS: TableSetup[] = ['vdom', 'vapor-interop'];
+const RESULT_SETUPS: ResultSetup[] = ['vdom', 'vdom-3.6', 'vapor-interop', 'vapor', 'react'];
 
 function labelOf(scenario: string): string {
   return scenario === 'AllComponents' ? 'All ten components' : scenario;
@@ -364,9 +421,15 @@ function columnsOf(setup: TableSetup): Library[] {
   return LIBRARIES.filter((library) => setup === 'vdom' || library.framework === 'vue');
 }
 
-/** The setup whose results hold a column of a table. */
-function resultSetupOf(table: TableSetup, library: Library): ResultSetup {
-  return library.framework === 'react' ? 'react' : table;
+/**
+ * The setup of the app of a column of a table. Base UI is a React app. In `vapor`, a library with
+ * no Vapor components renders through `vaporInteropPlugin`, with its app of `vapor-interop`.
+ */
+function appSetupOf(table: TableSetup, library: Library): ResultSetup {
+  if (library.framework === 'react') {
+    return 'react';
+  }
+  return table === 'vapor' && library.vaporComponents === undefined ? 'vapor-interop' : table;
 }
 
 function cellOf(size: SizeResult): SizeCell {
@@ -432,13 +495,13 @@ function sizeTable(results: Results, setup: TableSetup, noteOf: NoteOf): SizeTab
     notes: {},
   };
   for (const library of libraries) {
-    emptyRow.app[library.id] = cellOf(results.size.emptyApp[resultSetupOf(setup, library)]);
+    emptyRow.app[library.id] = cellOf(results.size.emptyApp[appSetupOf(setup, library)]);
   }
   const rows = SCENARIOS.map((scenario): SizeRow => {
     const row: SizeRow = { scenario, label: labelOf(scenario), app: {}, added: {}, notes: {} };
     for (const library of libraries) {
-      const resultSetup = resultSetupOf(setup, library);
-      const app = cellOf(results.size.apps[scenario]?.[resultSetup]?.[library.id]);
+      const appSetup = appSetupOf(setup, library);
+      const app = cellOf(results.size.apps[scenario]?.[appSetup]?.[library.id]);
       row.app[library.id] = app;
       row.added[library.id] = minus(app, emptyRow.app[library.id]);
     }
@@ -634,7 +697,11 @@ function speedOf(tables: readonly TimeTable[]): BenchmarksReport['speed'] {
   return ENGINES.flatMap((engine) => {
     const ratios = new Map<LibraryId, { logs: number[]; faster: number }>();
     for (const table of tables) {
-      if (table.run.engine !== engine || table.group === 'memory') {
+      if (
+        table.run.engine !== engine ||
+        table.group === 'memory' ||
+        !COMPARISON_SETUPS.includes(table.run.setup)
+      ) {
         continue;
       }
       for (const row of table.rows) {
@@ -667,6 +734,110 @@ function speedOf(tables: readonly TimeTable[]): BenchmarksReport['speed'] {
       ];
     });
     return libraries.length === 0 ? [] : [{ engine, libraries }];
+  });
+}
+
+/** The bytes of the Vapor app over the bytes of a baseline, or `undefined` when one is missing. */
+function sizeRatioOf(vapor: SizeCell, baseline: SizeCell): Record<SizeUnit, number> | undefined {
+  if (typeof vapor === 'string' || typeof baseline === 'string') {
+    return undefined;
+  }
+  return {
+    raw: vapor.raw / baseline.raw,
+    gzip: vapor.gzip / baseline.gzip,
+    brotli: vapor.brotli / baseline.brotli,
+  };
+}
+
+function changeSizeRow(
+  scenario: string,
+  label: string,
+  sizeOf: (setup: ChangeSetup) => SizeResult,
+): ChangeSizeRow {
+  const cells = {
+    vdom: cellOf(sizeOf('vdom')),
+    'vdom-3.6': cellOf(sizeOf('vdom-3.6')),
+    vapor: cellOf(sizeOf('vapor')),
+  };
+  return {
+    scenario,
+    label,
+    cells,
+    ratios: {
+      vdom: sizeRatioOf(cells.vapor, cells.vdom),
+      'vdom-3.6': sizeRatioOf(cells.vapor, cells['vdom-3.6']),
+    },
+  };
+}
+
+/** The size of the apps of Vase UI in each setup of the table of Vapor mode. */
+function changeSizeRows(results: Results): ChangeSizeRow[] {
+  return [
+    changeSizeRow('EmptyApp', 'Empty app', (setup) => results.size.emptyApp[setup]),
+    ...SCENARIOS.map((scenario) =>
+      changeSizeRow(
+        scenario,
+        labelOf(scenario),
+        (setup) => results.size.apps[scenario]?.[setup]?.['vase-ui'],
+      ),
+    ),
+  ];
+}
+
+/** The time of Vase UI in each setup of the table of Vapor mode, for each engine. */
+function changeTimeTables(results: Results): ChangeTimeTable[] {
+  return ENGINES.flatMap((engine) => {
+    const parts = results.time?.[engine];
+    const vapor = parts?.vapor;
+    if (vapor === undefined) {
+      return [];
+    }
+    const samplesOf = (setup: ChangeSetup, metric: string) =>
+      parts?.[setup]?.metrics[metric]?.['vase-ui'];
+    // A round of one job times each setup on one machine. The jobs run on different machines.
+    const comparisonOf = (baseline: ChangeBaseline, metric: string): Comparison | undefined => {
+      const samples = samplesOf('vapor', metric);
+      const reference = samplesOf(baseline, metric);
+      return vapor.setups.includes(baseline) &&
+        Array.isArray(samples) &&
+        samples.length > 0 &&
+        Array.isArray(reference) &&
+        reference.length > 0
+        ? compare(samples, reference)
+        : undefined;
+    };
+    const rows = TIME_GROUPS.flatMap((group) =>
+      VISITS.flatMap((visit) =>
+        visit.measures
+          .filter((measure) => groupOf(visit, measure) === group)
+          .flatMap((measure): ChangeTimeRow[] => {
+            const metric = metricOf(visit.scenario, measure);
+            if (vapor.metrics[metric] === undefined) {
+              return [];
+            }
+            const cellOfSetup = (setup: ChangeSetup) =>
+              timeCell(samplesOf(setup, metric), undefined, undefined);
+            return [
+              {
+                metric,
+                title: `${labelOf(visit.scenario)}: ${MEASURE_NAMES[measure]}`,
+                unit: measure === 'heap' ? 'bytes' : 'ms',
+                cells: {
+                  vdom: cellOfSetup('vdom'),
+                  'vdom-3.6': cellOfSetup('vdom-3.6'),
+                  vapor: cellOfSetup('vapor'),
+                },
+                comparisons: {
+                  vdom: comparisonOf('vdom', metric),
+                  'vdom-3.6': comparisonOf('vdom-3.6', metric),
+                },
+              },
+            ];
+          }),
+      ),
+    );
+    const { browserVersion, cpuThrottle } = vapor;
+    return [{ engine, browserVersion, cpuThrottle, rows }];
   });
 }
 
@@ -958,6 +1129,7 @@ export function benchmarksReportOf(
       id: library.id,
       name: LIBRARY_NAMES[library.id],
       ...results.libraries[library.id],
+      vaporComponents: library.vaporComponents,
     })),
     setups: RESULT_SETUPS.map((id) => ({ id, name: SETUP_NAMES[id], ...results.setups[id] })),
     tools: results.tools,
@@ -967,6 +1139,8 @@ export function benchmarksReportOf(
     timeTables: tables,
     timeLosses,
     speed: speedOf(tables),
+    comparisonSetups: COMPARISON_SETUPS,
+    vaporChange: { size: changeSizeRows(results), time: changeTimeTables(results) },
     behaviorRuns: behaviorParts(results).map(({ engine, part }) => ({
       engine,
       browserVersion: part.browserVersion,
