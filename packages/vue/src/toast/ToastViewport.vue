@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, mergeProps, shallowRef, useAttrs, watch } from 'vue';
+import { computed, inject, mergeProps, onBeforeUnmount, shallowRef, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { activeElement, contains } from '../common/shadowDom';
 import { visuallyHidden } from '../common/visuallyHidden';
-import { isComposing } from '../popup/layer';
-import { injectToastProvider, useToastRegion } from './provider';
+import { isComposing, shadowRootsOf } from '../popup/layer';
+import { injectToastProvider, toastPortalKey, useToastRegion } from './provider';
 import type { ToastViewportProps, ToastViewportState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -17,6 +17,7 @@ defineSlots<{
 }>();
 
 const provider = injectToastProvider('<Toast.Viewport>');
+const portal = inject(toastPortalKey, () => null);
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 useToastRegion(element);
@@ -92,6 +93,30 @@ const tabStop = computed(
 );
 /** F6 moves the focus to the viewport, and the focus stays there. */
 let focusByF6 = false;
+let keyboardFocus: { target: Element; id: string } | null = null;
+
+function canKeepFocus(target: Element) {
+  return !target.matches(':disabled') && target.checkVisibility({ visibilityProperty: true });
+}
+
+function restoreFocus() {
+  const viewport = element.value;
+  if (!viewport || !keyboardFocus) return;
+  const { target, id } = keyboardFocus;
+  const root = provider.rootElement(id);
+  if (contains(root, target) && canKeepFocus(target)) return;
+  keyboardFocus = null;
+  const doc = viewport.ownerDocument;
+  const active = activeElement(doc);
+  if (active !== doc.body && active !== target) return;
+  if (!provider.toasts.some((toast) => toast.id === id)) return;
+  (root && !root.inert ? root : viewport).focus({ preventScroll: true });
+}
+
+onBeforeUnmount(() => {
+  const viewport = element.value;
+  if (viewport && contains(viewport, activeElement(viewport.ownerDocument))) returnFocus();
+});
 
 function onFocusin(event: FocusEvent) {
   const target = event.target as Element;
@@ -100,7 +125,10 @@ function onFocusin(event: FocusEvent) {
   if (related ? !contains(viewport, related) : target !== activeAtWindowBlur) entry = related;
   // A press gives no `:focus-visible` focus, so it does not keep the stack expanded
   // (test/measurements/toast.test.ts).
+  keyboardFocus = null;
   if (!provider.toasts.length || !target.matches(':focus-visible')) return;
+  const toast = provider.toasts.find(({ id }) => contains(provider.rootElement(id), target));
+  if (toast) keyboardFocus = { target, id: toast.id };
   // A focus that comes from no element, such as the focus that the window gets back, stays.
   const passOn =
     target === viewport && tabStop.value && !focusByF6 && !!related && !contains(viewport, related);
@@ -108,13 +136,27 @@ function onFocusin(event: FocusEvent) {
   if (!passOn) return;
   // Tab from before the viewport moves the focus to the first toast, and Shift+Tab from after it to
   // the last toast. The toast then matches `:focus-visible` (test/measurements/toast.test.ts).
-  const fromAfter = viewport.compareDocumentPosition(related) & Node.DOCUMENT_POSITION_FOLLOWING;
+  let start: Element = viewport;
+  for (const shadow of shadowRootsOf(viewport)) {
+    if (shadow === related.getRootNode()) break;
+    start = shadow.host;
+  }
+  const fromAfter = start.compareDocumentPosition(related) & Node.DOCUMENT_POSITION_FOLLOWING;
   focusToast(fromAfter ? 'last' : 'first');
 }
 
 function onFocusout(event: FocusEvent) {
   const related = event.relatedTarget as Element | null;
-  if (!related || !contains(element.value, related)) provider.setInteraction({ focus: false });
+  if (related && contains(element.value, related)) return;
+  provider.setInteraction({ focus: false });
+  const previous = keyboardFocus;
+  if (related) keyboardFocus = null;
+  else if (previous) {
+    // A blur can precede removal of the node or a change to its focusability.
+    queueMicrotask(() => {
+      if (keyboardFocus === previous && canKeepFocus(previous.target)) keyboardFocus = null;
+    });
+  }
 }
 
 // The window and the page stop the timers from the mount, so a toast that comes while the window
@@ -126,6 +168,8 @@ watch(
     onCleanup(
       provider.setViewport({
         element: viewport,
+        restoreFocus,
+        portal,
         returnFocus: () => {
           const target = origin.value ?? (provider.toasts.length ? entry : null);
           if (target !== viewport.ownerDocument.body && returnFocus(target)) return true;
