@@ -197,7 +197,7 @@ These tables give the apps of Vase UI in three setups. The virtual DOM app uses 
 
 #### Libraries in a Vapor app
 
-These tables compare the libraries in a Vapor app of Vue 3.6. Reka UI uses its experimental entry `reka-ui/vapor` ([Vapor guide](https://reka-ui.com/docs/guides/vapor)). That entry has no server render, so its hydration fails. In each app, version 2.12.0 of that entry keeps almost all of the Vue runtime, so its apps are about 80,000 gzip bytes larger than its apps in `vdom`. Its fixtures import named parts, as its Vapor guide shows. Ark UI, Headless UI and Vuetify0 have no Vapor components. The Vapor app renders them through `vaporInteropPlugin`, with their apps of `vapor-interop`. One job times each library in each engine. The cells read as in [How to read the numbers](#how-to-read-the-numbers).
+These tables compare the libraries in a Vapor app of Vue 3.6. Reka UI uses its experimental entry `reka-ui/vapor` ([Vapor guide](https://reka-ui.com/docs/guides/vapor)). That entry has no server render, so its hydration fails. Version 2.12.0 of that entry keeps almost all of the Vue runtime in each app. So its apps are about 80,000 gzip bytes larger than its apps in `vdom`. Its fixtures import named parts, as its Vapor guide shows. Ark UI, Headless UI and Vuetify0 have no Vapor components. The Vapor app renders them through `vaporInteropPlugin`, with their apps of `vapor-interop`. One job times each library in each engine. The cells read as in [How to read the numbers](#how-to-read-the-numbers).
 
 <BenchmarksSize measure="app" setup="vapor" />
 
