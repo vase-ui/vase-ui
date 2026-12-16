@@ -173,8 +173,8 @@
     {
       "id": "note-tabs-indicator",
       "title": "Tabs: the indicator",
-      "measures": ["Tabs.heap"],
-      "reason": "The Vase UI app mounts `Tabs.Indicator` to follow the active tab. In Chromium, 100 indicators add 1 MB of memory.",
+      "measures": ["Tabs.mount", "Tabs.heap"],
+      "reason": "The Vase UI app mounts `Tabs.Indicator` to follow the active tab. At its mount, each indicator reads the place of the active tab and observes the list and the tabs. In Chromium, 100 indicators add 1 MB of memory.",
       "sources": [
         {
           "name": "Tabs",
