@@ -95,7 +95,7 @@ When you change the version of a tool, do these checks too:
 - Write the title as a Conventional Commit with the family folder as the scope: `feat(separator): add Separator`. GitHub squashes each pull request, and the title becomes the commit on `main`.
 - Write the body in three parts: Why, What and Tests.
 - The check `required` must pass.
-- On a pull request, CI runs only the test files that the changed files can affect. [Where a test runs](#where-a-test-runs) gives the rules.
+- [Where a test runs](#where-a-test-runs) explains how CI selects tests.
 - A pull request merges through the merge queue, which runs each check and each test file on the pull request on top of `main`. `main` then moves to the commit that the merge queue tested. A push to `main` starts no CI run.
 - When a pull request changes the package, the `Package size` workflow compares the sizes at the base and at the merge. It measures the tarball and each public import. Read its report in the comment of the pull request.
 
@@ -619,7 +619,7 @@ The workspace project `benchmarks` measures the size, the render time and the be
 | `pnpm benchmarks:size` | Builds each app. Then it writes all of `benchmarks/results.json` except the parts `time` and `behavior`: the raw, gzip and Brotli bytes of the JavaScript and CSS files of each app, the date, the commit, and the version of each library, framework and tool. A library with no fixture for a scenario gets `null`. The compressed bytes depend on the zlib and the Brotli of Node.js, so the file also records their versions. Run `pnpm build` first. |
 | `pnpm benchmarks:time --engine <engine> --setup <setup> [--rounds <count>]` | Times the apps of `benchmarks/dist` in a Playwright browser: `chromium`, `firefox` or `webkit`. The setup is `vdom`, `vapor-interop` or `vapor`, and `vdom` also times Base UI. In each round, each visit opens the page of each library once, in a new browser context. The sequence of the libraries is random in each visit. The default is 30 rounds. After each round, it writes the samples to the part `time.<engine>.<setup>` of `benchmarks/results.json`. Run `pnpm benchmarks:build` first. |
 | `pnpm benchmarks:behavior --engine <engine> [--runs <count>] [--group <group>]` | Runs the behavior checks on the behavior apps of `benchmarks/dist` in a Playwright browser: `chromium`, `firefox` or `webkit`. Each case of each check runs `--runs` times, 3 by default, each time in a new browser context. `--group` runs one group, such as `nested-dialogs`. After each group, it writes the part `behavior.<engine>` of `benchmarks/results.json`. Run `pnpm benchmarks:build` first. |
-| `pnpm test:benchmarks` | Tests the statistics of the results and the rules of the behavior samples. `pnpm lint` runs it. |
+| `pnpm test:benchmarks` | Tests the statistics, the behavior samples and the Vapor smoke check. `pnpm lint` runs it. |
 | `pnpm benchmarks:typecheck` | Runs vue-tsc on the Vue files and tsc on the React files. The job `check` of CI runs it, so a pull request that changes the API of Vase UI also corrects the fixtures. Run `pnpm build` first. |
 
 `pnpm benchmarks:time` gives each library the same input:
