@@ -1,5 +1,6 @@
 import {
   computed,
+  nextTick,
   onMounted,
   onScopeDispose,
   shallowRef,
@@ -182,8 +183,12 @@ export function usePendingControlId(labels: readonly FieldLabel[], controlId: st
   }
   onMounted(() => {
     mounted = true;
-    // A label can disappear while Suspense still holds its server input.
-    usesServerId.value &&= hasServerControl();
+    const pending = givenControlId.value;
+    if (!pending || !usesServerId.value || hasServerControl()) return;
+    // The app can attach the container just after hydration.
+    void nextTick(() => {
+      if (givenControlId.value === pending) usesServerId.value = hasServerControl();
+    });
   });
   function setGivenId(id: () => string | undefined, afterLabel: boolean) {
     usesServerId.value = afterLabel && (!mounted || hasServerControl());

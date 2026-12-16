@@ -22,13 +22,15 @@ suspenseTest('the input drops the description and error that Suspense discards',
 });
 
 suspenseTest.each([
-  ['Root', 'original'],
-  ['Root', 'replacement'],
-  ['Item', 'original'],
-  ['Item', 'replacement'],
+  ['Root', 'original', 'attached'],
+  ['Root', 'replacement', 'attached'],
+  ['Root', 'original', 'detached'],
+  ['Item', 'original', 'attached'],
+  ['Item', 'replacement', 'attached'],
+  ['Item', 'original', 'detached'],
 ])(
-  'in Field.%s the %s label focuses the server input before and after Suspense reveals it',
-  async (part, labelKind) => {
+  'in Field.%s the %s label focuses the server input before and after reveal (%s container)',
+  async (part, labelKind, container) => {
     const item = part === 'Item';
     const props = { item, scene: { replace: false } };
     const root = await renderOnServer('FieldPendingHydration', props);
@@ -38,12 +40,15 @@ suspenseTest.each([
     expect(serverId).not.toBe('own');
     const gate = Promise.withResolvers<void>();
     const scene = reactive(props.scene);
+    if (container === 'detached') root.remove();
     hydrate(FieldPendingHydration, { item, scene, gate: gate.promise }, root);
+    if (container === 'detached') document.body.append(root);
     expect(original).toHaveAttribute('for', serverId);
     scene.replace = labelKind === 'replacement';
     await settle();
     const label = root.querySelector('label')!;
     if (scene.replace) expect(label).not.toBe(original);
+    else expect(label).toBe(original);
     expect(input).toHaveAttribute('id', serverId);
     await userEvent.click(label);
     expect(input).toHaveFocus();
