@@ -17,6 +17,7 @@ import {
   writeResults,
 } from './runner.ts';
 import {
+  appSetupOf,
   FILTER,
   LIBRARIES,
   LONG_LIST_OPTIONS,
@@ -177,28 +178,20 @@ interface Entry {
 
 /**
  * The libraries that a job times in a setup. Base UI is the reference from React: its samples go
- * with those of `vdom`. In `vapor`, a library with no Vapor components renders through
- * `vaporInteropPlugin`, with its app of `vapor-interop`.
+ * with those of `vdom`. `vapor` times each Vue library.
  */
 function entriesOf(setup: Setup): Entry[] {
-  switch (setup.id) {
-    case 'vdom':
-      return LIBRARIES.map((library) => ({
-        setup,
-        library,
-        appSetup: library.framework === 'react' ? setupOf('react') : setup,
-      }));
-    case 'vapor':
-      return LIBRARIES.filter((library) => library.framework === 'vue').map((library) => ({
-        setup,
-        library,
-        appSetup: library.vaporComponents === undefined ? setupOf('vapor-interop') : setup,
-      }));
-    case 'vdom-3.6':
-    case 'vapor-interop':
-    case 'react':
-      return librariesOf(setup).map((library) => ({ setup, library, appSetup: setup }));
-  }
+  const libraries =
+    setup.id === 'vdom'
+      ? LIBRARIES
+      : setup.id === 'vapor'
+        ? LIBRARIES.filter((library) => library.framework === 'vue')
+        : librariesOf(setup);
+  return libraries.map((library) => ({
+    setup,
+    library,
+    appSetup: setupOf(appSetupOf(setup.id, library)),
+  }));
 }
 
 async function main(): Promise<void> {

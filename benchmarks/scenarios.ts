@@ -97,6 +97,17 @@ export const LIBRARIES: readonly Library[] = [
   { id: 'base-ui', package: '@base-ui/react', framework: 'react' },
 ];
 
+/**
+ * The setup of the app of a library in a setup. Base UI is a React app. In `vapor`, a library with
+ * no Vapor components renders through `vaporInteropPlugin`, with its app of `vapor-interop`.
+ */
+export function appSetupOf(setup: Setup['id'], library: Library): Setup['id'] {
+  if (library.framework === 'react') {
+    return 'react';
+  }
+  return setup === 'vapor' && library.vaporComponents === undefined ? 'vapor-interop' : setup;
+}
+
 /** Each scenario is a fixture file `libraries/<library>/<scenario>.vue`, or `.tsx` for React. */
 export const SCENARIOS: readonly string[] = [
   'Accordion',

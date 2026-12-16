@@ -1,6 +1,7 @@
 import { fixtureFileOf, scenarioOf } from '../../benchmarks/behavior/fixtures.ts';
 import type { Check, Group } from '../../benchmarks/behavior/types.ts';
 import {
+  appSetupOf,
   LIBRARIES,
   metricOf,
   SCENARIOS,
@@ -419,17 +420,6 @@ function labelOf(scenario: string): string {
 /** The libraries of the columns of a table: the React library is in the table of `vdom` only. */
 function columnsOf(setup: TableSetup): Library[] {
   return LIBRARIES.filter((library) => setup === 'vdom' || library.framework === 'vue');
-}
-
-/**
- * The setup of the app of a column of a table. Base UI is a React app. In `vapor`, a library with
- * no Vapor components renders through `vaporInteropPlugin`, with its app of `vapor-interop`.
- */
-function appSetupOf(table: TableSetup, library: Library): ResultSetup {
-  if (library.framework === 'react') {
-    return 'react';
-  }
-  return table === 'vapor' && library.vaporComponents === undefined ? 'vapor-interop' : table;
 }
 
 function cellOf(size: SizeResult): SizeCell {
