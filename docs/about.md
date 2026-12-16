@@ -12,6 +12,8 @@ import BenchmarksRun from './.vitepress/components/BenchmarksRun.vue';
 import BenchmarksSize from './.vitepress/components/BenchmarksSize.vue';
 import BenchmarksSpeed from './.vitepress/components/BenchmarksSpeed.vue';
 import BenchmarksTime from './.vitepress/components/BenchmarksTime.vue';
+import BenchmarksVaporChange from './.vitepress/components/BenchmarksVaporChange.vue';
+import BenchmarksVaporTime from './.vitepress/components/BenchmarksVaporTime.vue';
 </script>
 
 # About Vase UI
