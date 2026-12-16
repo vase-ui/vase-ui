@@ -74,7 +74,7 @@ A `*` marks each cell below 1, where the other library is faster. It links to th
 
 ### How to read the numbers
 
-- A virtual DOM app is a Vue 3.5 app of `createApp`. A Vapor app is a Vue 3.6 app of `createVaporApp`.
+- A virtual DOM app is a Vue 3.5 app of `createApp`, except `vdom-3.6` in [Vapor mode](#vapor-mode). A Vapor app is a Vue 3.6 app of `createVaporApp`.
 - The sections Size and Render time compare the virtual DOM components of each library. In `vapor-interop`, a Vapor app renders them through `vaporInteropPlugin`, so its size includes the plugin. [Vapor mode](#vapor-mode) measures the Vapor components of each library that has them.
 - Vue 3.6 is a prerelease. A failure in a Vapor app can be a fault of the prerelease.
 - Each comparison of libraries is in one setup. Only [Vapor mode](#vapor-mode) compares setups: Vase UI in a virtual DOM app of Vue 3.5, in a virtual DOM app of Vue 3.6 and in a Vapor app.
@@ -197,7 +197,7 @@ These tables give the apps of Vase UI in three setups. The virtual DOM app uses 
 
 #### Libraries in a Vapor app
 
-These tables compare the libraries in a Vapor app of Vue 3.6. Reka UI uses its experimental entry `reka-ui/vapor` ([Vapor guide](https://reka-ui.com/docs/guides/vapor)). That entry has no server render, so its hydration fails. Ark UI, Headless UI and Vuetify0 have no Vapor components. The Vapor app renders them through `vaporInteropPlugin`, with their apps of `vapor-interop`. One job times each library in each engine. The cells read as in [How to read the numbers](#how-to-read-the-numbers).
+These tables compare the libraries in a Vapor app of Vue 3.6. Reka UI uses its experimental entry `reka-ui/vapor` ([Vapor guide](https://reka-ui.com/docs/guides/vapor)). That entry has no server render, so its hydration fails. In each app, version 2.12.0 of that entry keeps almost all of the Vue runtime, so its apps are about 80,000 gzip bytes larger than its apps in `vdom`. Its fixtures import named parts, as its Vapor guide shows. Ark UI, Headless UI and Vuetify0 have no Vapor components. The Vapor app renders them through `vaporInteropPlugin`, with their apps of `vapor-interop`. One job times each library in each engine. The cells read as in [How to read the numbers](#how-to-read-the-numbers).
 
 <BenchmarksSize measure="app" setup="vapor" />
 
