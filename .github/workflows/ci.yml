@@ -21,9 +21,7 @@ concurrency:
 # home folder of another user. `--ipc=host` gives Chromium the shared memory of the runner.
 # CONTRIBUTING.md, "Tool versions", says when to change the tag.
 jobs:
-  # A pull request runs only the tests that its changed files can affect. The merge queue skips
-  # this job, so each test job there runs each test file. CONTRIBUTING.md, "Where a test runs",
-  # gives the rules.
+  # The Vue 3.6 jobs use the selection only to skip runs with no tests.
   select:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
@@ -224,7 +222,8 @@ jobs:
         run: pnpm --filter @vase-ui/nuxt-fixture --filter @vase-ui/vite-fixture add "$RUNNER_TEMP"/vase-ui-vue-*.tgz
       - run: pnpm --filter @vase-ui/nuxt-fixture typecheck
       - run: pnpm --filter @vase-ui/vite-fixture typecheck
-      - run: pnpm test:nuxt
+      - name: Test virtual DOM SSR and hydration in Nuxt
+        run: pnpm --filter @vase-ui/nuxt-fixture test:published:vdom
       - run: pnpm --filter @vase-ui/vue --filter @vase-ui/vite-fixture update --save-exact vue@3.5.46
       - run: pnpm --filter @vase-ui/vite-fixture test:published:floor
       - name: Use same Vue release candidate for Nuxt and app
@@ -267,6 +266,8 @@ jobs:
         run: pnpm install:vue-3.6
       - name: Install tarball in fixture
         run: pnpm --filter @vase-ui/vite-fixture add "$RUNNER_TEMP"/vase-ui-vue-*.tgz
+      - name: Test Toggle with both builds
+        run: pnpm --filter @vase-ui/vite-fixture test:published:vapor
       - name: Test hero demos in three browsers
         run: pnpm --filter @vase-ui/vite-fixture test:published:heroes
 
@@ -297,7 +298,6 @@ jobs:
       - run: pnpm docs:search-focus
       - run: pnpm docs:ios-backdrop
 
-  # The root script `install:vue-3.6` gives the release candidate of Vue that the job installs.
   test-vue-rc:
     needs: select
     if: ${{ !cancelled() && needs.select.result != 'failure' && needs.select.outputs.tests != 'none' }}
@@ -306,48 +306,49 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
       options: --user 1001 --ipc=host
     timeout-minutes: 15
-    continue-on-error: true
     permissions:
       contents: read
-    strategy:
+    env:
+      VUE_MODE: test
+    strategy: &vue-strategy
       fail-fast: false
       matrix:
-        # An entry with `project` runs that project of `vitest.config.ts`. The project `vapor`
-        # mounts each test in a Vapor app. The entry `chromium` also runs the project `node`.
-        # The entries `vue-3.6` run the tests of `vitest.vue-3.6.config.ts` in four setups of Vue
-        # 3.6: a virtual DOM app or a Vapor app, with the parts compiled as virtual DOM or Vapor
-        # components. They run in shards. The sequencer of that config gives the specs of each
-        # browser to the shards in turn, so the shards take about the same time. Add a shard when
-        # a shard takes more than two thirds of the time limit. The number after the slash is the
-        # number of shards. When you add or remove a shard, change that number in each shard.
+        # The four app and part pairs share the round-robin sequencer.
+        project: [vue-3.6]
+        shard:
+          [
+            1/17,
+            2/17,
+            3/17,
+            4/17,
+            5/17,
+            6/17,
+            7/17,
+            8/17,
+            9/17,
+            10/17,
+            11/17,
+            12/17,
+            13/17,
+            14/17,
+            15/17,
+            16/17,
+            17/17,
+          ]
         include:
           - project: chromium
           - project: vapor
-          - config: vue-3.6
-            shard: 1/12
-          - config: vue-3.6
-            shard: 2/12
-          - config: vue-3.6
-            shard: 3/12
-          - config: vue-3.6
-            shard: 4/12
-          - config: vue-3.6
-            shard: 5/12
-          - config: vue-3.6
-            shard: 6/12
-          - config: vue-3.6
-            shard: 7/12
-          - config: vue-3.6
-            shard: 8/12
-          - config: vue-3.6
-            shard: 9/12
-          - config: vue-3.6
-            shard: 10/12
-          - config: vue-3.6
-            shard: 11/12
-          - config: vue-3.6
-            shard: 12/12
-    steps:
+          - project: vapor (firefox)
+            shard: 1/3
+          - project: vapor (firefox)
+            shard: 2/3
+          - project: vapor (firefox)
+            shard: 3/3
+          - project: vapor (webkit)
+            shard: 1/2
+          - project: vapor (webkit)
+            shard: 2/2
+    steps: &vue-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -357,80 +358,10 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm install:vue-3.6
-      - if: ${{ matrix.project == 'chromium' }}
-        uses: ./.github/actions/vitest
-        with:
-          command: ${{ needs.select.outputs.vitest-command }}
-          project: node
-      - if: ${{ matrix.project }}
-        uses: ./.github/actions/vitest
-        with:
-          command: ${{ needs.select.outputs.vitest-command }}
-          project: ${{ matrix.project }}
-      - if: ${{ matrix.config == 'vue-3.6' }}
-        env:
-          VITEST_SHARD: ${{ matrix.shard }}
-        run: >-
-          pnpm --filter @vase-ui/vue test:vue-3.6 --shard="$VITEST_SHARD"
-          --reporter default --reporter ./test/vaporParts/reportCauses.ts
-
-  # The project `vapor-parts` compiles each part as a Vapor component, with the Vue of `test-vue-rc`.
-  # The job has no `continue-on-error`, so a failure shows on the pull request.
-  # Run each file for `vapor-parts` in `expectedFailures.json`. An entry can change
-  # the result of a test file that does not import the list.
-  test-vapor-parts:
-    needs: select
-    if: ${{ !cancelled() && needs.select.result != 'failure' && (needs.select.outputs.tests != 'none' || needs.select.outputs.fixtures != 'false') }}
-    runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.0-noble
-      options: --user 1001 --ipc=host
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - if: ${{ needs.select.outputs.fixtures != 'false' }}
-        run: pnpm build
-      - id: rc
+      - if: ${{ env.VUE_MODE == 'test' }}
         run: pnpm install:vue-3.6
-      - if: ${{ needs.select.outputs.fixtures != 'false' }}
-        run: pnpm --filter @vase-ui/vite-fixture test:published:vapor
-      - if: ${{ !cancelled() && steps.rc.outcome == 'success' && needs.select.outputs.tests != 'none' }}
-        uses: ./.github/actions/vitest
-        with:
-          project: vapor-parts
-
-  test-vue-minor:
-    needs: select
-    if: ${{ !cancelled() && needs.select.result != 'failure' && needs.select.outputs.tests != 'none' }}
-    runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.0-noble
-      options: --user 1001 --ipc=host
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          cache: pnpm
       - name: Install Vue from the pinned core commit
-        id: vue
+        if: ${{ env.VUE_MODE == 'vue-minor' }}
         shell: bash
         env:
           VUE_REVISION: ca578217b
@@ -447,16 +378,63 @@ jobs:
           done < "$checksums"
           (cd "$tarballs" && sha256sum --check --strict "$checksums")
           pnpm install --no-frozen-lockfile
-      - uses: ./.github/actions/vitest
+      - if: ${{ matrix.project == 'chromium' }}
+        uses: ./.github/actions/vitest
         with:
-          command: ${{ needs.select.outputs.vitest-command || 'run' }} --mode vue-minor
-          project: vapor
-      - if: ${{ !cancelled() && steps.vue.outcome == 'success' }}
-        run: pnpm test:vapor-parts --mode vue-minor --reporter default --reporter ./test/vaporParts/reportCauses.ts
-      - if: ${{ !cancelled() && steps.vue.outcome == 'success' }}
+          project: node
+      - if: ${{ matrix.project == 'chromium' }}
+        uses: ./.github/actions/vitest
+        with:
+          project: vapor-node
+      - if: ${{ matrix.project == 'vue-3.6' }}
+        env:
+          VITEST_SHARD: ${{ matrix.shard }}
         run: >-
-          pnpm --filter @vase-ui/vue test:vue-3.6 --mode vue-minor --project '*chromium*'
+          pnpm --filter @vase-ui/vue test:vue-3.6 --mode "$VUE_MODE" --shard="$VITEST_SHARD"
           --reporter default --reporter ./test/vaporParts/reportCauses.ts
+      - if: ${{ matrix.project != 'vue-3.6' }}
+        uses: ./.github/actions/vitest
+        with:
+          command: >-
+            run --mode ${{ env.VUE_MODE }} --reporter default --reporter ./test/vaporParts/reportCauses.ts
+          project: ${{ matrix.project }}
+          shard: ${{ matrix.shard }}
+
+  test-vue-minor:
+    needs: select
+    if: ${{ !cancelled() && needs.select.result != 'failure' && needs.select.outputs.tests != 'none' }}
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --user 1001 --ipc=host
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      VUE_MODE: vue-minor
+    strategy: *vue-strategy
+    steps: *vue-steps
+
+  # Vitest needs a separate run for the browser project with both Vapor transforms and interop.
+  test-vapor-parts:
+    needs: select
+    if: ${{ !cancelled() && needs.select.result != 'failure' && needs.select.outputs.tests != 'none' }}
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --user 1001 --ipc=host
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ['vapor-parts*']
+        mode: [test, vue-minor]
+        shard: [1/5, 2/5, 3/5, 4/5, 5/5]
+    env:
+      VUE_MODE: ${{ matrix.mode }}
+    steps: *vue-steps
 
   required:
     # Do not use `always()`. It starts this job in a cancelled run. The job waits for a runner
@@ -473,13 +451,16 @@ jobs:
         test-vue-floor,
         test-nuxt,
         test-published-heroes,
+        test-vue-rc,
+        test-vue-minor,
+        test-vapor-parts,
       ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
       # A job is skipped for one reason only. `select` skips itself in the merge queue. On a pull
-      # request, `select` skips a test job that has nothing to run. Each of the last six conditions
+      # request, `select` skips a test job that has nothing to run. Each comparison below
       # fails when a job is skipped without that reason, and when the reason holds and the job ran.
       - if: >-
           contains(needs.*.result, 'failure')
@@ -491,6 +472,9 @@ jobs:
           || (needs.test-node.result == 'skipped') != (needs.select.outputs.tests == 'none')
           || (needs.test-browser.result == 'skipped') != (needs.select.outputs.tests == 'none')
           || (needs.test-vue-floor.result == 'skipped') != (needs.select.outputs.tests == 'none')
+          || (needs.test-vue-rc.result == 'skipped') != (needs.select.outputs.tests == 'none')
+          || (needs.test-vue-minor.result == 'skipped') != (needs.select.outputs.tests == 'none')
+          || (needs.test-vapor-parts.result == 'skipped') != (needs.select.outputs.tests == 'none')
           || (needs.test-nuxt.result == 'skipped') != (needs.select.outputs.fixtures == 'false')
           || (needs.test-published-heroes.result == 'skipped') != (needs.select.outputs.fixtures == 'false')
         run: exit 1

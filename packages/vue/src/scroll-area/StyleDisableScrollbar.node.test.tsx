@@ -11,13 +11,12 @@ describe('StyleDisableScrollbar on a server, in ScrollArea.Root', () => {
       </CSPProvider>,
     );
 
-    expect(html).toBe(
-      [
-        '<!--[--><div style="position:relative;--scroll-area-corner-width:0px;--scroll-area-corner-height:0px;">',
-        '<style nonce="test-nonce">.vase-ui-disable-scrollbar{scrollbar-width:none}.vase-ui-disable-scrollbar::-webkit-scrollbar{display:none}</style>',
-        '<!--[-->Content<!--]--></div><!--]-->',
-      ].join(''),
-    );
+    const root = [
+      '<div style="position:relative;--scroll-area-corner-width:0px;--scroll-area-corner-height:0px;">',
+      '<style nonce="test-nonce">.vase-ui-disable-scrollbar{scrollbar-width:none}.vase-ui-disable-scrollbar::-webkit-scrollbar{display:none}</style>',
+      '<!--[-->Content<!--]--></div>',
+    ].join('');
+    expect([`<!--[-->${root}<!--]-->`, `<!--[--><!--[2-->${root}<!--]--><!--]-->`]).toContain(html);
   });
 
   it('renders no style element when disableStyleElements is true', async () => {

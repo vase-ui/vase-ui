@@ -4,7 +4,7 @@
 import vue from '@vitejs/plugin-vue';
 import vueJsx from '@vitejs/plugin-vue-jsx';
 import tailwindcss from '@tailwindcss/vite';
-import { configDefaults, defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
+import { defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
 import { compileFixturesAsVapor } from './test/server/compileFixturesAsVapor.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
@@ -12,7 +12,7 @@ import { postcssFollowSiteTheme } from '../../docs/.vitepress/postcssFollowSiteT
 import { demoDependencies } from './test/server/demoDependencies.ts';
 import { browserOptions } from './test/server/browserOptions.ts';
 import { engineInstances } from './test/server/engineInstances.ts';
-import { failuresFor, files } from './test/vaporParts/failures.ts';
+import { browserFiles } from './test/server/browserFiles.ts';
 import type { AppKind } from './test/render.ts';
 
 /**
@@ -32,7 +32,7 @@ class RoundRobinSequencer extends BaseSequencer {
   }
 }
 
-function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfiguration {
+function setup(name: string, app: AppKind): TestProjectInlineConfiguration {
   const vaporParts = app === 'vapor' || app === 'vdom-interop';
   return {
     plugins: [
@@ -58,27 +58,7 @@ function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfi
     test: {
       name,
       server: { deps: demoDependencies },
-      include:
-        mode === 'vue-minor'
-          ? [
-              ...Object.keys(files).filter(
-                (file) =>
-                  !Object.keys(files[file].fails).length ||
-                  Object.keys(failuresFor(file, name)).length,
-              ),
-              'src/**/*.suspense.test.ts',
-              'src/dialog/Dialog.hydration.test.ts',
-              'src/dialog/Dialog.parts.test.ts',
-              'src/dialog/Dialog.test.ts',
-              'src/navigation-menu/NavigationMenu.test.ts',
-              'src/tabs/Tabs.hydration.test.ts',
-              'test/as.test.ts',
-              'test/measurements/as.test.ts',
-              'test/measurements/dialog.test.ts',
-              'test/measurements/probes.test.ts',
-            ]
-          : ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}'],
-      exclude: [...configDefaults.exclude, '**/*.node.test.{ts,tsx}'],
+      ...browserFiles,
       sequence: { hooks: 'list' },
       retry: 0,
       setupFiles: ['./test/setup.ts', './test/vaporParts/expectFailures.ts'],
@@ -91,7 +71,7 @@ function setup(mode: string, name: string, app: AppKind): TestProjectInlineConfi
   };
 }
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   test: {
     // The file cache of Vitest identifies a transformed module by the names of the plugins and not
     // by their options. With the cache, the server render of one project can get a fixture that
@@ -99,10 +79,10 @@ export default defineConfig(({ mode }) => ({
     fsModuleCache: false,
     sequence: { sequencer: RoundRobinSequencer },
     projects: [
-      setup(mode, 'vdom app, vdom parts', 'vdom'),
-      setup(mode, 'vapor app, vdom parts', 'vapor-interop'),
-      setup(mode, 'vapor app, vapor parts', 'vapor'),
-      setup(mode, 'vdom app, vapor parts', 'vdom-interop'),
+      setup('vdom app, vdom parts', 'vdom'),
+      setup('vapor app, vdom parts', 'vapor-interop'),
+      setup('vapor app, vapor parts', 'vapor'),
+      setup('vdom app, vapor parts', 'vdom-interop'),
     ],
   },
-}));
+});

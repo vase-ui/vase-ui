@@ -1,14 +1,21 @@
 import { fixtureFileOf, scenarioOf } from '../../benchmarks/behavior/fixtures.ts';
 import type { Check, Group } from '../../benchmarks/behavior/types.ts';
-import { LIBRARIES, metricOf, SCENARIOS, VISITS } from '../../benchmarks/scenarios.ts';
+import {
+  LIBRARIES,
+  metricOf,
+  SCENARIOS,
+  TIME_METRICS,
+  VISITS,
+} from '../../benchmarks/scenarios.ts';
 import type { Library, Measure, Visit } from '../../benchmarks/scenarios.ts';
 import { compare, median, quantile } from '../../benchmarks/statistics.ts';
 import type { Comparison } from '../../benchmarks/statistics.ts';
-import type {
-  BehaviorCase,
-  BehaviorResults,
-  TimeCell,
-  TimeResults,
+import {
+  caseVerdictOf,
+  type BehaviorCaseVerdict,
+  type BehaviorResults,
+  type TimeCell,
+  type TimeResults,
 } from '../../benchmarks/results.ts';
 import { readRepositoryFile, REPOSITORY_ROOT } from '../parity/repository.ts';
 
@@ -193,12 +200,6 @@ export interface Speed {
   losses: string | undefined;
 }
 
-/**
- * The verdict of one case over its runs. A case has a verdict when 2 of 3 runs, or the same part of
- * another count of runs, are valid. Else it is `not-measured`.
- */
-export type BehaviorCaseVerdict = 'pass' | 'fail' | 'not-stable' | 'not-measured';
-
 export interface BehaviorCaseResult {
   /** The case, or `null` for a check with no cases. */
   case: string | null;
@@ -347,7 +348,7 @@ const LIBRARY_NAMES: Record<LibraryId, string> = {
 
 const SETUP_NAMES: Record<ResultSetup, string> = {
   vdom: 'Virtual DOM app',
-  'vapor-interop': 'Vapor app',
+  'vapor-interop': 'Vapor app (vapor-interop)',
   react: 'React app',
 };
 
@@ -670,10 +671,7 @@ function speedOf(tables: readonly TimeTable[]): BenchmarksReport['speed'] {
 }
 
 /** The metrics that a note can name: each time metric and the size of each scenario. */
-const NOTE_MEASURES = new Set([
-  ...VISITS.flatMap((visit) => visit.measures.map((measure) => metricOf(visit.scenario, measure))),
-  ...SCENARIOS.map(sizeMetricOf),
-]);
+const NOTE_MEASURES = new Set([...TIME_METRICS, ...SCENARIOS.map(sizeMetricOf)]);
 
 /** Each metric of the notes that no table has, or that more than one note names. */
 function unknownMeasuresOf(notes: readonly Note[]): string[] {
@@ -695,16 +693,6 @@ function missingNotesOf(sizeTables: readonly SizeTable[], timeLosses: readonly T
     .filter((loss) => loss.note === undefined)
     .map((loss) => `${loss.engine} ${loss.setup} ${loss.metric}, ${loss.library}`);
   return [...size, ...time];
-}
-
-function caseVerdictOf(result: BehaviorCase, runs: number): BehaviorCaseVerdict {
-  if (result.valid * 3 < runs * 2) {
-    return 'not-measured';
-  }
-  if (result.passes === result.valid) {
-    return 'pass';
-  }
-  return result.passes === 0 ? 'fail' : 'not-stable';
 }
 
 const CASE_VERDICTS: readonly BehaviorCaseVerdict[] = [

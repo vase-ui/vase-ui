@@ -3,7 +3,14 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { build, type InlineConfig, type Plugin } from 'vite';
+import {
+  build,
+  defaultClientConditions,
+  defaultServerConditions,
+  normalizePath,
+  type InlineConfig,
+  type Plugin,
+} from 'vite';
 import { BEHAVIOR_SCENARIOS } from './behavior/groups.ts';
 import type { ServerRender } from './harness/serverRender.ts';
 import { LIBRARIES, SCENARIOS, SETUPS, type Library, type Setup } from './scenarios.ts';
@@ -86,12 +93,15 @@ export function hydrationApp(setup: Setup, library: Library): App | undefined {
 }
 
 export function librariesOf(setup: Setup): Library[] {
-  return LIBRARIES.filter((library) => library.framework === setup.framework);
+  return LIBRARIES.filter(
+    (library) =>
+      library.framework === setup.framework && (setup.id !== 'vapor' || library.id === 'vase-ui'),
+  );
 }
 
 /**
  * Adds `vapor` to the root `<template>` of each SFC of the harness and of the fixtures, so that
- * these SFCs and no SFC of a library compile in Vapor mode. A template-only SFC has no
+ * the app uses Vapor. A library selects its own build. A template-only SFC has no
  * `<script setup>` to mark.
  */
 const vaporMode: Plugin = {
@@ -102,6 +112,18 @@ const vaporMode: Plugin = {
       id.endsWith('.vue') &&
       [HARNESS, LIBRARIES_FOLDER].some((folder) => id.startsWith(`${folder}/`));
     return isOwnSfc ? code.replace(/^<template\b/m, '<template vapor') : undefined;
+  },
+};
+
+// Check the resolved modules without extra code in the measured bundle.
+const checkVaporParts: Plugin = {
+  name: 'check-vapor-parts',
+  generateBundle() {
+    const folder = normalizePath(dirname(require.resolve('@vase-ui/vue/package.json')));
+    const parts = [...this.getModuleIds()].filter((id) => id.startsWith(`${folder}/vapor/`));
+    if (!parts.some((id) => id.endsWith('.vue'))) {
+      this.error('The Vapor benchmark did not load the Vapor parts of @vase-ui/vue.');
+    }
   },
 };
 
@@ -151,8 +173,14 @@ function appConfig(app: App, plugins: Plugin[] = []): InlineConfig {
     logLevel: 'warn',
     // A relative base lets `time.ts` and `behavior.ts` open each app in a folder of `dist`.
     base: './',
-    plugins: [...frameworkPlugins(setup), entryScript(app.entry), ...plugins],
+    plugins: [
+      ...frameworkPlugins(setup),
+      entryScript(app.entry),
+      setup.id === 'vapor' && app.scenarioFile.startsWith(LIBRARIES_FOLDER) && checkVaporParts,
+      ...plugins,
+    ],
     resolve: {
+      ...(setup.id === 'vapor' && { conditions: ['vapor', ...defaultClientConditions] }),
       alias: [{ find: '#scenario', replacement: app.scenarioFile }, ...frameworkAlias],
     },
     build: {
@@ -183,11 +211,16 @@ export async function buildApp(app: App): Promise<void> {
   await build(appConfig(app));
 }
 
-/** Builds the server entry of the setup for the app, and renders the app in this process. */
-async function renderOnServer(app: App, outDir: string): Promise<ServerRender> {
+async function buildServer(app: App): Promise<string> {
+  const outDir = join(app.outDir, 'server');
   await build({
     ...appConfig(app),
-    ssr: { noExternal: true },
+    ssr: {
+      noExternal: true,
+      ...(app.setup.id === 'vapor' && {
+        resolve: { conditions: ['vapor', ...defaultServerConditions] },
+      }),
+    },
     build: {
       ssr: app.setup.serverEntry,
       outDir,
@@ -195,7 +228,11 @@ async function renderOnServer(app: App, outDir: string): Promise<ServerRender> {
       rolldownOptions: { output: { codeSplitting: false, entryFileNames: 'server.js' } },
     },
   });
-  const server = (await import(pathToFileURL(join(outDir, 'server.js')).href)) as {
+  return pathToFileURL(join(outDir, 'server.js')).href;
+}
+
+async function renderOnServer(entry: string): Promise<ServerRender> {
+  const server = (await import(entry)) as {
     render: () => ServerRender | Promise<ServerRender>;
   };
   const rendered = await server.render();
@@ -227,10 +264,11 @@ function serverHtml({ html, teleports }: ServerRender): Plugin {
  */
 export async function buildHydrationApp(app: App): Promise<void> {
   rmSync(app.outDir, { recursive: true, force: true });
+  // The build of the page empties the folder, so the server build goes there first.
+  const entry = await buildServer(app);
   let rendered: ServerRender;
   try {
-    // The build of the page empties the folder, so the server build goes there first.
-    rendered = await renderOnServer(app, join(app.outDir, 'server'));
+    rendered = await renderOnServer(entry);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const reason = `The server render failed: ${message.split('\n')[0] ?? ''}`;

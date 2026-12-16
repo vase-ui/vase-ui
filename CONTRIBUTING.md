@@ -45,9 +45,9 @@ pnpm --filter @vase-ui/vue exec playwright install chromium firefox webkit
 | `pnpm docs:search-focus` | Checks the focus of the search box of the built site in Chromium and Firefox, and on macOS also in WebKit. Run `pnpm docs:build` first. |
 | `pnpm docs:ios-backdrop` | Opens the first demo of the Dialog, Alert Dialog and Drawer pages on the built site, with the page scrolled. It applies the rules that only Safari on iOS applies, and it fails when the backdrop does not cover the view. It runs in Chromium, Firefox and WebKit. Run `pnpm docs:build` first. |
 | `pnpm test:vapor` | Runs the browser tests in Chromium with Vue 3.6. `createRenderer` uses a Vapor app with interop. `test/render.ts` uses a virtual DOM app for the SFC fixtures. |
-| `pnpm test:vapor-parts` | Compiles the parts as Vapor components and runs the files for `vapor-parts` in `packages/vue/test/vaporParts/expectedFailures.json` in Chromium. It needs Vue 3.6, and it runs alone. |
+| `pnpm test:vapor-parts` | Runs all browser tests in Chromium with Vapor fixtures, Vapor parts and interop. It needs Vue 3.6 and runs alone. |
 | `pnpm --filter @vase-ui/vue test:vue-3.6` | Runs the browser tests in all four combinations of virtual DOM and Vapor apps and parts. |
-| `pnpm test:nuxt` | Tests the Nuxt fixture, `fixtures/nuxt`, which uses the Nuxt module of the package. It runs a production build, then the development server, in Chromium. Then it runs a production build with no `Temporal` in Chromium, Firefox and WebKit. Run `pnpm build` first. |
+| `pnpm test:nuxt` | Builds the Nuxt fixture and tests its module and pages in production and development. The page tests use Chromium. The tests with no `Temporal` use all three browsers. Run `pnpm build` first. |
 | `pnpm --filter @vase-ui/nuxt-fixture typecheck` | Runs `nuxt prepare`, then `vue-tsc` on the app of the Nuxt fixture. Run `pnpm build` first. |
 
 To run one test file, add a part of its name: `pnpm test:chromium Collapsible`.
@@ -95,7 +95,7 @@ When you change the version of a tool, do these checks too:
 - Write the title as a Conventional Commit with the family folder as the scope: `feat(separator): add Separator`. GitHub squashes each pull request, and the title becomes the commit on `main`.
 - Write the body in three parts: Why, What and Tests.
 - The check `required` must pass.
-- On a pull request, CI runs only the test files that the changed files can affect. [Where a test runs](#where-a-test-runs) gives the rules.
+- [Where a test runs](#where-a-test-runs) explains how CI selects tests.
 - A pull request merges through the merge queue, which runs each check and each test file on the pull request on top of `main`. `main` then moves to the commit that the merge queue tested. A push to `main` starts no CI run.
 - When a pull request changes the package, the `Package size` workflow compares the sizes at the base and at the merge. It measures the tarball and each public import. Read its report in the comment of the pull request.
 
@@ -434,15 +434,16 @@ A production build has no error texts:
 - A file `*.test.ts` or `*.test.tsx` runs in Chromium, Firefox and WebKit. A file `*.node.test.ts` or `*.node.test.tsx` runs in Node.js with no DOM, for the server render and for logic with no DOM. There is no jsdom.
 - A file `*.spec.ts`, `*.spec.tsx` or `*.spec.vue` is a type test. vue-tsc checks it, and no test runner runs it. A `.spec.vue` file starts with `<!-- @strictTemplates true -->`, so vue-tsc reports an unknown prop as it does for a consumer that sets `strictTemplates`.
 - [Setup](#setup) gives the commands that run the tests with Vue 3.6. Only an SFC compiles in Vapor mode, so a test of a family mounts SFC fixtures.
-- `test/vaporParts/expectedFailures.json` lists each expected Vue failure by file, case and setup. Use `vapor`, `vapor-parts` or a setup name from `vitest.vue-3.6.config.ts` without the browser. An empty `fails` runs the file in `vapor-parts` and all four setups of `vue-minor` with no expected failure. Link each cause to a Vue issue, pull request or commit. Set `fixedOnMinor` when the case must pass on the pinned Vue commit. A fault of Vase UI gets no entry.
-- The job `test-published-heroes` installs the tarball in the Vite fixture with Vue 3.6. It mounts and hydrates both variants of each hero demo in each browser. It tests with the `vapor` condition and without it. The check `required` needs this job. The jobs `test-vue-rc`, `test-vue-minor` and `test-vapor-parts` do not block a merge.
+- Each browser project uses the files of `test/server/browserFiles.ts`. The mode `vue-minor` selects the expectations for the pinned Vue commit. `test/vaporParts/expectedFailures.json` lists only expected Vue failures by file, case and setup. Use `vapor`, `vapor-parts` or a setup name from `vitest.vue-3.6.config.ts` without the browser. Link each cause to a Vue issue, pull request or commit. Set `fixedOnMinor` when the case must pass on the pin. A fault of Vase UI gets no entry.
+- The project `node` runs all Node tests. Name a server test of a part after the component, with an initial capital. The project `vapor-node` runs those files again with the Vapor transform.
+- The check `required` needs `test-vue-rc`, `test-vue-minor`, `test-vapor-parts` and `test-published-heroes`. CI runs the four setups, `vapor` and `vapor-parts` in each browser on both Vue revisions. The published tests install the tarball in the Vite fixture with Vue 3.6. They mount and hydrate Toggle and the hero demos with the `vapor` condition and without it.
 - `test/server/engineInstances.ts` runs the test files of Firefox one at a time, because Firefox has one mouse for all its windows. Its comments give the reasons for the preferences of Firefox.
 - The job `test-browser` of CI runs the Firefox tests and the WebKit tests in shards. To run one shard on your machine, add its flag: `pnpm test:firefox --shard=1/3`. Add a WebKit shard when the files of a shard pass about 400.
-- On a pull request, the job `select` runs `scripts/ci/selectTests.ts` on the changed files. Each test job then runs only what those files can change. The merge queue skips `select`, so each test job there runs each test file.
+- On a pull request, the job `select` runs `scripts/ci/selectTests.ts` on the changed files. When tests apply, CI runs the full parity suites. The merge queue skips `select`, so each test job there runs each test file.
 - A test can read a file by its path and not import it. Keep such a file in the folder of the test or below it. For a file elsewhere, add its path to the files of `scripts/ci/selectTests.ts` that run each test file.
 - Set the `timeout-minutes` of a job to 1.5 times the 95th percentile of its passed runs in the merge queue. Round it up to a multiple of 5 minutes. For a job with a matrix, use the slowest entry. When a passed run takes more than two thirds of the limit, measure the job again.
 - On macOS, `test/server/engineInstances.ts` starts WebKit with full keyboard access through `test/webkitFullKeyboardAccess.sh`. Full keyboard access does not put a link in the order of the Tab key. So a case that tabs to a link fails in WebKit on macOS.
-- The tests of `fixtures/nuxt` run in Node and read the pages of the Nuxt app in Chromium. The cases with no `Temporal` and the Vapor check also run in Firefox and WebKit. The job `test-nuxt` installs the tarball and runs these tests. The check `required` needs that job.
+- The job `test-nuxt` installs the tarball and runs the module and page tests with both export conditions. The scripts `test:published:vdom` and `test:published:vapor` of `fixtures/nuxt` also check Tabs in all three browsers. The check `required` needs that job.
 
 ### Test helpers
 
@@ -608,7 +609,7 @@ The workspace project `benchmarks` measures the size, the render time and the be
 - An app renders one scenario of one library, such as Dialog, in one setup. `benchmarks/scenarios.ts` lists the setups, the libraries and the scenarios.
 - The scenario `AllComponents` of a library renders each of its other fixtures one time.
 - The setup `vdom` is a Vue app of `createApp`. The setup `vapor-interop` is a Vapor app of Vue 3.6, and it renders the components of each library through `vaporInteropPlugin`. The setup `react` is for Base UI.
-- In `vapor-interop`, the build compiles the SFCs of the harness and of the fixtures in Vapor mode. The components of each library stay virtual DOM components.
+- In `vapor-interop`, the build compiles the SFCs of the harness and of the fixtures in Vapor mode. The components of each library stay virtual DOM components. The separate setup `vapor` measures only Vase UI. It selects the Vapor parts on the server and the client and uses no interop plugin.
 - Each setup has an empty app: the harness with one button. The empty app of `vapor-interop` has no interop plugin, so the app of each library in that setup also counts the runtime of the plugin.
 - Each app has one copy of its framework and one JavaScript file. The build uses the defaults of Vite for production, with no module preload polyfill.
 
@@ -616,9 +617,9 @@ The workspace project `benchmarks` measures the size, the render time and the be
 | --- | --- |
 | `pnpm benchmarks:build` | Builds each app into `benchmarks/dist/<setup>/<library>/<scenario>`, and each empty app into `benchmarks/dist/<setup>/EmptyApp`. It builds each behavior fixture into `benchmarks/dist/<setup>/<library>/behavior/<Scenario>`. It also renders `AllComponents` of each library on the server, and builds the page that hydrates that HTML into `benchmarks/dist/hydration/<setup>/<library>`. When the server render throws or reports an error, that folder holds only the reason, in `server-render-error.txt`. Run `pnpm build` first. |
 | `pnpm benchmarks:size` | Builds each app. Then it writes all of `benchmarks/results.json` except the parts `time` and `behavior`: the raw, gzip and Brotli bytes of the JavaScript and CSS files of each app, the date, the commit, and the version of each library, framework and tool. A library with no fixture for a scenario gets `null`. The compressed bytes depend on the zlib and the Brotli of Node.js, so the file also records their versions. Run `pnpm build` first. |
-| `pnpm benchmarks:time --engine <engine> --setup <setup> [--rounds <count>]` | Times the apps of `benchmarks/dist` in a Playwright browser: `chromium`, `firefox` or `webkit`. The setup is `vdom` or `vapor-interop`, and `vdom` also times Base UI. In each round, each visit opens the page of each library once, in a new browser context. The sequence of the libraries is random in each visit. The default is 30 rounds. After each round, it writes the samples to the part `time.<engine>.<setup>` of `benchmarks/results.json`. Run `pnpm benchmarks:build` first. |
+| `pnpm benchmarks:time --engine <engine> --setup <setup> [--rounds <count>]` | Times the apps of `benchmarks/dist` in a Playwright browser: `chromium`, `firefox` or `webkit`. The setup is `vdom`, `vapor-interop` or `vapor`, and `vdom` also times Base UI. In each round, each visit opens the page of each library once, in a new browser context. The sequence of the libraries is random in each visit. The default is 30 rounds. After each round, it writes the samples to the part `time.<engine>.<setup>` of `benchmarks/results.json`. Run `pnpm benchmarks:build` first. |
 | `pnpm benchmarks:behavior --engine <engine> [--runs <count>] [--group <group>]` | Runs the behavior checks on the behavior apps of `benchmarks/dist` in a Playwright browser: `chromium`, `firefox` or `webkit`. Each case of each check runs `--runs` times, 3 by default, each time in a new browser context. `--group` runs one group, such as `nested-dialogs`. After each group, it writes the part `behavior.<engine>` of `benchmarks/results.json`. Run `pnpm benchmarks:build` first. |
-| `pnpm test:benchmarks` | Tests the statistics of the results and the rules of the behavior samples. `pnpm lint` runs it. |
+| `pnpm test:benchmarks` | Tests the statistics, the behavior samples and both smoke checks. `pnpm lint` runs it. |
 | `pnpm benchmarks:typecheck` | Runs vue-tsc on the Vue files and tsc on the React files. The job `check` of CI runs it, so a pull request that changes the API of Vase UI also corrects the fixtures. Run `pnpm build` first. |
 
 `pnpm benchmarks:time` gives each library the same input:

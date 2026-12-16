@@ -3,21 +3,17 @@ import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import vueJsx from '@vitejs/plugin-vue-jsx';
-import { configDefaults, defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 import { postcssFollowSiteTheme } from '../../docs/.vitepress/postcssFollowSiteTheme.ts';
 import { compileFixturesAsVapor } from './test/server/compileFixturesAsVapor.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
-import { failuresFor, files } from './test/vaporParts/failures.ts';
+import { browserFiles } from './test/server/browserFiles.ts';
+import { files } from './test/vaporParts/failures.ts';
 import { demoDependencies } from './test/server/demoDependencies.ts';
 import { browserOptions } from './test/server/browserOptions.ts';
 import { engineInstances } from './test/server/engineInstances.ts';
 
-// Dialog has expected failures only in a Vapor app with virtual DOM parts.
-const vaporPartsFiles = ['src/dialog/Dialog.hydration.test.ts'];
-for (const [file, { fails }] of Object.entries(files)) {
-  if (!Object.keys(fails).length || Object.keys(failuresFor(file, 'vapor-parts')).length) {
-    vaporPartsFiles.push(file);
-  }
+for (const file of Object.keys(files)) {
   const path = resolve(import.meta.dirname, file);
   if (!existsSync(path) || !statSync(path).isFile()) {
     throw new Error(`expectedFailures.json lists a path that is not a file: ${file}`);
@@ -52,6 +48,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'node',
+          provide: { testParts: 'vdom' },
           environment: 'node',
           env: { TZ: 'UTC' },
           include: ['src/**/*.node.test.{ts,tsx}', 'test/**/*.node.test.{ts,tsx}'],
@@ -59,10 +56,20 @@ export default defineConfig({
       },
       {
         extends: true,
+        plugins: [compilePartsAsVapor()],
         test: {
-          include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}'],
+          name: 'vapor-node',
+          provide: { testParts: 'vapor' },
+          environment: 'node',
+          env: { TZ: 'UTC' },
+          include: ['{src,test}/**/[A-Z]*.node.test.{ts,tsx}'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          ...browserFiles,
           provide: { testApp: 'vdom', testParts: 'vdom', app: 'vdom' },
-          exclude: [...configDefaults.exclude, '**/*.node.test.{ts,tsx}'],
           browser: {
             ...browserOptions,
             instances: [
@@ -87,7 +94,7 @@ export default defineConfig({
         extends: true,
         plugins: [compileFixturesAsVapor(), compilePartsAsVapor()],
         test: {
-          include: vaporPartsFiles,
+          ...browserFiles,
           setupFiles: ['./test/vaporParts/expectFailures.ts'],
           provide: { testApp: 'vapor', testParts: 'vapor', app: 'vapor-interop' },
           browser: {

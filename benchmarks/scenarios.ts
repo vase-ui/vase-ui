@@ -1,7 +1,7 @@
 export type Framework = 'vue' | 'react';
 
 export interface Setup {
-  id: 'vdom' | 'vapor-interop' | 'react';
+  id: 'vdom' | 'vapor-interop' | 'vapor' | 'react';
   framework: Framework;
   /** The package of the framework. Each app of the setup uses this one copy. */
   frameworkPackage: string;
@@ -23,7 +23,7 @@ export interface Library {
   framework: Framework;
 }
 
-export const SETUPS: readonly Setup[] = [
+export const COMPARISON_SETUPS = [
   {
     id: 'vdom',
     framework: 'vue',
@@ -55,6 +55,21 @@ export const SETUPS: readonly Setup[] = [
     hydrateEntry: 'react/hydrate.tsx',
     serverEntry: 'react/server.tsx',
     vapor: false,
+  },
+] as const satisfies readonly Setup[];
+
+// The comparison tables use the virtual DOM parts of each library. Measure the Vapor parts alone.
+export const SETUPS: readonly Setup[] = [
+  ...COMPARISON_SETUPS,
+  {
+    id: 'vapor',
+    framework: 'vue',
+    frameworkPackage: 'vue-3.6',
+    entry: 'vue/vapor.ts',
+    emptyAppEntry: 'vue/vapor.ts',
+    hydrateEntry: 'vue/hydrateVapor.ts',
+    serverEntry: 'vue/server.ts',
+    vapor: true,
   },
 ];
 
@@ -122,3 +137,7 @@ export const VISITS: readonly Visit[] = [
 export function metricOf(scenario: string, measure: Measure): string {
   return `${scenario}.${measure}`;
 }
+
+export const TIME_METRICS = VISITS.flatMap(({ scenario, measures }) =>
+  measures.map((measure) => metricOf(scenario, measure)),
+);

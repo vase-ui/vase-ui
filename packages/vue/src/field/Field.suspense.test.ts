@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import { recordValidate } from '../../test/field';
 import FieldControlId from '../../test/fixtures/FieldControlId.vue';
@@ -6,8 +7,9 @@ import FieldInitialValue from '../../test/fixtures/FieldInitialValue.vue';
 import FieldLabelDiscard from '../../test/fixtures/FieldLabelDiscard.vue';
 import FieldPendingChange from '../../test/fixtures/FieldPendingChange.vue';
 import FieldPendingFirst from '../../test/fixtures/FieldPendingFirst.vue';
+import FieldPendingHydration from '../../test/fixtures/FieldPendingHydration.vue';
 import FieldSuspense from '../../test/fixtures/FieldSuspense.vue';
-import { mount } from '../../test/render';
+import { hydrate, mount, renderOnServer, settle } from '../../test/render';
 import { mountPending, replacementTest, showPending, suspenseTest } from '../../test/suspense';
 import { waitFor } from '../../test/waitFor';
 
@@ -19,8 +21,52 @@ suspenseTest('the input drops the description and error that Suspense discards',
   expect(input).not.toHaveAttribute('aria-describedby');
 });
 
+suspenseTest.each([
+  ['Root', 'original', 'attached'],
+  ['Root', 'replacement', 'attached'],
+  ['Root', 'original', 'detached'],
+  ['Item', 'original', 'attached'],
+  ['Item', 'replacement', 'attached'],
+  ['Item', 'original', 'detached'],
+])(
+  'in Field.%s the %s label focuses the server input before and after reveal (%s container)',
+  async (part, labelKind, container) => {
+    const item = part === 'Item';
+    const props = { item, scene: { replace: false } };
+    const root = await renderOnServer('FieldPendingHydration', props);
+    const original = root.querySelector('label')!;
+    const input = root.querySelector('input')!;
+    const serverId = input.id;
+    expect(serverId).not.toBe('own');
+    const gate = Promise.withResolvers<void>();
+    const scene = reactive(props.scene);
+    if (container === 'detached') root.remove();
+    hydrate(FieldPendingHydration, { item, scene, gate: gate.promise }, root);
+    if (container === 'detached') document.body.append(root);
+    expect(original).toHaveAttribute('for', serverId);
+    scene.replace = labelKind === 'replacement';
+    await settle();
+    const label = root.querySelector('label')!;
+    if (scene.replace) expect(label).not.toBe(original);
+    else expect(label).toBe(original);
+    expect(input).toHaveAttribute('id', serverId);
+    await userEvent.click(label);
+    expect(input).toHaveFocus();
+    expect(label).toHaveAttribute('for', serverId);
+
+    input.blur();
+    gate.resolve();
+    await waitFor(() => expect(input).toHaveAttribute('id', 'own'));
+    expect(label).toHaveAttribute('for', 'own');
+    await userEvent.click(label);
+    expect(input).toHaveFocus();
+  },
+);
+
 suspenseTest('labels forget the ids of controls that Suspense discards', async () => {
-  const { discard, root } = await mountPending(FieldControlId);
+  const scene = reactive({ pending: true });
+  const { root } = mount(FieldControlId, { scene });
+  const discard = await showPending(scene);
   const labels = root.querySelectorAll('label');
   expect(labels[0]).toHaveAttribute('for', 'old');
   expect(labels[0]).not.toHaveAttribute('data-filled');
@@ -30,6 +76,11 @@ suspenseTest('labels forget the ids of controls that Suspense discards', async (
   expect(labels[0]).not.toHaveAttribute('data-filled');
   expect(labels[0]).not.toHaveAttribute('data-dirty');
   expect(labels[1]).not.toHaveAttribute('for', 'item');
+
+  const discardAgain = await showPending(scene);
+  expect(labels[0]).toHaveAttribute('for', 'old');
+  expect(labels[1]).toHaveAttribute('for', 'item');
+  await discardAgain();
 });
 
 suspenseTest('the first visible input starts clean after a discard', async () => {
@@ -53,11 +104,13 @@ replacementTest('a second control changes the field only when Suspense reveals i
   scene.pending = true;
   await nextTick();
   expect(root.querySelector('input')).toHaveValue('first');
+  expect(root.querySelector('label')).toHaveAttribute('for', 'first');
   expect(root.querySelector('output')).toHaveTextContent('first');
 
   scene.pending = false;
   await nextTick();
   expect(root.querySelector('input')).toHaveValue('first');
+  expect(root.querySelector('label')).toHaveAttribute('for', 'first');
   expect(root.firstElementChild).not.toHaveAttribute('data-dirty');
   expect(changes).toEqual([]);
   expect(validated).toEqual([]);
@@ -71,6 +124,7 @@ replacementTest('a second control changes the field only when Suspense reveals i
   expect(validated).toEqual([]);
   resolve();
   await waitFor(() => expect(root.querySelector('input')).toHaveValue(''));
+  expect(root.querySelector('label')).toHaveAttribute('for', 'second');
   expect(root.firstElementChild).not.toHaveAttribute('data-filled');
   expect(root.firstElementChild).toHaveAttribute('data-dirty');
   expect(changes).toEqual([true]);

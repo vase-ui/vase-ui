@@ -25,6 +25,10 @@ const elementId = computed(() => givenId(props.id) ?? generatedId);
 const native = computed(() => !element.value || element.value.localName === 'label');
 
 const unregister = field.addLabel({
+  get connectedControlId() {
+    const control = element.value?.control;
+    return control?.isConnected ? control.id : undefined;
+  },
   // The `element` slot can give the element another `id`.
   get id() {
     return (slots.element && element.value?.id) || elementId.value;

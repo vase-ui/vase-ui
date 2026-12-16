@@ -65,7 +65,7 @@ jobs:
       fail-fast: false
       matrix:
         engine: [chromium, firefox, webkit]
-        setup: [vdom, vapor-interop]
+        setup: [vdom, vapor-interop, vapor]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -147,9 +147,7 @@ jobs:
           name: results
           path: results.json
 
-  # One round of each setup in Chromium. The job fails when the failed scenarios of the virtual DOM
-  # app and of the React app differ from those of the recorded run. The Vapor app uses a prerelease
-  # of Vue, so its differences go only to the summary.
+  # The interop comparison includes libraries that do not target Vapor. Report its differences only.
   smoke:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
@@ -170,39 +168,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: cp benchmarks/results.json "$RUNNER_TEMP/recorded.json"
+      - run: mv benchmarks/results.json "$RUNNER_TEMP/recorded.json"
       - run: pnpm benchmarks:size
       - run: pnpm benchmarks:build
       - run: pnpm benchmarks:time --engine chromium --setup vdom --rounds 1
       - run: pnpm benchmarks:time --engine chromium --setup vapor-interop --rounds 1
+      - run: pnpm benchmarks:time --engine chromium --setup vapor --rounds 1
       - name: Compare the failed scenarios with the recorded run
-        shell: bash
-        run: |
-          # Each failed cell of a setup: the metric, the library and the reason.
-          failures() {
-            jq -r --arg setup "$2" '.time.chromium[$setup].metrics | to_entries[] | .key as $metric
-              | .value | to_entries[] | select(.value | type == "object")
-              | "\($metric), \(.key): \(.value.failed)"' "$1" | sort
-          }
-          recorded="$RUNNER_TEMP/recorded.json"
-          status=0
-          for setup in vdom vapor-interop; do
-            if ! jq -e --arg setup "$setup" '.time.chromium[$setup]' "$recorded" > /dev/null; then
-              echo "The recorded results have no run of $setup." >> "$GITHUB_STEP_SUMMARY"
-              continue
-            fi
-            if ! changes=$(diff <(failures "$recorded" "$setup") <(failures benchmarks/results.json "$setup")); then
-              {
-                echo "### Failed scenarios of $setup that differ from the recorded run"
-                echo
-                echo "~~~diff"
-                echo "$changes"
-                echo "~~~"
-              } >> "$GITHUB_STEP_SUMMARY"
-              [[ "$setup" == vdom ]] && status=1
-            fi
-          done
-          exit "$status"
+        run: node benchmarks/smoke.ts time "$RUNNER_TEMP/recorded.json" >> "$GITHUB_STEP_SUMMARY"
 
   # One run of each behavior check in Chromium. The job fails when the cases that hold an error
   # differ from those of the recorded run, as the job `smoke` does for its failed cells. One run
@@ -227,47 +200,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: cp benchmarks/results.json "$RUNNER_TEMP/recorded.json"
+      - run: mv benchmarks/results.json "$RUNNER_TEMP/recorded.json"
       - run: pnpm benchmarks:build
       - run: pnpm benchmarks:behavior --engine chromium --runs 1
       - name: Compare the cases with the recorded run
-        shell: bash
-        run: |
-          recorded="$RUNNER_TEMP/recorded.json"
-          # Each case of each check that the recorded run has, with its error or its verdict. A
-          # verdict needs valid frames in 2 of 3 runs.
-          cases() {
-            jq -r --arg kind "$2" --slurpfile recorded "$recorded" '.behavior.chromium as $part
-              | $part.checks | to_entries[]
-              | select($recorded[0].behavior.chromium.checks[.key] != null) | .key as $check
-              | .value | to_entries[] | .key as $library | (.value // [])[]
-              | "\($check)\(if .case then " (\(.case))" else "" end), \($library): " as $row
-              | if $kind == "error" then select(.error != null) | $row + .error
-                elif .valid * 3 < $part.runs * 2 then $row + "not measured"
-                elif .passes == .valid then $row + "pass"
-                elif .passes == 0 then $row + "fail"
-                else $row + "not stable" end' "$1" | sort
-          }
-          if ! jq -e '.behavior.chromium' "$recorded" > /dev/null; then
-            echo "The recorded results have no behavior run." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          if ! verdicts=$(diff <(cases "$recorded" verdict) <(cases benchmarks/results.json verdict)); then
-            {
-              echo "### Verdicts that differ from the recorded run"
-              echo
-              echo "~~~diff"
-              echo "$verdicts"
-              echo "~~~"
-            } >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if ! errors=$(diff <(cases "$recorded" error) <(cases benchmarks/results.json error)); then
-            {
-              echo "### Errors that differ from the recorded run"
-              echo
-              echo "~~~diff"
-              echo "$errors"
-              echo "~~~"
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
+        run: node benchmarks/smoke.ts behavior "$RUNNER_TEMP/recorded.json" >> "$GITHUB_STEP_SUMMARY"

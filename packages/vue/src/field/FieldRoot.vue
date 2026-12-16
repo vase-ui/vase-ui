@@ -5,7 +5,6 @@ import {
   mergeProps,
   nextTick,
   onMounted,
-  onScopeDispose,
   provide,
   ref,
   shallowReactive,
@@ -19,7 +18,13 @@ import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/el
 import { sameValue } from '../common/values';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { formKey, type FormField } from '../form/field';
-import { fieldKey, fieldStateAttributes, type FieldControl, type NativeControl } from './control';
+import {
+  fieldKey,
+  fieldStateAttributes,
+  usePendingControlId,
+  type FieldControl,
+  type NativeControl,
+} from './control';
 import { fieldPartsKey, joinIds, type FieldLabel } from './root';
 import type {
   FieldRootEmits,
@@ -83,10 +88,9 @@ const { element, setElement } = useElement<HTMLDivElement>();
 
 // A swap of controls removes the old one before the new one registers.
 const control = shallowRef<FieldControl>();
-// The `id` prop of a control that no label rendered before, until the control mounts.
-const givenControlId = shallowRef<() => string | undefined>();
 const describers = shallowReactive<{ readonly id: string; readonly shown: boolean }[]>([]);
 const labels = shallowReactive<FieldLabel[]>([]);
+const { givenControlId, setGivenId } = usePendingControlId(labels, controlId);
 
 const value = shallowRef<unknown>();
 const filled = ref(false);
@@ -206,12 +210,7 @@ provide(fieldKey, {
   get hasLabel() {
     return labels.some((label) => label.native);
   },
-  setGivenId(id) {
-    givenControlId.value = id;
-    onScopeDispose(() => {
-      if (givenControlId.value === id) givenControlId.value = undefined;
-    });
-  },
+  setGivenId,
   onIdChange() {
     // `control.id` can read the `id` of the element, which Vue does not track.
     triggerRef(control);

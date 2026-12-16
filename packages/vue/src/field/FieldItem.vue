@@ -3,7 +3,6 @@ import {
   computed,
   inject,
   mergeProps,
-  onScopeDispose,
   provide,
   shallowReactive,
   shallowRef,
@@ -13,7 +12,7 @@ import {
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useInDisabledFieldset } from '../fieldset/part';
-import { fieldKey, fieldStateAttributes, type FieldControl } from './control';
+import { fieldKey, fieldStateAttributes, usePendingControlId, type FieldControl } from './control';
 import { fieldPartsKey, injectFieldRoot, joinIds, type FieldLabel } from './root';
 import type { FieldItemProps, FieldItemState } from './types';
 
@@ -33,10 +32,9 @@ const controlId = useId();
 const { element, setElement } = useElement<HTMLDivElement>();
 const inDisabledFieldset = useInDisabledFieldset(element);
 const control = shallowRef<FieldControl>();
-// The `id` prop of a control that no label rendered before, until the control mounts.
-const givenControlId = shallowRef<() => string | undefined>();
 const describers = shallowReactive<{ readonly id: string; readonly shown: boolean }[]>([]);
 const labels = shallowReactive<FieldLabel[]>([]);
+const { givenControlId, setGivenId } = usePendingControlId(labels, controlId);
 
 const isDisabled = computed(() => props.disabled || !!field?.disabled || inDisabledFieldset.value);
 const state = computed<FieldItemState>(() => ({ ...parts.state, disabled: isDisabled.value }));
@@ -53,12 +51,7 @@ provide(fieldKey, {
   get hasLabel() {
     return labels.some((label) => label.native);
   },
-  setGivenId(id) {
-    givenControlId.value = id;
-    onScopeDispose(() => {
-      if (givenControlId.value === id) givenControlId.value = undefined;
-    });
-  },
+  setGivenId,
   onIdChange() {
     // `control.id` can read the `id` of the element, which Vue does not track.
     triggerRef(control);

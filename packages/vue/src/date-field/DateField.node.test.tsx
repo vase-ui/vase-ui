@@ -96,7 +96,7 @@ describe('<DateField.Root /> on a server', () => {
         </DateField.Clear>
       </DateField.Root>,
     );
-    expect(html).toMatch(/^<section role="group"/);
+    expect(html).toMatch(/^(?:<!--\[\d*-->)*<section role="group"/);
     expect(html).toMatch(/<p /);
     expect(html).toMatch(/<span role="button" tabindex="-1" aria-disabled="true"/);
     expect(html).not.toMatch(/<span[^>]* type=/);

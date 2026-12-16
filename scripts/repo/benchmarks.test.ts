@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { fixtureFileOf, scenarioOf } from '../../benchmarks/behavior/fixtures.ts';
 import type { Group } from '../../benchmarks/behavior/types.ts';
-import { LIBRARIES, SETUPS } from '../../benchmarks/scenarios.ts';
+import { COMPARISON_SETUPS, LIBRARIES, SETUPS } from '../../benchmarks/scenarios.ts';
 import type { Features, Results } from '../docs/benchmarksReport.ts';
 import { readRepositoryFile, REPOSITORY_ROOT } from '../parity/repository.ts';
 
@@ -50,8 +50,18 @@ test('results.json has the pinned version of each library', () => {
   }
 });
 
-test('results.json has the pinned version of the framework of each setup', () => {
-  for (const setup of SETUPS) {
+test('the two Vapor benchmarks use the same Vue pin', () => {
+  assert.deepEqual(
+    SETUPS.filter((setup) => setup.vapor).map(({ id, frameworkPackage }) => [id, frameworkPackage]),
+    [
+      ['vapor-interop', 'vue-3.6'],
+      ['vapor', 'vue-3.6'],
+    ],
+  );
+});
+
+test('results.json has the pinned version of the framework of each comparison setup', () => {
+  for (const setup of COMPARISON_SETUPS) {
     assert.equal(
       results.setups[setup.id]?.version,
       versionOf(pins[setup.frameworkPackage]),

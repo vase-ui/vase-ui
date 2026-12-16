@@ -13,7 +13,7 @@ export interface Change {
 export interface Selection {
   /**
    * `all`: each test job runs each test file.
-   * `related`: each test job runs the test files that load one of the files in `related`.
+   * `related`: Vue 3.5 jobs run the tests that load a file in `related`. Vue 3.6 jobs run in full.
    * `none`: no job runs a test file of `packages/vue`.
    */
   tests: 'all' | 'related' | 'none';
