@@ -1,4 +1,5 @@
 import { computed, onBeforeUpdate, shallowRef, useSlots, watch, type Ref } from 'vue';
+import { isHTMLElement } from '@floating-ui/utils/dom';
 import { closest } from '../common/shadowDom';
 import type { ToastLabel } from './types';
 
@@ -25,17 +26,22 @@ export function useToastControl(element: Readonly<Ref<HTMLElement | null>>) {
 const hidden = '[aria-hidden="true" i], [inert]';
 const excluded = 'metadata, desc, progress, meter, canvas, object, video, audio, select';
 
-function imageName(element: Element) {
+function imageName(element: Element, referenced: boolean) {
   const tree = element.getRootNode() as Document | ShadowRoot;
-  const referenced = element
-    .getAttribute('aria-labelledby')
-    ?.trim()
-    .split(/\s+/)
-    .map((id) => tree.getElementById(id)?.textContent)
-    .join(' ')
-    .trim();
+  // A reference can point back to the image or to an ancestor.
+  const ids = !referenced && element.getAttribute('aria-labelledby')?.trim();
+  const name =
+    ids &&
+    ids
+      .split(/\s+/)
+      .map((id) => {
+        const label = tree.getElementById(id);
+        return label ? readRun(label, label) : '';
+      })
+      .join(' ')
+      .trim();
   return (
-    referenced ||
+    name ||
     element.getAttribute('aria-label')?.trim() ||
     element.getAttribute('alt') ||
     element.getAttribute('title') ||
@@ -44,55 +50,89 @@ function imageName(element: Element) {
   );
 }
 
+function readRun(label: Element, reference?: Element): string {
+  let split = false;
+  let offset = 0;
+  const boxes: { box: HTMLElement; before: number }[] = [];
+
+  function replace(text = '') {
+    split = true;
+    return text;
+  }
+
+  function read(element: Element): string {
+    const direct = element === reference;
+    if (controls.has(element) || element.matches(excluded) || (!direct && element.matches(hidden)))
+      return replace();
+    const { display, visibility, contentVisibility } = getComputedStyle(element);
+    const inline = display === 'inline' || display === 'contents';
+    if (!direct && (display === 'none' || (!inline && contentVisibility === 'hidden')))
+      return replace();
+    const visible = direct || visibility === 'visible';
+    const tag = element.localName;
+    if (tag === 'br') return visible ? ' ' : replace();
+    if (tag === 'img' || tag === 'svg' || element.matches('[role="img" i]')) {
+      if (visible && !element.matches('[role="none" i], [role="presentation" i]')) {
+        const name = imageName(element, !!reference);
+        if (name) return replace(` ${name} `);
+      }
+      if (tag === 'img') return replace();
+    } else {
+      const named = element.getAttribute('aria-label')?.trim();
+      if (visible && named) return replace(` ${named} `);
+    }
+    if (element.matches('details:not([open])')) {
+      const summary = element.querySelector(':scope > summary');
+      return replace(summary ? ` ${readRun(summary, reference)} ` : '');
+    }
+
+    const svg = tag === 'svg' || tag === 'text';
+    if (!visible || svg || (direct && !element.checkVisibility({ visibilityProperty: true }))) {
+      split = true;
+    }
+    if (element !== label && display.startsWith('inline-') && isHTMLElement(element)) {
+      boxes.push({ box: element, before: offset });
+    }
+    let text = '';
+    for (const child of element.childNodes) {
+      if (child.nodeType === Node.ELEMENT_NODE) {
+        text += visible ? read(child as Element) : readRun(child as Element, reference);
+      } else if (child.nodeType === Node.TEXT_NODE && visible) {
+        const value = child.textContent ?? '';
+        text += value;
+        offset += value.replace(/\s/g, '').length;
+      }
+    }
+    return !text || (inline && !svg) ? text : ` ${text} `;
+  }
+
+  // innerText includes aria-hidden text and joins adjacent inline boxes (test/measurements/toast.test.ts).
+  const source = read(label);
+  if (split || !isHTMLElement(label)) return source;
+  let text = label.innerText;
+  let start = 0;
+  let seen = 0;
+  for (const { box, before } of boxes) {
+    // The same word can precede the box. Ignore spaces that the browser collapses or adds.
+    while (seen < before && start < text.length) {
+      if (/\S/.test(text.charAt(start))) seen += 1;
+      start += 1;
+    }
+    const value = box.innerText.trim();
+    if (!value) continue;
+    const index = text.indexOf(value, start);
+    if (index === -1) continue;
+    text = `${text.slice(0, index)} ${value} ${text.slice(index + value.length)}`;
+  }
+  return text;
+}
+
 function renderedText(label: HTMLElement): string {
   if (closest(label, hidden)) return '';
   let box = label;
   while (box.parentElement && getComputedStyle(box).display === 'contents') box = box.parentElement;
   if (!box.checkVisibility()) return '';
-
-  // innerText includes aria-hidden text and joins adjacent inline boxes (test/measurements/toast.test.ts).
-  function read(element: Element): string | null {
-    if (controls.has(element) || element.matches(hidden) || element.matches(excluded)) return '';
-    const { display, visibility, contentVisibility } = getComputedStyle(element);
-    const inline = display === 'inline' || display === 'contents';
-    if (display === 'none' || (!inline && contentVisibility === 'hidden')) return '';
-    const visible = visibility === 'visible';
-    const tag = element.localName;
-    if (tag === 'br') return visible ? ' ' : '';
-    if (tag === 'img' || tag === 'svg' || element.matches('[role="img" i]')) {
-      if (visible && !element.matches('[role="none" i], [role="presentation" i]')) {
-        const name = imageName(element);
-        if (name) return ` ${name} `;
-      }
-      if (tag === 'img') return '';
-    } else {
-      const named = element.getAttribute('aria-label')?.trim();
-      if (visible && named) return ` ${named} `;
-    }
-    if (element.matches('details:not([open])')) {
-      const summary = element.querySelector<HTMLElement>(':scope > summary');
-      return summary ? ` ${read(summary) ?? summary.innerText} ` : '';
-    }
-
-    const svg = tag === 'svg' || tag === 'text';
-    let split = !visible || !('innerText' in element);
-    let text = '';
-    for (const child of element.childNodes) {
-      if (child.nodeType === Node.ELEMENT_NODE) {
-        const part = child as HTMLElement;
-        const value = read(part);
-        if (value !== null) split = true;
-        text += value ?? part.innerText;
-      } else if (child.nodeType === Node.TEXT_NODE && visible) {
-        text += child.textContent ?? '';
-      }
-    }
-    if (!split && inline) return null;
-    if (!split) text = (element as HTMLElement).innerText;
-    return !text || (inline && !svg) ? text : ` ${text} `;
-  }
-
-  return (read(label) ?? label.innerText).replace(/\s+/g, ' ').trim();
+  return readRun(label).replace(/\s+/g, ' ').trim();
 }
 
 /**

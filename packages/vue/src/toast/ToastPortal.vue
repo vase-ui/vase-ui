@@ -12,7 +12,11 @@ const props = withDefaults(defineProps<ToastPortalProps>(), {
 defineSlots<{ default?(): unknown }>();
 
 const portal = usePortalTarget(props);
-provide(toastPortalKey, () => (props.disabled ? null : portal.target.value));
+provide(toastPortalKey, () => ({
+  to: portal.target.value,
+  disabled: props.disabled,
+  defer: props.defer,
+}));
 </script>
 
 <template>

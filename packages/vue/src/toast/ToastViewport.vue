@@ -17,7 +17,7 @@ defineSlots<{
 }>();
 
 const provider = injectToastProvider('<Toast.Viewport>');
-const destination = inject(toastPortalKey, () => null);
+const portal = inject(toastPortalKey, () => null);
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 useToastRegion(element);
@@ -165,9 +165,7 @@ watch(
       provider.setViewport({
         element: viewport,
         restoreFocus,
-        get destination() {
-          return destination();
-        },
+        portal,
         returnFocus: () => {
           const target = origin.value ?? (provider.toasts.length ? entry : null);
           if (target !== viewport.ownerDocument.body && returnFocus(target)) return true;

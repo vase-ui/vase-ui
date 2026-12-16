@@ -2685,17 +2685,23 @@ describe('the names and the announcements', () => {
     expect(shadow.activeElement).toBe(shadow.querySelector('[data-id="last"]'));
   });
 
-  test.each([false, true])(
-    'a portal move with defer=%s preserves F6 focus, the timer pause and the return target',
-    async (defer) => {
-      const portal = reactive({ to: portalHost() as HTMLElement, defer });
+  test.each(['another host', 'an ancestor', 'the same host by element'])(
+    'a move to %s preserves F6 focus, the timer pause and the return target',
+    async (move) => {
+      const host: HTMLElement = portalHost();
+      host.id = 'notifications';
+      const same = move === 'the same host by element';
+      const portal = reactive({
+        to: same ? '#notifications' : host,
+        defer: move !== 'another host',
+      });
       const { manager } = await mountToasts({ portal });
       await added(manager, { id: 'file', title: 'Ready' });
       await focusViewport();
       const region = viewport();
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       manager.update('file', { timeout: 150 });
-      portal.to = defer ? document.body : portalHost();
+      portal.to = same ? host : move === 'another host' ? portalHost() : document.body;
       await flushMicrotasks();
       expect(region.parentElement).toBe(portal.to);
       expect(document.activeElement).toBe(region);
@@ -2707,6 +2713,24 @@ describe('the names and the announcements', () => {
       expect(manager.toasts.value).toHaveLength(0);
     },
   );
+
+  test('a portal move waits for the destination to connect before it restores focus and announces', async () => {
+    const host = portalHost();
+    const portal = reactive({ to: host, defer: true });
+    const { manager } = await mountToasts({ portal });
+    await added(manager, { id: 'file', title: 'Ready', priority: 'high' });
+    await focusViewport();
+    const destination = document.createElement('div');
+    const heard = listenForAnnouncements(destination);
+    portal.to = destination;
+    manager.update('file', { title: 'Saved' });
+    await flushMicrotasks();
+    expect(destination.querySelector('[role=alert]')).toBe(null);
+    host.appendChild(destination);
+    await flushMicrotasks();
+    expect(document.activeElement).toBe(viewport());
+    expect(heard()).toEqual(['Saved']);
+  });
 
   test('a change of root tag keeps the slot edit in the same flush', async () => {
     const list = reactive({ root: { as: 'div' }, titleText: 'One' });
@@ -2810,6 +2834,13 @@ describe('the names and the announcements', () => {
       messages: ['Order paid', 'Order failed'],
     },
     {
+      name: 'hidden descendants of a referenced image name',
+      html: 'Order<span role="img" aria-labelledby="state"></span><span hidden id="state">Paid<span hidden>private</span><i aria-hidden="true">icon</i><svg><metadata>data</metadata></svg></span>',
+      change: (title: HTMLElement) =>
+        (title.querySelector('#state span')!.textContent = 'internal'),
+      messages: ['Order Paid'],
+    },
+    {
       name: 'SVG metadata and descriptions',
       html: 'Total<svg><metadata>Private</metadata><desc>Info</desc><text>42</text></svg>',
       change: (title: HTMLElement) => (title.querySelector('metadata')!.textContent = 'Internal'),
@@ -2822,8 +2853,20 @@ describe('the names and the announcements', () => {
       messages: ['Upload'],
     },
     {
+      name: 'a line break in a transformed run',
+      html: '<span style="text-transform:uppercase">saved<br>report</span>',
+      change: (title: HTMLElement) => title.querySelector('span')!.removeAttribute('style'),
+      messages: ['SAVED REPORT', 'saved report'],
+    },
+    {
+      name: 'a box in a transformed run',
+      html: '<span style="text-transform:uppercase">invoice<span style="display:inline-block">in</span>progress</span>',
+      change: (title: HTMLElement) => title.querySelector('span')!.removeAttribute('style'),
+      messages: ['INVOICE IN PROGRESS', 'invoice in progress'],
+    },
+    {
       name: 'an exclusion in a transformed run',
-      html: '<span style="text-transform:uppercase">us<i aria-hidden="TRUE">icon</i>d</span>',
+      html: '<span style="text-transform:uppercase">us<i aria-hidden="TRUE">icon</i><b>d</b></span>',
       change: (title: HTMLElement) => title.querySelector('i')!.remove(),
       messages: ['usd', 'USD'],
     },
@@ -3207,7 +3250,25 @@ describe('the names and the announcements', () => {
       ]);
     });
 
-    test('an edit during a deferred move reaches only the destination', async () => {
+    test('a deferred portal enabled in place keeps focus and announces only at the destination', async () => {
+      const portal = reactive({ to: 'body', disabled: true, defer: true });
+      const { manager } = await mountToasts({ portal });
+      await added(manager, file);
+      await focusViewport();
+      const from = viewport().parentElement!;
+      const live = priority === 'low' ? from.querySelector('[aria-live="polite"]')! : document.body;
+      const heard = listenForAnnouncements(live);
+      portal.disabled = false;
+      manager.update(file.id, { title: 'Edited' });
+      await flushMicrotasks();
+      expect(viewport().parentElement).toBe(document.body);
+      expect(from.querySelector('[aria-atomic]')).toBe(null);
+      expect(heard()).toEqual(['Edited Disk full']);
+      expect(messages()).toEqual(['Edited Disk full']);
+      expect(document.activeElement).toBe(viewport());
+    });
+
+    test('a deferred move announces both edits in consecutive updates at the destination', async () => {
       const from = portalHost();
       const to = portalHost();
       const portal = reactive({ to: from, defer: true });
@@ -3217,9 +3278,11 @@ describe('the names and the announcements', () => {
       const heard = listenForAnnouncements(live);
       portal.to = to;
       manager.update(file.id, { title: 'Edited' });
+      await nextTick();
+      manager.update(file.id, { title: 'Retried' });
       await flushMicrotasks();
-      expect(heard()).toEqual(['Edited Disk full']);
-      expect(messages()).toEqual(['Edited Disk full']);
+      expect(heard()).toEqual(['Edited Disk full', 'Retried Disk full']);
+      expect(messages()).toEqual(['Retried Disk full']);
       expect(to.contains(rows()[0])).toBe(true);
     });
 

@@ -428,6 +428,8 @@ A temporary message contains the rendered text of `<Toast.Title>` followed by `<
 
 The message includes image alternatives and SVG text. For `role="img"`, use `aria-labelledby`, `aria-label` or `title`. A visible child of a `visibility: hidden` element still supplies text.
 
+If an `aria-labelledby` target outside `<Toast.Root>` changes, the message updates at the next toast change.
+
 The browser supplies the rendered text of each uninterrupted inline run. If an exclusion splits a run, the message uses the source text for that run. Separate boxes such as inline grids have spaces between them.
 
 The message omits CSS pseudo-elements, form values, select options, media and control fallback text, SVG metadata and SVG descriptions.

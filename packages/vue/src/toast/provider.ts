@@ -2,6 +2,7 @@ import {
   computed,
   inject,
   onMounted,
+  onScopeDispose,
   onUnmounted,
   provide,
   shallowReactive,
@@ -15,7 +16,7 @@ import {
 } from 'vue';
 import { createError } from '../common/createError';
 import { activeElement, contains, parentElementOrShadowRoot } from '../common/shadowDom';
-import { toastElements, toastPortalMoved } from '../popup/layer';
+import { shadowRootsOf, toastElements, toastPortalMoved } from '../popup/layer';
 import type { PortalTarget } from '../popup/portal';
 import { labelMutations } from './label';
 import { nextToastId } from './manager';
@@ -42,13 +43,19 @@ export function useToastRegion(
   });
 }
 
-export const toastPortalKey: InjectionKey<() => PortalTarget> = Symbol(
+interface ToastPortal {
+  to: PortalTarget;
+  disabled: boolean;
+  defer: boolean;
+}
+
+export const toastPortalKey: InjectionKey<() => ToastPortal | null> = Symbol(
   process.env.NODE_ENV !== 'production' ? 'toast portal' : undefined,
 );
 
 /** What `Toast.Viewport` gives to its provider. */
 export interface ToastViewportOfProvider {
-  readonly destination: PortalTarget;
+  portal(): ToastPortal | null;
   readonly element: HTMLElement | null;
   /**
    * Restores the F6 origin. With toasts left, the point of entry can also take the focus.
@@ -381,15 +388,42 @@ export function useToastProvider(
   // and no timer starts there.
   onMounted(() => {
     mounted = true;
-    // A slot can patch without a provider update. Read it in the observer, before the next Vue flush.
-    const observer = new MutationObserver(() => {
-      if (waitingForMove) triggerRef(viewport);
-      else if (!pending.size) announce(observer);
+    // A deferred move or a slot edit can finish after the post effect and before the next Vue flush.
+    const observer = new MutationObserver((records) => {
+      if (pending.size && !move.value) return;
+      const parent = parentElementOrShadowRoot(viewport.value?.element);
+      if (
+        move.value ||
+        parent !== target.value ||
+        records.some((record) => record.target !== parent)
+      ) {
+        announce(observer, records);
+      }
     });
-    watchPostEffect((onCleanup) => {
-      announce(observer);
-      onCleanup(() => observer.disconnect());
-    });
+    onScopeDispose(() => observer.disconnect());
+    watch(
+      () => viewport.value?.portal(),
+      (portal, before) => {
+        const region = viewport.value?.element;
+        if (!region || !portal || !before) {
+          move.value = null;
+          return;
+        }
+        if (move.value) return;
+        const active = activeElement(region.ownerDocument);
+        move.value = {
+          from: before.disabled ? null : before.to,
+          removed: false,
+          focused: active && contains(region, active) ? (active as HTMLElement) : null,
+        };
+        // A wrapper can move with the viewport. Its parent can be the new target too.
+        for (const tree of [...shadowRootsOf(region), region.ownerDocument]) {
+          observer.observe(tree, { childList: true, subtree: true });
+        }
+      },
+      { flush: 'sync' },
+    );
+    watchPostEffect(() => announce(observer, observer.takeRecords()));
     syncTimers();
     watch(
       () => props.toastManager,
@@ -459,63 +493,48 @@ export function useToastProvider(
   provide(providerKey, context);
 
   const target = shallowRef<Element | ShadowRoot | null>(null);
+  const move = shallowRef<{
+    from: PortalTarget;
+    removed: boolean;
+    focused: HTMLElement | null;
+  } | null>(null);
 
-  let destination: Element | ShadowRoot | null = null;
-  let waitingForMove = false;
-  let focused: HTMLElement | null = null;
-  watch(
-    () => viewport.value?.destination,
-    () => {
-      const region = viewport.value?.element;
-      const active = region && activeElement(region.ownerDocument);
-      focused = region && active && contains(region, active) ? (active as HTMLElement) : null;
-    },
-    { flush: 'sync' },
-  );
-
-  function updateTarget(observer: MutationObserver) {
+  function updateTarget(records: MutationRecord[]) {
     const region = viewport.value?.element;
     const parent = parentElementOrShadowRoot(region);
-    const to = viewport.value?.destination ?? null;
-    const next = typeof to === 'string' ? (region?.ownerDocument.querySelector(to) ?? null) : to;
-    waitingForMove = false;
-    if (parent === target.value && next === destination) return;
-    // Vapor can defer the move past this effect. The new target can contain the old one.
-    if (region && next && next !== destination) {
-      const stillInside = next.contains(destination) && destination?.contains(region);
-      if (!next.contains(region) || stillInside) {
-        waitingForMove = true;
-        observer.observe(next, { childList: true });
-        return;
-      }
+    const snapshot = move.value;
+    if (!snapshot && parent === target.value) return true;
+    if (snapshot && region) {
+      const portal = viewport.value?.portal();
+      const to = portal?.disabled ? null : portal?.to;
+      const destination = typeof to === 'string' ? region.ownerDocument.querySelector(to) : to;
+      // Defer alone does not reinsert the viewport. A new selector for the same node does.
+      snapshot.removed ||= records.some(({ removedNodes }) =>
+        [...removedNodes].some((node) => node.contains(region)),
+      );
+      if (to !== snapshot.from && !snapshot.removed) return false;
+      if (!region.isConnected || (to && !destination?.contains(region))) return false;
+      move.value = null;
     }
     batches.clear();
     target.value = parent;
-    destination = next;
-    if (!region) return;
-    triggerRef(toastPortalMoved);
-    const doc = region.ownerDocument;
-    if (focused && contains(region, focused) && activeElement(doc) === doc.body) {
-      focused.focus({ preventScroll: true });
+    if (region) {
+      triggerRef(toastPortalMoved);
+      const doc = region.ownerDocument;
+      const focused = snapshot?.focused;
+      if (focused && contains(region, focused) && activeElement(doc) === doc.body) {
+        focused.focus({ preventScroll: true });
+      }
     }
-    focused = null;
+    return true;
   }
-
-  // A Teleport can move the viewport without a change to its element ref.
-  watch(target, (parent, _, onCleanup) => {
-    if (!parent) return;
-    const observer = new MutationObserver(() => {
-      if (parentElementOrShadowRoot(viewport.value?.element) !== parent) triggerRef(viewport);
-    });
-    observer.observe(parent, { childList: true });
-    onCleanup(() => observer.disconnect());
-  });
 
   let previous = new Map<string, RenderedMessage>();
 
-  function announce(observer: MutationObserver) {
-    updateTarget(observer);
-    if (waitingForMove) return;
+  function announce(observer: MutationObserver, records: MutationRecord[]) {
+    if (!updateTarget(records)) return;
+    observer.disconnect();
+    if (target.value) observer.observe(target.value, { childList: true });
     viewport.value?.restoreFocus();
     const messages = new Map<string, RenderedMessage>();
     const toasts = new Map(list.value.map((toast) => [toast.id, toast]));
@@ -561,6 +580,7 @@ export function useToastProvider(
     // Child mounts and portal registration can still run in this flush.
     if (pending.size) {
       queueMicrotask(() => {
+        if (move.value) return;
         for (const id of pending.keys()) {
           if (find(id) === toasts.get(id)) pending.delete(id);
         }
