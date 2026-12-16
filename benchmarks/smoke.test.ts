@@ -34,6 +34,18 @@ test('each Vapor metric needs a sample or a failure in the current run', () => {
   assert.equal(compareTime(timings(), current).failed, true);
 });
 
+test('the summary lists both absent Vapor metrics and failed scenarios', () => {
+  const current = timings();
+  current.vapor.metrics['Accordion.mount'] = {};
+  current.vapor.metrics['Accordion.heap'] = {};
+  current.vapor.metrics['AllComponents.hydrate'] = { 'vase-ui': { failed: 'Server error' } };
+  const result = compareTime(timings(), current);
+  assert.equal(result.failed, true);
+  assert.match(result.summary, /Accordion\.mount/);
+  assert.match(result.summary, /Accordion\.heap/);
+  assert.match(result.summary, /AllComponents\.hydrate, vase-ui: Server error/);
+});
+
 test('a failed hydration appears without a baseline and fails only the required comparisons', () => {
   for (const setup of ['vdom', 'vapor-interop', 'vapor'] as const) {
     const current = timings();

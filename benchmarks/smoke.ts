@@ -31,19 +31,17 @@ function failures(metrics: TimeResults['metrics'] = {}) {
 }
 
 export function compareTime(recorded: Timings = {}, current: Timings = {}) {
+  let failed = false;
+  const summary: string[] = [];
   const missing = TIME_METRICS.filter((metric) => {
     const cell = current.vapor?.metrics?.[metric]?.['vase-ui'];
     return Array.isArray(cell) ? cell.length === 0 || !cell.every(Number.isFinite) : !cell?.failed;
   });
   if (missing.length) {
-    return {
-      failed: true,
-      summary: `The Vapor run has no Vase UI result for ${missing.join(', ')}.`,
-    };
+    summary.push(`The Vapor run has no Vase UI result for ${missing.join(', ')}.`);
+    failed = true;
   }
 
-  let failed = false;
-  const summary: string[] = [];
   for (const setup of ['vdom', 'vapor-interop', 'vapor']) {
     const metrics = current[setup]?.metrics;
     if (!metrics || !Object.keys(metrics).length) {
