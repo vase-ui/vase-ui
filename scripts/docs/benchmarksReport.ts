@@ -10,11 +10,12 @@ import {
 import type { Library, Measure, Visit } from '../../benchmarks/scenarios.ts';
 import { compare, median, quantile } from '../../benchmarks/statistics.ts';
 import type { Comparison } from '../../benchmarks/statistics.ts';
-import type {
-  BehaviorCase,
-  BehaviorResults,
-  TimeCell,
-  TimeResults,
+import {
+  caseVerdictOf,
+  type BehaviorCaseVerdict,
+  type BehaviorResults,
+  type TimeCell,
+  type TimeResults,
 } from '../../benchmarks/results.ts';
 import { readRepositoryFile, REPOSITORY_ROOT } from '../parity/repository.ts';
 
@@ -198,12 +199,6 @@ export interface Speed {
   /** `LOSSES_ANCHOR` when the library is faster: the ratio is below 1. */
   losses: string | undefined;
 }
-
-/**
- * The verdict of one case over its runs. A case has a verdict when 2 of 3 runs, or the same part of
- * another count of runs, are valid. Else it is `not-measured`.
- */
-export type BehaviorCaseVerdict = 'pass' | 'fail' | 'not-stable' | 'not-measured';
 
 export interface BehaviorCaseResult {
   /** The case, or `null` for a check with no cases. */
@@ -698,16 +693,6 @@ function missingNotesOf(sizeTables: readonly SizeTable[], timeLosses: readonly T
     .filter((loss) => loss.note === undefined)
     .map((loss) => `${loss.engine} ${loss.setup} ${loss.metric}, ${loss.library}`);
   return [...size, ...time];
-}
-
-function caseVerdictOf(result: BehaviorCase, runs: number): BehaviorCaseVerdict {
-  if (result.valid * 3 < runs * 2) {
-    return 'not-measured';
-  }
-  if (result.passes === result.valid) {
-    return 'pass';
-  }
-  return result.passes === 0 ? 'fail' : 'not-stable';
 }
 
 const CASE_VERDICTS: readonly BehaviorCaseVerdict[] = [

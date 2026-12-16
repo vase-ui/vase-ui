@@ -1,5 +1,3 @@
-// The types of the parts `time` and `behavior` of `results.json`.
-
 /** The samples of a metric of a library: one for each round, in the order of the rounds. */
 export type TimeCell = number[] | { failed: string } | null;
 
@@ -43,4 +41,20 @@ export interface BehaviorResults {
    * fixture for the check has `null`.
    */
   checks: Record<string, Record<string, BehaviorCase[] | null>>;
+}
+
+/**
+ * The verdict of one case over its runs. A case has a verdict when 2 of 3 runs, or the same part of
+ * another count of runs, are valid. Else it is `not-measured`.
+ */
+export type BehaviorCaseVerdict = 'pass' | 'fail' | 'not-stable' | 'not-measured';
+
+export function caseVerdictOf(result: BehaviorCase, runs: number): BehaviorCaseVerdict {
+  if (result.valid * 3 < runs * 2) {
+    return 'not-measured';
+  }
+  if (result.passes === result.valid) {
+    return 'pass';
+  }
+  return result.passes === 0 ? 'fail' : 'not-stable';
 }
