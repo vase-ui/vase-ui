@@ -262,7 +262,6 @@ export function useToastProvider(
     const { id: _id, ...changes } = options;
     const next: ToastObject = { ...previous, ...changes, updateKey: (previous.updateKey ?? 0) + 1 };
     if (restart || !pending.has(id)) pending.set(id, restart ? 'add' : previous);
-    if (previous.priority !== next.priority) dismiss(id);
     setList(current.map((toast) => (toast === previous ? next : toast)));
     const delay = next.timeout ?? timeout;
     if (next.type === 'loading' || !(delay > 0)) clearTimer(id);
@@ -569,7 +568,11 @@ export function useToastProvider(
         const unchanged = before
           ? before.text === message.text
           : event.title === toast.title && event.description === toast.description;
-        if (unchanged) continue;
+        if (unchanged) {
+          // A deferred move can still have a row to mount from the preceding flush.
+          if (event.priority !== toast.priority) dismiss(id);
+          continue;
+        }
       }
       dismiss(id);
       if (message.text) {

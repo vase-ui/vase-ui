@@ -23,34 +23,36 @@ export function useToastControl(element: Readonly<Ref<HTMLElement | null>>) {
   );
 }
 
-const hidden = '[aria-hidden="true" i], [inert]';
+const hidden = '[aria-hidden="true" i], [inert], title[hidden]';
 const excluded = 'metadata, desc, progress, meter, canvas, object, video, audio, select';
 
-function imageName(element: Element, referenced: boolean) {
+function imageName(element: Element, referenced: boolean, visited: Set<Element>) {
   const tree = element.getRootNode() as Document | ShadowRoot;
   // A reference can point back to the image or to an ancestor.
   const ids = !referenced && element.getAttribute('aria-labelledby')?.trim();
-  const name =
-    ids &&
-    ids
-      .split(/\s+/)
-      .map((id) => {
-        const label = tree.getElementById(id);
-        return label ? readRun(label, label) : '';
-      })
+  if (ids) {
+    const labels = ids.split(/\s+/).map((id) => tree.getElementById(id));
+    const included = labels.some((label) => label && label !== element && visited.has(label));
+    const name = labels
+      .map((label) => (label ? readRun(label, visited, label) : ''))
       .join(' ')
       .trim();
-  return (
-    name ||
-    element.getAttribute('aria-label')?.trim() ||
-    element.getAttribute('alt') ||
-    element.getAttribute('title') ||
-    element.querySelector(':scope > title')?.textContent ||
-    ''
-  );
+    if (name || included) return name;
+  }
+  const label = element.getAttribute('aria-label')?.trim();
+  if (label) return label;
+  const alt = element.getAttribute('alt');
+  if (alt !== null) return alt;
+  const tooltip = element.getAttribute('title');
+  if (tooltip) return tooltip;
+  const title = element.querySelector<SVGTitleElement>(':scope > title');
+  // WebKit gives SVG titles display: none even when they name the image.
+  if (!title || title.matches(hidden) || title.style.display === 'none') return undefined;
+  if (getComputedStyle(title).visibility !== 'visible') return undefined;
+  return title.textContent || undefined;
 }
 
-function readRun(label: Element, reference?: Element): string {
+function readRun(label: Element, visited: Set<Element>, reference?: Element): string {
   let split = false;
   let offset = 0;
   const boxes: { box: HTMLElement; before: number }[] = [];
@@ -61,6 +63,15 @@ function readRun(label: Element, reference?: Element): string {
   }
 
   function read(element: Element): string {
+    if (!element.id) return content(element);
+    if (visited.has(element)) return replace();
+    visited.add(element);
+    const text = content(element);
+    if (!text.trim()) visited.delete(element);
+    return text;
+  }
+
+  function content(element: Element): string {
     const direct = element === reference;
     if (controls.has(element) || element.matches(excluded) || (!direct && element.matches(hidden)))
       return replace();
@@ -73,8 +84,8 @@ function readRun(label: Element, reference?: Element): string {
     if (tag === 'br') return visible ? ' ' : replace();
     if (tag === 'img' || tag === 'svg' || element.matches('[role="img" i]')) {
       if (visible && !element.matches('[role="none" i], [role="presentation" i]')) {
-        const name = imageName(element, !!reference);
-        if (name) return replace(` ${name} `);
+        const name = imageName(element, !!reference, visited);
+        if (name != null) return replace(name ? ` ${name} ` : '');
       }
       if (tag === 'img') return replace();
     } else {
@@ -83,7 +94,7 @@ function readRun(label: Element, reference?: Element): string {
     }
     if (element.matches('details:not([open])')) {
       const summary = element.querySelector(':scope > summary');
-      return replace(summary ? ` ${readRun(summary, reference)} ` : '');
+      return replace(summary ? ` ${readRun(summary, visited, reference)} ` : '');
     }
 
     const svg = tag === 'svg' || tag === 'text';
@@ -96,7 +107,7 @@ function readRun(label: Element, reference?: Element): string {
     let text = '';
     for (const child of element.childNodes) {
       if (child.nodeType === Node.ELEMENT_NODE) {
-        text += visible ? read(child as Element) : readRun(child as Element, reference);
+        text += visible ? read(child as Element) : readRun(child as Element, visited, reference);
       } else if (child.nodeType === Node.TEXT_NODE && visible) {
         const value = child.textContent ?? '';
         text += value;
@@ -132,7 +143,7 @@ function renderedText(label: HTMLElement): string {
   let box = label;
   while (box.parentElement && getComputedStyle(box).display === 'contents') box = box.parentElement;
   if (!box.checkVisibility()) return '';
-  return readRun(label).replace(/\s+/g, ' ').trim();
+  return readRun(label, new Set()).replace(/\s+/g, ' ').trim();
 }
 
 /**

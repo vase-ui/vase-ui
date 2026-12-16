@@ -1331,6 +1331,31 @@ describe('the keys', () => {
     },
   );
 
+  test.each(['hidden', 'disabled'] as const)(
+    'a focused action that becomes %s returns focus to the toast and keeps its timer paused',
+    async (state) => {
+      const { manager } = await mountToasts();
+      await addedWithAction(manager, { id: 'file' });
+      await focusViewport();
+      await userEvent.keyboard('{Tab}{Tab}');
+      const root = toastRoot('file')!;
+      const action = root.querySelector('button')!;
+      expect(document.activeElement).toBe(action);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      manager.update('file', { timeout: 150 });
+      await nextTick();
+      action[state] = true;
+      await flushMicrotasks();
+      expect(document.activeElement).toBe(root);
+      vi.advanceTimersByTime(300);
+      expect(manager.toasts.value).toHaveLength(1);
+      root.dispatchEvent(f6Event());
+      expect(document.activeElement).toBe(byId('toast-before'));
+      vi.advanceTimersByTime(150);
+      expect(manager.toasts.value).toHaveLength(0);
+    },
+  );
+
   test('F6 does nothing with no toast, or when a listener prevented it', async () => {
     const f6 = () => byId('toast-before').dispatchEvent(f6Event());
     const { manager } = await mountToasts();
@@ -2828,6 +2853,24 @@ describe('the names and the announcements', () => {
 
   test.each([
     {
+      name: 'an empty image alternative with a tooltip',
+      html: 'Photo<img alt="" title="Star" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E">',
+      change: (title: HTMLElement) => (title.querySelector('img')!.title = 'Moon'),
+      messages: ['Photo'],
+    },
+    {
+      name: 'a visible sibling that names an image',
+      html: 'Order <span role="img" aria-labelledby="state"></span><span id="state">Paid</span>',
+      change: (title: HTMLElement) => (title.querySelector('#state')!.textContent = 'Refunded'),
+      messages: ['Order Paid', 'Order Refunded'],
+    },
+    {
+      name: 'an image named by a preceding sibling',
+      html: 'Order <span id="state">Paid</span><img aria-labelledby="state" alt="Icon">',
+      change: (title: HTMLElement) => (title.querySelector('#state')!.textContent = 'Refunded'),
+      messages: ['Order Paid', 'Order Refunded'],
+    },
+    {
       name: 'a referenced image name',
       html: 'Order<span role="img" aria-labelledby="state" aria-label="label" title="title"></span><span hidden id="state">paid</span>',
       change: (title: HTMLElement) => (title.querySelector('#state')!.textContent = 'failed'),
@@ -2839,6 +2882,15 @@ describe('the names and the announcements', () => {
       change: (title: HTMLElement) =>
         (title.querySelector('#state span')!.textContent = 'internal'),
       messages: ['Order Paid'],
+    },
+    {
+      name: 'hidden SVG titles',
+      html: 'Total<svg><title aria-hidden="true">Star</title><text>42</text></svg><svg><title hidden>Moon</title><text>USD</text></svg>',
+      change: (title: HTMLElement) => {
+        title.querySelector('text')!.textContent = '52';
+        title.querySelector('title[hidden]')!.removeAttribute('hidden');
+      },
+      messages: ['Total 42 USD', 'Total 52 Moon'],
     },
     {
       name: 'SVG metadata and descriptions',
@@ -3285,6 +3337,43 @@ describe('the names and the announcements', () => {
       expect(messages()).toEqual(['Retried Disk full']);
       expect(to.contains(rows()[0])).toBe(true);
     });
+
+    test.each([false, true])(
+      'a deferred move preserves the edit before a priority change with another edit=%s',
+      async (edit) => {
+        const portal = reactive({ to: portalHost(), defer: true });
+        const { manager } = await mountToasts({ portal });
+        await added(manager, file);
+        const to = portalHost();
+        const inserted: Element[] = [];
+        const observer = new MutationObserver((records) => {
+          for (const { addedNodes } of records) {
+            for (const node of addedNodes) {
+              if (node instanceof Element && node.matches('[aria-atomic="true"]'))
+                inserted.push(node);
+            }
+          }
+        });
+        observer.observe(to, { childList: true, subtree: true });
+        onTestFinished(() => observer.disconnect());
+        portal.to = to;
+        manager.update(file.id, { title: 'Edited' });
+        await nextTick();
+        expect(toastRoot(file.id)).toHaveTextContent('Edited');
+        manager.update(file.id, {
+          priority: priority === 'high' ? 'low' : 'high',
+          ...(edit && { title: 'Retried' }),
+        });
+        await flushMicrotasks();
+        expect(inserted.map((row) => row.textContent)).toEqual(
+          edit ? ['Edited Disk full', 'Retried Disk full'] : ['Edited Disk full'],
+        );
+        expect(inserted[0]).toHaveAttribute('role', priority === 'high' ? 'alert' : 'status');
+        if (edit)
+          expect(inserted[1]).toHaveAttribute('role', priority === 'high' ? 'status' : 'alert');
+        expect(messages()).toEqual(edit ? ['Retried Disk full'] : []);
+      },
+    );
 
     test('a portal move sends only the next edit to the new target', async () => {
       const from = portalHost();

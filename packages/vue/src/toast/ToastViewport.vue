@@ -95,12 +95,16 @@ const tabStop = computed(
 let focusByF6 = false;
 let keyboardFocus: { target: Element; id: string } | null = null;
 
+function canKeepFocus(target: Element) {
+  return !target.matches(':disabled') && target.checkVisibility({ visibilityProperty: true });
+}
+
 function restoreFocus() {
   const viewport = element.value;
   if (!viewport || !keyboardFocus) return;
   const { target, id } = keyboardFocus;
   const root = provider.rootElement(id);
-  if (contains(root, target)) return;
+  if (contains(root, target) && canKeepFocus(target)) return;
   keyboardFocus = null;
   const doc = viewport.ownerDocument;
   const active = activeElement(doc);
@@ -148,9 +152,9 @@ function onFocusout(event: FocusEvent) {
   const previous = keyboardFocus;
   if (related) keyboardFocus = null;
   else if (previous) {
-    // A blur can precede removal of the node.
+    // A blur can precede removal of the node or a change to its focusability.
     queueMicrotask(() => {
-      if (keyboardFocus === previous && previous.target.isConnected) keyboardFocus = null;
+      if (keyboardFocus === previous && canKeepFocus(previous.target)) keyboardFocus = null;
     });
   }
 }

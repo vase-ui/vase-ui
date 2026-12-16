@@ -69,6 +69,7 @@ Import the component and assemble its parts:
 <<< ./toast/Anatomy.vue
 
 Give the `z-index` of the toasts to `Toast.Viewport`, or to `Toast.Positioner` for an anchored toast: see [Portals](/quick-start#portals).
+Keep the portal destination in the document while toasts are open.
 
 ## General usage
 
