@@ -1,10 +1,11 @@
-import { effectScope, watch, type EffectScope } from 'vue';
+import { computed, effectScope, watch, type EffectScope } from 'vue';
 import { isShadowRoot } from '@floating-ui/utils/dom';
 import {
   LIVE,
   layerElements,
   openLayers,
   toastElements,
+  toastPortalMoved,
   useLayer,
   type Layer,
   type LayerRules,
@@ -40,7 +41,7 @@ function startHide() {
   if (hideScope) return;
   hideScope = effectScope(true);
   hideScope.run(() => {
-    watch(
+    const paths = computed(
       // A new object for each change of the stack, so that the last close also stops the watcher.
       () => {
         const layers = openLayers();
@@ -61,9 +62,10 @@ function startHide() {
           around: [...root.parts, ...root.portalElements],
         };
       },
-      (next) => writeHide(next),
-      { flush: 'post', immediate: true },
     );
+    watch(paths, writeHide, { flush: 'post', immediate: true });
+    // The destination must admit focus and expose text before the provider reads the labels.
+    watch(toastPortalMoved, () => writeHide(paths.value), { flush: 'sync' });
   });
 }
 
