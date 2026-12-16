@@ -1,3 +1,5 @@
+import { getNumberFormat } from '../common/formatNumber';
+
 /** The text of a number in a locale and a format, and the number of a text. */
 export interface NumberText {
   /** The text of the value: empty for `null`. */
@@ -49,11 +51,11 @@ export function createNumberText(
   locale: Intl.LocalesArgument,
   options: Intl.NumberFormatOptions = {},
 ): NumberText {
-  const formatter = new Intl.NumberFormat(locale, options);
+  const formatter = getNumberFormat(locale, options);
   const parse = createParser(locale, options);
   const { numberingSystem, style } = formatter.resolvedOptions();
   const decimal = decimalSeparator(locale, numberingSystem);
-  const plainParts = new Intl.NumberFormat(locale, { numberingSystem }).formatToParts(1111111.1);
+  const plainParts = getNumberFormat(locale, { numberingSystem }).formatToParts(1111111.1);
   const group = plainParts.find((part) => part.type === 'group')?.value;
 
   const positive = new Set<string>();
@@ -123,7 +125,7 @@ export function createNumberText(
 
 function decimalSeparator(locale: Intl.LocalesArgument, numberingSystem?: string) {
   return (
-    new Intl.NumberFormat(locale, { numberingSystem, useGrouping: false })
+    getNumberFormat(locale, { numberingSystem, useGrouping: false })
       .formatToParts(0.1)
       .find((part) => part.type === 'decimal')?.value ?? '.'
   );
@@ -131,7 +133,7 @@ function decimalSeparator(locale: Intl.LocalesArgument, numberingSystem?: string
 
 /** Reads the number of a text that a user typed or pasted, in the locale and the format. */
 function createParser(locale: Intl.LocalesArgument, options: Intl.NumberFormatOptions) {
-  const formatter = new Intl.NumberFormat(locale, options);
+  const formatter = getNumberFormat(locale, options);
   const parts = samples.flatMap((value) => formatter.formatToParts(value));
   const partOf = (type: string) => parts.findLast((part) => part.type === type)?.value;
   const group = partOf('group');
@@ -140,7 +142,7 @@ function createParser(locale: Intl.LocalesArgument, options: Intl.NumberFormatOp
   // A `numberingSystem` option changes the separator, and a user can still type the usual one.
   const usualDecimal = decimalSeparator(locale);
   const ownDigits = Array.from(
-    new Intl.NumberFormat(locale, {
+    getNumberFormat(locale, {
       numberingSystem: options.numberingSystem,
       useGrouping: false,
     }).format(9876543210),
@@ -231,7 +233,7 @@ function createRounding(options: Intl.NumberFormatOptions) {
   if (!roundingOptions.some((option) => options[option] !== undefined)) {
     return (value: number) => value;
   }
-  const formatter = new Intl.NumberFormat('en-US', {
+  const formatter = getNumberFormat('en-US', {
     ...options,
     signDisplay: 'auto',
     currencySign: 'standard',

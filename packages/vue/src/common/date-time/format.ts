@@ -1,3 +1,5 @@
+import { getDateTimeFormat } from '../dateTimeFormat';
+import { getNumberFormat } from '../formatNumber';
 import { isKind } from './temporal';
 import type { TemporalValue } from './temporal';
 
@@ -14,7 +16,7 @@ export function formatter(
 ): [format: Intl.DateTimeFormat, epochMilliseconds: number] {
   if (isKind(value, 'zonedDateTime')) {
     return [
-      new Intl.DateTimeFormat(locale, {
+      getDateTimeFormat(locale, {
         ...options,
         timeZone: value.timeZoneId,
         calendar: intlCalendar(value.calendarId),
@@ -26,14 +28,11 @@ export function formatter(
     const moment = Temporal.PlainDate.from('1970-01-01')
       .toPlainDateTime(value)
       .toZonedDateTime('UTC');
-    return [
-      new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }),
-      moment.epochMilliseconds,
-    ];
+    return [getDateTimeFormat(locale, { ...options, timeZone: 'UTC' }), moment.epochMilliseconds];
   }
   const day = isKind(value, 'yearMonth') ? value.toPlainDate({ day: 1 }) : value;
   return [
-    new Intl.DateTimeFormat(locale, {
+    getDateTimeFormat(locale, {
       ...options,
       timeZone: 'UTC',
       calendar: intlCalendar(value.calendarId),
@@ -64,19 +63,19 @@ export function isTemporalCalendar(calendar: string): boolean {
  * `full` entry has only `iso8601` and `gregory`. For such a calendar the result is `gregory`.
  */
 export function localeCalendar(locale: Intl.LocalesArgument): string {
-  const calendar = new Intl.DateTimeFormat(locale).resolvedOptions().calendar;
+  const calendar = getDateTimeFormat(locale, {}).resolvedOptions().calendar;
   return isTemporalCalendar(calendar) ? calendar : 'gregory';
 }
 
 /** The ten digits of the numbering system of a locale, from 0 to 9. */
 export function digits(locale: Intl.LocalesArgument): string[] {
-  const format = new Intl.NumberFormat(locale, { useGrouping: false });
+  const format = getNumberFormat(locale, { useGrouping: false });
   return Array.from({ length: 10 }, (_, digit) => format.format(digit));
 }
 
 /** The hour cycle that a locale uses. */
 export function hourCycleOf(locale: Intl.LocalesArgument): 12 | 24 {
-  return new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12 ? 12 : 24;
+  return getDateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12 ? 12 : 24;
 }
 
 /**

@@ -2,6 +2,7 @@
 import { computed, useAttrs, useSlots } from 'vue';
 import { useButton } from '../common/button';
 import { createChangeEventDetails } from '../common/changeEventDetails';
+import { getDisplayNames } from '../common/displayNames';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { formatNumber } from '../common/formatNumber';
 import { useAttributesAfterMount } from '../common/writeAttributes';
@@ -49,7 +50,7 @@ defineExpose({ element });
 
 function elementProps() {
   // The text is a number, so the name says its unit.
-  const unit = new Intl.DisplayNames(clock.locale, { type: 'dateTimeField' }).of(props.view);
+  const unit = getDisplayNames(clock.locale, { type: 'dateTimeField' }).of(props.view);
   return mergeAttributes(
     {
       'aria-label': slots.default ? undefined : clock.state.empty ? unit : `${unit} ${text.value}`,

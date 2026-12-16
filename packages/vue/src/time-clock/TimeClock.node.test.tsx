@@ -9,18 +9,18 @@ import { useTemporalPolyfill } from '../../test/temporalPolyfill';
 // Vue writes a comment around each fragment and slot.
 const removeComments = (html: string) => html.replace(/<!--.*?-->/g, '');
 
-const clock = (props: Record<string, unknown> = {}) => (
-  <TimeClock.Root defaultValue={Temporal.PlainTime.from('15:30')} {...props}>
-    <TimeClock.ViewTrigger view="hour" />
-    <TimeClock.DayPeriod value="pm" />
-    <TimeClock.Face>
+const clock = (props: Record<string, unknown> = {}, Clock: typeof TimeClock = TimeClock) => (
+  <Clock.Root defaultValue={Temporal.PlainTime.from('15:30')} {...props}>
+    <Clock.ViewTrigger view="hour" />
+    <Clock.DayPeriod value="pm" />
+    <Clock.Face>
       {{
-        default: () => <TimeClock.Hand />,
+        default: () => <Clock.Hand />,
         number: ({ number }: { number: TimeClockFaceNumber }) =>
-          number.value === 3 ? <TimeClock.Number number={number} /> : null,
+          number.value === 3 ? <Clock.Number number={number} /> : null,
       }}
-    </TimeClock.Face>
-  </TimeClock.Root>
+    </Clock.Face>
+  </Clock.Root>
 );
 
 describe('<TimeClock.Root /> on a server', () => {
@@ -50,7 +50,9 @@ describe('<TimeClock.Root /> on a server', () => {
 
   it('renders for en-US, and not for the locale of the runtime', async () => {
     mockRuntimeDateTimeLocale('de-DE');
-    const html = removeComments(await renderToString(clock()));
+    vi.resetModules();
+    const { TimeClock: TimeClockOfNewModules } = await import('@vase-ui/vue/time-clock');
+    const html = removeComments(await renderToString(clock({}, TimeClockOfNewModules)));
     expect(html).toContain('>PM</button>');
     expect(html).toContain('max="12"');
   });

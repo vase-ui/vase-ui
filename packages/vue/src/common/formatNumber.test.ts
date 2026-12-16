@@ -1,5 +1,5 @@
 import { expect, describe, it } from 'vitest';
-import { formatNumber, getFormatter } from './formatNumber';
+import { formatNumber } from './formatNumber';
 
 const getOptions = (): Intl.NumberFormatOptions => ({
   currency: 'USD',
@@ -9,23 +9,6 @@ const getOptions = (): Intl.NumberFormatOptions => ({
 });
 
 describe('formatNumber', () => {
-  describe('getFormatter', () => {
-    it('caches the formatter based on options', () => {
-      const formatter1 = getFormatter(undefined, getOptions());
-      const formatter2 = getFormatter(undefined, getOptions());
-      expect(formatter1).toBe(formatter2);
-    });
-
-    it('caches different Intl.Locale objects separately', () => {
-      const formatter1 = getFormatter(new Intl.Locale('fr-FR'), getOptions());
-      const formatter2 = getFormatter(new Intl.Locale('en-US'), getOptions());
-
-      expect(formatter1).not.toBe(formatter2);
-      expect(formatter1.resolvedOptions().locale).toBe('fr-FR');
-      expect(formatter2.resolvedOptions().locale).toBe('en-US');
-    });
-  });
-
   describe('formatNumber', () => {
     it('formats a number', () => {
       const expected = new Intl.NumberFormat(undefined, {

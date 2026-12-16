@@ -11,6 +11,7 @@ import {
 } from 'vue';
 import { clamp } from '../common/clamp';
 import { useElement } from '../common/element';
+import { getNumberFormat } from '../common/formatNumber';
 import { visuallyHidden } from '../common/visuallyHidden';
 import { useLocale } from '../locale-provider/part';
 import { meterKey } from './root';
@@ -40,8 +41,8 @@ const heldValue = computed(() =>
 const percent = computed(
   () => ((heldValue.value - props.min) / (props.max - props.min)) * 100 || 0,
 );
-const formatter = computed(
-  () => new Intl.NumberFormat(textLocale.value, props.format ?? { style: 'percent' }),
+const formatter = computed(() =>
+  getNumberFormat(textLocale.value, props.format ?? { style: 'percent' }),
 );
 const formattedValue = computed(() =>
   formatter.value.format(props.format ? heldValue.value : percent.value / 100),

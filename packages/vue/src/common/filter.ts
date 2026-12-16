@@ -1,27 +1,21 @@
-import { stringifyLocale } from './stringifyLocale';
+import { createIntlCache } from './intlCache';
 import { stringifyAsLabel } from './resolveValueLabel';
 
-const filterCache = new Map<string, Filter>();
 // The count of texts whose comparison with the query a filter keeps.
 const KEPT_COMPARISONS = 10_000;
 
 export function getFilter(options: GetFilterParameters = {}): Filter {
   const { locale, ...restOptions } = options;
-  const collatorOptions: Intl.CollatorOptions = {
+  return getCollatorFilter(locale, {
     usage: 'search',
     sensitivity: 'base',
     ignorePunctuation: true,
     ...restOptions,
-  };
+  });
+}
 
-  const cacheKey = `${stringifyLocale(locale)}|${JSON.stringify(collatorOptions)}`;
-  const cachedFilter = filterCache.get(cacheKey);
-
-  if (cachedFilter) {
-    return cachedFilter;
-  }
-
-  const collator = new Intl.Collator(locale, collatorOptions);
+const getCollatorFilter = createIntlCache((locale, options: Intl.CollatorOptions): Filter => {
+  const collator = new Intl.Collator(locale, options);
   // The comparisons with the last query, by text. The labels of a list share most windows of text,
   // so a filter of a long list compares each different window one time.
   let comparedQuery = '';
@@ -39,7 +33,7 @@ export function getFilter(options: GetFilterParameters = {}): Filter {
     return equal;
   };
 
-  const filter: Filter = {
+  return {
     contains<Item>(item: Item, query: string, itemToString?: (item: Item) => string) {
       if (!query) {
         return true;
@@ -78,10 +72,7 @@ export function getFilter(options: GetFilterParameters = {}): Filter {
       );
     },
   };
-
-  filterCache.set(cacheKey, filter);
-  return filter;
-}
+});
 
 export interface GetFilterParameters extends Intl.CollatorOptions {
   /**

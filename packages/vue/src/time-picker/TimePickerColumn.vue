@@ -2,6 +2,7 @@
 import { computed, mergeProps, onMounted, provide, useAttrs, watchEffect } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { toPlainTime } from '../common/date-time/temporal';
+import { getDisplayNames } from '../common/displayNames';
 import { mergeGetters } from '../common/picker/root';
 import { warn } from '../common/warn';
 import { isValidStep } from '../time-clock/views';
@@ -79,7 +80,7 @@ provide(
 );
 
 const label = computed(() =>
-  new Intl.DisplayNames(picker.locale, { type: 'dateTimeField' }).of(props.unit),
+  getDisplayNames(picker.locale, { type: 'dateTimeField' }).of(props.unit),
 );
 // A 24-hour cycle has no day period.
 const rendered = computed(() => props.unit !== 'dayPeriod' || picker.hourCycle === 12);

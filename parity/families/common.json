@@ -228,6 +228,13 @@
       "reason": "A Vase UI error has one prefix and one address, and gives its values in the message. The cases test the message form of Base UI and a factory for another prefix and address."
     },
     {
+      "upstream": "packages/utils/src/formatNumber.test.ts",
+      "describe": ["formatNumber", "getFormatter"],
+      "kind": "replaced",
+      "test": "packages/vue/src/common/intlCache.node.test.ts",
+      "reason": "`getNumberFormat` gets its formatters from `createIntlCache`, as the other getters of `Intl` objects do. The test of `createIntlCache` covers the cases."
+    },
+    {
       "upstream": "packages/utils/src/hydration.test.tsx",
       "describe": ["hydration", "React 17 paths"],
       "kind": "not-applicable",
