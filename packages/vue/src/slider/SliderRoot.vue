@@ -16,6 +16,7 @@ import {
 } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import { getFormatter } from '../common/formatNumber';
 import { useModel } from '../common/model';
 import { warn } from '../common/warn';
 import { fieldKey } from '../field/control';
@@ -70,7 +71,7 @@ const values = computed(() => shownValues(value.value, grid.value));
 // Two values of the grid differ by a whole number of steps.
 const distance = computed(() => props.step * Math.ceil(props.minStepsBetweenValues));
 const textLocale = useLocale(() => props.locale);
-const formatter = computed(() => new Intl.NumberFormat(textLocale.value, props.format));
+const formatter = computed(() => getFormatter(textLocale.value, props.format));
 
 // The thumbs in the order of `setup`, and the labels.
 const entries = shallowReactive<SliderThumbEntry[]>([]);

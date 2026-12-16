@@ -1,20 +1,8 @@
-import { stringifyLocale } from './stringifyLocale';
+import { createIntlCache } from './intlCache';
 
-const cache = new Map<string, Intl.NumberFormat>();
-
-export function getFormatter(locale?: Intl.LocalesArgument, options?: Intl.NumberFormatOptions) {
-  const optionsString = JSON.stringify({ locale: stringifyLocale(locale), options });
-  const cachedFormatter = cache.get(optionsString);
-
-  if (cachedFormatter) {
-    return cachedFormatter;
-  }
-
-  const formatter = new Intl.NumberFormat(locale, options);
-  cache.set(optionsString, formatter);
-
-  return formatter;
-}
+export const getFormatter = createIntlCache(
+  (locale, options: Intl.NumberFormatOptions | undefined) => new Intl.NumberFormat(locale, options),
+);
 
 export function formatNumber(
   value: number | null,

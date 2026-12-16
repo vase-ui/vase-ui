@@ -104,10 +104,12 @@ describe('<DateField.Root /> on a server', () => {
 
   it('renders for en-US, and not for the locale of the runtime', async () => {
     mockRuntimeDateTimeLocale('de-DE');
+    vi.resetModules();
+    const { DateField: DateFieldOfNewModules } = await import('@vase-ui/vue/date-field');
     const html = await renderToString(
-      <DateField.Root defaultValue={Temporal.PlainDate.from('2026-11-14')}>
-        <DateField.Input />
-      </DateField.Root>,
+      <DateFieldOfNewModules.Root defaultValue={Temporal.PlainDate.from('2026-11-14')}>
+        <DateFieldOfNewModules.Input />
+      </DateFieldOfNewModules.Root>,
     );
     expect(segmentValues(html).map(([type]) => type)).toEqual(['month', 'day', 'year']);
   });

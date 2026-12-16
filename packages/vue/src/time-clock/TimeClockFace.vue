@@ -9,6 +9,7 @@ import {
   useAttrs,
 } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
+import { getDisplayNames } from '../common/displayNames';
 import { useElement } from '../common/element';
 import { formatNumber } from '../common/formatNumber';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
@@ -94,7 +95,7 @@ function inputProps() {
       disabled: current.disabled,
       'aria-label': named
         ? undefined
-        : new Intl.DisplayNames(clock.locale, { type: 'dateTimeField' }).of(view),
+        : getDisplayNames(clock.locale, { type: 'dateTimeField' }).of(view),
       'aria-valuetext': valueText(),
       'aria-readonly': current.readonly ? 'true' : undefined,
       // A server with other `Intl` data has another hour cycle and other names.

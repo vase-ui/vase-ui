@@ -33,7 +33,9 @@ import {
 import { useLocale } from '../../locale-provider/part';
 import { createChangeEventDetails } from '../changeEventDetails';
 import { useDeferredServerRender } from '../deferredServerRender';
+import { getDisplayNames } from '../displayNames';
 import { byDocumentOrder } from '../element';
+import { getFormatter } from '../formatNumber';
 import { useFormReset } from '../formEvents';
 import { useModel } from '../model';
 import { visuallyHiddenInput } from '../visuallyHidden';
@@ -272,10 +274,10 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
   }
 
   const formats = computed(() => ({
-    number: new Intl.NumberFormat(locale.value, { useGrouping: false }),
-    padded: new Intl.NumberFormat(locale.value, { useGrouping: false, minimumIntegerDigits: 2 }),
-    names: new Intl.DisplayNames(locale.value, { type: 'dateTimeField' }),
-    narrowNames: new Intl.DisplayNames(locale.value, { type: 'dateTimeField', style: 'narrow' }),
+    number: getFormatter(locale.value, { useGrouping: false }),
+    padded: getFormatter(locale.value, { useGrouping: false, minimumIntegerDigits: 2 }),
+    names: getDisplayNames(locale.value, { type: 'dateTimeField' }),
+    narrowNames: getDisplayNames(locale.value, { type: 'dateTimeField', style: 'narrow' }),
   }));
   const digits = computed(() => localeDigits(locale.value));
   const dayPeriodTexts = computed(() => getDayPeriodTexts(locale.value));
