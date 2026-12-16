@@ -1,6 +1,6 @@
 import { createIntlCache } from './intlCache';
 
-export const getFormatter = createIntlCache(
+export const getNumberFormat = createIntlCache(
   (locale, options: Intl.NumberFormatOptions | undefined) => new Intl.NumberFormat(locale, options),
 );
 
@@ -12,5 +12,5 @@ export function formatNumber(
   if (value == null) {
     return '';
   }
-  return getFormatter(locale, options).format(value);
+  return getNumberFormat(locale, options).format(value);
 }

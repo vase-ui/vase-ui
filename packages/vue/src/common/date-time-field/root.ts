@@ -35,7 +35,7 @@ import { createChangeEventDetails } from '../changeEventDetails';
 import { useDeferredServerRender } from '../deferredServerRender';
 import { getDisplayNames } from '../displayNames';
 import { byDocumentOrder } from '../element';
-import { getFormatter } from '../formatNumber';
+import { getNumberFormat } from '../formatNumber';
 import { useFormReset } from '../formEvents';
 import { useModel } from '../model';
 import { visuallyHiddenInput } from '../visuallyHidden';
@@ -274,8 +274,8 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
   }
 
   const formats = computed(() => ({
-    number: getFormatter(locale.value, { useGrouping: false }),
-    padded: getFormatter(locale.value, { useGrouping: false, minimumIntegerDigits: 2 }),
+    number: getNumberFormat(locale.value, { useGrouping: false }),
+    padded: getNumberFormat(locale.value, { useGrouping: false, minimumIntegerDigits: 2 }),
     names: getDisplayNames(locale.value, { type: 'dateTimeField' }),
     narrowNames: getDisplayNames(locale.value, { type: 'dateTimeField', style: 'narrow' }),
   }));

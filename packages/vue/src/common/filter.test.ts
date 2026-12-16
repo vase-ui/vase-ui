@@ -18,7 +18,7 @@ describe('getFilter', () => {
 
   it('compares each different window of text with a query one time', () => {
     const { contains } = getFilter({ locale: 'en-US' });
-    // The filter of a locale stays for the page, and it keeps the comparisons of its last query.
+    // The cases share the filter of a locale, and it keeps the comparisons of its last query.
     // A query that is not the one of the case clears them.
     contains('a', 'b');
     const compare = Object.getOwnPropertyDescriptor(Intl.Collator.prototype, 'compare')!.get!;

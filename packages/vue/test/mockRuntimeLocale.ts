@@ -20,7 +20,7 @@ export function mockRuntimeLocale(locale: string) {
  * Makes `Intl.DateTimeFormat` use `locale` when no locale is passed, for the rest of the test. A
  * date part with no `locale` then reads the names, the hour cycle and the week of `locale` after
  * the mount. Formatters are cached per locale and options, so call `vi.resetModules()` and import
- * the part again after this function.
+ * the part again after this function. This works only in a `.node.test` file.
  */
 export function mockRuntimeDateTimeLocale(locale: string) {
   const DateTimeFormat = Intl.DateTimeFormat;

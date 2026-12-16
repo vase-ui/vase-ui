@@ -5,8 +5,8 @@ import { stringifyLocale } from './stringifyLocale';
 const KEPT_VALUES = 100;
 
 /**
- * Gives one shared `Intl` object for each locale and options. An `Intl` object is immutable, so
- * the parts that use the same locale and options share one, and a mount builds no new one.
+ * Gives one shared value for each locale and options, such as an `Intl` object. An `Intl` object
+ * is immutable, so the parts that use the same locale and options share one.
  */
 export function createIntlCache<Options, Value>(
   create: (locale: Intl.LocalesArgument, options: Options) => Value,

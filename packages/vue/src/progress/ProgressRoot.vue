@@ -11,7 +11,7 @@ import {
 } from 'vue';
 import { clamp } from '../common/clamp';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { getFormatter } from '../common/formatNumber';
+import { getNumberFormat } from '../common/formatNumber';
 import { visuallyHidden } from '../common/visuallyHidden';
 import { useLocale } from '../locale-provider/part';
 import { progressKey, statusAttributes } from './root';
@@ -47,7 +47,7 @@ const percent = computed(() =>
   valueInRange.value === null ? null : percentOf(valueInRange.value),
 );
 const formatter = computed(() =>
-  getFormatter(textLocale.value, props.format ?? { style: 'percent' }),
+  getNumberFormat(textLocale.value, props.format ?? { style: 'percent' }),
 );
 const formattedValue = computed(() => {
   const value = valueInRange.value;

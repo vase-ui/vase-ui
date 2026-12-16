@@ -1,5 +1,5 @@
 import { getDateTimeFormat } from '../dateTimeFormat';
-import { getFormatter } from '../formatNumber';
+import { getNumberFormat } from '../formatNumber';
 import { isKind } from './temporal';
 import type { TemporalValue } from './temporal';
 
@@ -69,7 +69,7 @@ export function localeCalendar(locale: Intl.LocalesArgument): string {
 
 /** The ten digits of the numbering system of a locale, from 0 to 9. */
 export function digits(locale: Intl.LocalesArgument): string[] {
-  const format = getFormatter(locale, { useGrouping: false });
+  const format = getNumberFormat(locale, { useGrouping: false });
   return Array.from({ length: 10 }, (_, digit) => format.format(digit));
 }
 
