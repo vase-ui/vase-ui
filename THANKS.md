@@ -4,11 +4,11 @@
 
 Vase UI is a port, so the people on this page did the hard part before we started. They spent years on focus management, screen readers and browser bugs. We carried their work across, and we thank each of them.
 
-Each list is GitHub's contributor list of the project, read on `2026-12-13` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
+Each list is GitHub's contributor list of the project, read on `2026-12-16` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
 
 ## Base UI
 
-The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `19b7d18e0f9c7eade1a13db9e14c1a0ac218af6d`. Vase UI is a port of Base UI.
+The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `f4b2a21c6fd872ac9577b124934d8bd27ea7894c`. Vase UI is a port of Base UI.
 
 - [atomiks](https://github.com/atomiks)
 - [Michał Dudak](https://github.com/michaldudak)
@@ -28,8 +28,8 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `19b
 - [Lukas Tyla](https://github.com/LukasTy)
 - [Flavien DELANGLE](https://github.com/flaviendelangle)
 - [mapache-salvaje](https://github.com/mapache-salvaje)
-- [Rom Grk](https://github.com/romgrk)
 - [Jenna Smith](https://github.com/jjenzz)
+- [Rom Grk](https://github.com/romgrk)
 - [yyh](https://github.com/lyzno1)
 - [Danilo Leal](https://github.com/danilo-leal)
 - [Connor Davis](https://github.com/dav-is)
@@ -230,6 +230,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `19b
 - [komkanit](https://github.com/komkanit)
 - [Sai Kousthubha Das Kalvakolanu](https://github.com/kskd1804)
 - [Kyrre Gjerstad](https://github.com/kyrregjerstad)
+- [SONGLIN LIU](https://github.com/l1219377438-sys)
 - LaneRamp
 - [Leonidas](https://github.com/leonidaz)
 - [Liang Chun](https://github.com/liangchunn)
@@ -278,6 +279,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `19b
 - [Parikshit Adhikari](https://github.com/parikshitadhikari)
 - [Petyo Ivanov](https://github.com/petyosi)
 - [Oleg Pimenov](https://github.com/pimenovoleg)
+- [HanShuo Zhang](https://github.com/pingshengyanyuren-a11y)
 - [Julien BONNIN](https://github.com/Powerplex)
 - [Profesor08](https://github.com/Profesor08)
 - [Carlos Marques](https://github.com/Psycarlo)
@@ -300,6 +302,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `19b
 - [Amirreza Safehian](https://github.com/safeamiiir)
 - [Santhosh B](https://github.com/santhoshbala0178)
 - [Santiago Ramos](https://github.com/santiago-ramos-02)
+- [Saurin Patel](https://github.com/Saurinpatel20)
 - [Saul Clavijo](https://github.com/sclavijo93)
 - [scottander](https://github.com/scottander)
 - [Seb Insua](https://github.com/sebinsua)

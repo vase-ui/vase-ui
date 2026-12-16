@@ -2,7 +2,12 @@
 
 ## 2026.12.4
 
-Unreleased.
+Same Base UI release and commit as 2026.12.3.
+
+### Added
+
+- With Vue 3.6.0-rc.19 or later, a bundler that resolves the `vapor` export condition gets the parts as Vapor SFCs. Install TypeScript 5 or 6 so Vue can compile the parts, even in a JavaScript app. The default build still supplies virtual DOM parts for Vue 3.5.46 and later. Imports and types stay the same. See the [composition guide](https://vase-ui.com/handbook/composition#vapor-mode) for interop, Nuxt and Vite setup and the list of Vue limits. ([#932](https://github.com/vase-ui/vase-ui/pull/932))
+- `Select` and `Combobox` accept components as item labels and `Value` placeholders. Both export the `ItemLabel` type. `Combobox.Value` also accepts a number as its placeholder. `Toast` accepts components for `title`, `description` and `actionProps.children`. The components receive no props. In a Vapor app, use a Vapor component for rich text without interop. Label functions in a Vapor app need `vaporInteropPlugin`. ([#935](https://github.com/vase-ui/vase-ui/pull/935))
 
 ### Changed
 
@@ -10,8 +15,31 @@ Unreleased.
 
 ### Fixed
 
-- NVDA can read open toasts in browse mode before and after F6. Announcements use the rendered title and description, including slot text. Focus returns to the F6 origin or stays on the viewport when the last toast closes. ([#942](https://github.com/vase-ui/vase-ui/pull/942))
-- Toast messages follow visible text and label edits across mounts and portal moves. Server HTML links default labels with default IDs. A modal keeps the new portal available. Portal moves and root replacements preserve keyboard focus. Tab and leave transitions work within a shadow root. ([#944](https://github.com/vase-ui/vase-ui/pull/944))
+- NVDA can read open toasts in browse mode before and after F6. Announcements use the rendered title and description, including slot text. They omit hidden text and toast controls. An add with the same ID repeats the message. When the last toast closes with focus in the viewport, focus returns to the F6 origin or stays on the viewport. ([#942](https://github.com/vase-ui/vase-ui/pull/942))
+- Toasts announce label edits once per Vue update, even at mount. Each image label appears once in the message. A change of focus or a portal move alone does not repeat the message. Server HTML links the default labels and IDs. Portal moves within the document and root replacements preserve keyboard focus and paused timers. If an action loses focus because it becomes hidden or disabled, focus stays in the toast or moves to the viewport. A modal keeps the viewport and announcements available. Tab and leave transitions work in a shadow root. ([#944](https://github.com/vase-ui/vase-ui/pull/944))
+- A click on `Field.Label` still focuses the visible input while `<Suspense>` holds the control, even if Vue replaces the label. In Nuxt, `CheckboxGroup`, `RadioGroup` and `Autocomplete` keep their server IDs at hydration. ([#945](https://github.com/vase-ui/vase-ui/pull/945))
+- With `keepMounted`, the Vapor part `NavigationMenu.Content` mounts its children only once on a client-only mount. ([#928](https://github.com/vase-ui/vase-ui/pull/928))
+- When `<Suspense>` discards a part before mount, the part releases its `setup` registrations. A pending popup cannot lock page scroll or take focus. Visible parts keep their labels, field values and dimensions. ([#930](https://github.com/vase-ui/vase-ui/pull/930))
+- A popup honors a change to `finalFocus` as it closes. A second pointer that leaves the page does not close a popover that the first pointer opened on hover. ([#930](https://github.com/vase-ui/vase-ui/pull/930))
+- When a part such as `Collapsible.Panel` or `Tabs.Panel` opens again during its leave transition, its enter transition starts at once. ([#927](https://github.com/vase-ui/vase-ui/pull/927))
+
+### Performance
+
+- `Combobox` renders each match once when a filter removes options. The filter `9` kept 271 of 1,000 options and cut item renders from 542 to 271. Over 15 virtual DOM runs, median filter time fell from 15.92 to 15.14 ms in WebKit. In Chromium it fell from 37.48 to 33.67 ms. ([#931](https://github.com/vase-ui/vase-ui/pull/931))
+- With all options inside the list, `Combobox` counts only the options before the highlight for its index. `itemHighlighted` follows document order even after a `<Teleport>` move. With 1,000 options, median time for ArrowDown from option 1 to 2 fell from 2.380 to 1.048 ms. The median covers 20 visits in Chromium with the virtual DOM and a 4× CPU slowdown. ([#938](https://github.com/vase-ui/vase-ui/pull/938))
+
+### Size
+
+The first two rows give the package size. The unpacked package includes the Vapor sources. The last three rows sum the default public entries, each built with Vue as an external module. These sums exclude the Vapor build.
+
+| Measure                  | 2026.12.3 (B) | 2026.12.4 (B) |
+| ------------------------ | ------------: | ------------: |
+| Packed                   |       477,760 |       999,378 |
+| Unpacked                 |     2,424,945 |     4,789,757 |
+| Vapor sources (unpacked) |             0 |     2,350,972 |
+| Raw                      |     2,330,441 |     2,355,250 |
+| gzip                     |       766,725 |       776,363 |
+| Brotli                   |       669,179 |       677,506 |
 
 ## 2026.12.3
 
