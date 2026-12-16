@@ -1,6 +1,12 @@
 import { fixtureFileOf, scenarioOf } from '../../benchmarks/behavior/fixtures.ts';
 import type { Check, Group } from '../../benchmarks/behavior/types.ts';
-import { LIBRARIES, metricOf, SCENARIOS, VISITS } from '../../benchmarks/scenarios.ts';
+import {
+  LIBRARIES,
+  metricOf,
+  SCENARIOS,
+  TIME_METRICS,
+  VISITS,
+} from '../../benchmarks/scenarios.ts';
 import type { Library, Measure, Visit } from '../../benchmarks/scenarios.ts';
 import { compare, median, quantile } from '../../benchmarks/statistics.ts';
 import type { Comparison } from '../../benchmarks/statistics.ts';
@@ -670,10 +676,7 @@ function speedOf(tables: readonly TimeTable[]): BenchmarksReport['speed'] {
 }
 
 /** The metrics that a note can name: each time metric and the size of each scenario. */
-const NOTE_MEASURES = new Set([
-  ...VISITS.flatMap((visit) => visit.measures.map((measure) => metricOf(visit.scenario, measure))),
-  ...SCENARIOS.map(sizeMetricOf),
-]);
+const NOTE_MEASURES = new Set([...TIME_METRICS, ...SCENARIOS.map(sizeMetricOf)]);
 
 /** Each metric of the notes that no table has, or that more than one note names. */
 function unknownMeasuresOf(notes: readonly Note[]): string[] {

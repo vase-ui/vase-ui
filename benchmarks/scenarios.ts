@@ -137,3 +137,7 @@ export const VISITS: readonly Visit[] = [
 export function metricOf(scenario: string, measure: Measure): string {
   return `${scenario}.${measure}`;
 }
+
+export const TIME_METRICS = VISITS.flatMap(({ scenario, measures }) =>
+  measures.map((measure) => metricOf(scenario, measure)),
+);

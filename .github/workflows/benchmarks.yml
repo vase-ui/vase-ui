@@ -168,7 +168,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: cp benchmarks/results.json "$RUNNER_TEMP/recorded.json"
+      - run: mv benchmarks/results.json "$RUNNER_TEMP/recorded.json"
       - run: pnpm benchmarks:size
       - run: pnpm benchmarks:build
       - run: pnpm benchmarks:time --engine chromium --setup vdom --rounds 1
@@ -177,6 +177,7 @@ jobs:
       - name: Compare the failed scenarios with the recorded run
         shell: bash
         run: |
+          node benchmarks/smoke.ts
           # Each failed cell of a setup: the metric, the library and the reason.
           failures() {
             jq -r --arg setup "$2" '.time.chromium[$setup].metrics // {} | to_entries[] | .key as $metric
@@ -186,6 +187,10 @@ jobs:
           recorded="$RUNNER_TEMP/recorded.json"
           status=0
           for setup in vdom vapor-interop vapor; do
+            if ! jq -e --arg setup "$setup" '.time.chromium[$setup].metrics | length > 0' benchmarks/results.json > /dev/null; then
+              echo "The current results have no run of $setup." >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
             if ! jq -e --arg setup "$setup" '.time.chromium[$setup]' "$recorded" > /dev/null; then
               echo "The recorded results have no run of $setup." >> "$GITHUB_STEP_SUMMARY"
             fi
