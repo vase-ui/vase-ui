@@ -1,6 +1,7 @@
 {
-  "id": "VUE-239",
+  "id": "BUG-6367",
   "evidence": [
+    "https://github.com/mui/base-ui/issues/6367",
     "https://www.w3.org/TR/wai-aria-1.2/#aria-activedescendant",
     "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
   ],

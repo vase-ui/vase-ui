@@ -584,6 +584,32 @@ describe('the highlight', () => {
     await userEvent.hover(input());
     await waitFor(() => expect(highlighted()).toBe('feature'));
   });
+
+  test("with `autoHighlight: 'always'`, a pointer that leaves an item for a group label does not scroll the list", async () => {
+    await mountAutocomplete({
+      grouped: true,
+      items: [
+        { name: 'Work', items: ['feature', 'fix', 'docs'] },
+        { name: 'Chores', items: ['chore', 'build', 'ci', 'test'] },
+      ],
+      root: { autoHighlight: 'always', openOnInputClick: true },
+      list: { style: 'max-height: 60px; overflow: auto' },
+    });
+    await userEvent.click(input());
+    await opened();
+    await waitFor(() => expect(highlighted()).toBe('feature'));
+    const list = byTestId('list')!;
+    const label = byTestId('group-label-Chores')!;
+    list.scrollTop = label.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    await userEvent.hover(byTestId('item-chore')!);
+    await waitFor(() => expect(highlighted()).toBe('chore'));
+    const scrollTop = list.scrollTop;
+    expect(scrollTop).toBeGreaterThan(0);
+    await userEvent.hover(label);
+    await waitFor(() => expect(highlighted()).toBe('feature'));
+    await settle();
+    expect(list.scrollTop).toBe(scrollTop);
+  });
 });
 
 describe('the highlight when the items change', () => {
@@ -619,7 +645,7 @@ describe('the highlight when the items change', () => {
   }
 
   test.each(['key', 'pointer'])(
-    "VUE-239: with `autoHighlight: 'always'`, a %s highlight stays on its item when an item comes before it and another item goes",
+    "BUG-6367: with `autoHighlight: 'always'`, a %s highlight stays on its item when an item comes before it and another item goes",
     async (move) => {
       const { items, log } = await mountTags('always');
       await openWith('');
@@ -638,21 +664,39 @@ describe('the highlight when the items change', () => {
     },
   );
 
+  test("with `autoHighlight: 'always'`, the first item gets the highlight when the highlighted item goes", async () => {
+    const { items, log } = await mountTags('always');
+    await openWith('');
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await waitFor(() => expect(highlighted()).toBe('docs'));
+    remove(items, 'docs');
+    await waitFor(() => expect(itemNames()).toEqual(['feature', 'fix', 'chore']));
+    await waitFor(() => expect(highlighted()).toBe('feature'));
+    expect(input()).toHaveAttribute('aria-activedescendant', byTestId('item-feature')!.id);
+    expect(log.at(-1)).toBe('feature 0');
+  });
+
   test.each([
-    { name: 'an empty text', text: '' },
-    { name: 'typed text', text: 'f' },
-  ])(
-    "with `autoHighlight: 'always'` and $name, the first item gets the highlight when the highlighted item goes",
-    async ({ text }) => {
-      const { items, log } = await mountTags('always');
-      await openWith(text);
+    { name: "`autoHighlight: 'always'`", autoHighlight: 'always', byText: false },
+    { name: '`autoHighlight: true`', autoHighlight: true, byText: false },
+    { name: '`itemToStringValue`', autoHighlight: true, byText: true },
+  ] as const)(
+    'with $name, new objects with the identities of the items keep the elements and the highlight',
+    async ({ autoHighlight, byText }) => {
+      // With `itemToStringValue`, an object has no `value`.
+      const row = byText ? (label: string) => ({ label }) : tag;
+      const items = reactive(['feature', 'fix', 'docs', 'chore'].map(row));
+      const root = byText ? { itemToStringValue: (item: { label: string }) => item.label } : {};
+      await mountAutocomplete({ root: { autoHighlight, filter: null, ...root }, items });
+      await openWith('');
       await userEvent.keyboard('{ArrowDown}{ArrowDown}');
       await waitFor(() => expect(highlighted()).toBe('docs'));
-      remove(items, 'docs');
-      await waitFor(() => expect(itemNames()).toEqual(['feature', 'fix', 'chore']));
-      await waitFor(() => expect(highlighted()).toBe('feature'));
-      expect(input()).toHaveAttribute('aria-activedescendant', byTestId('item-feature')!.id);
-      expect(log.at(-1)).toBe('feature 0');
+      const docs = byTestId('item-docs');
+      items.splice(0, items.length, ...items.map((item) => row(item.label)));
+      await settle();
+      expect(byTestId('item-docs')).toBe(docs);
+      expect(highlighted()).toBe('docs');
+      expect(input()).toHaveAttribute('aria-activedescendant', docs!.id);
     },
   );
 

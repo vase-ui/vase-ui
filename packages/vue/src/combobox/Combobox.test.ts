@@ -556,6 +556,19 @@ describe('filter', () => {
     expect(byTestId('group-B')).toBe(group);
     expect(item('Banana')).toBe(banana);
   });
+
+  test('two items with one value both stay in the list when the items change', async () => {
+    const items = reactive([
+      { value: 'Apple', label: 'Apple' },
+      { value: 'Apple', label: 'Green apple' },
+    ]);
+    await mountCombobox({ labels: true, items });
+    await userEvent.click(input());
+    await opened();
+    items.unshift({ value: 'Banana', label: 'Banana' });
+    items.push({ value: 'Pear', label: 'Pear' });
+    await waitFor(() => expect(itemNames()).toEqual(['Banana', 'Apple', 'Green apple', 'Pear']));
+  });
 });
 
 describe('highlight', () => {

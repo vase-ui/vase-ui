@@ -3,6 +3,7 @@ import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
+import { isGroupedItems } from '../common/resolveValueLabel';
 import { groupOfData } from './filter';
 import { injectComboboxRoot } from './root';
 import type { ComboboxListProps, ComboboxListState } from './types';
@@ -37,20 +38,31 @@ onScopeDispose(removeList);
 const state = computed<ComboboxListState>(() => ({ empty: context.empty }));
 
 // Vue makes a string of the key of a slot in a `v-for`, so an object needs a string of its own. A
-// group that the filter gives takes the key of its group in the data.
+// new object with the identity of an item keeps the element of that item, as at a refetch.
 const objectKeys = new WeakMap<object, string>();
 let objectCount = 0;
-function keyOf(item: unknown) {
-  if ((typeof item !== 'object' && typeof item !== 'function') || item === null)
-    return `${typeof item} ${String(item)}`;
-  const data = groupOfData(item);
-  let key = objectKeys.get(data);
+function keyOf(identity: unknown) {
+  if (identity === null || (typeof identity !== 'object' && typeof identity !== 'function'))
+    return `${typeof identity} ${String(identity)}`;
+  let key = objectKeys.get(identity);
   if (key === undefined) {
     key = `object ${String(objectCount++)}`;
-    objectKeys.set(data, key);
+    objectKeys.set(identity, key);
   }
   return key;
 }
+// Items with the same identity get a count, so that no two keys are equal.
+const keys = computed(() => {
+  const items = context.filteredItems;
+  const grouped = isGroupedItems(items);
+  const counts = new Map<string, number>();
+  return items.map((item) => {
+    const key = keyOf(grouped ? groupOfData(item as object) : context.identityOf(item));
+    const count = counts.get(key) ?? 0;
+    counts.set(key, count + 1);
+    return `${String(count)} ${key}`;
+  });
+});
 
 function elementProps() {
   return mergeProps(
@@ -85,13 +97,13 @@ key in the slot cannot do this: Vue compares the keys of the children of one fra
   />
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
-    <template v-for="(item, index) in context.filteredItems" :key="keyOf(item)">
+    <template v-for="(item, index) in context.filteredItems" :key="keys[index]">
       <slot name="item" :item="item" :index="index" />
     </template>
   </component>
   <div v-else v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
-    <template v-for="(item, index) in context.filteredItems" :key="keyOf(item)">
+    <template v-for="(item, index) in context.filteredItems" :key="keys[index]">
       <slot name="item" :item="item" :index="index" />
     </template>
   </div>

@@ -146,7 +146,7 @@ The `placeholder` of `<Combobox.Value>` has the type `ItemLabel`. Use text, a nu
 
 For an item with a rich label, the input and the filter use the text of its `value`. The `itemToStringLabel` prop and the `getLabel` option of `createItems()` supply text for the input, the filter and `<Combobox.Value>`.
 
-Stable IDs keep the match of the items when a data library replaces the row objects at a refetch. With object values, use `isItemEqualToValue` to compare their IDs.
+Stable IDs keep the match of the items when a data library replaces the row objects at a refetch. With object values, use `isItemEqualToValue` to compare their IDs. At a refetch, an item keeps its element and its highlight when the root knows its ID: the `getValue` of `createItems()`, the result of `itemToStringValue`, or the `value` of a `{ value, label }` item.
 
 When a server filters the results, `items` is the list of records that the app knows. `filteredItems` is the window of results that the popup shows. Give `filteredItems` the source items, not the derived values. Keep the flat or grouped structure of `items`:
 
