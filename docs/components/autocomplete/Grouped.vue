@@ -28,7 +28,7 @@ const groups: ProduceGroupItem[] = [
             <template #item="{ item: group }">
               <Autocomplete.Group>
                 <Autocomplete.GroupLabel>{{ group.value }}</Autocomplete.GroupLabel>
-                <template v-for="item in group.items" :key="item.value">
+                <template v-for="item in group.items" :key="item">
                   <Autocomplete.Item :value="item">{{ item }}</Autocomplete.Item>
                 </template>
               </Autocomplete.Group>

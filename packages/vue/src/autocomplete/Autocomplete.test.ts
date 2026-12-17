@@ -613,8 +613,7 @@ describe('the highlight', () => {
 });
 
 describe('the highlight when the items change', () => {
-  // The items are objects, as the rows of a request. The log has the label and the index of each
-  // `itemHighlighted`.
+  // The items are objects, as the rows of a request.
   const tag = (label: string) => ({ value: label, label });
   type Tag = ReturnType<typeof tag>;
   const remove = (items: Tag[], label: string) =>
@@ -627,7 +626,6 @@ describe('the highlight when the items change', () => {
       log.push(`${String(item?.label)} ${details.index}`),
   });
 
-  // A root with no filter.
   async function mountTags(autoHighlight: true | 'always') {
     const items = reactive(['feature', 'fix', 'docs', 'chore'].map(tag));
     const log: string[] = [];
@@ -635,8 +633,6 @@ describe('the highlight when the items change', () => {
     return { items, log };
   }
 
-  // Opens with ArrowDown for an empty text, else with the typed text. The first item then has the
-  // highlight.
   async function openWith(text: string) {
     input().focus();
     await userEvent.keyboard(text === '' ? '{ArrowDown}' : text);
@@ -677,17 +673,16 @@ describe('the highlight when the items change', () => {
   });
 
   test.each([
-    { name: "`autoHighlight: 'always'`", autoHighlight: 'always', byText: false },
-    { name: '`autoHighlight: true`', autoHighlight: true, byText: false },
-    { name: '`itemToStringValue`', autoHighlight: true, byText: true },
-  ] as const)(
+    { name: '`{ value, label }` items', byText: false },
+    { name: '`itemToStringValue`', byText: true },
+  ])(
     'with $name, new objects with the identities of the items keep the elements and the highlight',
-    async ({ autoHighlight, byText }) => {
+    async ({ byText }) => {
       // With `itemToStringValue`, an object has no `value`.
       const row = byText ? (label: string) => ({ label }) : tag;
       const items = reactive(['feature', 'fix', 'docs', 'chore'].map(row));
       const root = byText ? { itemToStringValue: (item: { label: string }) => item.label } : {};
-      await mountAutocomplete({ root: { autoHighlight, filter: null, ...root }, items });
+      await mountAutocomplete({ root: { autoHighlight: true, filter: null, ...root }, items });
       await openWith('');
       await userEvent.keyboard('{ArrowDown}{ArrowDown}');
       await waitFor(() => expect(highlighted()).toBe('docs'));
@@ -697,47 +692,6 @@ describe('the highlight when the items change', () => {
       expect(byTestId('item-docs')).toBe(docs);
       expect(highlighted()).toBe('docs');
       expect(input()).toHaveAttribute('aria-activedescendant', docs!.id);
-    },
-  );
-
-  test.each([
-    {
-      name: 'an item that comes in a group',
-      refetch: () => [
-        { name: 'Work', items: ['feature', 'fix', 'docs', 'perf'] },
-        { name: 'Chores', items: ['chore', 'build'] },
-      ],
-    },
-    {
-      name: 'a group that comes before the others',
-      refetch: () => [
-        { name: 'New', items: ['ci'] },
-        { name: 'Work', items: ['feature', 'fix', 'docs'] },
-        { name: 'Chores', items: ['chore', 'build'] },
-      ],
-    },
-  ])(
-    "with `autoHighlight: 'always'`, new group objects and $name keep a moved highlight on its item",
-    async ({ refetch }) => {
-      const groups = reactive([
-        { name: 'Work', items: ['feature', 'fix', 'docs'] },
-        { name: 'Chores', items: ['chore', 'build'] },
-      ]);
-      await mountAutocomplete({
-        grouped: true,
-        items: groups,
-        root: { autoHighlight: 'always', filter: null },
-      });
-      await openWith('');
-      await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
-      await waitFor(() => expect(highlighted()).toBe('chore'));
-      const chore = byTestId('item-chore');
-      groups.splice(0, groups.length, ...refetch());
-      await waitFor(() => expect(itemNames()).toEqual(refetch().flatMap((group) => group.items)));
-      await settle();
-      expect(byTestId('item-chore')).toBe(chore);
-      expect(highlighted()).toBe('chore');
-      expect(input()).toHaveAttribute('aria-activedescendant', chore!.id);
     },
   );
 

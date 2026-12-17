@@ -2,7 +2,7 @@
 import type { PropType } from 'vue';
 import { Autocomplete } from '../../src/autocomplete';
 
-// An autocomplete with its list in place. Each item is an object with a label.
+// An autocomplete with its list in place.
 defineProps({
   root: Object as PropType<Record<string, unknown>>,
   items: { type: Array as PropType<{ label: string }[]>, required: true },

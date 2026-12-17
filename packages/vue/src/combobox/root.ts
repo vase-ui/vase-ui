@@ -889,9 +889,9 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
       !source.virtualized &&
       !list.highlighted &&
       !list.empty,
-    (lost) => {
+    (needsHighlight) => {
       // The items of this update mount after this watcher.
-      if (!lost) return;
+      if (!needsHighlight) return;
       void nextTick(() => {
         if (!expanded.value || list.highlighted) return;
         // A pointer scrolls nothing, so the list does not move under it.
