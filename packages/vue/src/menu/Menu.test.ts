@@ -20,7 +20,7 @@ import { isScrollLocked } from '../../test/fixtures/scrollDocument';
 import { holdPress, movePointerThrough, touchDrag } from '../../test/pointer';
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
-import { readWhen } from '../../test/wait';
+import { readAfter, readWhen } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
 
 type Props = Record<string, unknown>;
@@ -2751,9 +2751,9 @@ describe('more of the trigger', () => {
     });
     await userEvent.hover(trigger);
     await opened();
+    const beforeClose = readAfter(trigger, 'pointerleave', 100, popup);
     await userEvent.pointer({ coords: { x: 2, y: window.innerHeight - 2 } });
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(popup()).not.toBe(null);
+    expect(await beforeClose).not.toBe(null);
     await closed();
     expect(log).toEqual([
       'openChange true trigger-hover',
