@@ -313,4 +313,20 @@ describe('the data of a collection', () => {
     expect(itemNames()).toEqual(['Nobody', 'Ann']);
     await settle();
   });
+
+  test('new rows with the values of the old rows keep the elements and the highlight', async () => {
+    const data = shallowRef(USERS);
+    const items = computed(() => users(data.value));
+    await mountCollection({ items: items.value, root: reactive<Props>({ items }) });
+    await userEvent.click(input());
+    await opened();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await waitFor(() => expect(highlighted()).toBe('Bob'));
+    const bob = item(2);
+    data.value = USERS.map((user) => ({ ...user }));
+    await settle();
+    expect(item(2)).toBe(bob);
+    expect(highlighted()).toBe('Bob');
+    expect(input()).toHaveAttribute('aria-activedescendant', bob.id);
+  });
 });

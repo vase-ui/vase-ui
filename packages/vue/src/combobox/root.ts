@@ -189,6 +189,11 @@ export interface ComboboxRootContext {
   readonly labelFunction: ((value: unknown) => string) | undefined;
   /** The text of a value in the form data. */
   formTextOf(value: unknown): string;
+  /**
+   * What identifies an item that is no group: the `getValue` of a collection, else
+   * `itemToStringValue`, else the `value` of a `{ value, label }` item, else the item.
+   */
+  identityOf(item: unknown): unknown;
   /** The mounted items, also those of a closed popup that stays in the DOM, in the order of the document. */
   mountedItems(): MountedItem[];
   /** The mounted items, else the items that were mounted at the last close. */
@@ -316,6 +321,15 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
       return stringifyAsLabel((value as { value: unknown }).value);
     }
     return stringifyAsLabel(value);
+  }
+
+  function identityOf(item: unknown): unknown {
+    if (collection.value) return collection.value.value(item);
+    if (source.itemToStringValue && item != null) return source.itemToStringValue(item);
+    if (item && typeof item === 'object' && 'value' in item && 'label' in item) {
+      return (item as { value: unknown }).value;
+    }
+    return item;
   }
 
   // The value and the text.
@@ -514,6 +528,8 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
 
   // The highlight.
   let lastHighlight: { value: unknown; index: number } = { value: undefined, index: -1 };
+  // The pointer removed the highlight, and no item has it since.
+  let clearedByPointer = false;
   // The value of the last pick, which gets the highlight back when the text empties.
   let lastPick: { value: unknown } | undefined;
   const completion = shallowRef<string | null>(null);
@@ -556,6 +572,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
       if (item) emitHighlight(valueOf(item), highlightedIndex.value, reason, event);
       else if (!source.virtualized || reason !== 'none')
         emitHighlight(undefined, -1, reason, event);
+      clearedByPointer = !item && reason === 'pointer';
       // A highlight of the user wins over a highlight that waits for its item.
       if (reason !== 'none') highlightSelectedLater.value = false;
     },
@@ -863,6 +880,25 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     },
     { flush: 'post' },
   );
+  // With `'always'`, a list with items always has a highlight, as in Base UI. A virtual list keeps
+  // the highlight of a value whose item is not mounted.
+  watch(
+    () =>
+      source.autoHighlight === 'always' &&
+      expanded.value &&
+      !source.virtualized &&
+      !list.highlighted &&
+      !list.empty,
+    (needsHighlight) => {
+      // The items of this update mount after this watcher.
+      if (!needsHighlight) return;
+      void nextTick(() => {
+        if (!expanded.value || list.highlighted) return;
+        // A pointer scrolls nothing, so the list does not move under it.
+        list.highlight(list.find() ?? null, 'none', undefined, { scroll: !clearedByPointer });
+      });
+    },
+  );
 
   function resetScroll(from: Element) {
     const popup = root.popup;
@@ -1100,6 +1136,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
       return collection.value || source.itemToStringLabel ? labelOf : undefined;
     },
     formTextOf,
+    identityOf,
     mountedItems: readMountedItems,
     lastItems() {
       const mounted = readMountedItems();

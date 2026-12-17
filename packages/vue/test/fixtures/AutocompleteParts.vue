@@ -9,7 +9,8 @@ type Props = Record<string, unknown>;
 // input is in it. `items` replaces the tags, `input` and `list` give props to their parts, and
 // `onItemClick` listens to the `click` of each item. With `field`, the root is in a `Field.Root`
 // with these props, a label, a description and an error. `valueSlot` formats the text of
-// Autocomplete.Value. A text input stands after the form.
+// Autocomplete.Value. With `grouped`, the items are groups `{ name, items }` of text. A text input
+// stands after the form.
 defineProps({
   root: Object as PropType<Props>,
   inputInPopup: Boolean,
@@ -21,6 +22,7 @@ defineProps({
   list: Object as PropType<Props>,
   field: Object as PropType<Props>,
   clear: Boolean,
+  grouped: Boolean,
   onItemClick: Function as PropType<(item: unknown) => void>,
   valueSlot: Function as PropType<(value: string) => string>,
 });
@@ -56,7 +58,21 @@ const textOf = (item: unknown) =>
               <Autocomplete.Input v-if="inputInPopup" data-testid="input" v-bind="input" />
               <Autocomplete.List data-testid="list" v-bind="list">
                 <template #item="{ item }">
+                  <Autocomplete.Group v-if="grouped">
+                    <Autocomplete.GroupLabel :data-testid="`group-label-${(item as any).name}`">
+                      {{ (item as any).name }}
+                    </Autocomplete.GroupLabel>
+                    <Autocomplete.Item
+                      v-for="each in (item as any).items"
+                      :key="each"
+                      :value="each"
+                      :data-testid="`item-${each}`"
+                    >
+                      {{ each }}
+                    </Autocomplete.Item>
+                  </Autocomplete.Group>
                   <Autocomplete.Item
+                    v-else
                     :value="item"
                     :data-testid="`item-${textOf(item)}`"
                     @click="onItemClick?.(item)"

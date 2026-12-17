@@ -77,6 +77,8 @@ Give the `z-index` of the popup to `Autocomplete.Positioner`: see [Portals](/qui
 
 Each `<Autocomplete.Item>` takes a `value` prop that identifies it. Pass the item that the `item` slot of `<Autocomplete.List>` renders, so that props such as `itemToStringValue` get it. The slot gets `{ item, index }`.
 
+A data library can replace the row objects at a refetch. An item then keeps its element and its highlight when the root knows a primitive ID for it. The ID is the result of `itemToStringValue`, or a primitive `value` of a `{ value, label }` item.
+
 ## Examples
 
 ### Async search
@@ -152,6 +154,8 @@ Use `<Autocomplete.Group>` and `<Autocomplete.GroupLabel>` to add headings that 
 The `items` prop describes the groups as an array of objects. Each object has an `items` array with the items of its group. Another property, such as `value`, can give the text of the heading:
 
 <<< ./autocomplete/Grouped.vue{6,12,16}
+
+At a refetch, an item of a group keeps its element and its highlight only when its group also keeps its element. The `v-for` of the group must key the item by its ID, as in [Item values](#item-values). A group keeps its element while each of its fields with a primitive value, such as `value`, keeps that value. A group with no such field keeps its element only while its object stays.
 
 <DemoFrame>
   <DemoAutocompleteGrouped />
@@ -250,7 +254,7 @@ The `limit` prop sets the largest number of visible items. Use `<Autocomplete.St
 
 ### Auto highlight
 
-The `autoHighlight` prop of `<Autocomplete.Root>` gives the highlight to the first item that matches the typed text. Set it to `"always"` to also highlight the first item while the text is empty and at each open, such as for an inline list in a dialog.
+The `autoHighlight` prop of `<Autocomplete.Root>` gives the highlight to the first item that matches the typed text. Set it to `"always"` to highlight the first item at more times, such as for an inline list in a dialog. The first item then gets the highlight whenever the open list has items and no item has it. In a `virtualized` list, the first item gets the highlight only at the open and after a typed text.
 
 Use it with the `keepHighlight` and `highlightItemOnHover` props to set the highlight for the pointer.
 

@@ -66,7 +66,13 @@ export interface List {
   edge(which: 'first' | 'last'): ListItem | undefined;
   /** The `label` of the item, else its text, with no space at the ends. */
   text(item: ListItem): string;
-  highlight(item: ListItem | null, reason: HighlightReason, event?: Event): void;
+  /** The item scrolls into view, unless the reason is `'pointer'` or `scroll` is `false`. */
+  highlight(
+    item: ListItem | null,
+    reason: HighlightReason,
+    event?: Event,
+    options?: { scroll?: boolean },
+  ): void;
   /** The `pointermove` is a move of the pointer, and not content that moved under it. */
   moved(event: PointerEvent): boolean;
   /**
@@ -449,7 +455,7 @@ export function useList(options: ListOptions): List {
     text(item) {
       return (item.label ?? item.element.textContent ?? '').trim();
     },
-    highlight(item, reason, event) {
+    highlight(item, reason, event, { scroll = true } = {}) {
       const previous = highlighted.value;
       if (item !== previous) {
         last = { reason, event };
@@ -462,7 +468,7 @@ export function useList(options: ListOptions): List {
         // `focus()` alone puts the item in the middle of the list
         // (test/measurements/menu.test.ts). A pointer scrolls nothing, so the list does not move
         // under it.
-        if (reason !== 'pointer')
+        if (scroll && reason !== 'pointer')
           item.element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       } else if (!virtual.value && previous && reason !== 'none') {
         // A clear with reason `'none'`, such as at a close, leaves the focus where it is.

@@ -28,7 +28,7 @@ const groups: ProduceGroupItem[] = [
             <template #item="{ item: group }">
               <Combobox.Group>
                 <Combobox.GroupLabel>{{ group.value }}</Combobox.GroupLabel>
-                <template v-for="item in group.items" :key="item.value">
+                <template v-for="item in group.items" :key="item">
                   <Combobox.Item :value="item">{{ item }}</Combobox.Item>
                 </template>
               </Combobox.Group>

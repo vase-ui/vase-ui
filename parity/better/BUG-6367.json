@@ -1,0 +1,11 @@
+{
+  "id": "BUG-6367",
+  "evidence": [
+    "https://github.com/mui/base-ui/issues/6367",
+    "https://www.w3.org/TR/wai-aria-1.2/#aria-activedescendant",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+  ],
+  "behavior": "The highlight of `Combobox` and `Autocomplete` belongs to an item, not to an index of the list. When items come or go before the highlighted item, the highlight stays on its item. `aria-activedescendant` of the input keeps the id of that item, and `itemHighlighted` reports its new index. When the highlighted item goes, `autoHighlight: 'always'` gives the highlight to the first item. With another value of `autoHighlight`, no item has the highlight. Base UI 1.9.0 keeps the highlight as an index. After a change of the items, the item at that index gets the highlight. Base UI removes the highlight only when the list has no item at that index. With `autoHighlight: 'always'`, the first item then gets the highlight.",
+  "dueWith": "packages/react/src/combobox/root/AriaCombobox.tsx",
+  "families": ["autocomplete"]
+}

@@ -3,6 +3,8 @@ import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
+import { isGroupedItems, type Group } from '../common/resolveValueLabel';
+import { groupOfData } from './filter';
 import { injectComboboxRoot } from './root';
 import type { ComboboxListProps, ComboboxListState } from './types';
 
@@ -35,6 +37,43 @@ onScopeDispose(removeList);
 
 const state = computed<ComboboxListState>(() => ({ empty: context.empty }));
 
+// Vue makes a string of the key of a slot in a `v-for`, so an object needs a string of its own. A
+// new object with the identity of an item keeps the element of that item, as at a refetch.
+const objectKeys = new WeakMap<object, string>();
+let objectCount = 0;
+const isObject = (value: unknown): value is object =>
+  (typeof value === 'object' && value !== null) || typeof value === 'function';
+function keyOf(identity: unknown) {
+  if (!isObject(identity)) return `${typeof identity} ${String(identity)}`;
+  let key = objectKeys.get(identity);
+  if (key === undefined) {
+    key = `object ${String(objectCount++)}`;
+    objectKeys.set(identity, key);
+  }
+  return key;
+}
+// A refetch gives new group objects, so a group is the primitive values of its fields, such as the
+// `value` of its heading. A group with no such field is its object in the data.
+function groupIdentity(group: Group) {
+  const fields = Object.entries(group)
+    .filter(([, value]) => !isObject(value))
+    .map(([name, value]) => `${name} ${keyOf(value)}`)
+    .sort();
+  return fields.length > 0 ? JSON.stringify(fields) : groupOfData(group);
+}
+// Items with the same identity get a count, so that no two keys are equal.
+const keys = computed(() => {
+  const items = context.filteredItems;
+  const grouped = isGroupedItems(items);
+  const counts = new Map<string, number>();
+  return items.map((item) => {
+    const key = keyOf(grouped ? groupIdentity(item as Group) : context.identityOf(item));
+    const count = counts.get(key) ?? 0;
+    counts.set(key, count + 1);
+    return `${String(count)} ${key}`;
+  });
+});
+
 function elementProps() {
   return mergeProps(
     {
@@ -56,8 +95,8 @@ function elementProps() {
 defineExpose({ element });
 </script>
 
-<!-- The item is the key of its nodes, so an item keeps its element when the filter moves it. A key
-in the slot cannot do this: Vue compares the keys of the children of one fragment only. -->
+<!-- The item gives the key of its nodes, so an item keeps its element when the filter moves it. A
+key in the slot cannot do this: Vue compares the keys of the children of one fragment only. -->
 <template>
   <slot
     v-if="$slots.element"
@@ -68,13 +107,13 @@ in the slot cannot do this: Vue compares the keys of the children of one fragmen
   />
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
-    <template v-for="(item, index) in context.filteredItems" :key="item as PropertyKey">
+    <template v-for="(item, index) in context.filteredItems" :key="keys[index]">
       <slot name="item" :item="item" :index="index" />
     </template>
   </component>
   <div v-else v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
-    <template v-for="(item, index) in context.filteredItems" :key="item as PropertyKey">
+    <template v-for="(item, index) in context.filteredItems" :key="keys[index]">
       <slot name="item" :item="item" :index="index" />
     </template>
   </div>
