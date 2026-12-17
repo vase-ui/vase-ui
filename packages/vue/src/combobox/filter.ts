@@ -77,6 +77,11 @@ export function useComboboxFilter(options: MaybeRefOrGetter<ComboboxFilterOption
   };
 }
 
+const groupsOfData = new WeakMap<object, object>();
+
+/** The group of the data for a group that `filterItems` gives, else the value itself. */
+export const groupOfData = (value: object) => groupsOfData.get(value) ?? value;
+
 /** The items that the filter keeps, in the order of the data, by group, up to `limit`. */
 export function filterItems<Item>(
   items: readonly Item[] | readonly Group<Item>[],
@@ -97,7 +102,10 @@ export function filterItems<Item>(
   const groups: Group<Item>[] = [];
   for (const group of items) {
     const kept = take(group.items);
-    if (kept.length > 0) groups.push({ ...group, items: kept });
+    if (kept.length === 0) continue;
+    const filtered = { ...group, items: kept };
+    groupsOfData.set(filtered, group);
+    groups.push(filtered);
   }
   return groups;
 }

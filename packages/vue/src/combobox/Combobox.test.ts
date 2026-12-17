@@ -523,14 +523,38 @@ describe('filter', () => {
     second.unmount();
   });
 
-  test('an item keeps its element when the filter moves it', async () => {
-    await mountCombobox();
+  test.each([
+    { name: 'a text', labels: false, items: FRUITS },
+    { name: 'an object', labels: true, items: FRUITS.map((label) => ({ value: label, label })) },
+  ])(
+    'an item that is $name keeps its element when the filter moves it',
+    async ({ labels, items }) => {
+      await mountCombobox({ labels, items });
+      await userEvent.click(input());
+      await opened();
+      const grape = item('Grape');
+      await userEvent.keyboard('gr');
+      await waitFor(() => expect(itemNames()).toEqual(['Grape']));
+      expect(item('Grape')).toBe(grape);
+    },
+  );
+
+  test('a group keeps its element when the filter removes a group before it', async () => {
+    await mountCombobox({
+      grouped: true,
+      items: [
+        { name: 'A', items: ['Apple', 'Apricot'] },
+        { name: 'B', items: ['Banana', 'Blueberry'] },
+      ],
+    });
     await userEvent.click(input());
     await opened();
-    const grape = item('Grape');
-    await userEvent.keyboard('gr');
-    await waitFor(() => expect(itemNames()).toEqual(['Grape']));
-    expect(item('Grape')).toBe(grape);
+    const group = byTestId('group-B');
+    const banana = item('Banana');
+    await userEvent.keyboard('b');
+    await waitFor(() => expect(itemNames()).toEqual(['Banana', 'Blueberry']));
+    expect(byTestId('group-B')).toBe(group);
+    expect(item('Banana')).toBe(banana);
   });
 });
 
@@ -1412,6 +1436,11 @@ describe('more rules', () => {
       expect(highlighted()).toBe(autoHighlight === 'always' ? '32' : undefined);
     },
   );
+
+  test("with `autoHighlight: 'always'`, an inline list gives the highlight to the first item at the mount", async () => {
+    mount(ComboboxInline, { root: { autoHighlight: 'always' } });
+    await waitFor(() => expect(highlighted()).toBe('Apple'));
+  });
 
   test('a filter that makes the popup smaller keeps the side of its flip', async () => {
     await mountCombobox({ positioner: { sideOffset: 4 } });

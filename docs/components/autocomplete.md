@@ -250,7 +250,7 @@ The `limit` prop sets the largest number of visible items. Use `<Autocomplete.St
 
 ### Auto highlight
 
-The `autoHighlight` prop of `<Autocomplete.Root>` gives the highlight to the first item that matches the typed text. Set it to `"always"` to also highlight the first item while the text is empty and at each open, such as for an inline list in a dialog.
+The `autoHighlight` prop of `<Autocomplete.Root>` gives the highlight to the first item that matches the typed text. Set it to `"always"` to keep a highlight on the list while it has items, such as for an inline list in a dialog. The first item then gets the highlight at each open, while the text is empty, and when the highlighted item goes. A highlight that the user moves stays on its item while the items change.
 
 Use it with the `keepHighlight` and `highlightItemOnHover` props to set the highlight for the pointer.
 

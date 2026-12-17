@@ -86,7 +86,8 @@ export interface AutocompleteRootProps<Item = unknown>
   mode?: 'list' | 'both' | 'inline' | 'none' | undefined;
   /**
    * The first item gets the highlight after each typed text that is not empty. With `'always'`,
-   * also while the text is empty and at each open.
+   * an open list with items always has a highlight. The first item gets it at each open, after each
+   * change of the text, and when the highlighted item goes or the pointer leaves it.
    * @default false
    */
   autoHighlight?: boolean | 'always' | undefined;

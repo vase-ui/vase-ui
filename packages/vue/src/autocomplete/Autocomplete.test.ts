@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { AutocompleteRootChangeEventDetails } from '@vase-ui/vue/autocomplete';
+import AutocompleteInline from '../../test/fixtures/AutocompleteInline.vue';
 import AutocompleteInTransition from '../../test/fixtures/AutocompleteInTransition.vue';
 import AutocompleteParts from '../../test/fixtures/AutocompleteParts.vue';
 import AutocompleteTextarea from '../../test/fixtures/AutocompleteTextarea.vue';
@@ -573,6 +574,152 @@ describe('the highlight', () => {
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('docs'));
   });
+
+  test("with `autoHighlight: 'always'`, a pointer that leaves the list gives the highlight to the first item", async () => {
+    await mountAutocomplete({ root: { autoHighlight: 'always', openOnInputClick: true } });
+    await userEvent.click(input());
+    await opened();
+    await userEvent.hover(byTestId('item-docs')!);
+    await waitFor(() => expect(highlighted()).toBe('docs'));
+    await userEvent.hover(input());
+    await waitFor(() => expect(highlighted()).toBe('feature'));
+  });
+});
+
+describe('the highlight when the items change', () => {
+  // The items are objects, as the rows of a request. The log has the label and the index of each
+  // `itemHighlighted`.
+  const tag = (label: string) => ({ value: label, label });
+  type Tag = ReturnType<typeof tag>;
+  const remove = (items: Tag[], label: string) =>
+    items.splice(
+      items.findIndex((item) => item.label === label),
+      1,
+    );
+  const logOf = (log: string[]) => ({
+    onItemHighlighted: (item: Tag | undefined, details: { index: number }) =>
+      log.push(`${String(item?.label)} ${details.index}`),
+  });
+
+  // A root with no filter.
+  async function mountTags(autoHighlight: true | 'always') {
+    const items = reactive(['feature', 'fix', 'docs', 'chore'].map(tag));
+    const log: string[] = [];
+    await mountAutocomplete({ root: { autoHighlight, filter: null, ...logOf(log) }, items });
+    return { items, log };
+  }
+
+  // Opens with ArrowDown for an empty text, else with the typed text. The first item then has the
+  // highlight.
+  async function openWith(text: string) {
+    input().focus();
+    await userEvent.keyboard(text === '' ? '{ArrowDown}' : text);
+    await opened();
+    await waitFor(() => expect(highlighted()).toBe('feature'));
+  }
+
+  test.each(['key', 'pointer'])(
+    "VUE-239: with `autoHighlight: 'always'`, a %s highlight stays on its item when an item comes before it and another item goes",
+    async (move) => {
+      const { items, log } = await mountTags('always');
+      await openWith('');
+      if (move === 'key') await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+      else await userEvent.hover(byTestId('item-docs')!);
+      await waitFor(() => expect(highlighted()).toBe('docs'));
+      const docs = byTestId('item-docs');
+      remove(items, 'chore');
+      items.unshift(tag('build'));
+      await waitFor(() => expect(itemNames()).toEqual(['build', 'feature', 'fix', 'docs']));
+      await settle();
+      expect(byTestId('item-docs')).toBe(docs);
+      expect(highlighted()).toBe('docs');
+      expect(input()).toHaveAttribute('aria-activedescendant', docs!.id);
+      expect(log.at(-1)).toBe('docs 3');
+    },
+  );
+
+  test.each([
+    { name: 'an empty text', text: '' },
+    { name: 'typed text', text: 'f' },
+  ])(
+    "with `autoHighlight: 'always'` and $name, the first item gets the highlight when the highlighted item goes",
+    async ({ text }) => {
+      const { items, log } = await mountTags('always');
+      await openWith(text);
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+      await waitFor(() => expect(highlighted()).toBe('docs'));
+      remove(items, 'docs');
+      await waitFor(() => expect(itemNames()).toEqual(['feature', 'fix', 'chore']));
+      await waitFor(() => expect(highlighted()).toBe('feature'));
+      expect(input()).toHaveAttribute('aria-activedescendant', byTestId('item-feature')!.id);
+      expect(log.at(-1)).toBe('feature 0');
+    },
+  );
+
+  test("with `autoHighlight: 'always'`, the first item gets the highlight when items come back to an empty list", async () => {
+    const { items, log } = await mountTags('always');
+    await openWith('');
+    items.splice(0);
+    await waitFor(() => expect(itemNames()).toEqual([]));
+    await settle();
+    expect(highlighted()).toBe(undefined);
+    items.push(tag('build'), tag('ci'));
+    await waitFor(() => expect(highlighted()).toBe('build'));
+    expect(log.at(-1)).toBe('build 0');
+  });
+
+  test.each([
+    { name: 'an empty text', text: '' },
+    { name: 'typed text', text: 'f' },
+  ])(
+    "with `autoHighlight: 'always'` and $name, an inline list gives the highlight to the first item that comes after the mount",
+    async ({ text }) => {
+      const items = reactive<Tag[]>([]);
+      const log: string[] = [];
+      mount(AutocompleteInline, {
+        root: { autoHighlight: 'always', filter: null, ...logOf(log) },
+        items,
+      });
+      await nextTick();
+      input().focus();
+      if (text) await userEvent.keyboard(text);
+      await settle();
+      expect(highlighted()).toBe(undefined);
+      items.push(tag('feature'), tag('fix'));
+      await waitFor(() => expect(highlighted()).toBe('feature'));
+      expect(log).toEqual(['feature 0']);
+    },
+  );
+
+  test.each([
+    { name: 'an empty text', text: '' },
+    { name: 'typed text', text: 'f' },
+  ])(
+    'with `autoHighlight: true` and $name, a moved highlight stays on its item, and no item gets the highlight after it goes',
+    async ({ text }) => {
+      const { items, log } = await mountTags(true);
+      await openWith(text);
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+      await waitFor(() => expect(highlighted()).toBe('docs'));
+      remove(items, 'chore');
+      items.unshift(tag('build'));
+      await waitFor(() => expect(itemNames()).toEqual(['build', 'feature', 'fix', 'docs']));
+      await settle();
+      expect(highlighted()).toBe('docs');
+      expect(log.at(-1)).toBe('docs 3');
+      remove(items, 'docs');
+      await waitFor(() => expect(itemNames()).toEqual(['build', 'feature', 'fix']));
+      await settle();
+      expect(highlighted()).toBe(undefined);
+      expect(log.at(-1)).toBe('undefined -1');
+      items.splice(0);
+      await waitFor(() => expect(itemNames()).toEqual([]));
+      items.push(tag('ci'));
+      await waitFor(() => expect(itemNames()).toEqual(['ci']));
+      await settle();
+      expect(highlighted()).toBe(undefined);
+    },
+  );
 });
 
 describe('the modes and the filter', () => {

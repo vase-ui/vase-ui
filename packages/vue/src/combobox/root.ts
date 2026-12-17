@@ -863,6 +863,23 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     },
     { flush: 'post' },
   );
+  // With `'always'`, a list with items always has a highlight, as in Base UI. A virtual list keeps
+  // the highlight of a value whose item is not mounted.
+  watch(
+    () =>
+      source.autoHighlight === 'always' &&
+      expanded.value &&
+      !source.virtualized &&
+      !list.highlighted &&
+      !list.empty,
+    (lost) => {
+      // The items of this update mount after this watcher.
+      if (!lost) return;
+      void nextTick(() => {
+        if (expanded.value && !list.highlighted) list.highlight(list.find() ?? null, 'none');
+      });
+    },
+  );
 
   function resetScroll(from: Element) {
     const popup = root.popup;
