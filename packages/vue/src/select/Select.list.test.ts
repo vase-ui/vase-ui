@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { SelectRootOpenChangeEventDetails } from '@vase-ui/vue/select';
@@ -130,6 +130,12 @@ describe('the typeahead', () => {
   });
 
   test('after a value of the parent, a closed trigger searches from that value', async () => {
+    // A typed string ends 750 ms after its last key, and a command of `userEvent` can take more time
+    // on a busy machine. With the timers stopped, only the blur of the trigger ends a string.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const root = reactive<Props>({
       modelValue: null,
       'onUpdate:modelValue': (value: unknown) => (root.modelValue = value),

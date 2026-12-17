@@ -197,12 +197,13 @@ describe('a kept element whose hidden Vue writes, with the height of a variable'
         hiddenValue,
       });
       const target = host.firstElementChild!;
-      await wait(50);
+      // An app opens the element in a later task than the one of its mount.
+      await waitFrames(2);
       const height = async (open: boolean) => {
         scene.open = open;
         await nextTick();
         const start = target.getBoundingClientRect().height;
-        await wait(200);
+        await Promise.all(target.getAnimations().map((transition) => transition.finished));
         return [start, target.getBoundingClientRect().height];
       };
       const result = [await height(true), await height(false)];

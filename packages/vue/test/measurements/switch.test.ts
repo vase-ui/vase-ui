@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { byName, chromiumNodes, propertyOf } from '../accessibilityTree';
+import { waitFor } from '../waitFor';
 
 let root: HTMLElement | undefined;
 
@@ -82,14 +83,14 @@ describe('a native checkbox with role="switch"', () => {
     const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
     native.focus();
     native.disabled = true;
-    await nextFrame();
-    await nextFrame();
-    const afterNative = document.activeElement?.tagName;
+    // The browser moves the focus in a later task than the change, and a busy page can render
+    // frames first.
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
     aria.focus();
     aria.setAttribute('aria-disabled', 'true');
     await nextFrame();
     await nextFrame();
-    expect([afterNative, document.activeElement?.id]).toEqual(['BODY', 'aria']);
+    expect(document.activeElement).toBe(aria);
   });
 
   test('a press on a native disabled switch gives pointer events and no mouse or click events; a click on its label sends no click to the switch', async () => {
