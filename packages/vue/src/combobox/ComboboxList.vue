@@ -3,7 +3,7 @@ import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
-import { isGroupedItems } from '../common/resolveValueLabel';
+import { isGroupedItems, type Group } from '../common/resolveValueLabel';
 import { groupOfData } from './filter';
 import { injectComboboxRoot } from './root';
 import type { ComboboxListProps, ComboboxListState } from './types';
@@ -41,9 +41,10 @@ const state = computed<ComboboxListState>(() => ({ empty: context.empty }));
 // new object with the identity of an item keeps the element of that item, as at a refetch.
 const objectKeys = new WeakMap<object, string>();
 let objectCount = 0;
+const isObject = (value: unknown): value is object =>
+  (typeof value === 'object' && value !== null) || typeof value === 'function';
 function keyOf(identity: unknown) {
-  if (identity === null || (typeof identity !== 'object' && typeof identity !== 'function'))
-    return `${typeof identity} ${String(identity)}`;
+  if (!isObject(identity)) return `${typeof identity} ${String(identity)}`;
   let key = objectKeys.get(identity);
   if (key === undefined) {
     key = `object ${String(objectCount++)}`;
@@ -51,13 +52,22 @@ function keyOf(identity: unknown) {
   }
   return key;
 }
+// A refetch gives new group objects, so a group is the primitive values of its fields, such as the
+// `value` of its heading. A group with no such field is its object in the data.
+function groupIdentity(group: Group) {
+  const fields = Object.entries(group)
+    .filter(([, value]) => !isObject(value))
+    .map(([name, value]) => `${name} ${keyOf(value)}`)
+    .sort();
+  return fields.length > 0 ? JSON.stringify(fields) : groupOfData(group);
+}
 // Items with the same identity get a count, so that no two keys are equal.
 const keys = computed(() => {
   const items = context.filteredItems;
   const grouped = isGroupedItems(items);
   const counts = new Map<string, number>();
   return items.map((item) => {
-    const key = keyOf(grouped ? groupOfData(item as object) : context.identityOf(item));
+    const key = keyOf(grouped ? groupIdentity(item as Group) : context.identityOf(item));
     const count = counts.get(key) ?? 0;
     counts.set(key, count + 1);
     return `${String(count)} ${key}`;

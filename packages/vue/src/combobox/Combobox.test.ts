@@ -16,7 +16,7 @@ import ComboboxPartAlone from '../../test/fixtures/ComboboxPartAlone.vue';
 import TextareaCombobox from '../../test/fixtures/ComboboxTextarea.vue';
 import ComboboxVirtual from '../../test/fixtures/ComboboxVirtual.vue';
 import ComboboxVirtualGrid from '../../test/fixtures/ComboboxVirtualGrid.vue';
-import { mount, mountError } from '../../test/render';
+import { mount, mountError, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';
 
@@ -539,23 +539,34 @@ describe('filter', () => {
     },
   );
 
-  test('a group keeps its element when the filter removes a group before it', async () => {
-    await mountCombobox({
-      grouped: true,
-      items: [
+  test.each([
+    {
+      name: 'a name',
+      groups: [
         { name: 'A', items: ['Apple', 'Apricot'] },
         { name: 'B', items: ['Banana', 'Blueberry'] },
       ],
-    });
-    await userEvent.click(input());
-    await opened();
-    const group = byTestId('group-B');
-    const banana = item('Banana');
-    await userEvent.keyboard('b');
-    await waitFor(() => expect(itemNames()).toEqual(['Banana', 'Blueberry']));
-    expect(byTestId('group-B')).toBe(group);
-    expect(item('Banana')).toBe(banana);
-  });
+    },
+    {
+      name: 'only `items`',
+      groups: [{ items: ['Apple', 'Apricot'] }, { items: ['Banana', 'Blueberry'] }],
+    },
+  ])(
+    'a group with $name keeps its element when the filter removes a group before it',
+    async ({ groups }) => {
+      await mountCombobox({ grouped: true, items: groups });
+      await userEvent.click(input());
+      await opened();
+      const groupOf = (name: string) => item(name).closest('[role="group"]');
+      const group = groupOf('Banana');
+      expect(group).not.toBe(null);
+      const banana = item('Banana');
+      await userEvent.keyboard('b');
+      await waitFor(() => expect(itemNames()).toEqual(['Banana', 'Blueberry']));
+      expect(groupOf('Banana')).toBe(group);
+      expect(item('Banana')).toBe(banana);
+    },
+  );
 
   test('two items with one value both stay in the list when the items change', async () => {
     const items = reactive([
@@ -727,6 +738,44 @@ describe('highlight', () => {
     await closed();
     expect(log.filter((entry) => entry.includes('valueChange'))).toEqual([]);
   });
+
+  test.each([
+    {
+      name: 'an item that comes in a group',
+      refetch: () => [
+        { name: 'A', items: ['Apple', 'Apricot', 'Avocado'] },
+        { name: 'B', items: ['Banana', 'Blueberry'] },
+      ],
+    },
+    {
+      name: 'a group that comes before the others',
+      refetch: () => [
+        { name: 'N', items: ['Nectarine'] },
+        { name: 'A', items: ['Apple', 'Apricot'] },
+        { name: 'B', items: ['Banana', 'Blueberry'] },
+      ],
+    },
+  ])(
+    'with `autoHighlight`, new group objects and $name keep the element and the highlight of an item',
+    async ({ refetch }) => {
+      const groups = reactive([
+        { name: 'A', items: ['Apple', 'Apricot'] },
+        { name: 'B', items: ['Banana', 'Blueberry'] },
+      ]);
+      await mountCombobox({ grouped: true, items: groups, root: { autoHighlight: true } });
+      await userEvent.click(input());
+      await opened();
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+      await waitFor(() => expect(highlighted()).toBe('Banana'));
+      const banana = item('Banana');
+      groups.splice(0, groups.length, ...refetch());
+      await waitFor(() => expect(itemNames()).toEqual(refetch().flatMap((group) => group.items)));
+      await settle();
+      expect(item('Banana')).toBe(banana);
+      expect(highlighted()).toBe('Banana');
+      expect(input()).toHaveAttribute('aria-activedescendant', banana.id);
+    },
+  );
 
   test('an item that changes its value gives a new highlight event', async () => {
     const values: unknown[] = [];

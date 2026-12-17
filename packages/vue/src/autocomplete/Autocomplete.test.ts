@@ -700,6 +700,47 @@ describe('the highlight when the items change', () => {
     },
   );
 
+  test.each([
+    {
+      name: 'an item that comes in a group',
+      refetch: () => [
+        { name: 'Work', items: ['feature', 'fix', 'docs', 'perf'] },
+        { name: 'Chores', items: ['chore', 'build'] },
+      ],
+    },
+    {
+      name: 'a group that comes before the others',
+      refetch: () => [
+        { name: 'New', items: ['ci'] },
+        { name: 'Work', items: ['feature', 'fix', 'docs'] },
+        { name: 'Chores', items: ['chore', 'build'] },
+      ],
+    },
+  ])(
+    "with `autoHighlight: 'always'`, new group objects and $name keep a moved highlight on its item",
+    async ({ refetch }) => {
+      const groups = reactive([
+        { name: 'Work', items: ['feature', 'fix', 'docs'] },
+        { name: 'Chores', items: ['chore', 'build'] },
+      ]);
+      await mountAutocomplete({
+        grouped: true,
+        items: groups,
+        root: { autoHighlight: 'always', filter: null },
+      });
+      await openWith('');
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+      await waitFor(() => expect(highlighted()).toBe('chore'));
+      const chore = byTestId('item-chore');
+      groups.splice(0, groups.length, ...refetch());
+      await waitFor(() => expect(itemNames()).toEqual(refetch().flatMap((group) => group.items)));
+      await settle();
+      expect(byTestId('item-chore')).toBe(chore);
+      expect(highlighted()).toBe('chore');
+      expect(input()).toHaveAttribute('aria-activedescendant', chore!.id);
+    },
+  );
+
   test("with `autoHighlight: 'always'`, the first item gets the highlight when items come back to an empty list", async () => {
     const { items, log } = await mountTags('always');
     await openWith('');

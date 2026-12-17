@@ -89,7 +89,11 @@ export interface AutocompleteRootProps<Item = unknown>
    * the first item gets the highlight at each open, after each typed text and when the highlighted
    * item goes. It also gets it when the pointer leaves the highlighted item with no
    * `keepHighlight`. A moved highlight stays on its item while an item with its value stays. In a
-   * `virtualized` list, the first item gets the highlight only at the open and after a typed text.
+   * list of groups, the group must also keep its element, and the `v-for` of the group must key the
+   * item by its value. A group keeps its element while each of its fields with a primitive value,
+   * such as `value`, keeps that value. A group with no such field keeps its element only while its
+   * object stays. In a `virtualized` list, the first item gets the highlight only at the open and
+   * after a typed text.
    * @default false
    */
   autoHighlight?: boolean | 'always' | undefined;
