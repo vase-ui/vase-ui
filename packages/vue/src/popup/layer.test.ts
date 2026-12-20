@@ -689,6 +689,23 @@ test.each(holders)(
   },
 );
 
+test('a mouse press outside that closes the last popup at `pointerdown` ends at its release: Tab out of a combobox that the keyboard opens later closes it', async () => {
+  mount(ComboboxParts);
+  await nextTick();
+  const input = document.querySelector<HTMLInputElement>('[data-testid="input"]')!;
+  const popup = () => document.querySelector('[data-testid="popup"]');
+  await userEvent.click(input);
+  await waitFor(() => expect(popup()).not.toBe(null));
+  await userEvent.click(document.getElementById('outside')!);
+  await waitFor(() => expect(popup()).toBe(null));
+  input.focus();
+  await userEvent.keyboard('{ArrowDown}');
+  await waitFor(() => expect(popup()).not.toBe(null));
+  await userEvent.keyboard('{Tab}');
+  expect(document.activeElement).not.toBe(input);
+  await waitFor(() => expect(popup()).toBe(null));
+});
+
 // A popup in place has no sentinel, so the order of the document moves the focus out of it.
 async function mountInPlace() {
   mount(PopoverParts, { root: { defaultOpen: true }, portal: { disabled: true } });

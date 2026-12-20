@@ -282,7 +282,23 @@ function listen(node: Document | ShadowRoot) {
     owned.stop();
     listeners.delete(node);
     if (listeners.size === 0) tabKeydown = null;
+    if (pressing && !isShadowRoot(node)) endPressAtRelease(node);
   };
+}
+
+// A close of the last layer of a document during a press, such as at its `pointerdown`, stops the
+// listeners of the document before the release. Two listeners then wait for the release, so that
+// `pressing` ends at the release and not before it, also when a layer opens during the press.
+function endPressAtRelease(doc: Document) {
+  const release = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') return;
+    pressing = false;
+    stop();
+  };
+  const stop = mergeCleanups(
+    addEventListener(doc, 'pointerup', release, true),
+    addEventListener(doc, 'pointercancel', release, true),
+  );
 }
 
 /** The entries from the top one to the bottom one. */
