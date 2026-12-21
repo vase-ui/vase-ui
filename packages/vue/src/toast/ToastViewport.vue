@@ -115,7 +115,8 @@ function restoreFocus() {
 
 onBeforeUnmount(() => {
   const viewport = element.value;
-  if (viewport && contains(viewport, activeElement(viewport.ownerDocument))) returnFocus();
+  if (!viewport || !contains(viewport, activeElement(viewport.ownerDocument))) return;
+  if (!provider.returnFocusFromToasts(viewport)) returnFocus();
 });
 
 function onFocusin(event: FocusEvent) {

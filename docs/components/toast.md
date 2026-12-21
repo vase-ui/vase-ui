@@ -83,6 +83,7 @@ Keep the portal destination in the document while toasts are open.
 - When a toast with keyboard focus closes, focus moves to another available toast. A toast in its leave takes no focus.
 - If the root or focused action disappears, focus goes to the same toast by ID or to the viewport. If the viewport unmounts, focus returns to the <kbd>F6</kbd> origin.
 - When the last toast closes with focus in the viewport, focus returns to the element that had it before <kbd>F6</kbd>. Without that target, or if it cannot take focus, focus stays on the viewport.
+- A toast with `initialFocus` takes focus when it shows: the element with `autofocus`, else its enabled `<Toast.Close>`, else the root. When it closes or the viewport unmounts with focus in it, focus returns to the element that had it before, even with other toasts open.
 - Add the `data-vase-ui-swipe-ignore` attribute to an element in a toast to stop the swipe to dismiss on that element. An interactive element does not start a swipe.
 - A modal popup keeps the viewport and its announcements available, even in a shadow root or after a portal move. A press on a toast does not close a dialog or a drawer under it with `modal` `true` or `'trap-focus'`. A popover, a menu, a select, a combobox, or a dialog or a drawer with `modal` `false` closes at that press.
 

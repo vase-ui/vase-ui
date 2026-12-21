@@ -10,6 +10,11 @@ export interface ToastLabelPart {
   text(): string;
 }
 
+export interface ToastClosePart {
+  readonly element: HTMLElement | null;
+  readonly disabled: boolean;
+}
+
 /** What `Toast.Root` gives to its parts. The properties are reactive. */
 export interface ToastRootForParts {
   readonly toast: ToastObject;
@@ -24,6 +29,8 @@ export interface ToastRootForParts {
   labelId(kind: 'title' | 'description'): string;
   /** Adds a title or a description. The root names the last one that shows. */
   addLabel(kind: 'title' | 'description', label: ToastLabelPart): () => void;
+  /** Adds a `Toast.Close`. A toast with `initialFocus` focuses the first one that is enabled. */
+  addClose(close: ToastClosePart): () => void;
   /** Measures the natural height of the root. */
   measure(): void;
 }

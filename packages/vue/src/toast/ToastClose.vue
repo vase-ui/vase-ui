@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue';
+import { computed, onScopeDispose, useAttrs } from 'vue';
 import { useButton } from '../common/button';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { useToastControl } from './label';
@@ -26,6 +26,16 @@ const button = useButton({
   type: 'button',
   tag: useAsTag(() => props.as, 'button'),
 });
+onScopeDispose(
+  root.addClose({
+    get element() {
+      return element.value;
+    },
+    get disabled() {
+      return button.disabled.value;
+    },
+  }),
+);
 
 const state = computed<ToastCloseState>(() => ({ type: root.toast.type }));
 
