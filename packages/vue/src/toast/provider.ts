@@ -16,6 +16,7 @@ import {
 } from 'vue';
 import { createError } from '../common/createError';
 import { activeElement, contains, parentElementOrShadowRoot } from '../common/shadowDom';
+import { focusAs } from '../popup/focus';
 import { shadowRootsOf, toastElements, toastPortalMoved } from '../popup/layer';
 import type { PortalTarget } from '../popup/portal';
 import { labelMutations } from './label';
@@ -111,6 +112,16 @@ export interface ToastProviderForParts extends Omit<UseToastManagerReturnValue, 
   setViewport(viewport: ToastViewportOfProvider): () => void;
   setInteraction(state: ToastInteraction): void;
   dismissAnnouncement(id: string): void;
+  /**
+   * Moves the focus to the target of the toast with `initialFocus`, and records the element that had
+   * it. A toast with a record moves no focus.
+   */
+  takeFocus(id: string, target: HTMLElement): void;
+  /**
+   * Moves a focus in a toast with `initialFocus` to its record, outside `leaving`. Gives `true` when
+   * the focus moved.
+   */
+  returnFocusFromToasts(leaving: Element): boolean;
 }
 
 interface Timer {
@@ -144,6 +155,11 @@ export function useToastProvider(
   const viewport = shallowRef<ToastViewportOfProvider | null>(null);
   const roots = shallowReactive(new Set<ToastRoot>());
   const timers = new Map<string, Timer>();
+  /**
+   * For each toast with `initialFocus` that took the focus: the element that had the focus before,
+   * then the record of the toast whose root held that element.
+   */
+  const focusRecords = new Map<string, Element[]>();
   let running = false;
   // Map order preserves writes across toasts. An add also announces unchanged text.
   const pending = new Map<string, 'add' | ToastObject>();
@@ -282,10 +298,14 @@ export function useToastProvider(
     if (!first) return;
     const index = id === undefined ? -1 : before.indexOf(first);
     const element = id === undefined ? viewport.value?.element : rootElement(id);
+    const records = closing.map(
+      (toast) => [rootElement(toast.id), focusRecords.get(toast.id)] as const,
+    );
     for (const toast of closing) {
       clearTimer(toast.id);
       pending.delete(toast.id);
       dismiss(toast.id);
+      focusRecords.delete(toast.id);
     }
     setList(id === undefined ? [] : before.filter((toast) => toast.id !== id));
     for (const toast of closing) toast.onClose?.();
@@ -293,6 +313,7 @@ export function useToastProvider(
       const mountedRoot = [...toRaw(roots)].some((root) => toRaw(root).id === toast.id);
       if (!mountedRoot && !find(toast.id)) toast.onRemove?.();
     }
+    if (focusRecord(records)) return;
     const region = viewport.value?.element;
     if (!current.length && region && contains(region, activeElement(region.ownerDocument))) {
       if (!viewport.value?.returnFocus()) region.focus({ preventScroll: true });
@@ -321,6 +342,45 @@ export function useToastProvider(
     // Firefox and WebKit send no `focusout` when the focused element leaves the document, so the
     // viewport keeps its focus state (test/measurements/toast.test.ts).
     else if (!viewport.value?.returnFocus()) (active as HTMLElement).blur();
+  }
+
+  function takeFocus(id: string, target: HTMLElement) {
+    if (focusRecords.has(id)) return;
+    const doc = target.ownerDocument;
+    const active = activeElement(doc) ?? doc.body;
+    const holder = [...focusRecords].find(([other]) => contains(rootElement(other), active));
+    focusRecords.set(id, [active, ...(holder?.[1] ?? [])]);
+    focusAs(target);
+  }
+
+  /**
+   * Moves a focus in the root of a toast to the first element of its record that takes the focus. An
+   * element in `leaving` or in the root of a closed toast takes no focus. A record of `<body>` blurs
+   * the focus. Gives `true` when the focus moved.
+   */
+  function focusRecord(
+    records: Iterable<readonly [root: Element | null, record: readonly Element[] | undefined]>,
+    leaving?: Element,
+  ) {
+    for (const [root, record] of records) {
+      const doc = root?.ownerDocument;
+      const active = doc && activeElement(doc);
+      if (!doc || !record || !contains(root, active)) continue;
+      // The root of a closed toast stays in the document until the next update, or for its leave.
+      const gone: (Element | null)[] = [...toRaw(roots)]
+        .map((registration) => toRaw(registration))
+        .filter((registration) => !find(registration.id))
+        .map((registration) => registration.element);
+      gone.push(leaving ?? null);
+      for (const target of record) {
+        if (gone.some((element) => contains(element, target))) continue;
+        if (target === doc.body) (active as HTMLElement).blur();
+        else focusAs(target as HTMLElement);
+        if (activeElement(doc) === target) return true;
+      }
+      return false;
+    }
+    return false;
   }
 
   function promise<Value>(value: Promise<Value>, options: ToastManagerPromiseOptions<Value>) {
@@ -487,6 +547,11 @@ export function useToastProvider(
     setInteraction,
     dismissAnnouncement(id) {
       if (!focusIn) dismiss(id);
+    },
+    takeFocus,
+    returnFocusFromToasts(leaving) {
+      const records = [...focusRecords].map(([id, record]) => [rootElement(id), record] as const);
+      return focusRecord(records, leaving);
     },
   };
   provide(providerKey, context);

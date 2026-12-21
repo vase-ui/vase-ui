@@ -1,0 +1,255 @@
+import { describe, expect, onTestFinished, test } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { nextTick, reactive } from 'vue';
+import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
+import ToastParts from '../../test/fixtures/ToastParts.vue';
+import { mount } from '../../test/render';
+import { waitFor } from '../../test/waitFor';
+
+type Manager = UseToastManagerReturnValue;
+type Props = Record<string, unknown>;
+
+const viewport = () => document.querySelector<HTMLElement>('[data-testid="viewport"]')!;
+const toastRoot = (id: string) => document.querySelector<HTMLElement>(`[data-id="${id}"]`);
+const closeOf = (id: string) => toastRoot(id)!.querySelector<HTMLElement>('button:last-of-type')!;
+const byId = (id: string) => document.getElementById(id)!;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Adds a `<style>` element to the document for the case. */
+function style(css: string) {
+  const element = document.head.appendChild(document.createElement('style'));
+  element.textContent = css;
+  onTestFinished(() => element.remove());
+}
+
+async function mountToasts(props: Props = {}) {
+  const { exposed, unmount } = mount(ToastParts, props);
+  await nextTick();
+  return { manager: exposed.manager as Manager, unmount };
+}
+
+/** Adds the toasts and waits for their roots. */
+async function added(manager: Manager, ...toasts: Props[]) {
+  for (const toast of toasts) manager.add({ timeout: 0, ...toast });
+  await waitFor(() => {
+    for (const toast of toasts) expect(toastRoot(toast.id as string)).not.toBe(null);
+  });
+}
+
+/** Adds a toast with `initialFocus` and waits for the focus on its close button. */
+async function addedWithFocus(manager: Manager, id: string, toast: Props = {}) {
+  manager.add({ id, title: id, timeout: 0, initialFocus: true, ...toast });
+  await waitFor(() => expect(document.activeElement).toBe(closeOf(id)));
+}
+
+/** An element before the toasts that a press focuses with no focus ring. */
+function pressTarget() {
+  const element = document.createElement('div');
+  element.tabIndex = 0;
+  element.textContent = 'Origin';
+  byId('toast-before').after(element);
+  onTestFinished(() => element.remove());
+  return element;
+}
+
+/** A drag of the mouse from the title of the toast, 60 px down. */
+async function swipeDown(id: string) {
+  const rect = toastRoot(id)!.querySelector('h2')!.getBoundingClientRect();
+  const start = { x: rect.left + 4, y: rect.top + 4 };
+  await userEvent.pointer({ coords: start, keys: '[MouseLeft>]' });
+  for (const y of [20, 40, 60]) await userEvent.pointer({ coords: { x: start.x, y: start.y + y } });
+  await userEvent.pointer({ coords: { x: start.x, y: start.y + 60 }, keys: '[/MouseLeft]' });
+}
+
+describe('the show', () => {
+  test.each([
+    {
+      name: 'its close button',
+      list: {},
+      toast: {},
+      target: (root: HTMLElement) => root.querySelector('button'),
+    },
+    {
+      name: 'the element with `autofocus` before its close button',
+      list: {},
+      toast: { actionProps: { children: 'Undo', autofocus: true } },
+      target: (root: HTMLElement) => root.querySelector('[autofocus]'),
+    },
+    {
+      name: 'the root when its close button is disabled',
+      list: { close: { disabled: true } },
+      toast: {},
+      target: (root: HTMLElement) => root,
+    },
+  ])('a toast with `initialFocus` takes the focus with no scroll: $name', async (row) => {
+    style('[data-testid="viewport"] { margin-top: 3000px }');
+    const { manager } = await mountToasts({ list: row.list });
+    byId('toast-before').focus();
+    manager.add({ id: 'a', title: 'A', timeout: 0, initialFocus: true, ...row.toast });
+    await waitFor(() => expect(document.activeElement).toBe(row.target(toastRoot('a')!)));
+    // WebKit scrolls to a focus a few milliseconds after the call.
+    await wait(100);
+    expect(window.scrollY).toBe(0);
+  });
+
+  test('a root that mounts again at an update or an add with the id moves no focus, and the record stays', async () => {
+    const { manager } = await mountToasts({ list: { keyedByUpdate: true } });
+    byId('toast-before').focus();
+    await addedWithFocus(manager, 'a');
+    byId('toast-after').focus();
+    const first = toastRoot('a');
+    manager.update('a', { title: 'Changed' });
+    manager.add({ id: 'a', title: 'Added again', initialFocus: true });
+    await waitFor(() => {
+      expect(document.querySelectorAll('[data-id="a"]')).toHaveLength(1);
+      expect(toastRoot('a')).not.toBe(first);
+    });
+    await nextTick();
+    expect(document.activeElement).toBe(byId('toast-after'));
+    closeOf('a').focus();
+    manager.close('a');
+    expect(document.activeElement).toBe(byId('toast-before'));
+  });
+});
+
+describe('the close', () => {
+  test.each([
+    { name: '`Toast.Close`', close: () => userEvent.click(closeOf('a')) },
+    { name: 'Escape', close: () => userEvent.keyboard('{Escape}') },
+    {
+      name: '`close(id)`',
+      close: async (manager: Manager) => {
+        manager.close('a');
+        await nextTick();
+      },
+    },
+    {
+      name: '`close()`',
+      close: async (manager: Manager) => {
+        manager.close();
+        await nextTick();
+      },
+    },
+    { name: 'a swipe', close: () => swipeDown('a') },
+  ])(
+    'a close by $name gives the focus back to the element that had it, also with another toast open',
+    async ({ close }) => {
+      style('[data-testid="viewport"] { position: fixed; left: 200px; top: 200px; width: 300px }');
+      const { manager } = await mountToasts();
+      await added(manager, { id: 'other', title: 'Other' });
+      byId('toast-before').focus();
+      await addedWithFocus(manager, 'a');
+      await close(manager);
+      await waitFor(() =>
+        expect(manager.toasts.value.some((toast) => toast.id === 'a')).toBe(false),
+      );
+      expect(document.activeElement).toBe(byId('toast-before'));
+    },
+  );
+
+  test('a close by its timer gives the focus back when the focus has no ring', async () => {
+    const { manager } = await mountToasts();
+    await added(manager, { id: 'other', title: 'Other' });
+    const origin = pressTarget();
+    await userEvent.click(origin);
+    expect(document.activeElement).toBe(origin);
+    await addedWithFocus(manager, 'a', { timeout: 200 });
+    expect(closeOf('a').matches(':focus-visible')).toBe(false);
+    await waitFor(() => expect(toastRoot('a')).toBe(null));
+    expect(document.activeElement).toBe(origin);
+  });
+
+  test('a record of `<body>` blurs the focus', async () => {
+    const { manager } = await mountToasts();
+    await added(manager, { id: 'other', title: 'Other' });
+    (document.activeElement as HTMLElement | null)?.blur();
+    await addedWithFocus(manager, 'a');
+    manager.close('a');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test.each([
+    { name: 'on another toast', move: () => toastRoot('other')!.focus() },
+    { name: 'outside the viewport', move: () => byId('toast-after').focus() },
+  ])('a close with the focus $name moves no focus', async ({ move }) => {
+    const { manager } = await mountToasts();
+    await added(manager, { id: 'other', title: 'Other' });
+    byId('toast-before').focus();
+    await addedWithFocus(manager, 'a');
+    move();
+    const focused = document.activeElement;
+    manager.close('a');
+    expect(document.activeElement).toBe(focused);
+  });
+
+  test.each([
+    { name: 'out of the document', change: (element: HTMLElement) => element.remove() },
+    {
+      name: 'disabled',
+      change: (element: HTMLElement) => ((element as HTMLInputElement).disabled = true),
+    },
+  ])(
+    'a close with a record that is $name moves the focus as with no record',
+    async ({ change }) => {
+      const { manager } = await mountToasts();
+      byId('toast-before').focus();
+      await addedWithFocus(manager, 'a');
+      change(byId('toast-before'));
+      manager.close('a');
+      expect(document.activeElement).toBe(viewport());
+    },
+  );
+});
+
+describe('two toasts with `initialFocus`', () => {
+  test('a close of the second gives the focus to the close button of the first; a close of the first then gives it to the element that had it', async () => {
+    const { manager } = await mountToasts();
+    byId('toast-before').focus();
+    await addedWithFocus(manager, 'a');
+    await addedWithFocus(manager, 'b');
+    manager.close('b');
+    expect(document.activeElement).toBe(closeOf('a'));
+    manager.close('a');
+    expect(document.activeElement).toBe(byId('toast-before'));
+  });
+
+  test.each([
+    { name: 'in the same task', update: false },
+    { name: 'during the leave of the first', update: true },
+  ])(
+    'a close of the first with the focus in the second keeps the focus; a close of the second $name gives it to the element that had it before the first',
+    async ({ update }) => {
+      style('.toast-leave-active { transition: opacity 2s } .toast-leave-to { opacity: 0 }');
+      const { manager } = await mountToasts();
+      byId('toast-before').focus();
+      await addedWithFocus(manager, 'a');
+      await addedWithFocus(manager, 'b');
+      const focused = document.activeElement;
+      manager.close('a');
+      expect(document.activeElement).toBe(focused);
+      // An `await` lets Vue update the list, which unmounts the root of the first toast.
+      if (update) await nextTick();
+      manager.close('b');
+      expect(document.activeElement).toBe(byId('toast-before'));
+    },
+  );
+});
+
+describe('the unmount', () => {
+  test.each(['viewport', 'provider'])(
+    'an unmount of the %s with the focus in the toast gives the focus back',
+    async (part) => {
+      const origin = document.body.appendChild(document.createElement('button'));
+      origin.textContent = 'Origin';
+      onTestFinished(() => origin.remove());
+      const list = reactive({ withoutViewport: false });
+      const { manager, unmount } = await mountToasts({ list });
+      origin.focus();
+      await addedWithFocus(manager, 'a');
+      if (part === 'viewport') list.withoutViewport = true;
+      else unmount();
+      await nextTick();
+      expect(document.activeElement).toBe(origin);
+    },
+  );
+});

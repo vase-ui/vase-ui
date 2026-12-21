@@ -38,6 +38,14 @@ export interface ToastObject<Data extends object = any> {
    * @default 'low'
    */
   priority?: 'low' | 'high' | undefined;
+  /**
+   * The toast takes the focus when its root shows: the element with `autofocus` in the toast, else
+   * its enabled `Toast.Close`, else the root. When the toast closes with the focus in it, the focus
+   * returns to the element that had it before. Use it only for a toast that answers an action of the
+   * user and needs an answer.
+   * @default false
+   */
+  initialFocus?: boolean | undefined;
   /** The number of updates of the toast. */
   updateKey?: number | undefined;
   /** The toast is over the `limit` of the provider. */

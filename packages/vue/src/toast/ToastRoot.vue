@@ -2,6 +2,7 @@
 import {
   computed,
   mergeProps,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   onScopeDispose,
@@ -14,11 +15,16 @@ import {
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
-import { contains } from '../common/shadowDom';
+import { closest, contains } from '../common/shadowDom';
 import { isComposing, shadowRootsOf } from '../popup/layer';
 import { hasContent } from './label';
 import { injectToastProvider } from './provider';
-import { provideToastRoot, type ToastLabelPart, type ToastRootForParts } from './root';
+import {
+  provideToastRoot,
+  type ToastClosePart,
+  type ToastLabelPart,
+  type ToastRootForParts,
+} from './root';
 import { useToastSwipe } from './swipe';
 import type { SwipeDirection, ToastRootProps, ToastRootState } from './types';
 
@@ -75,6 +81,21 @@ function measure() {
 }
 onMounted(measure);
 
+const closes = new Set<ToastClosePart>();
+onMounted(() => {
+  if (!props.toast.initialFocus) return;
+  // A child can change its attributes in a later update of this flush (`popup/focus.ts`).
+  void nextTick(() => {
+    const root = element.value;
+    if (!root || !isOpen() || closest(root, '[inert]')) return;
+    const close = [...closes].find((part) => part.element && !part.disabled)?.element;
+    provider.takeFocus(
+      props.toast.id,
+      root.querySelector<HTMLElement>('[autofocus]') ?? close ?? root,
+    );
+  });
+});
+
 const context: ToastRootForParts = {
   get toast() {
     return props.toast;
@@ -98,6 +119,10 @@ const context: ToastRootForParts = {
     const entry = { kind, label };
     labels.value = [...labels.value, entry];
     return () => (labels.value = labels.value.filter((each) => each !== entry));
+  },
+  addClose(close) {
+    closes.add(close);
+    return () => closes.delete(close);
   },
   measure,
 };
