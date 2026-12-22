@@ -4,11 +4,11 @@
 
 Vase UI is a port, so the people on this page did the hard part before we started. They spent years on focus management, screen readers and browser bugs. We carried their work across, and we thank each of them.
 
-Each list is GitHub's contributor list of the project, read on `2026-12-16` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
+Each list is GitHub's contributor list of the project, read on `2026-12-22` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
 
 ## Base UI
 
-The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `f4b2a21c6fd872ac9577b124934d8bd27ea7894c`. Vase UI is a port of Base UI.
+The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `da25c1923989c2deea275eb4e807c21c52ad414e`. Vase UI is a port of Base UI.
 
 - [atomiks](https://github.com/atomiks)
 - [Michał Dudak](https://github.com/michaldudak)
@@ -27,8 +27,8 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `f4b
 - [Benny Joo](https://github.com/hbjORbj)
 - [Lukas Tyla](https://github.com/LukasTy)
 - [Flavien DELANGLE](https://github.com/flaviendelangle)
-- [mapache-salvaje](https://github.com/mapache-salvaje)
 - [Jenna Smith](https://github.com/jjenzz)
+- [mapache-salvaje](https://github.com/mapache-salvaje)
 - [Rom Grk](https://github.com/romgrk)
 - [yyh](https://github.com/lyzno1)
 - [Danilo Leal](https://github.com/danilo-leal)
@@ -40,10 +40,10 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `f4b
 - [Ali Sasani Babak](https://github.com/alisasanib)
 - [Thiago Rodrigues](https://github.com/CiscoFran10)
 - [GitStart](https://github.com/gitstart)
+- [Bernardo Belchior](https://github.com/bernardobelchior)
 - [coi](https://github.com/lunaxislu)
 - [Matheus Wichman](https://github.com/m4theushw)
 - [TinaSay](https://github.com/TinaSay)
-- [Bernardo Belchior](https://github.com/bernardobelchior)
 - [Seongmin Choi](https://github.com/seongminn)
 - [Varun Mulay](https://github.com/varunmulay22)
 - [Alexandre Fauquette](https://github.com/alexfauquette)
@@ -51,6 +51,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `f4b
 - [Marco Moretti](https://github.com/marcosvega91)
 - [Matt](https://github.com/mbrookes)
 - [Sarthak Malik](https://github.com/sarthakmalik0810)
+- [sqa2022](https://github.com/sqa2022)
 - [Artur Bień](https://github.com/arturbien)
 - [Victor He](https://github.com/HeVictor)
 - [Matt Rothenberg](https://github.com/mattrothenberg)
@@ -68,7 +69,6 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `f4b
 - [Minh Nguyen](https://github.com/NMinhNguyen)
 - [Oliver Beattie](https://github.com/obeattie)
 - [Alexandru Ţurcanu](https://github.com/pondorasti)
-- [sqa2022](https://github.com/sqa2022)
 - [Anton Kharkhonov](https://github.com/akharkhonov)
 - [Ali Assar](https://github.com/aliassar)
 - [Andy Hook](https://github.com/andy-hook)
@@ -239,6 +239,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `f4b
 - [Priyanshu Kumar](https://github.com/lord-0011)
 - [Minha Kang](https://github.com/m2na7)
 - [Makien Osman](https://github.com/makeeno)
+- [Joey Stroud](https://github.com/MalyisGreat)
 - [Marc Pacheco García](https://github.com/marcpachecog)
 - [Mariana Yanez](https://github.com/marianayap)
 - [Mariana Castro](https://github.com/maricastroc)
@@ -359,6 +360,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `f4b
 - [Nick](https://github.com/XeTrinity)
 - [YuGilJong](https://github.com/XionWCFM)
 - [Yash Thakur](https://github.com/yash-thakur)
+- [Yohannes Mariam](https://github.com/ymariam1)
 - [Yona Alexander Voss-Andreae](https://github.com/Yonava)
 - [Zach Parks](https://github.com/ZachCMP)
 - [zignis](https://github.com/zignis)
@@ -366,7 +368,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `f4b
 
 ## Floating UI
 
-The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/floating-ui) at commit `c3042f1f37d96dfadff1d8894daa31e120d89ed4`. Base UI ported its popup modules from Floating UI.
+The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/floating-ui) at commit `799dfa3c01a50f6e777ea5bf543e5d9865f4cc9c`. Base UI ported its popup modules from Floating UI.
 
 - [atomiks](https://github.com/atomiks)
 - [Federico Zivolo](https://github.com/FezVrasta)
@@ -409,7 +411,6 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [Allex](https://github.com/allex)
 - [Mateusz Burzyński](https://github.com/Andarist)
 - [andreas](https://github.com/andreasvirkus)
-- [Ankit Parekh](https://github.com/AnkitParekh007)
 - [Arya Asemanfar](https://github.com/arya)
 - [atlas-Fox](https://github.com/atlas-Fox)
 - [Aviv Nakar](https://github.com/aviv-skillset)
@@ -423,9 +424,11 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [GEARLESS JOE](https://github.com/berber1016)
 - [Bingen Galartza Iparragirre](https://github.com/bgalartza)
 - [Alex Yang](https://github.com/blueputty01)
+- [沙雕的小鱼儿 boyfeiyu](https://github.com/boyfeiyu)
 - [chirokas](https://github.com/chirokas)
 - [Christopher Hoage](https://github.com/chrishoage)
 - [Chris Hoyle](https://github.com/chrishoyle)
+- [Kaushik](https://github.com/cosmoh8sgrass)
 - [cwtuan](https://github.com/cwtuan)
 - [Daniel Griffiths](https://github.com/danielbgriffiths)
 - [Daniëlle Huisman](https://github.com/DanielleHuisman)
@@ -434,6 +437,7 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [diaz-camilo](https://github.com/diaz-camilo)
 - [dirkjf](https://github.com/dirkjf)
 - [D S](https://github.com/dzshch)
+- [Ed Ancerys](https://github.com/EdAncerys)
 - [Ed S](https://github.com/edg2s)
 - [Eduardo Olmedo](https://github.com/EduardoDevOlmedo)
 - [Nick Ribal](https://github.com/elektronik2k5)
@@ -462,6 +466,7 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [Sergiu Cazac](https://github.com/kilobyte2007)
 - [Kirk Ouimet](https://github.com/kirkouimet)
 - [Dmitry Kokovtsev](https://github.com/kokovtsev)
+- [Konstantin Lobov](https://github.com/kos33rd)
 - ktmouk
 - [ling1726](https://github.com/ling1726)
 - [lio-mengxiang](https://github.com/lio-mengxiang)
@@ -498,6 +503,7 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [Sonu Kapoor](https://github.com/sonukapoor)
 - [Subin Kim](https://github.com/sudosubin)
 - [Tom Van Rompaey](https://github.com/tvanro)
+- [Twiink](https://github.com/Twiink)
 - [Alexey Istomin](https://github.com/webistomin)
 - [우혁](https://github.com/wo-o29)
 - [Wojtek Szydlak](https://github.com/wszydlak)

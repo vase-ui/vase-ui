@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026.12.5
+
+Same Base UI release and commit as 2026.12.4.
+
+### Added
+
+- The toast option `initialFocus` moves the focus into the toast when its root shows. The focus goes to the element with `autofocus` in the toast, else to its enabled `Toast.Close`, else to the root. When the toast closes or `Toast.Viewport` unmounts with the focus in the toast, the focus returns to the element that had it before. This also applies while other toasts are open. Use it only for a toast that answers an action of the user and needs an answer. ([#953](https://github.com/vase-ui/vase-ui/pull/953))
+
+### Fixed
+
+- In `Combobox` and `Autocomplete`, the highlight stays on its item when items come or go before it. When the highlighted item goes, no item has the highlight, unless `autoHighlight` is `'always'`. At a refetch, an item keeps its element and its highlight when the root knows a primitive ID for it. The ID is the `getValue` of `createItems()`, the result of `itemToStringValue`, or a primitive `value` of a `{ value, label }` item. In a list of groups, key each item in the `v-for` of its group by this ID. ([#950](https://github.com/vase-ui/vase-ui/pull/950))
+- With `autoHighlight: 'always'`, `Autocomplete` gives the highlight to the first item when the open list has items and no item has the highlight. This includes items that come after the open, a highlighted item that goes and a pointer that leaves the list. After the pointer leaves, the list does not scroll. A `virtualized` list gives this highlight only at the open and after a typed text. ([#950](https://github.com/vase-ui/vase-ui/pull/950))
+- A mouse press can close the last open popup, such as a press outside a `Combobox`. After that press, a popup that opens later closes when the focus leaves it, such as at Tab. ([#952](https://github.com/vase-ui/vase-ui/pull/952))
+
+### Performance
+
+- `Slider`, `Meter`, `Progress`, `NumberField` and the date and time parts share one `Intl` formatter for each locale and options. A mount or a render does not make a new formatter for a locale and options that a part used before. Each cache of formatters, and the cache of item filters, keeps at most 100 entries. Over 6 alternating runs of 10 rounds with the virtual DOM, the median time of `Slider.mount` fell from 117.0 to 113.0 ms in Chromium. In Firefox it fell from 66.0 to 62.1 ms. ([#949](https://github.com/vase-ui/vase-ui/pull/949))
+
+### Size
+
+The first two rows give the package size. The unpacked package includes the Vapor sources. The last three rows sum the default public entries, each built with Vue as an external module. These sums exclude the Vapor build.
+
+| Measure                  | 2026.12.4 (B) | 2026.12.5 (B) |
+| ------------------------ | ------------: | ------------: |
+| Packed                   |     1,000,705 |     1,005,681 |
+| Unpacked                 |     4,789,757 |     4,806,910 |
+| Vapor sources (unpacked) |     2,350,972 |     2,361,315 |
+| Raw                      |     2,355,250 |     2,365,532 |
+| gzip                     |       776,090 |       780,146 |
+| Brotli                   |       677,506 |       680,388 |
+
 ## 2026.12.4
 
 Same Base UI release and commit as 2026.12.3.
