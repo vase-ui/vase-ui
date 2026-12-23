@@ -11,6 +11,7 @@ import PickerPartAlone from '../../test/fixtures/PickerPartAlone.vue';
 import { mockToday } from '../../test/mockBrowserToday';
 import { mount, mountError, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
+import { waitSingleFrame } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
 
 type Props = Record<string, unknown>;
@@ -97,6 +98,41 @@ async function fill(input: HTMLInputElement, text: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }));
   await settle();
 }
+
+describe('the place of the popup', () => {
+  test('a month with 5 weeks after a month with 6 weeks keeps the popup on its side', async () => {
+    const { group } = await mountPicker({
+      root: { locale: 'en-US', defaultOpen: true, defaultValue: day('2026-08-18') },
+      calendar: { today: day('2026-08-18') },
+    });
+    await opened();
+    const [previous, next] = popup()!.querySelectorAll('button');
+    const press = async (button: HTMLElement, weeks: number) => {
+      button.click();
+      await waitFor(() => expect(popup()!.querySelectorAll('tbody tr')).toHaveLength(weeks));
+    };
+    const height = () => popup()!.getBoundingClientRect().height;
+    const six = height();
+    await press(next!, 5);
+    const five = height();
+    expect(six).toBeGreaterThan(five);
+    await press(previous!, 6);
+    // The room under the field holds 5 weeks, and not 6 weeks.
+    const room = (five + six) / 2 + 5;
+    group.style.cssText = `position: fixed; left: 20px; bottom: ${room}px`;
+    const side = () => positioner()!.dataset.side;
+    await waitFor(() => expect(side()).toBe('top'));
+    for (const [button, weeks] of [
+      [next!, 5],
+      [previous!, 6],
+      [next!, 5],
+    ] as const) {
+      await press(button, weeks);
+      for (let frame = 0; frame < 5; frame += 1) await waitSingleFrame();
+      expect(side()).toBe('top');
+    }
+  });
+});
 
 describe('the parts', () => {
   test('the root renders no element; the field is the group of DateField; the trigger is the button of Popover', async () => {

@@ -61,6 +61,8 @@ Import the component and assemble its parts:
 
 Give the `z-index` of the popup to `Popover.Positioner`: see [Portals](/quick-start#portals).
 
+An open popup keeps its side while it fits there, also when its content changes. A new `side`, `align`, `anchor` or `collisionAvoidance` of `Popover.Positioner`, a move to another trigger and a new open choose the side again.
+
 ## Examples
 
 ### Opening on hover
