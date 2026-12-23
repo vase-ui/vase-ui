@@ -3,7 +3,10 @@ import { useTemplateRef, type PropType } from 'vue';
 import { DateField } from '../../src/date-field';
 import StyledButton from './StyledButton.vue';
 
-defineProps({ date: Object as PropType<Record<string, unknown>> });
+defineProps({
+  date: Object as PropType<Record<string, unknown>>,
+  segmentAttrs: Object as PropType<Record<string, unknown>>,
+});
 const root = useTemplateRef('root');
 const input = useTemplateRef('input');
 const clear = useTemplateRef('clear');
@@ -21,7 +24,12 @@ defineExpose({ root, input, clear });
           :data-empty-field="state.empty"
         >
           <template v-for="(segment, index) in segments" :key="index">
-            <DateField.Segment v-if="segment.editable" :segment="segment" class="Part">
+            <DateField.Segment
+              v-if="segment.editable"
+              :segment="segment"
+              class="Part"
+              v-bind="segmentAttrs"
+            >
               <template #element="slot">
                 <input
                   v-bind="slot.props"

@@ -3,6 +3,7 @@ import { mergeProps, useAttrs } from 'vue';
 import { useDateTimeFieldSegment } from '../common/date-time-field/segment';
 import { useAttributesAfterMount } from '../common/writeAttributes';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { joinDescribedBy } from '../field/control';
 import type { DateFieldSegmentProps, DateFieldSegmentState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -14,14 +15,14 @@ defineSlots<{
 
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLInputElement>();
-const { state, ownProps } = useDateTimeFieldSegment(() => props.segment, element);
+const { state, ownProps, description } = useDateTimeFieldSegment(() => props.segment, element);
 
 useAttributesAfterMount(element, elementProps);
 
 defineExpose({ element });
 
 function elementProps() {
-  return mergeProps(ownProps.value, attrs);
+  return mergeProps(ownProps.value, joinDescribedBy(attrs, description));
 }
 </script>
 

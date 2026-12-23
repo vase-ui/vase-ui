@@ -48,6 +48,15 @@ export function useDateTimeFieldSegment(
     { flush: 'sync' },
   );
 
+  const isFirst = computed(() => field.segments.find((item) => item.editable)?.type === type.value);
+  // A segment that says that it is invalid also says why. Else only the first segment has the
+  // description, so that a move between segments does not repeat it.
+  const description = {
+    get describedBy() {
+      return field.invalid || isFirst.value ? field.describedBy : undefined;
+    },
+  };
+
   const state = computed<DateTimeFieldSegmentState>(() => ({
     ...field.state,
     type: type.value,
@@ -219,9 +228,8 @@ export function useDateTimeFieldSegment(
 
   const ownProps = computed(() => {
     const current = view.value;
-    const first = field.segments.find((item) => item.editable)?.type === type.value;
     return {
-      id: first ? field.id : undefined,
+      id: isFirst.value ? field.id : undefined,
       type: 'text',
       role: 'spinbutton',
       inputmode: type.value === 'dayPeriod' ? 'text' : 'numeric',
@@ -289,5 +297,5 @@ export function useDateTimeFieldSegment(
     };
   });
 
-  return { state, ownProps };
+  return { state, ownProps, description };
 }

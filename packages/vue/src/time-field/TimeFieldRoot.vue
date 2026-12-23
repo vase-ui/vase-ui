@@ -24,6 +24,7 @@ const inputElement = shallowRef<HTMLInputElement | null>(null);
 const root = useDateTimeFieldRoot<Value>({
   family: 'time',
   props,
+  attrs,
   element,
   inputElement,
   emitChange: (value, details) => emit('valueChange', value, details),
@@ -44,11 +45,11 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="as" v-if="as" v-bind="root.groupProps(attrs)" :ref="setElement">
+  <component :is="as" v-if="as" v-bind="root.groupProps()" :ref="setElement">
     <slot :state="root.state.value" />
     <input v-bind="root.inputProps()" :ref="setInput" />
   </component>
-  <div v-else v-bind="root.groupProps(attrs)" :ref="setElement">
+  <div v-else v-bind="root.groupProps()" :ref="setElement">
     <slot :state="root.state.value" />
     <input v-bind="root.inputProps()" :ref="setInput" />
   </div>

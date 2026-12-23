@@ -150,12 +150,14 @@ function granularityOfField(
 export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
   family: 'date' | 'time';
   props: DateTimeFieldRootOptions;
+  /** The attributes of the developer for the group element. */
+  attrs: Record<string, unknown>;
   element: Readonly<Ref<HTMLElement | null>>;
   inputElement: Readonly<Ref<HTMLInputElement | null>>;
   emitChange(value: Value | null, details: DateTimeFieldChangeEventDetails): void;
   emitModel(value: Value | null): void;
 }) {
-  const { family, props, inputElement } = options;
+  const { family, props, attrs, inputElement } = options;
   const field = inject(fieldKey, null);
   const host = inject(dateTimeFieldHostKey, null);
   // The label and the messages of the field can come after the root.
@@ -659,6 +661,10 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     get invalid() {
       return state.value.valid === false;
     },
+    get describedBy() {
+      const ids = joinDescribedBy(attrs, field)['aria-describedby'];
+      return typeof ids === 'string' ? ids : undefined;
+    },
     get digits() {
       return digits.value;
     },
@@ -712,7 +718,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
   return {
     state,
     /** The attributes of the group element, with the attributes of the developer. */
-    groupProps(attrs: Record<string, unknown>) {
+    groupProps() {
       const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
       return mergeProps(
         {

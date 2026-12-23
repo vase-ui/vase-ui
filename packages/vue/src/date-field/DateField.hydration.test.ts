@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
+import DateFieldInField from '../../test/fixtures/DateFieldInField.vue';
 import DateTimeFieldsOnServer from '../../test/fixtures/DateTimeFieldsOnServer.vue';
 import { extraItemMessages, hydrateInFrame } from '../../test/hydrateInFrame';
 import { hydrate, renderOnServer } from '../../test/render';
@@ -22,6 +23,19 @@ describe('server render and hydration', () => {
     const group = root.querySelector('[role="group"]')!;
     expect(group).toHaveAttribute('aria-labelledby', root.querySelector('label')!.id);
     expect(group).toHaveAttribute('aria-describedby', 'description');
+  });
+
+  test('the server HTML of an invalid field gives each segment the ids of the group, and the hydration keeps them', async () => {
+    const props = { field: { invalid: true } };
+    const root = await renderOnServer('DateFieldInField', props);
+    const ids = () =>
+      [root.querySelector('[role="group"]')!, ...segmentsOf(root)].map((element) =>
+        element.getAttribute('aria-describedby'),
+      );
+    expect(ids()).toEqual(Array.from({ length: 4 }, () => 'description error'));
+    hydrate(DateFieldInField, props, root);
+    await nextTick();
+    expect(ids()).toEqual(Array.from({ length: 4 }, () => 'description error'));
   });
 
   test('the server HTML has each segment with its text and attributes, each literal and the form input; the hydration keeps each element', async () => {
