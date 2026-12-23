@@ -79,6 +79,18 @@ function centerOf(element: Element) {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
+/**
+ * Gives the next press the time `latest` when it comes later: a command can take some seconds on a
+ * busy machine. The press stays real, so the browser moves the focus at its `mousedown`.
+ */
+function limitPressTime(latest: number) {
+  function limit(event: PointerEvent) {
+    if (event.timeStamp > latest) Object.defineProperty(event, 'timeStamp', { value: latest });
+  }
+  window.addEventListener('pointerdown', limit, { capture: true, once: true });
+  onTestFinished(() => window.removeEventListener('pointerdown', limit, true));
+}
+
 /** Opens the menu with Enter on the trigger: the first item has the focus. */
 async function openWithKeyboard(trigger: HTMLElement, first = 'a') {
   trigger.focus();
@@ -695,9 +707,14 @@ describe('press, drag, release', () => {
   });
 
   test('a press that keeps open a menu that a hover opened gives the popup the focus and starts no drag: a release outside keeps the menu', async () => {
-    const { trigger } = await mountMenu({ trigger: { openOnHover: true, delay: 0 } });
+    let openedAt = 0;
+    const { trigger } = await mountMenu({
+      root: { onOpenChange: () => (openedAt = performance.now()) },
+      trigger: { openOnHover: true, delay: 0 },
+    });
     await userEvent.hover(trigger);
     const element = await opened();
+    limitPressTime(openedAt + 499);
     const press = await holdPress(trigger);
     expect(active()).toBe(element);
     await press.release({ x: 2, y: window.innerHeight - 2 });
@@ -2720,10 +2737,15 @@ describe('more of the trigger', () => {
   });
 
   test('a press in the first 500 ms after a hover open keeps the menu open and makes it modal; a later press closes it', async () => {
-    const { trigger } = await mountMenu({ trigger: { openOnHover: true, delay: 0 } });
+    let openedAt = 0;
+    const { trigger } = await mountMenu({
+      root: { onOpenChange: () => (openedAt = performance.now()) },
+      trigger: { openOnHover: true, delay: 0 },
+    });
     await userEvent.hover(trigger);
     await opened();
     expect(document.querySelector(BLOCK)).toBe(null);
+    limitPressTime(openedAt + 499);
     await userEvent.click(trigger);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(popup()).not.toBe(null);

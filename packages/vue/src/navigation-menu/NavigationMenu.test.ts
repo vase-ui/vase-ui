@@ -1492,7 +1492,7 @@ describe('a popup in a <Transition>', () => {
     const log = new Set<string>();
     mount(NavigationMenuInTransition, {
       root: { delay: 60, closeDelay: 60 },
-      popup: { class: 'slow' },
+      popup: { class: 'slow long-leave' },
       log,
     });
     await nextTick();
@@ -1502,8 +1502,13 @@ describe('a popup in a <Transition>', () => {
     await finishAnimations(first);
     await waitFor(() => expect(log.has('after-enter')).toBe(true));
     await userEvent.hover(get('link-blog'));
-    await waitFor(() => expect(shownOpacity(first)).toBeLessThan(0.8));
-    const atOpen = shownOpacity(first);
+    await waitFor(() => expect(first.getAnimations()).toHaveLength(1));
+    first.getAnimations()[0]!.currentTime = 30_000;
+    // The leave goes on until the hover comes, which can take some seconds on a busy machine. The
+    // capture listener reads the opacity before the listener of the trigger opens the menu.
+    let atOpen = Number.NaN;
+    const readOpacity = () => (atOpen = shownOpacity(first));
+    get('trigger-two').addEventListener('pointerenter', readOpacity, { capture: true, once: true });
     await userEvent.hover(get('trigger-two'));
     await shows('two');
     const [frames = []] = await opacityUntilRest([first]);
