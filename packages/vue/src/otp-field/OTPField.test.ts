@@ -606,6 +606,20 @@ describe('Enter', () => {
     expect(log).toEqual([]);
   });
 
+  test.each(['date', 'month', 'week', 'time', 'datetime-local'])(
+    'with no submit button and an input of the type %s in the form, Enter submits the form',
+    async (type) => {
+      const { slots, form } = await mountField({ root: { defaultValue: '123456' } });
+      const input = form.appendChild(document.createElement('input'));
+      input.type = type;
+      const log: string[] = [];
+      form.addEventListener('submit', () => log.push('submit'));
+      await press(slots[0]!, '{Enter}');
+      // A browser without the type has a text input, which blocks the submit.
+      expect(log).toEqual(input.type === 'text' ? [] : ['submit']);
+    },
+  );
+
   test('Enter in a composition, and the key 229 after it, submit nothing', async () => {
     const { slots, form } = await mountField();
     const log: string[] = [];

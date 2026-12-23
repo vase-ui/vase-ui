@@ -296,6 +296,21 @@ describe('implicit submission', () => {
     }
     expect(submits).toEqual([1, 0, 1]);
   });
+
+  test.each(['date', 'month', 'week', 'time', 'datetime-local'])(
+    'Enter in a text input submits a form with no submit button when an input of the type %s is beside it; a browser without the type has a text input, which blocks the submit',
+    async (type) => {
+      const form = html(`<form><input><input type="${type}"></form>`).querySelector('form')!;
+      let submits = 0;
+      form.addEventListener('submit', () => submits++);
+      const [text, other] = form.querySelectorAll('input');
+      text!.focus();
+      await userEvent.keyboard('{Enter}');
+      await timer();
+      // Firefox has no `month` and no `week`, and WebKit on Linux has no `week`.
+      expect(submits).toBe(other!.type === 'text' ? 0 : 1);
+    },
+  );
 });
 
 describe('text input events', () => {
