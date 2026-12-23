@@ -9,6 +9,8 @@ type Scene = {
   shown: boolean;
   open: boolean;
   portal: boolean;
+  /** The popup part of the first dialog. */
+  popup: boolean;
   /** A second dialog is in the popup of the first. */
   child: boolean;
   /** A new key replaces the popup of the second dialog. */
@@ -25,6 +27,8 @@ defineProps({
   popup: Object as PropType<Props>,
   /** The popup of the first dialog has a leave of 50 ms. */
   leave: Boolean,
+  /** The `modal` of the second dialog, else the one of the first. */
+  childModal: { type: Boolean, default: undefined },
 });
 </script>
 
@@ -40,6 +44,7 @@ defineProps({
     <Dialog.Portal v-if="scene.portal">
       <Transition name="dialog-shown-open" :css="leave">
         <Dialog.Popup
+          v-if="scene.popup"
           data-testid="popup"
           style="position: fixed; left: 200px; top: 100px"
           v-bind="popup"
@@ -48,7 +53,7 @@ defineProps({
           <Dialog.Root
             v-if="scene.child"
             open
-            :modal="modal"
+            :modal="childModal ?? modal"
             @update:open="scene.set('child', false)"
           >
             <Dialog.Portal>

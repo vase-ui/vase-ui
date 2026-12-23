@@ -524,6 +524,7 @@ function mountShown(shown: boolean, props: Props = {}) {
     shown,
     open: true,
     portal: true,
+    popup: true,
     child: false,
     childKey: 0,
     set: (name: 'shown' | 'child', value: boolean) => (scene[name] = value),
@@ -629,6 +630,21 @@ describe('the focus of a dialog that unmounts while it is open', () => {
       scene.open = false;
       await closed();
       await waitFor(() => expect(get('other')).toHaveFocus());
+    },
+  );
+
+  test.each([
+    { name: 'a nested dialog', childModal: false },
+    { name: 'a modal nested dialog', childModal: true },
+  ])(
+    'goes from $name to the target of the parent when the popup of the parent unmounts with a leave, in which it is inert',
+    async ({ childModal }) => {
+      const { scene } = await openShownChild({ modal: false, childModal, leave: true });
+      scene.popup = false;
+      await nextTick();
+      expect(get('popup')).toHaveAttribute('inert');
+      await closed();
+      expect(get('opener')).toHaveFocus();
     },
   );
 

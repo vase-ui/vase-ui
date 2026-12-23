@@ -84,7 +84,12 @@ export function usePopupElement(
   focus?: PopupFocus,
 ) {
   onBeforeUnmount(() => {
-    if (element.value && element.value === root.popup) root.beforePopupUnmount?.();
+    const popup = element.value;
+    if (!popup) return;
+    if (popup === root.popup) root.beforePopupUnmount?.();
+    // In a leave after an unmount, the popup of an open root is `inert` as after a close. So no key
+    // or press reaches it, and an element in it is no target of the focus.
+    popup.setAttribute('inert', '');
   });
   watch(
     element,

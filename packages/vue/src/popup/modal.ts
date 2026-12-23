@@ -33,9 +33,9 @@ export function useModalLayer(root: PopupRoot, rules: () => LayerRules): Layer {
 // of the last layer.
 let hideScope: EffectScope | undefined;
 const written = new Map<Element, 'inert' | 'aria-hidden'>();
-// The root of each marked element of a layer below. A part of a closed root writes `inert` itself
-// for its leave, so the layer leaves that attribute there.
-const rootsOfMarks = new WeakMap<Element, PopupRoot>();
+// The layer of each marked element of a layer below. A part of a closed root, and a popup part that
+// unmounts, writes `inert` itself for its leave, so the layer leaves that attribute there.
+const layersOfMarks = new WeakMap<Element, Layer>();
 
 function startHide() {
   if (hideScope) return;
@@ -97,11 +97,11 @@ function writeHide(next: {
   }
   for (const [element, attribute] of written) {
     if (wanted.get(element) === attribute) continue;
-    if (attribute !== 'inert' || rootsOfMarks.get(element)?.open !== false) {
-      element.removeAttribute(attribute);
-    }
+    const owner = layersOfMarks.get(element);
+    const leaves = owner && !(owner.root.open && layerElements(owner).includes(element));
+    if (attribute !== 'inert' || !leaves) element.removeAttribute(attribute);
     written.delete(element);
-    rootsOfMarks.delete(element);
+    layersOfMarks.delete(element);
   }
   const layers = openLayers();
   for (const [element, attribute] of wanted) {
@@ -109,7 +109,7 @@ function writeHide(next: {
     element.setAttribute(attribute, attribute === 'inert' ? '' : 'true');
     written.set(element, attribute);
     const owner = layers.find((layer) => layerElements(layer).includes(element));
-    if (owner) rootsOfMarks.set(element, owner.root);
+    if (owner) layersOfMarks.set(element, owner);
   }
   if (layers.length === 0) {
     hideScope?.stop();
