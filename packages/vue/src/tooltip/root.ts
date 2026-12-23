@@ -69,13 +69,13 @@ export const innerTriggerEvents = new WeakSet<Event>();
 
 /**
  * The `instant` state of a change of a popup that opens on hover: `'focus'` after an open by the
- * focus, `'dismiss'` after a close by Escape or by a press on the trigger. A change by the hover
- * removes the value, and each other change keeps it.
+ * focus, `'dismiss'` after a close by Escape or by a press on the trigger. A change by the hover or
+ * by code removes the value, and each other change keeps it.
  */
 export function hoverPopupInstant(open: boolean, reason: string, previous: string | undefined) {
   if (open && reason === 'trigger-focus') return 'focus';
   if (!open && (reason === 'trigger-press' || reason === 'escape-key')) return 'dismiss';
-  if (reason === 'trigger-hover') return undefined;
+  if (reason === 'trigger-hover' || reason === 'imperative-action') return undefined;
   return previous;
 }
 

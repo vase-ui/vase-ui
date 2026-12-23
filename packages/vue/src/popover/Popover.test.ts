@@ -794,6 +794,42 @@ describe('in the DOM', () => {
     expect(second).toHaveAttribute('data-instant', 'focus');
   });
 
+  test('a popup that the parent opens has no `data-instant`; the close by Escape before it has `dismiss`, also when the parent shows it later', async () => {
+    const root = reactive<Props>({ open: true });
+    root['onUpdate:open'] = (open: boolean) => setTimeout(() => (root.open = open), 20);
+    mount(PopoverInTransition, { root });
+    const element = await opened();
+    const atLeave = readWhen(
+      () => element.classList.contains('pop-leave-active'),
+      () => element.getAttribute('data-instant'),
+    );
+    await userEvent.keyboard('{Escape}');
+    expect(await atLeave).toBe('dismiss');
+    await closed();
+    const atOpen = readWhen(
+      () => !!popup(),
+      () => popup()!.getAttribute('data-instant'),
+    );
+    root.open = true;
+    expect(await atOpen).toBe(null);
+  });
+
+  test('a popup that the parent closes leaves with no `data-instant` after a key opened it', async () => {
+    const root = reactive<Props>({ open: false });
+    root['onUpdate:open'] = (open: boolean) => (root.open = open);
+    mount(PopoverInTransition, { root });
+    byTestId('trigger').focus();
+    await userEvent.keyboard('{Enter}');
+    const element = await opened();
+    expect(element).toHaveAttribute('data-instant', 'click');
+    const atLeave = readWhen(
+      () => element.classList.contains('pop-leave-active'),
+      () => element.getAttribute('data-instant'),
+    );
+    root.open = false;
+    expect(await atLeave).toBe(null);
+  });
+
   test('a kept popup that closes and opens again stays when `keepMounted` turns off', async () => {
     const portal = reactive({ keepMounted: true });
     const { trigger } = await mountPopover({ root: { defaultOpen: true }, portal });

@@ -58,12 +58,13 @@ const contexts = new WeakMap<PopupRoot, PreviewCardRootContext>();
 
 /**
  * The `instant` state of a popup that opens on hover: `'focus'` after an open by the focus,
- * `'dismiss'` after a close by Escape, none after a hover. Each other reason keeps the value.
+ * `'dismiss'` after a close by Escape, none after a hover or a change by code. Each other reason
+ * keeps the value.
  */
 export function hoverPopupInstant(open: boolean, reason: string, instant: string | undefined) {
   if (open && reason === 'trigger-focus') return 'focus';
   if (!open && reason === 'escape-key') return 'dismiss';
-  if (reason === 'trigger-hover') return undefined;
+  if (reason === 'trigger-hover' || reason === 'imperative-action') return undefined;
   return instant;
 }
 
