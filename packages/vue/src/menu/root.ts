@@ -325,7 +325,7 @@ export function useMenuRoot<Payload>(
     finalFocus: () => {
       if (root.popupFocus?.finalFocus !== undefined) return root.popupFocus.finalFocus;
       // The focus went to another menu, or to the place of the press.
-      if (root.reason === 'sibling-open') return false;
+      if (root.reason === 'sibling-open') return closedWithParent;
       if (kind.value === 'menubar' && root.reason === 'outside-press') return false;
       return parent?.filter?.input.value ?? undefined;
     },
@@ -335,6 +335,16 @@ export function useMenuRoot<Payload>(
     beforeTarget: () => parent?.filter?.input.value,
     exit: () => context.rootMenu.root,
   });
+
+  // A menu that closes with no event of the user closes its submenus with `sibling-open` too. Its own
+  // rules then apply to the focus in them. A submenu closes before its parent, so `focus.ts` calls
+  // this after the update.
+  function closedWithParent() {
+    for (let menu = parent; menu && !menu.root.open; menu = menu.parent) {
+      if (menu.root.reason !== 'sibling-open') return true;
+    }
+    return false;
+  }
 
   function highlightEdge(edge: 'first' | 'last') {
     const item = list.edge(edge);

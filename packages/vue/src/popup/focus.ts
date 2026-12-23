@@ -422,15 +422,17 @@ export function usePopupFocus(
     const target = resolveFinalFocus();
     if (target === false) return null;
     const doc = ownerDocument(popup);
-    const moved = focusFirst(doc, popup, [
+    let moved = focusFirst(doc, popup, [
       target === true ? null : tabStopOf(target, popup),
       ...ownTargets(),
     ]);
-    if (moved) return moved;
     // A parent that closes in the same task, such as a menu and its submenu, applies its own close
     // rules and `finalFocus`.
-    if (parent?.closing) return parent.settleFromChild(popup);
-    return focusFirst(doc, popup, inherited);
+    moved ??= parent?.closing ? parent.settleFromChild(popup) : focusFirst(doc, popup, inherited);
+    // While a modal child in this popup is open, each target is `inert`. The child then gives the
+    // focus back when it unmounts with this popup.
+    if (chain && !moved) chain.settled = false;
+    return moved;
   }
 
   function settleFromChild(childPopup: HTMLElement): HTMLElement | null {

@@ -11,13 +11,14 @@ defineProps({
   submenus: Boolean,
   portal: Object as PropType<Props>,
   positioner: Object as PropType<Props>,
+  popup: Object as PropType<Props>,
 });
 </script>
 
 <template>
   <Menu.Portal v-bind="portal">
     <Menu.Positioner :data-testid="`${menu}-positioner`" v-bind="positioner">
-      <Menu.Popup :data-testid="`${menu}-popup`">
+      <Menu.Popup :data-testid="`${menu}-popup`" v-bind="popup">
         <Menu.Item :data-key="`${menu}-1`">{{ menu }} 1</Menu.Item>
         <Menu.Item :data-key="`${menu}-2`">{{ menu }} 2</Menu.Item>
         <Menu.SubmenuRoot v-if="submenus && menu === 'file'">

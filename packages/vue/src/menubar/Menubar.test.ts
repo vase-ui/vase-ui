@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { MenuRootChangeEventDetails } from '@vase-ui/vue/menu';
@@ -397,6 +397,22 @@ describe('while a menu of the bar is open', () => {
     await waitFor(() => expect(popupOf('edit')).not.toBe(null));
     await waitFor(() => expect(popupOf('file')).toBe(null));
     expect(log).toEqual(['file true trigger-press', 'file false sibling-open']);
+  });
+
+  test('a menu that opens takes the focus from a submenu of another menu, and the `finalFocus` of that menu does not run', async () => {
+    const finalFocus = vi.fn(() => document.getElementById('after'));
+    const roots = { edit: reactive<Props>({ open: false }) };
+    await mountBar({ roots, popups: { file: { finalFocus } }, submenus: true });
+    element('file').focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(active()).toBe(element('file-1')));
+    await userEvent.keyboard('{ArrowUp}');
+    await waitFor(() => expect(active()).toBe(element('share')));
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(active()).toBe(element('share-1')));
+    roots.edit.open = true;
+    await waitFor(() => expect(active()).toBe(popupOf('edit')));
+    expect(finalFocus).not.toHaveBeenCalled();
   });
 
   test('an arrow key of the bar that moves to the next menu prevents its default; with `loopFocus` false, the key at the end keeps the menu open', async () => {
