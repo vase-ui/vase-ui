@@ -113,6 +113,7 @@ async function pressWith(
 }
 
 const selection = (slot: HTMLInputElement) => [slot.selectionStart, slot.selectionEnd];
+const describedBy = (element: Element) => element.getAttribute('aria-describedby');
 
 describe('the elements', () => {
   test('the root is a div with role group, and its last child is the form input; a template ref has the group', async () => {
@@ -1049,7 +1050,7 @@ describe('disabled and read-only', () => {
 });
 
 describe('the field', () => {
-  test('Field.Label names the first slot with for, the group and each slot; the description describes the group only', async () => {
+  test('Field.Label names the first slot with for, the group and each slot; the description describes the group', async () => {
     const { root, group, slots } = await mountField({ field: {} });
     const label = root.querySelector('label')!;
     expect(label).toHaveAttribute('for', slots[0]!.id);
@@ -1057,10 +1058,7 @@ describe('the field', () => {
     expect(group).toHaveAttribute('aria-describedby', 'description');
     expect(group).toHaveAccessibleName('Code');
     expect(group).toHaveAccessibleDescription('The code that we sent.');
-    for (const slot of slots) {
-      expect(slot).toHaveAttribute('aria-labelledby', label.id);
-      expect(slot).not.toHaveAttribute('aria-describedby');
-    }
+    for (const slot of slots) expect(slot).toHaveAttribute('aria-labelledby', label.id);
     await userEvent.click(label);
     expect(slots[0]).toHaveFocus();
   });
@@ -1087,9 +1085,34 @@ describe('the field', () => {
     }
   });
 
-  test('aria-describedby of the developer on the root comes before the ids of the field', async () => {
-    const { group } = await mountField({ field: {}, root: { 'aria-describedby': 'hint' } });
-    expect(group).toHaveAttribute('aria-describedby', 'hint description');
+  test('aria-describedby of the developer on the root comes before the ids of the field; while the field is valid, only the first slot has these ids too, so that a move between slots does not repeat them', async () => {
+    const { group, slots } = await mountField({
+      field: {},
+      root: { 'aria-describedby': 'hint' },
+      inputs: [{}, {}, {}],
+    });
+    expect(describedBy(group)).toBe('hint description');
+    expect(slots.map(describedBy)).toEqual(['hint description', null, null]);
+  });
+
+  test('VUE-239: while the field is invalid, each slot has the ids of the group with the error, and the ids follow when the error goes', async () => {
+    const field = reactive<Record<string, unknown>>({ invalid: true });
+    const { root, group, slots } = await mountField({ field, inputs: [{}, {}, {}] });
+    expect(describedBy(group)).toBe('description error');
+    expect(slots.map(describedBy)).toEqual(slots.map(() => 'description error'));
+    field.invalid = false;
+    await nextTick();
+    expect(root.querySelector('#error')).toBeNull();
+    expect(describedBy(group)).toBe('description');
+    expect(slots.map(describedBy)).toEqual(['description', null, null]);
+  });
+
+  test('aria-describedby of the developer on a slot comes before the ids of the group', async () => {
+    const { slots } = await mountField({
+      root: { 'aria-describedby': 'hint' },
+      inputs: [{ 'aria-describedby': 'own' }, { 'aria-describedby': 'own' }, {}],
+    });
+    expect(slots.map(describedBy)).toEqual(['own hint', 'own', null]);
   });
 
   test('a name of the developer wins: on the root it names the group only, on a slot that slot only; null removes', async () => {
@@ -1100,7 +1123,7 @@ describe('the field', () => {
     });
     const labelId = root.querySelector('label')!.id;
     expect(group).toHaveAttribute('aria-labelledby', 'mine');
-    expect(group).not.toHaveAttribute('aria-describedby');
+    expect([group, ...slots].map(describedBy)).toEqual([null, null, null, null]);
     expect(slots[0]).toHaveAttribute('aria-label', 'Digit 1');
     expect(slots[0]).not.toHaveAttribute('aria-labelledby');
     expect(slots[1]).not.toHaveAttribute('aria-labelledby');

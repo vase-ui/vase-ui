@@ -232,6 +232,10 @@ provide(otpFieldKey, {
   get labelledBy() {
     return field?.labelId ?? fieldset?.legendId;
   },
+  get describedBy() {
+    const ids = joinDescribedBy(attrs, field)['aria-describedby'];
+    return typeof ids === 'string' ? ids : undefined;
+  },
   get end() {
     return end.value;
   },

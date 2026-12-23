@@ -2,7 +2,7 @@
 import { computed, mergeProps, useAttrs, watch, type InputHTMLAttributes } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { platform } from '../common/platform';
-import { fieldStateAttributes } from '../field/control';
+import { fieldStateAttributes, joinDescribedBy } from '../field/control';
 import { injectOTPFieldRoot } from './root';
 import type { OTPFieldInputState } from './types';
 
@@ -49,6 +49,7 @@ defineExpose({ element });
 function elementProps() {
   const at = index.value;
   const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
+  const invalid = root.state.valid === false;
   return mergeProps(
     {
       type: 'text',
@@ -66,7 +67,7 @@ function elementProps() {
       readonly: root.state.readonly,
       required: root.state.required,
       'aria-labelledby': named ? undefined : root.labelledBy,
-      'aria-invalid': root.state.valid === false ? 'true' : undefined,
+      'aria-invalid': invalid ? 'true' : undefined,
       ...fieldStateAttributes(state.value),
       'data-invalid': undefined,
       'data-complete': root.state.complete ? '' : undefined,
@@ -78,7 +79,9 @@ function elementProps() {
       onCompositionstart,
       onCompositionend,
     },
-    attrs,
+    // A slot that says that it is invalid also says why. Else only the first slot has the
+    // description, so that a move between slots does not repeat it.
+    joinDescribedBy(attrs, { describedBy: invalid || at === 0 ? root.describedBy : undefined }),
   );
 }
 

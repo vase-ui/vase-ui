@@ -1,0 +1,9 @@
+{
+  "id": "VUE-239",
+  "evidence": [
+    "https://www.w3.org/TR/wai-aria-1.2/#aria-invalid",
+    "https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA21"
+  ],
+  "behavior": "While the code of an OTP field is invalid, each slot has the ids of the group in `aria-describedby`, so a screen reader reads the error with the slot that has the focus. Else only the first slot has them, so a move between slots does not repeat the description. Base UI gives each slot `aria-invalid`, but gives the ids only to the group.",
+  "dueWith": "packages/react/src/otp-field/input/OTPFieldInput.tsx"
+}

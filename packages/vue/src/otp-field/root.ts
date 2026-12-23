@@ -15,6 +15,8 @@ export interface OTPFieldForInput {
   readonly maxlength: number;
   /** The label of the field or the legend, for a slot with no name of its own. */
   readonly labelledBy: string | undefined;
+  /** The ids in `aria-describedby` of the group. */
+  readonly describedBy: string | undefined;
   /** The index of the end slot: the first empty slot, or the last slot of a complete code. */
   readonly end: number;
   /** The index of the slot in the tab order. */
