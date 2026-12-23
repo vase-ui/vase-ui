@@ -69,7 +69,11 @@ export interface DateTimeFieldForPart {
   readonly segments: readonly DateTimeFieldSegment[];
   /** The `id` of the first segment. */
   readonly id: string;
+  /** The `id` of the form of the segments, for a field outside that form. */
+  readonly form: string | undefined;
   readonly invalid: boolean;
+  /** The ids in `aria-describedby` of the group. */
+  readonly describedBy: string | undefined;
   /** The ten digits of the numbering system of the locale. */
   readonly digits: readonly string[];
   readonly dayPeriodTexts: Readonly<Record<DayPeriod, string>>;

@@ -160,7 +160,10 @@ export function controlAria(field: FieldForControl) {
  * then the ids of the field in `aria-describedby`, so that the user gets both descriptions. `null`
  * of the developer removes the ids of the field.
  */
-export function joinDescribedBy(attrs: Record<string, unknown>, field: FieldForControl | null) {
+export function joinDescribedBy(
+  attrs: Record<string, unknown>,
+  field: Pick<FieldForControl, 'describedBy'> | null,
+) {
   if (!field) return attrs;
   const given = attrs['aria-describedby'];
   if (given === null) return attrs;

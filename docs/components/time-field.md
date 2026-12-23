@@ -158,7 +158,7 @@ A server and a browser can have other `Intl` data for one locale, such as anothe
 | A letter                         | In a day period segment, selects the period whose text starts with that letter.                                                                                        |
 | Backspace, Delete                | Empties the segment. Backspace in an empty segment moves the focus to the segment before.                                                                              |
 | Ctrl+V or Cmd+V                  | Fills the segments from an ISO 8601 text, or from a text in the layout of the locale.                                                                                  |
-| Enter                            | Submits the form, as in a native time input.                                                                                                                           |
+| Enter                            | Submits the form, as in a native time input. The form needs a submit button.                                                                                           |
 | Other keys with Ctrl, Alt or Cmd | Do their native actions.                                                                                                                                               |
 
 ## API reference

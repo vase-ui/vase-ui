@@ -48,6 +48,15 @@ export function useDateTimeFieldSegment(
     { flush: 'sync' },
   );
 
+  const isFirst = computed(() => field.segments.find((item) => item.editable)?.type === type.value);
+  // A segment that says that it is invalid also says why. Else only the first segment has the
+  // description, so that a move between segments does not repeat it.
+  const description = {
+    get describedBy() {
+      return field.invalid || isFirst.value ? field.describedBy : undefined;
+    },
+  };
+
   const state = computed<DateTimeFieldSegmentState>(() => ({
     ...field.state,
     type: type.value,
@@ -174,7 +183,10 @@ export function useDateTimeFieldSegment(
     if (
       composing.value !== null ||
       event.isComposing ||
-      event.inputType === 'insertCompositionText'
+      event.inputType === 'insertCompositionText' ||
+      // Enter submits the form, and Chromium submits nothing after `preventDefault()` of its
+      // `beforeinput` (test/measurements/date-time-field.test.ts).
+      event.inputType === 'insertLineBreak'
     ) {
       return;
     }
@@ -216,15 +228,16 @@ export function useDateTimeFieldSegment(
 
   const ownProps = computed(() => {
     const current = view.value;
-    const first = field.segments.find((item) => item.editable)?.type === type.value;
     return {
-      id: first ? field.id : undefined,
+      id: isFirst.value ? field.id : undefined,
       type: 'text',
       role: 'spinbutton',
       inputmode: type.value === 'dayPeriod' ? 'text' : 'numeric',
       autocomplete: 'off',
       spellcheck: 'false',
       size: current.size,
+      // Enter submits the form of the segment.
+      form: field.form,
       placeholder: current.placeholder,
       'aria-label': current.label,
       'aria-valuemin': current.min,
@@ -284,5 +297,5 @@ export function useDateTimeFieldSegment(
     };
   });
 
-  return { state, ownProps };
+  return { state, ownProps, description };
 }
