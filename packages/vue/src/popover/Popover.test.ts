@@ -2289,6 +2289,22 @@ describe('the focus', () => {
     expect(document.activeElement).toBe(byId('after'));
   });
 
+  test('after Tab closed the popover, an open and a close by the parent give the focus back to the element that had it before the open', async () => {
+    const root = reactive<Props>({ open: true });
+    root['onUpdate:open'] = (open: boolean) => (root.open = open);
+    await mountPopover({ root });
+    await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
+    byTestId('second').focus();
+    await userEvent.keyboard('{Tab}');
+    await closed();
+    byId('before').focus();
+    root.open = true;
+    await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
+    root.open = false;
+    await closed();
+    expect(document.activeElement).toBe(byId('before'));
+  });
+
   test('with the popup before the trigger in the document, Tab from its last tab stop goes to the element after the trigger; Shift+Tab from its first goes to the trigger, and Tab goes back', async () => {
     const container = document.body.insertBefore(
       document.createElement('div'),
@@ -2940,6 +2956,23 @@ describe('the hover', () => {
     await userEvent.hover(trigger());
     await waitFor(() => expect(element).not.toHaveAttribute('hidden'));
     expect(element).not.toHaveAttribute('data-instant');
+  });
+
+  test('a popover that the parent opens after a hover opened and closed it takes the focus, and a press on its trigger closes it', async () => {
+    const root = reactive<Props>({ open: false });
+    root['onUpdate:open'] = (open: boolean) => (root.open = open);
+    const { trigger } = await mountPopover({
+      root,
+      triggers: [{ key: 't', attrs: { openOnHover: true, delay: 0, closeDelay: 0 } }],
+    });
+    await userEvent.hover(trigger());
+    await opened();
+    await userEvent.hover(byId('outside'));
+    await closed();
+    root.open = true;
+    await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
+    await userEvent.click(trigger());
+    await closed();
   });
 
   test('Tab and Shift+Tab from the trigger of a popover that a hover opened follow the order of the page, and the popover stays open; a trigger with `tabindex="-1"` has no tab stop', async () => {

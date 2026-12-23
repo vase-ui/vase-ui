@@ -415,6 +415,32 @@ describe('while a menu of the bar is open', () => {
     expect(finalFocus).not.toHaveBeenCalled();
   });
 
+  test.each([
+    { name: 'its popup', keys: '', from: 'file-1' },
+    { name: 'its submenu', keys: '{ArrowUp}{ArrowRight}', from: 'share-1' },
+  ])(
+    'after another menu replaced a menu, a close by its `open` prop gives the focus from $name to the element that had it before the open',
+    async ({ keys, from }) => {
+      const file = reactive<Props>({ open: false });
+      file['onUpdate:open'] = (open: boolean) => (file.open = open);
+      await mountBar({ roots: { file }, submenus: true });
+      await userEvent.click(element('file'));
+      await waitFor(() => expect(popupOf('file')).not.toBe(null));
+      await userEvent.hover(element('edit'));
+      await waitFor(() => expect(popupOf('file')).toBe(null));
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(popupOf('edit')).toBe(null));
+      const before = document.getElementById('before')!;
+      before.focus();
+      file.open = true;
+      await waitFor(() => expect(active()).toBe(popupOf('file')));
+      await userEvent.keyboard(`{ArrowDown}${keys}`);
+      await waitFor(() => expect(active()).toBe(element(from)));
+      file.open = false;
+      await waitFor(() => expect(active()).toBe(before));
+    },
+  );
+
   test('an arrow key of the bar that moves to the next menu prevents its default; with `loopFocus` false, the key at the end keeps the menu open', async () => {
     const log: string[] = [];
     await mountBar({ ...logged(log), bar: { loopFocus: false } });

@@ -444,6 +444,20 @@ describe('the hover', () => {
     ]);
   });
 
+  test('a menu that a hover opened and moved, and that the parent closes, gives the focus in its content to the trigger', async () => {
+    const root = reactive<Props>({ modelValue: null, delay: 0 });
+    root['onUpdate:modelValue'] = (value: unknown) => (root.modelValue = value);
+    await mountMenu({ root });
+    await userEvent.hover(get('trigger-one'));
+    await shows('one');
+    await userEvent.hover(get('trigger-two'));
+    await shows('two');
+    get('link-two-a').focus();
+    root.modelValue = null;
+    await closed();
+    expect(document.activeElement).toBe(get('trigger-two'));
+  });
+
   test('a pointer that goes from a trigger to another changes the item at once', async () => {
     await mountMenu({ root: { delay: 300 } });
     await userEvent.click(get('trigger-one'));

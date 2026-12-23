@@ -109,12 +109,14 @@ export function usePopupHover(
     () => openTimer.clear(),
   );
 
-  // The time of a hover open holds until the close. After it, a press keeps a popup open that code
-  // opened.
+  // The time of a hover open holds until the close. When the `open` prop closes the popup and opens
+  // it again, a press keeps it open.
   watch(
     () => !!root()?.open,
     (open) => {
-      if (!open) hoverOpen = undefined;
+      if (open || !hoverOpen) return;
+      if (root()?.reason) hoverOpen = undefined;
+      else hoverOpen.time = Infinity;
     },
     { flush: 'sync' },
   );
@@ -383,7 +385,8 @@ export function usePopupHover(
       return following && approach(point);
     },
     closesAtPress(event: Event) {
-      if (root()?.reason !== 'trigger-hover') return true;
+      const reason = root()?.reason;
+      if (reason ? reason !== 'trigger-hover' : !hoverOpen) return true;
       return !!hoverOpen && event.timeStamp - hoverOpen.time >= PATIENT_PRESS;
     },
   };
