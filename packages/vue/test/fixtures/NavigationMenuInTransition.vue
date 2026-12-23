@@ -102,6 +102,10 @@ defineProps({
 .slow.nav-leave-leave-active {
   transition: opacity 3s linear;
 }
+/* A leave of 100 s, so a case can hover another trigger during it. */
+.slow.long-leave.nav-leave-leave-active {
+  transition-duration: 100s;
+}
 .nav-sized {
   width: var(--popup-width, auto);
   height: var(--popup-height, auto);
