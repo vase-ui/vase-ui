@@ -75,6 +75,10 @@ export interface List {
   ): void;
   /** The `pointermove` is a move of the pointer, and not content that moved under it. */
   moved(event: PointerEvent): boolean;
+  /** A move of the pointer on the item highlights it. */
+  onPointermove(event: PointerEvent, item: ListItem): void;
+  /** A move of the pointer from the item to a place that is no item removes its highlight. */
+  onPointerleave(event: PointerEvent, item: ListItem): void;
   /**
    * Moves the highlight for a key. `true`: the list used the key and prevented its default. An
    * arrow key moves from `from`. With `from` `null`, it goes to the first or the last item. With no
@@ -113,9 +117,6 @@ export interface ListOptions {
 
 type Point = { x: number; y: number };
 
-// The options of each list, for its items.
-const optionsOfLists = new WeakMap<List, ListOptions>();
-
 const same = (a: Point | null, event: PointerEvent) =>
   !!a && a.x === event.clientX && a.y === event.clientY;
 
@@ -141,6 +142,10 @@ export function useList(options: ListOptions): List {
   let known: Point | null = null;
   let over: Point | null = null;
   const moves = new WeakMap<Event, boolean>();
+  // The highlighted item that the pointer moved on. Content that moves can take it away from a
+  // pointer that rests. The next move of the pointer then gives the item no `pointerleave`
+  // (test/measurements/menu.test.ts), so the listener of the document removes the highlight.
+  let pointed: ListItem | null = null;
   watch(
     () => options.owner?.() ?? options.container(),
     (element, _, onCleanup) => {
@@ -151,8 +156,12 @@ export function useList(options: ListOptions): List {
             ownerDocument(element),
             'pointermove',
             (event) => {
-              moves.set(event, !same(known, event));
+              const moved = !same(known, event);
+              moves.set(event, moved);
               known = { x: event.clientX, y: event.clientY };
+              if (!moved || !pointed) return;
+              if (event.composedPath().some((node) => itemAt(node as Element))) return;
+              leave(pointed, event);
             },
             true,
           ),
@@ -396,6 +405,14 @@ export function useList(options: ListOptions): List {
     return nextRow?.[column] ?? nextRow?.at(-1);
   }
 
+  const hovers = () => options.hover?.() ?? true;
+
+  // The pointer moved from the highlighted item to a place that is no item.
+  function leave(item: ListItem, event: PointerEvent) {
+    pointed = null;
+    if (hovers() && !options.keepOnLeave?.(item)) list.highlight(null, 'pointer', event);
+  }
+
   const inputOf = (reason: HighlightReason): InteractionType =>
     reason === 'pointer'
       ? 'mouse'
@@ -463,6 +480,7 @@ export function useList(options: ListOptions): List {
         setItemHighlight(item, true);
       }
       highlighted.value = item;
+      pointed = reason === 'pointer' ? item : null;
       if (item) {
         if (!virtual.value) focusAs(item.element, inputOf(reason));
         // `focus()` alone puts the item in the middle of the list
@@ -480,6 +498,20 @@ export function useList(options: ListOptions): List {
     },
     moved(event) {
       return moves.get(event) ?? true;
+    },
+    onPointermove(event, item) {
+      if (event.pointerType === 'touch' || !hovers() || !list.moved(event)) return;
+      if (highlighted.value === item) pointed = item;
+      else list.highlight(item, 'pointer', event);
+    },
+    onPointerleave(event, item) {
+      if (highlighted.value !== item) return;
+      // A finger that lifts and a pointer that leaves the page also leave at their last place. They
+      // go to no element.
+      const to = event.relatedTarget as Element | null;
+      const rests = same(known, event) || same(over, event);
+      if (to && (rests || list.itemAround(to))) return;
+      leave(item, event);
     },
     onKeydown(event, from) {
       if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return false;
@@ -509,7 +541,6 @@ export function useList(options: ListOptions): List {
       return true;
     },
   };
-  optionsOfLists.set(list, options);
   return list;
 }
 
@@ -542,24 +573,15 @@ export function useListItem(
     { flush: 'post', immediate: true },
   );
   const highlighted = computed(() => !!entry.value && list.isHighlighted(entry.value));
-  const options: Partial<ListOptions> = optionsOfLists.get(list) ?? {};
-  const hovers = () => options.hover?.() ?? true;
 
   const attributes = computed<Record<string, unknown>>(() => ({
     tabindex: highlighted.value && !list.virtual ? 0 : -1,
     'data-highlighted': highlighted.value ? '' : undefined,
     onPointermove(event: PointerEvent) {
-      const current = entry.value;
-      if (!current || event.pointerType === 'touch' || !hovers() || !list.moved(event)) return;
-      if (list.highlighted !== current) list.highlight(current, 'pointer', event);
+      if (entry.value) list.onPointermove(event, entry.value);
     },
     onPointerleave(event: PointerEvent) {
-      const current = entry.value;
-      if (!current || list.highlighted !== current || !hovers()) return;
-      if (options.keepOnLeave?.(current)) return;
-      const related = event.relatedTarget as Element | null;
-      if (related && list.itemAround(related)) return;
-      list.highlight(null, 'pointer', event);
+      if (entry.value) list.onPointerleave(event, entry.value);
     },
     // A screen reader and a touch can give an item the real focus.
     onFocus() {

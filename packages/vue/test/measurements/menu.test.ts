@@ -151,6 +151,26 @@ describe('the pointer and content that moves', () => {
       stop();
     }
   });
+
+  test('an element that moves away from a pointer that rests gets `pointerleave` at that place, with the element that is there now; the next move gives it no `pointerleave`', async () => {
+    html(
+      '<div id="list" style="position: absolute; left: 0; top: 0; width: 200px"><div id="item" style="height: 30px">Item</div></div>',
+    );
+    await userEvent.pointer({ coords: { x: 100, y: 15 } });
+    const { log, stop } = record(['pointerleave', 'pointermove'], (event) => {
+      const { type, target, clientX, clientY, relatedTarget } = event as PointerEvent;
+      return `${type} ${nameOf(target)} ${clientX},${clientY} ${nameOf(relatedTarget)}`;
+    });
+    try {
+      element('list').style.paddingTop = '60px';
+      await waitFor(() => expect(log).not.toEqual([]));
+      expect(log).toEqual(['pointerleave item 100,15 list']);
+      await userEvent.pointer({ coords: { x: 100, y: 20 } });
+      expect(log.slice(1)).toEqual(['pointermove list 100,20 null']);
+    } finally {
+      stop();
+    }
+  });
 });
 
 describe('a press on an item with no tab stop, while an input has the focus', () => {

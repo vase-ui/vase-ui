@@ -215,6 +215,38 @@ describe('the hover', () => {
     expect(popup()).toBe(element);
     expect(element).not.toHaveAttribute('data-instant');
   });
+
+  test('Enter activates the item of the pointer after the popup grows and puts a label under a pointer that rests', async () => {
+    const clicks: string[] = [];
+    const popupAttrs = reactive({ style: 'transform-origin: 0 0; transform: scale(0.5)' });
+    const { trigger } = await mountMenu({
+      group: {},
+      items: [{ key: 'a', attrs: { onClick: () => clicks.push('a') } }, { key: 'b' }],
+      popup: popupAttrs,
+    });
+    await userEvent.click(trigger);
+    await waitFor(() => expect(popup()).not.toBe(null));
+    await userEvent.hover(item('a'));
+    await waitFor(() => expect(document.activeElement).toBe(item('a')));
+    popupAttrs.style = '';
+    await waitFor(() => expect(byTestId('group-label')!.matches(':hover')).toBe(true));
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(popup()).toBe(null));
+    expect(clicks).toEqual(['a']);
+  });
+
+  test('a submenu trigger that keeps its highlight when the pointer moves to a label also keeps it after a key closes the submenu and the pointer moves again', async () => {
+    const { trigger } = await mountMenu({ group: {}, submenu: { trigger: { delay: 0 } } });
+    await userEvent.click(trigger);
+    await waitFor(() => expect(popup()).not.toBe(null));
+    await userEvent.hover(item('sub'));
+    await waitFor(() => expect(byTestId('sub-popup')).not.toBe(null));
+    await userEvent.hover(byTestId('group-label')!);
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(byTestId('sub-popup')).toBe(null));
+    await userEvent.hover(byTestId('group-label')!, { position: { x: 4, y: 4 } });
+    expect(document.activeElement).toBe(item('sub'));
+  });
 });
 
 describe('the press', () => {
