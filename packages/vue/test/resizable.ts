@@ -1,6 +1,15 @@
 import { onTestFinished } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick } from 'vue';
+import type { ResizablePanelState } from '@vase-ui/vue/resizable';
+
+/** What the content of a panel reads in its first render. */
+export interface ContentLog {
+  /** Gets the state of the panel in the `setup` of the content. */
+  setup?(state: ResizablePanelState): void;
+  /** Gets the element of the panel in `onMounted` of the content. */
+  mounted(panel: HTMLElement): void;
+}
 
 /** A part of `ResizableLayout.vue`. */
 export interface LayoutPart {
@@ -10,6 +19,8 @@ export interface LayoutPart {
   /** The ids of buttons in the part. */
   controls?: string[];
   text?: string;
+  /** Gives the panel a content that reads it in its first render. */
+  log?: ContentLog;
   /** A root in the panel. */
   inner?: LayoutSpec;
   /** `false` takes the part out. */

@@ -2,6 +2,7 @@
 import { reactive, type PropType } from 'vue';
 import { Resizable } from '../../src/resizable';
 import type { LayoutSpec } from '../resizable';
+import ResizablePanelContent from './ResizablePanelContent.vue';
 
 // A root with the parts of `spec`, in a frame. Each part has `data-key`, and a panel its key as
 // its `id`. A panel can hold buttons and a root of its own, with a second level of parts.
@@ -32,6 +33,7 @@ defineExpose({ panels });
             :data-key="part.key"
             v-bind="part.attrs"
           >
+            <ResizablePanelContent v-if="part.log" :state="panelState" :log="part.log" />
             <button v-for="control in part.controls" :id="control" :key="control">
               {{ control }}
             </button>

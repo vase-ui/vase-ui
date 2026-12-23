@@ -267,6 +267,12 @@ describe('the hydration', () => {
     expect(grows(container)).toEqual(['33.334', '33.333', '33.333']);
     expect(container.querySelector('#a')).toBe(panel);
   });
+
+  test('an async panel gets the layout of the client, which is not the layout of the server HTML', async () => {
+    const container = await renderOnServer('ResizableLatePanel');
+    hydrate(ResizableLatePanel, { root: { modelValue: { a: 20, b: 20, late: 60 } } }, container);
+    await waitFor(() => expect(grows(container)).toEqual(['20', '20', '60']));
+  });
 });
 
 describe('a client mount', () => {

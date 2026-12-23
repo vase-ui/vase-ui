@@ -277,6 +277,157 @@ describe('prop: collapsible', () => {
   });
 });
 
+describe('a panel that mounts later', () => {
+  // The panel `p0` has the rest of the 400 px.
+  test.each([
+    { name: 'a percent', attrs: { defaultSize: 25 }, size: 25, pixels: 100 },
+    { name: 'a length', attrs: { defaultSize: '100px' }, size: 25, pixels: 100 },
+    { name: 'no size', attrs: {}, size: 50, pixels: 200 },
+    {
+      name: 'an entry of the layout',
+      root: { defaultLayout: { p0: 70, late: 30 } },
+      attrs: { defaultSize: 25 },
+      size: 30,
+      pixels: 120,
+    },
+    {
+      name: 'the size of a collapsed panel',
+      attrs: { collapsible: true, minSize: 20, collapsedSize: 4, defaultSize: 4 },
+      size: 4,
+      pixels: 16,
+      collapsed: true,
+    },
+    {
+      name: 'the pixels of a fixed panel',
+      attrs: { defaultSize: '100px', rootResizeBehavior: 'fixed' },
+      size: 25,
+      pixels: 100,
+      entry: '100px',
+    },
+    {
+      name: 'a length in a vertical root',
+      root: { orientation: 'vertical' },
+      attrs: { defaultSize: '25px' },
+      size: 25,
+      pixels: 25,
+    },
+  ])(
+    'has its size in its first render, and again when it comes back: $name',
+    async ({ root = {}, attrs, size, pixels, collapsed = false, entry = size }) => {
+      const events: unknown[] = [];
+      const orientation = root.orientation ?? 'horizontal';
+      const { spec, at } = await mountPanels([{ id: 'p0' }], {
+        root: { ...root, 'onUpdate:modelValue': (layout: ResizableLayout) => events.push(layout) },
+      });
+      const read = () => {
+        const rect = at('late').getBoundingClientRect();
+        return {
+          pixels: Math.round(orientation === 'vertical' ? rect.height : rect.width),
+          variable: at('late').style.getPropertyValue('--resizable-panel-size'),
+          collapsed: at('late').hasAttribute('data-collapsed'),
+        };
+      };
+      const settled = { pixels, variable: String(size), collapsed };
+      const reads: unknown[] = [];
+      spec.parts.push({
+        kind: 'panel',
+        key: 'late',
+        attrs: { ...attrs, onCollapsedChange: (value: boolean) => events.push(value) },
+        show: false,
+        log: {
+          setup: (state) => reads.push(state),
+          mounted: () => reads.push(read()),
+        },
+      });
+      for (let time = 0; time < 2; time += 1) {
+        reads.length = 0;
+        spec.parts[1]!.show = true;
+        await settle();
+        expect(reads).toEqual([{ orientation, size, collapsed, disabled: false }, settled]);
+        await frames();
+        expect(read()).toEqual(settled);
+        spec.parts[1]!.show = false;
+        await settle();
+      }
+      expect(events).toEqual(root.defaultLayout ? [] : [{ p0: 100 - size, late: entry }]);
+    },
+  );
+
+  // As the last panel, it would have 80 px.
+  test('has the size of its place when its content mounts', async () => {
+    const widths: number[] = [];
+    const { spec, at } = await mountPanels([
+      { minSize: 30, defaultSize: 40 },
+      { minSize: 50, defaultSize: 45 },
+    ]);
+    spec.parts.unshift({
+      kind: 'panel',
+      key: 'late',
+      attrs: { defaultSize: 30 },
+      log: { mounted: (panel) => widths.push(widthOf(panel)) },
+    });
+    await settle();
+    expect(widths).toEqual([expect.closeTo(40, 0)]);
+    expect(widthOf(at('late'))).toBeCloseTo(40, 0);
+  });
+
+  test.each([
+    { name: 'with its id', id: 'p0', first: false },
+    { name: 'with its id, before it in the root', id: 'p0', first: true },
+    { name: 'with another id', id: 'late', first: false },
+  ])(
+    'has the size in its first render in the place of another panel $name',
+    async ({ id, first }) => {
+      const sizes: number[] = [];
+      const { spec } = await mountPanels([{ id: 'p0' }, { id: 'p1' }], {
+        root: { defaultLayout: { p0: 70, p1: 30 } },
+      });
+      const late: LayoutPart = {
+        kind: 'panel',
+        key: 'late',
+        attrs: { id },
+        show: false,
+        log: {
+          setup: (state) => sizes.push(state.size),
+          mounted: (panel) => sizes.push(widthOf(panel)),
+        },
+      };
+      spec.parts.splice(first ? 0 : 1, 0, late);
+      await settle();
+      for (const part of spec.parts.slice(0, 2)) part.show = part.key === 'late';
+      await settle();
+      expect(sizes).toEqual([70, expect.closeTo(280, 0)]);
+    },
+  );
+
+  test.each([
+    { name: 'a percent', defaultSize: 25, pixels: 100 },
+    { name: 'a length', defaultSize: '100px', pixels: 100 },
+    { name: 'no size', defaultSize: undefined, pixels: 200 },
+  ])(
+    'has its size, and gives one update:modelValue, before the root measures: $name',
+    async ({ defaultSize, pixels }) => {
+      const log: ResizableLayout[] = [];
+      const widths: number[] = [];
+      const spec = reactive<LayoutSpec>({
+        root: { 'onUpdate:modelValue': (layout: ResizableLayout) => log.push(layout) },
+        parts: [{ kind: 'panel', key: 'p0' }],
+      });
+      mount(ResizableLayoutFixture, { spec });
+      // The root measures in the next flush, as after `onMounted` of a parent.
+      spec.parts.push({
+        kind: 'panel',
+        key: 'late',
+        attrs: { defaultSize },
+        log: { mounted: (panel) => widths.push(widthOf(panel)) },
+      });
+      await settle();
+      expect(widths).toEqual([expect.closeTo(pixels, 0)]);
+      expect(log).toEqual([{ p0: 100 - pixels / 4, late: pixels / 4 }]);
+    },
+  );
+});
+
 describe('prop: collapseThreshold', () => {
   // A threshold of 5 collapses a panel below 15 and expands it above 5.
   test.each([
@@ -396,6 +547,23 @@ describe('methods', () => {
       expect(flex(0, 1)).toEqual(sizes);
     },
   );
+
+  test('expand() gives the size from before two panels that mount in one update', async () => {
+    const { spec, at, panel, flex } = await mountPanels([collapsible, { id: 'b' }], {
+      root: { defaultLayout: { a: 24, b: 76 } },
+    });
+    spec.parts.push(
+      { kind: 'panel', key: 'x', attrs: { defaultSize: 40 } },
+      { kind: 'panel', key: 'y', attrs: { defaultSize: 40 } },
+    );
+    await settle();
+    expect(at('p0')).toHaveAttribute('data-collapsed');
+    spec.parts.splice(-2);
+    await settle();
+    panel(0).expand();
+    await nextTick();
+    expect(flex(0, 1)).toEqual(['24', '76']);
+  });
 
   test('expand() gives the least size with no size from before, and takes no room that would collapse another panel', async () => {
     const first = await mountPanels([{ ...collapsible, defaultSize: 0 }, { id: 'b' }]);
