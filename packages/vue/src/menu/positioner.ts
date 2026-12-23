@@ -72,6 +72,7 @@ export function useMenuPositioner(
     positioner: element,
     insets: () => !!context.viewport.value,
     lazyFlip: () => (context.filter ? 'placement' : false),
+    measuring: () => !!context.filter && !!context.viewport.value?.measuring,
     shiftInLayoutViewport: kind() === 'context',
     shiftAcross: () => kind() === 'context' && props.collisionAvoidance?.side !== 'flip',
   });

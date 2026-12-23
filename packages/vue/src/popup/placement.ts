@@ -131,6 +131,23 @@ export interface PlacementProps {
   disableAnchorTracking?: boolean | undefined;
 }
 
+/** The placement props of a popup that keeps its side while it is open. */
+export interface KeptSidePlacementProps extends PlacementProps {
+  /**
+   * The side of the anchor for the popup. It can change to avoid a collision. An open popup keeps
+   * its side while it fits there. `inline-start` and `inline-end` follow the CSS `direction` of the
+   * positioner: give the positioner `dir` when the target of its portal has another direction.
+   * @default 'bottom'
+   */
+  side?: Side | undefined;
+  /**
+   * How the popup avoids the edge of the boundary. An open popup that has no room moves to a side
+   * where it fits, and stays there while it fits. A new value of `side`, `align`, `anchor` or
+   * `collisionAvoidance`, and a move to another trigger, choose the side again.
+   */
+  collisionAvoidance?: CollisionAvoidance | undefined;
+}
+
 type CssSize = { width: string; height: string };
 
 function isVirtualElement(value: object): value is VirtualElement {
@@ -221,10 +238,17 @@ export function usePlacement(
     /** The shift keeps the popup in the layout viewport, so a pinch zoom does not move it. */
     shiftInLayoutViewport?: boolean;
     /**
-     * After a place, the popup keeps its side while it is open, so a list that filters its items
-     * does not flip back at each change. `'placement'` also keeps the alignment.
+     * The popup keeps its side while it fits there, so a list that filters its items does not flip
+     * at each change. `'placement'` also keeps the alignment. An open, another anchor and a new
+     * `side`, `align` or `collisionAvoidance` choose the side again, as CSS does for a fallback
+     * (https://drafts.csswg.org/css-anchor-position-1/#statefulness).
      */
     lazyFlip?: () => boolean | 'placement';
+    /**
+     * A viewport measures the content of another trigger. The place at that trigger waits for the
+     * new size, because a popup with `lazyFlip` keeps the side that it chooses there.
+     */
+    measuring?: () => boolean;
     /** The popup moves across the side axis into the layout viewport. */
     shiftAcross?: () => boolean;
     /**
@@ -261,8 +285,10 @@ export function usePlacement(
       () => root.activeTrigger,
       () => resolveAnchor(props.anchor) ?? options.anchor?.(),
       options.positioner,
+      () => options.measuring?.(),
     ],
-    ([open, trigger, anchor]) => {
+    ([open, trigger, anchor, , measuring]) => {
+      if (open && measuring) return;
       const element = options.positioner.value;
       if (element) rtl.value = ownerWindow(element).getComputedStyle(element).direction === 'rtl';
       // The popup stays at its place while it leaves.
@@ -284,13 +310,36 @@ export function usePlacement(
   );
   const sideMode = computed(() => props.collisionAvoidance?.side ?? 'flip');
   const alignMode = computed(() => props.collisionAvoidance?.align ?? 'flip');
+  const fallbackAxisSide = computed(() => props.collisionAvoidance?.fallbackAxisSide ?? 'end');
   // The rectangles that the last place read.
   let placedRects = '';
-  // The placement of the last place of an open, which a popup with `lazyFlip` keeps.
+  // The numbers of the last place that started and of the last one that ended, in the order of the
+  // starts. Two places can run at the same time, and the one that started first can end last.
+  let started = 0;
+  let ended = 0;
+  // The placement that a popup with `lazyFlip` keeps.
   const kept = shallowRef<Placement>();
+  const { lazyFlip } = options;
+  if (lazyFlip) {
+    watch(
+      [
+        () => root.open,
+        reference,
+        () => props.side,
+        () => props.align,
+        sideMode,
+        alignMode,
+        fallbackAxisSide,
+      ],
+      ([open]) => {
+        // The popup stays at its place while it leaves.
+        if (open) kept.value = undefined;
+      },
+    );
+  }
   const placement = computed<Placement>(() => {
     const keptPlacement = kept.value;
-    if (keptPlacement && options.lazyFlip?.() === 'placement') return keptPlacement;
+    if (keptPlacement && lazyFlip?.() === 'placement') return keptPlacement;
     const side = keptPlacement ? getSide(keptPlacement) : physicalSide(props.side, rtl.value);
     return props.align === 'center' ? side : `${side}-${props.align}`;
   });
@@ -358,7 +407,7 @@ export function usePlacement(
                   : common.padding,
               mainAxis: sideMode.value === 'flip',
               crossAxis: alignMode.value === 'flip' ? 'alignment' : false,
-              fallbackAxisSideDirection: props.collisionAvoidance?.fallbackAxisSide ?? 'end',
+              fallbackAxisSideDirection: fallbackAxisSide.value,
             };
           });
     // https://floating-ui.com/docs/flip#combining-with-shift
@@ -367,6 +416,12 @@ export function usePlacement(
         ? [shifting, flipping]
         : [flipping, shifting];
     return [
+      {
+        name: 'placeNumber',
+        // A reset of the place runs the middleware again.
+        fn: ({ middlewareData }) =>
+          middlewareData.placeNumber ? {} : { data: { value: (started += 1) } },
+      },
       ...(options.inline ? [options.inline] : []),
       offset((state) => {
         const along = readOffset(props.alignOffset, state);
@@ -388,7 +443,7 @@ export function usePlacement(
             // the old size to select a side.
             if (sameAxis) middlewareData.flip.overflows = [];
             const lastSide =
-              props.collisionAvoidance?.fallbackAxisSide === 'none'
+              fallbackAxisSide.value === 'none'
                 ? getSide(placement) !== getSide(initialPlacement)
                 : !sameAxis;
             if (lastSide) sizedFallbacks.add(middlewareData);
@@ -424,9 +479,17 @@ export function usePlacement(
       hide,
       insets(options.insets),
       {
-        name: 'placedRects',
-        fn({ rects }) {
+        name: 'lastPlace',
+        fn({ rects, placement: lastPlacement, middlewareData }) {
           placedRects = rectsKey(rects);
+          if (!lazyFlip?.()) return {};
+          const { value: number } = middlewareData.placeNumber as { value: number };
+          // Only the last start gives the placement to keep: two places that each keep their own
+          // side start each other with no end.
+          if (number === started) kept.value = lastPlacement;
+          // Floating UI shows the place that ends last.
+          if (number < ended) floating.update();
+          else ended = number;
           return {};
         },
       },
@@ -579,23 +642,20 @@ export function usePlacement(
     },
     { flush: 'sync' },
   );
-  // Only a caller with `lazyFlip` reads `placed` in its setup: the `place` of Select reads the
-  // item alignment, which it sets up after this call.
-  const { lazyFlip } = options;
-  if (lazyFlip) {
-    watch(
-      [placed, () => root.open, floating.placement],
-      ([isPlaced, open, current]) => {
-        if (!open) kept.value = undefined;
-        else if (isPlaced && lazyFlip()) kept.value = current;
-      },
-      { flush: 'sync' },
-    );
-  }
-
   const placedSide = computed(() => getSide(floating.placement.value));
   const side = computed(() => logicalSide(props.side, placedSide.value, rtl.value));
   const align = computed<Align>(() => getAlignment(floating.placement.value) ?? 'center');
+  if (lazyFlip) {
+    // At a new side, `usePopupEdge` moves the popup of a viewport in its positioner, and the
+    // transform origin reads that place.
+    watch(
+      placedSide,
+      () => {
+        if (lazyFlip() && options.insets()) floating.update();
+      },
+      { flush: 'post' },
+    );
+  }
   const anchorHidden = computed(() => !!floating.middlewareData.value.hide?.referenceHidden);
 
   const style = computed<CSSProperties>(() => {

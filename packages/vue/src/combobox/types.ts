@@ -3,7 +3,7 @@ import type { AsProps } from '../common/element';
 import type { FieldState } from '../field/control';
 import type { Group, ItemLabel } from '../common/resolveValueLabel';
 import type { FocusTarget } from '../popup/focus';
-import type { Align, PlacementProps, Side } from '../popup/placement';
+import type { Align, KeptSidePlacementProps, Side } from '../popup/placement';
 import type { PopupPortalProps } from '../popup/portal';
 import type { InteractionType, PopupChangeEventDetails } from '../popup/root';
 import type { FilterItemToString } from './filter';
@@ -395,7 +395,7 @@ export interface ComboboxBackdropState {
 }
 
 export interface ComboboxPositionerProps
-  extends AsProps, PlacementProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as'> {}
+  extends AsProps, KeptSidePlacementProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as'> {}
 
 export interface ComboboxPositionerState {
   open: boolean;

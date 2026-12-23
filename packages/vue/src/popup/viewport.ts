@@ -19,6 +19,8 @@ export interface ViewportSizes {
   readonly positioner: Size | undefined;
   /** The side of the new trigger from the old one, such as `'right down'`. */
   readonly direction: string | undefined;
+  /** From a move to the measure of the new content. */
+  readonly measuring: boolean;
   /** From a move to the end of the animations of the popup. */
   readonly transitioning: boolean;
 }
@@ -124,6 +126,7 @@ export function usePopupEdge(
 export function usePopupSizes(element: () => HTMLElement | null) {
   const popup = shallowRef<Size>();
   const positioner = shallowRef<Size>();
+  const measuring = shallowRef(false);
   const transitioning = shallowRef(false);
 
   watch(
@@ -170,8 +173,10 @@ export function usePopupSizes(element: () => HTMLElement | null) {
     const from = (!transitioning.value && positioner.value) || sizeOf(current);
     popup.value = from;
     transitioning.value = true;
+    measuring.value = true;
     await nextTick();
     if (own !== step) return false;
+    measuring.value = false;
     if (element() !== current) {
       popup.value = undefined;
       transitioning.value = false;
@@ -183,6 +188,8 @@ export function usePopupSizes(element: () => HTMLElement | null) {
     const next = sizeOf(current);
     current.style.setProperty('--popup-width', `${from.width}px`);
     current.style.setProperty('--popup-height', `${from.height}px`);
+    // A CSS transition starts from the last computed style.
+    current.getBoundingClientRect();
     positioner.value = next;
     popup.value = next;
     await nextTick();
@@ -194,7 +201,7 @@ export function usePopupSizes(element: () => HTMLElement | null) {
     return true;
   }
 
-  return { popup, positioner, transitioning, resize };
+  return { popup, positioner, measuring, transitioning, resize };
 }
 
 /**
@@ -220,6 +227,9 @@ export function usePopupViewport(
     },
     get direction() {
       return direction.value;
+    },
+    get measuring() {
+      return steps.measuring.value;
     },
     get transitioning() {
       return steps.transitioning.value;

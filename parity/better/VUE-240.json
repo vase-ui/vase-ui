@@ -1,0 +1,9 @@
+{
+  "id": "VUE-240",
+  "evidence": [
+    "https://drafts.csswg.org/css-anchor-position-1/#fallback",
+    "https://drafts.csswg.org/css-anchor-position-1/#statefulness"
+  ],
+  "behavior": "An open popover keeps its side while it fits there, so a filter in the popup does not move its input to the other side of the trigger. A popup that has no room there goes to a side where it fits, and stays on that side. A new open, a move to another trigger and a new `side`, `align`, `anchor` or `collisionAvoidance` choose the side again. CSS Anchor Positioning also tries the last successful position first. A Base UI 1.9.0 popover goes back to the side of its prop each time that it fits there. In a test in Chromium and Firefox, a filter changed the list between 12 and 4 rows, and the input moved by 434 px at each change.",
+  "dueWith": "packages/react/src/popover/positioner/PopoverPositioner.tsx"
+}

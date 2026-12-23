@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, onTestFinished, test } from 'vitest';
-import { server, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import { Popover, type PopoverRootChangeEventDetails } from '@vase-ui/vue/popover';
 import OpenModalDialog from '../../test/fixtures/OpenModalDialog.vue';
 import PopoverCloseTooltip from '../../test/fixtures/PopoverCloseTooltip.vue';
+import PopoverFilter from '../../test/fixtures/PopoverFilter.vue';
 import PopoverHandles from '../../test/fixtures/PopoverHandles.vue';
 import PopoverInToolbar from '../../test/fixtures/PopoverInToolbar.vue';
 import PopoverInTransition from '../../test/fixtures/PopoverInTransition.vue';
@@ -3790,6 +3791,269 @@ describe('the placement', () => {
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
     });
+  });
+});
+
+describe('the side of an open popup', () => {
+  const rowsUpTo = (count: number) => Array.from({ length: count }, (_, index) => `${index + 1}`);
+  // The room under a trigger at this place holds 4 rows, such as the rows of the filter "1", and
+  // not 12 rows. The room over it holds 12 rows.
+  const top = innerHeight - 244;
+  const triggerStyle = (y: number, position = 'fixed') =>
+    `position: ${position}; left: 20px; top: ${y}px; width: 340px; height: 20px`;
+  const one = { id: 'one', rows: rowsUpTo(12), style: triggerStyle(top) };
+
+  async function openFilter(setup: Props = {}) {
+    const filter = reactive({ text: '' });
+    mount(PopoverFilter, { triggers: [one], filter, ...setup });
+    await nextTick();
+    byId('one').click();
+    await opened();
+    await placed();
+    return filter;
+  }
+
+  /** The side of the popup. The popup is at its anchor, and each part has the side of its place. */
+  function placedSide(anchor: Element) {
+    const { side, align } = positioner()!.dataset;
+    const at = anchor.getBoundingClientRect();
+    const place = positioner()!.getBoundingClientRect();
+    expect([byTestId('arrow').dataset.side, byTestId('arrow').dataset.align]).toEqual([
+      side,
+      align,
+    ]);
+    expect(popup()!.dataset.state).toBe(`${side} ${align}`);
+    expect(positioner()!.style.getPropertyValue('--transform-origin')).toMatch(
+      side === 'top' ? /px calc\(100% \+ 0px\)$/ : /px 0px$/,
+    );
+    expect(Math.round(side === 'top' ? at.top - place.bottom : place.top - at.bottom)).toBe(0);
+    return `${side} ${align}`;
+  }
+
+  /** The sides that the frames after `change` show, each side one time in a row. */
+  async function sidesAfter(change: () => void, anchor: Element = byId('one')) {
+    change();
+    // A callback of `requestAnimationFrame` reads the frame before it.
+    await waitSingleFrame();
+    const sides: string[] = [];
+    for (let frame = 0; frame < 8; frame += 1) {
+      await waitSingleFrame();
+      const side = placedSide(anchor);
+      if (sides.at(-1) !== side) sides.push(side);
+    }
+    return sides;
+  }
+
+  /** Opens the popup over its trigger, and then filters its rows, so that they also fit under it. */
+  async function openOnTop(setup: Props = {}) {
+    const filter = await openFilter(setup);
+    expect(await sidesAfter(() => (filter.text = '1'))).toEqual(['top start']);
+    expect(popup()!.querySelectorAll('[data-row]')).toHaveLength(4);
+    return filter;
+  }
+
+  test('VUE-240: a filter that makes the list smaller and larger does not move the popup to the other side', async () => {
+    await openFilter();
+    expect(placedSide(byId('one'))).toBe('top start');
+    await userEvent.click(byTestId('input'));
+    for (const [key, count] of [
+      ['1', 4],
+      ['{Backspace}', 12],
+      ['1', 4],
+    ] as const) {
+      await userEvent.keyboard(key);
+      expect(popup()!.querySelectorAll('[data-row]')).toHaveLength(count);
+      expect(await sidesAfter(() => {})).toEqual(['top start']);
+    }
+  });
+
+  test('a list that is short at the open goes to the side where it fits when it grows, and stays there', async () => {
+    const filter = reactive({ text: '1' });
+    await openFilter({ filter });
+    expect(placedSide(byId('one'))).toBe('bottom start');
+    expect(await sidesAfter(() => (filter.text = ''))).toEqual(['top start']);
+    expect(await sidesAfter(() => (filter.text = '1'))).toEqual(['top start']);
+  });
+
+  test('a scroll and a new size of the window keep the side while the popup fits there; with no room there, the popup goes to the other side and stays on it', async () => {
+    const space = document.body.appendChild(document.createElement('div'));
+    space.style.height = `${3 * innerHeight}px`;
+    const { innerWidth: width, innerHeight: height } = window;
+    onTestFinished(async () => {
+      space.remove();
+      window.scrollTo(0, 0);
+      await page.viewport(width, height);
+    });
+    const absolute = { ...one, style: triggerStyle(top, 'absolute') };
+    const filter = await openOnTop({ triggers: [absolute] });
+    const side = () => positioner()!.dataset.side;
+    expect(await sidesAfter(() => window.scrollTo(0, 100))).toEqual(['top start']);
+    await page.viewport(width, height - 40);
+    expect(await sidesAfter(() => {})).toEqual(['top start']);
+    // The trigger is 100 px from the top of the window, and the list is 158 px high.
+    window.scrollTo(0, top - 100);
+    await waitFor(() => expect(side()).toBe('bottom'));
+    expect(await sidesAfter(() => window.scrollTo(0, 100))).toEqual(['bottom start']);
+    expect(await sidesAfter(() => (filter.text = ''))).toEqual(['top start']);
+  });
+
+  function appendAnchor() {
+    const anchor = document.body.appendChild(document.createElement('div'));
+    anchor.style.cssText = triggerStyle(top);
+    onTestFinished(() => anchor.remove());
+    return anchor;
+  }
+
+  // The popup has no room on the right, and then prefers the bottom.
+  test.each<[string, () => Props, string]>([
+    ['side', () => ({ side: 'right' }), 'bottom start'],
+    ['align', () => ({ align: 'end' }), 'bottom end'],
+    ['anchor', () => ({ anchor: appendAnchor() }), 'bottom start'],
+    ['collisionAvoidance.side', () => ({ collisionAvoidance: { side: 'shift' } }), 'bottom start'],
+    ['collisionAvoidance.align', () => ({ collisionAvoidance: { align: 'none' } }), 'bottom start'],
+    [
+      'collisionAvoidance.fallbackAxisSide',
+      () => ({ collisionAvoidance: { fallbackAxisSide: 'none' } }),
+      'bottom start',
+    ],
+  ])('a new `%s` chooses the side again', async (_, positionerProps, side) => {
+    const positioner = reactive<Props>({});
+    await openOnTop({ positioner });
+    const next = positionerProps();
+    expect(await sidesAfter(() => Object.assign(positioner, next))).toEqual([side]);
+  });
+
+  test('a new `side` and a new `collisionAvoidance` in one render place the popup with the two values', async () => {
+    const positioner = reactive<Props>({ side: 'bottom', collisionAvoidance: {} });
+    await openFilter({ positioner });
+    Object.assign(positioner, { side: 'right', collisionAvoidance: { side: 'none' } });
+    await nextTick();
+    for (let frame = 0; frame < 3; frame += 1) await waitSingleFrame();
+    expect(byTestId('positioner').dataset).toMatchObject({ side: 'right', align: 'start' });
+  });
+
+  // Each of the two new values starts a place. The first one goes to the top, and the second one
+  // stays under the trigger.
+  test('a new `collisionBoundary` and a new `collisionPadding` in one render place the popup with the two values', async () => {
+    const positioner = reactive<Props>({ collisionBoundary: undefined, collisionPadding: 5 });
+    await openFilter({ filter: reactive({ text: '1' }), positioner });
+    expect(placedSide(byId('one'))).toBe('bottom start');
+    const next = {
+      collisionBoundary: { x: 0, y: 0, width: innerWidth, height: innerHeight - 100 },
+      collisionPadding: { bottom: -100 },
+    };
+    expect(await sidesAfter(() => Object.assign(positioner, next))).toEqual(['bottom start']);
+  });
+
+  /** A `sideOffset` that counts its reads. Each place reads it a few times. */
+  function countedOffset() {
+    const reads = { count: 0 };
+    const sideOffset = () => {
+      reads.count += 1;
+      // A loop of places gives the page no task in which the test could stop it.
+      if (reads.count > 100) throw new Error('The popup is placed again with no end.');
+      return 0;
+    };
+    return { reads, sideOffset };
+  }
+
+  // The first place reads a popup that fits only on the top, and the second place reads one that fits
+  // under the trigger. The case needs the second place to start just before the first one ends.
+  test('two places that read different sizes of the popup come to an end', async () => {
+    const { reads, sideOffset } = countedOffset();
+    const positioner = reactive({ align: 'start', sideOffset });
+    await openFilter({ filter: reactive({ text: '1' }), positioner });
+    for (let microtasks = 0; microtasks < 120; microtasks += 8) {
+      positioner.align = positioner.align === 'start' ? 'end' : 'start';
+      await waitSingleFrame();
+      expect(placedSide(byId('one'))).toBe(`bottom ${positioner.align}`);
+      reads.count = 0;
+      popup()!.style.height = '420px';
+      dispatchEvent(new Event('resize'));
+      for (let count = 0; count < microtasks; count += 1) await Promise.resolve();
+      popup()!.style.height = '';
+      dispatchEvent(new Event('resize'));
+      await waitSingleFrame();
+      expect(reads.count).toBeLessThan(20);
+    }
+  });
+
+  // In Vue 3.6, a computed value of an unmounted component has a new array at each read.
+  test('a place that runs at the unmount comes to an end', async () => {
+    const { reads, sideOffset } = countedOffset();
+    const filter = reactive({ text: '1' });
+    const { unmount } = mount(PopoverFilter, {
+      triggers: [one],
+      filter,
+      positioner: { sideOffset },
+    });
+    await nextTick();
+    byId('one').click();
+    await opened();
+    await placed();
+    reads.count = 0;
+    dispatchEvent(new Event('resize'));
+    unmount();
+    await waitSingleFrame();
+    expect(reads.count).toBeLessThan(20);
+  });
+
+  test('a render that gives an equal `anchor` and `collisionAvoidance` keeps the side', async () => {
+    const anchor = appendAnchor();
+    const given = () => ({ anchor: () => anchor, collisionAvoidance: { align: 'shift' } });
+    const positioner = reactive<Props>(given());
+    await openOnTop({ positioner });
+    expect(await sidesAfter(() => Object.assign(positioner, given()))).toEqual(['top start']);
+  });
+
+  test.each([false, true])(
+    'a move to another trigger chooses the side again, with a viewport: %s',
+    async (viewport) => {
+      const two = { id: 'two', rows: rowsUpTo(4), style: triggerStyle(top + 25) };
+      const filter = await openFilter({ triggers: [one, two], viewport });
+      const rested = () =>
+        waitFor(() => {
+          expect(popup()!.getAnimations()).toEqual([]);
+          expect(popup()!.style.getPropertyValue('--popup-height')).toBe('');
+        });
+      await rested();
+      expect(placedSide(byId('one'))).toBe('top start');
+      expect(await sidesAfter(() => byId('two').click(), byId('two'))).toEqual(['bottom start']);
+      await rested();
+      expect(await sidesAfter(() => byId('one').click())).toEqual(['top start']);
+      await rested();
+      expect(await sidesAfter(() => (filter.text = '1'))).toEqual(['top start']);
+      expect(await sidesAfter(() => byId('two').click(), byId('two'))).toEqual(['bottom start']);
+    },
+  );
+
+  test.each([false, true])(
+    'a new open chooses the side again, with `keepMounted`: %s',
+    async (keepMounted) => {
+      await openOnTop({ portal: { keepMounted } });
+      byId('one').click();
+      await waitFor(() => expect(popup()?.checkVisibility() ?? false).toBe(false));
+      expect(await sidesAfter(() => byId('one').click())).toEqual(['bottom start']);
+    },
+  );
+
+  test('a close and an open in one task choose the side again', async () => {
+    const handle = Popover.createHandle();
+    await openOnTop({ root: { handle } });
+    expect(
+      await sidesAfter(() => {
+        handle.close();
+        handle.open('one');
+      }),
+    ).toEqual(['bottom start']);
+  });
+
+  test('a popup that leaves stays on the side that it kept', async () => {
+    await openOnTop({ transition: true });
+    expect(await sidesAfter(() => byId('one').click())).toEqual(['top start']);
+    expect(popup()!.getAnimations()).toHaveLength(1);
+    await finishAnimations(popup()!);
+    await closed();
   });
 });
 

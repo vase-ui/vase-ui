@@ -34,6 +34,8 @@ const { element, setElement } = useElement<HTMLElement>();
 const placement = usePlacement(context.root, props, {
   positioner: element,
   insets: () => !!context.viewport.value,
+  lazyFlip: () => true,
+  measuring: () => !!context.viewport.value?.measuring,
 });
 usePositioner(context, element, placement.placed);
 provide(positionerKey, placement);

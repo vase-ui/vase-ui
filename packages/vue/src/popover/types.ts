@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, HTMLAttributes } from 'vue';
 import type { AsProps } from '../common/element';
 import type { FocusTarget } from '../popup/focus';
-import type { Align, PlacementProps, Side } from '../popup/placement';
+import type { Align, KeptSidePlacementProps, Side } from '../popup/placement';
 import type { PopupPortalProps } from '../popup/portal';
 import type { InteractionType, PopupChangeEventDetails } from '../popup/root';
 import type { PopoverHandle } from './root';
@@ -127,7 +127,7 @@ export interface PopoverBackdropState {
 }
 
 export interface PopoverPositionerProps
-  extends AsProps, PlacementProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as'> {}
+  extends AsProps, KeptSidePlacementProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as'> {}
 
 export interface PopoverPositionerState {
   open: boolean;

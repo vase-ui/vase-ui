@@ -13,6 +13,7 @@ import ComboboxChipsScrollArea from '../../test/fixtures/ComboboxChipsScrollArea
 import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
 import MenuFilterTree from '../../test/fixtures/MenuFilterTree.vue';
 import MenuParts from '../../test/fixtures/MenuParts.vue';
+import PopoverFilter from '../../test/fixtures/PopoverFilter.vue';
 import PopoverParts from '../../test/fixtures/PopoverParts.vue';
 import PopoverPlaceWithFocus from '../../test/fixtures/PopoverPlaceWithFocus.vue';
 import PopupFirstPlace from '../../test/fixtures/PopupFirstPlace.vue';
@@ -805,8 +806,22 @@ describe('a list that the cap holds at the room on its side', () => {
       anchorSelector: '[data-testid="trigger"]',
       scrollerSelector: '[data-testid="popup"]',
     },
+    {
+      family: 'Popover',
+      fixture: PopoverFilter,
+      props: (rows: unknown[], positioner: object) => ({
+        root: { defaultOpen: true },
+        triggers: [{ id: 'trigger', rows }],
+        positioner,
+        popup: { style: availableHeightStyle },
+      }),
+      row: (index: number) => `Item ${index}`,
+      keepsSide: true,
+      anchorSelector: '#trigger',
+      scrollerSelector: '[data-testid="popup"]',
+    },
   ];
-  const rowSelector = '[role="option"], [role="menuitem"]';
+  const rowSelector = '[role="option"], [role="menuitem"], [data-row]';
   const places = [
     { side: 'bottom', opposite: 'top', style: 'position: fixed; bottom: 80px; left: 20px' },
     { side: 'top', opposite: 'bottom', style: 'position: fixed; top: 80px; left: 20px' },
@@ -831,7 +846,13 @@ describe('a list that the cap holds at the room on its side', () => {
     style,
   }: (typeof families)[number] & (typeof places)[number]) {
     const rows = reactive<unknown[]>([row(0)]);
-    const { root } = mount(fixture, props(rows, { side, collisionPadding: padding }));
+    // Popover has another default of `collisionAvoidance` than the other families.
+    const positionerProps = reactive<PlacementProps>({
+      side,
+      collisionPadding: padding,
+      collisionAvoidance: { fallbackAxisSide: 'none' },
+    });
+    const { root } = mount(fixture, props(rows, positionerProps));
     root.style.cssText = style;
     const anchor = () => document.querySelector(anchorSelector)!.getBoundingClientRect();
     const scroller = () => document.querySelector<HTMLElement>(scrollerSelector)!;
@@ -848,7 +869,7 @@ describe('a list that the cap holds at the room on its side', () => {
     // A filter puts its input in the popup, above the rows.
     const rowHeight = document.querySelector(rowSelector)!.getBoundingClientRect().height;
     const fixedHeight = positioner().getBoundingClientRect().height - rowHeight;
-    return { rows, scroller, room, gap, rowHeight, fixedHeight };
+    return { rows, positionerProps, scroller, room, gap, rowHeight, fixedHeight };
   }
 
   it.each(families.flatMap((family) => places.map((place) => ({ ...family, ...place }))))(
@@ -923,6 +944,29 @@ describe('a list that the cap holds at the room on its side', () => {
       for (let frame = 0; frame < 5; frame += 1) await nextFrame();
       expect(positioner()).toHaveAttribute('data-side', 'top');
       expect(gap('top')).toBeCloseTo(0, 0);
+    },
+  );
+
+  it.each(families.filter((family) => family.keepsSide))(
+    '$family: a new `align` places a list on the side that it prefers, with that alignment',
+    async (family) => {
+      const list = await openList({ ...family, ...places[0] });
+      const { rows, positionerProps, room, gap, rowHeight, fixedHeight } = list;
+      const wanted = Math.ceil((room('bottom') - fixedHeight) / rowHeight) + 1;
+      for (let index = 1; index < wanted; index += 1) rows.push(family.row(index));
+      await waitFor(() => expect(positioner()).toHaveAttribute('data-side', 'top'));
+      rows.splice(1);
+      await waitFor(() =>
+        expect(positioner().getBoundingClientRect().height).toBeCloseTo(fixedHeight + rowHeight, 0),
+      );
+      for (let frame = 0; frame < 5; frame += 1) await nextFrame();
+      expect(positioner()).toHaveAttribute('data-side', 'top');
+
+      const align = positioner().dataset.align === 'start' ? 'center' : 'start';
+      positionerProps.align = align;
+      await waitFor(() => expect(positioner()).toHaveAttribute('data-side', 'bottom'));
+      expect(positioner()).toHaveAttribute('data-align', align);
+      expect(gap('bottom')).toBeCloseTo(0, 0);
     },
   );
 
