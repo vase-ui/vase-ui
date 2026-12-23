@@ -8,7 +8,7 @@ Each list is GitHub's contributor list of the project, read on `2026-12-23` (UTC
 
 ## Base UI
 
-The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `692ab7f0217aff50ab5f94c16da39ed27c0149f0`. Vase UI is a port of Base UI.
+The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `0ef3f6daf9087a6eaa0b1725d84facabc3d1b064`. Vase UI is a port of Base UI.
 
 - [atomiks](https://github.com/atomiks)
 - [Michał Dudak](https://github.com/michaldudak)

@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026.12.7
+
+Same Base UI release and commit as 2026.12.6.
+
+### Fixed
+
+- A popup that unmounts while it is open gives the focus back by the rules of a normal close, such as `finalFocus`. An example is a dialog with a `v-if`. In 2026.12.6, the focus went to `<body>`. The fix also applies when only the portal or the popup part unmounts. When nested popups unmount together, the focus goes to the target of the outermost popup, unless an inner popup has its own `finalFocus`. In a leave after its unmount, each popup is `inert`, as after a close. ([#961](https://github.com/vase-ui/vase-ui/pull/961))
+- The focus goes to the correct element when code opens or closes a popup. When the `open` prop closes a menu, the focus in a submenu goes to the `finalFocus` of the menu. With no `finalFocus`, it goes where a normal close gives it. A popup that the user left with Tab gives the focus back when the prop opens and closes it again. A popover or a menu that a hover opened before takes the focus when the prop opens it. A `NavigationMenu` that a hover opened gives the focus in its content to the trigger when `modelValue` closes it. A popup can close with an open modal dialog in its content. It then gives the focus back when that dialog unmounts, also when the portals are `disabled`. In 2026.12.6, the focus did not move in these cases, or it went to `<body>`. ([#963](https://github.com/vase-ui/vase-ui/pull/963))
+- A change by the `open` prop has no reason, and the popup does not keep the reason of the change before it. So the trigger of a `Popover`, a `Menu` or a picker has no `data-pressed` when the prop opens the popup after an earlier press. A `Tooltip` that Escape or a press on its trigger closed, and that the prop then opened and closed, opens again at Tab. ([#963](https://github.com/vase-ui/vase-ui/pull/963))
+- In `Resizable`, a panel that mounts into a mounted `Resizable.Root` has its settled size in its first render. In 2026.12.6, this size was 0, so content that read the panel in `onMounted` got 0, and a transition of `flex-grow` could start from 0. When a `minSize` or a `maxSize` changes the layout, a panel before other panels can have another size in the `state` of its first render. It has its settled size before `onMounted` of its content. A panel that mounts collapsed gives no `collapsedChange`. The `update:modelValue` of a new panel comes before `onMounted` of its content. ([#962](https://github.com/vase-ui/vase-ui/pull/962))
+- An open `Popover`, `DatePicker`, `DateRangePicker` or `TimePicker` does not go back to its `side` when its content gets smaller or after a scroll. The popup keeps its side while it fits there. So the input of a filter in a popover does not move to the other side of the trigger. With no room there, the popup goes to a side where it fits, and stays on it. A new `side`, `align`, `anchor` or `collisionAvoidance`, a move to another trigger and a new open choose the side again. ([#965](https://github.com/vase-ui/vase-ui/pull/965))
+- In an open `Combobox`, `Autocomplete` or `Menu` with a filter, a new `side`, `align`, `anchor` or `collisionAvoidance` chooses the side again. In 2026.12.6, the popup kept its side, and a menu also kept its alignment. A popup that leaves stays on its side. Two changes of the popup size in one task cannot freeze the page. ([#965](https://github.com/vase-ui/vase-ui/pull/965))
+- When code opens or closes a `Popover`, `Menu`, `Tooltip` or `PreviewCard`, the popup has no `data-instant`. This applies to the `open` prop, a handle and the `close()` of a template ref. In 2026.12.6, the popup could keep the value of the change before it, such as `dismiss` after Escape. A style that turns off the transition for `[data-instant]` then also skipped the transition of the change by code. After code opens a `Tooltip` or a `PreviewCard`, a press outside also closes it with no `data-instant`. A `Tooltip` still has the value `delay` when it opens while another tooltip of its group is open, or in the `timeout` after its close. ([#964](https://github.com/vase-ui/vase-ui/pull/964))
+
+### Size
+
+The first two rows give the package size. The unpacked package includes the Vapor sources. The last three rows sum the default public entries, each built with Vue as an external module. These sums exclude the Vapor build.
+
+| Measure                  | 2026.12.6 (B) | 2026.12.7 (B) |
+| ------------------------ | ------------: | ------------: |
+| Packed                   |     1,006,886 |     1,009,745 |
+| Unpacked                 |     4,811,043 |     4,821,975 |
+| Vapor sources (unpacked) |     2,364,318 |     2,371,620 |
+| Raw                      |     2,367,921 |     2,379,709 |
+| gzip                     |       781,023 |       785,968 |
+| Brotli                   |       681,224 |       685,547 |
+
 ## 2026.12.6
 
 Same Base UI release and commit as 2026.12.5.
