@@ -96,6 +96,17 @@ describe('server render and hydration', () => {
     expect(formInput).toHaveAttribute('name', 'otp');
   });
 
+  test('the server HTML of an invalid field gives each slot the ids of the group, and the hydration keeps them', async () => {
+    const props = { field: { invalid: true } };
+    const { root, group, slots } = await serverHtml(props);
+    const ids = () => [group, ...slots].map((element) => element.getAttribute('aria-describedby'));
+    const expected = Array.from({ length: 7 }, () => 'description error');
+    expect(ids()).toEqual(expected);
+    hydrate(OTPFields, props, root);
+    await nextTick();
+    expect(ids()).toEqual(expected);
+  });
+
   test('the server HTML of a disabled, read-only and required field has the attributes of each state', async () => {
     const { group, slots, formInput } = await serverHtml({
       root: { disabled: true, readonly: true, required: true },

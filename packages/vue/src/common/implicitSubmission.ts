@@ -1,4 +1,5 @@
-// The input types of a field that blocks the implicit submission of a form (HTML Standard).
+// The input types of a field that blocks the implicit submission of a form (HTML Standard). No date
+// or time type is one (test/measurements/number-field.test.ts).
 const blocksImplicitSubmission = new Set([
   'text',
   'search',
@@ -6,11 +7,6 @@ const blocksImplicitSubmission = new Set([
   'url',
   'email',
   'password',
-  'date',
-  'month',
-  'week',
-  'time',
-  'datetime-local',
   'number',
 ]);
 
