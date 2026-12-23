@@ -103,9 +103,13 @@ type Part = RootPanel | RootHandle;
 // The parts in the order of their `setup`.
 const parts = shallowReactive<Part[]>([]);
 // From the mount, the parts whose elements the root element contains, in the order of the document.
+// `addPanel` adds a panel that has no element yet.
 const present = shallowRef<readonly Part[]>([]);
 const ordered = computed(() => (mounted.value ? present.value : parts));
 const panels = computed(() => ordered.value.filter((part): part is RootPanel => 'id' in part));
+
+// The layout before the panels that mount in the update that runs. Each of them changes the layout.
+let layoutBeforeMount: Layout | undefined;
 
 function findParts() {
   const rootElement = element.value;
@@ -121,6 +125,7 @@ function findParts() {
   if (next.length !== previous.length || next.some((part, index) => part !== previous[index])) {
     present.value = next;
   }
+  layoutBeforeMount = undefined;
 }
 
 function addPart(part: Part) {
@@ -128,6 +133,27 @@ function addPart(part: Part) {
   return () => {
     parts.splice(parts.indexOf(part), 1);
   };
+}
+
+// A panel that mounts after the root is in the layout from its `setup`, so its first render has its
+// size. It is the last panel until `findParts` gives it its place, in the same flush. The parts that
+// the update removed, and a panel with the same id, leave the layout for it.
+function addPanel(panel: RootPanel) {
+  const removePanel = addPart(panel);
+  if (mounted.value && !hasServerElement(panel.id)) {
+    layoutBeforeMount ??= shown.value;
+    const others = present.value.filter(
+      (part) => parts.includes(part) && !('id' in part && part.id === panel.id),
+    );
+    present.value = [...others, panel];
+  }
+  return removePanel;
+}
+
+// A panel that hydrates after the root, such as an async component, keeps the style of the server
+// HTML until a later render. So it gets the layout after its first render.
+function hasServerElement(id: string) {
+  return !!element.value?.querySelector(`#${CSS.escape(id)}[data-allow-mismatch]`);
 }
 
 function measurementFor(id?: string) {
@@ -266,7 +292,7 @@ watch(
   () => (mounted.value ? shown.value : undefined),
   (after, before) => {
     if (!after || !before) return;
-    const start = layoutBeforeDrag ?? before;
+    const start = layoutBeforeDrag ?? layoutBeforeMount ?? before;
     for (const panel of constraints.value) {
       const sizeBefore = start[panel.id];
       const sizeAfter = after[panel.id];
@@ -479,22 +505,15 @@ const pivots = computed(() => {
 });
 
 // A panel that mounts with no entry gives `update:modelValue` alone, when it has its place.
-watch(
-  () => (mounted.value ? constraints.value.map((panel) => panel.id) : undefined),
-  (ids, previous) => {
-    const isNew =
-      ids !== undefined &&
-      previous !== undefined &&
-      ids.some(
-        (id) =>
-          !previous.includes(id) &&
-          !Object.hasOwn(requested.value.layout, id) &&
-          !lengths.value.has(id),
-      );
-    if (isNew) updateLayout(shown.value);
-  },
-  { flush: 'post' },
-);
+function updateForNewPanels(ids: readonly string[], previous: readonly string[]) {
+  const isNew = ids.some(
+    (id) =>
+      !previous.includes(id) &&
+      !Object.hasOwn(requested.value.layout, id) &&
+      !lengths.value.has(id),
+  );
+  if (isNew) updateLayout(shown.value);
+}
 
 if (process.env.NODE_ENV !== 'production') {
   // A size that constrains the layout in a length: the window can be too small for it.
@@ -655,16 +674,19 @@ onMounted(() => {
   findParts();
   readDirection();
   mounted.value = true;
+  // The panels of the mount give no event. A panel that a parent adds in its `onMounted` does.
+  watch(() => constraints.value.map((panel) => panel.id), updateForNewPanels, { flush: 'post' });
 });
 
 // The parts render the layout of all the parts in the flush after the mount. The root measures
 // after them, in the same flush.
 watch(mounted, () => measure(), { flush: 'post' });
 
+// The default flush runs after the update that mounts a part, and before `onMounted` of its
+// content. So the content finds each panel at its size.
 watch(
   () => (mounted.value ? [element.value, ...parts.map((part) => part.element)] : []),
   findParts,
-  { flush: 'post' },
 );
 
 // Vue sends no event for a moved part, so the root asks the document.
@@ -788,7 +810,7 @@ provide(rootKey, {
   },
   entry,
   pivotOf: (handle) => pivots.value.get(handle) ?? -1,
-  addPanel: addPart,
+  addPanel,
   addHandle: addPart,
   measure,
   readDirection,
