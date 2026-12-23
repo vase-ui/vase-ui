@@ -2,6 +2,7 @@ import {
   computed,
   markRaw,
   nextTick,
+  onBeforeUnmount,
   onMounted,
   onScopeDispose,
   onWatcherCleanup,
@@ -82,6 +83,9 @@ export function usePopupElement(
   element: Readonly<Ref<HTMLElement | null>>,
   focus?: PopupFocus,
 ) {
+  onBeforeUnmount(() => {
+    if (element.value && element.value === root.popup) root.beforePopupUnmount?.();
+  });
   watch(
     element,
     (popup, _, onCleanup) => {
@@ -156,6 +160,8 @@ export interface PopupRoot<Payload = unknown> {
   openWithPayload(payload: Payload, event: Event): PopupChangeEventDetails;
   addTrigger(trigger: PopupTrigger): () => void;
   setPopup(element: HTMLElement | null, focus?: PopupFocus): void;
+  /** The popup part calls it before its unmount, while the popup is in the document. */
+  beforePopupUnmount?: () => void;
   usePortal(keepMounted: () => boolean, inline: boolean): void;
   setInstant(instant: string | undefined): void;
   /** Adds an element that can leave in a `<Transition>`: the popup, the backdrop. */

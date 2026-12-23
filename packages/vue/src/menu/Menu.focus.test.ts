@@ -149,6 +149,20 @@ describe('the focus at the close', () => {
     expect(active()).toBe(opener);
   });
 
+  test('a menu that unmounts while its submenu is open gives the focus back to the element that had it before', async () => {
+    const outside = document.body.appendChild(document.createElement('button'));
+    onTestFinished(() => outside.remove());
+    outside.focus();
+    const { unmount } = await mountMenu({ root: { defaultOpen: true }, items: [], submenu: {} });
+    await waitFor(() => expect(active()).toBe(popup()));
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(active()).toBe(item('sub')));
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(active()).toBe(item('s1')));
+    unmount();
+    await waitFor(() => expect(active()).toBe(outside));
+  });
+
   test('a hover that opens a kept submenu again leaves the focus outside the menu', async () => {
     await mountMenu({
       root: { open: true, modal: false, highlightItemOnHover: false },

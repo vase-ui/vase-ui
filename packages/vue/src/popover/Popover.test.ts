@@ -1984,6 +1984,29 @@ describe('the focus', () => {
     expect(calls).toEqual(['initial mouse', 'final keyboard']);
   });
 
+  test('a popover that unmounts while it is open gives the focus back to the element that had it before', async () => {
+    const outside = appendOutside('button');
+    outside.focus();
+    const { unmount } = await mountPopover({ root: { defaultOpen: true } });
+    await waitFor(() => expect(byTestId('first')).toHaveFocus());
+    unmount();
+    await waitFor(() => expect(outside).toHaveFocus());
+  });
+
+  test('a popup that a hover opened moves no focus when it unmounts while it is open', async () => {
+    const scene = reactive({ popup: true });
+    const { trigger } = await mountPopover({
+      triggers: [{ key: 't', attrs: { openOnHover: true, delay: 0 } }],
+      scene,
+    });
+    await userEvent.hover(trigger());
+    await opened();
+    scene.popup = false;
+    await closed();
+    await waitSingleFrame();
+    expect(document.body).toHaveFocus();
+  });
+
   test('Tab from the last tab stop closes a popover that is not modal and goes to the element after the trigger; Shift+Tab from the first goes to the trigger', async () => {
     const log: string[] = [];
     const { trigger } = await mountPopover({ root: rootEvents(log) });
