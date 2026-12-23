@@ -653,6 +653,9 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     get id() {
       return id.value;
     },
+    get form() {
+      return props.form;
+    },
     get invalid() {
       return state.value.valid === false;
     },

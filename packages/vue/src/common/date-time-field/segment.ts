@@ -174,7 +174,10 @@ export function useDateTimeFieldSegment(
     if (
       composing.value !== null ||
       event.isComposing ||
-      event.inputType === 'insertCompositionText'
+      event.inputType === 'insertCompositionText' ||
+      // Enter submits the form, and Chromium submits nothing after `preventDefault()` of its
+      // `beforeinput` (test/measurements/date-time-field.test.ts).
+      event.inputType === 'insertLineBreak'
     ) {
       return;
     }
@@ -225,6 +228,8 @@ export function useDateTimeFieldSegment(
       autocomplete: 'off',
       spellcheck: 'false',
       size: current.size,
+      // Enter submits the form of the segment.
+      form: field.form,
       placeholder: current.placeholder,
       'aria-label': current.label,
       'aria-valuemin': current.min,

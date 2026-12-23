@@ -160,6 +160,35 @@ describe('the form input', () => {
   });
 });
 
+describe('Enter in a segment', () => {
+  test('submits the form one time, through its submit button', async () => {
+    const { segment, form } = await mountFields([{ defaultValue: day('2026-11-14') }]);
+    const submitters: unknown[] = [];
+    form.addEventListener('submit', (event) => submitters.push(event.submitter));
+    segment('year').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(submitters).toEqual([form.querySelector('button[type=submit]')]);
+  });
+
+  test('an empty required field blocks the submit and gives the focus to its first segment, as at a press on the button', async () => {
+    const { segment, segments } = await mountFields([{ required: true }]);
+    segment('year').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(document.activeElement).toBe(segments[0]);
+    expect(submitsPrevented).toEqual([]);
+  });
+
+  test('submits the form that the `form` prop names, and not the form around the field', async () => {
+    const { root, segments } = await mountFields([{ form: 'other' }]);
+    root.insertAdjacentHTML('beforeend', '<form id="other"><button>Go</button></form>');
+    const submitted: string[] = [];
+    root.addEventListener('submit', (event) => submitted.push((event.target as Element).id));
+    segments[1]!.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(submitted).toEqual(['other']);
+  });
+});
+
 describe('a native reset after a change of defaultValue', () => {
   test('gives the defaultValue of the reset, with only `update:modelValue`', async () => {
     const log: string[] = [];

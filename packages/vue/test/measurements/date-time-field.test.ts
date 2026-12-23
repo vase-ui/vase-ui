@@ -79,16 +79,36 @@ describe('a native date input', () => {
   });
 
   // A segment is a text input, so Enter submits the form natively, as in a date input.
-  test('Enter in a text input submits its form through the submit button', async () => {
-    const form = html('<form><input><button>Go</button></form>').querySelector('form')!;
-    const submits: string[] = [];
+  test.each(['text', 'date'])(
+    'Enter in an input of the type %s submits its form through the submit button',
+    async (type) => {
+      const form = html(`<form><input type="${type}"><button>Go</button></form>`).querySelector(
+        'form',
+      )!;
+      const submits: string[] = [];
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        submits.push((event.submitter as HTMLElement).textContent!);
+      });
+      form.querySelector('input')!.focus();
+      await userEvent.keyboard('{Enter}');
+      expect(submits).toEqual(['Go']);
+    },
+  );
+
+  // The segments are more than one text input, so they submit nothing here either
+  // (test/measurements/otp-field.test.ts).
+  test('Enter in the date input of a form with no submit button submits nothing', async () => {
+    const form = html('<form><input type="date" value="2026-11-14"></form>').querySelector('form')!;
+    const log: string[] = [];
+    form.addEventListener('keydown', (event) => log.push(event.key));
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      submits.push((event.submitter as HTMLElement).textContent!);
+      log.push('submit');
     });
     form.querySelector('input')!.focus();
     await userEvent.keyboard('{Enter}');
-    expect(submits).toEqual(['Go']);
+    expect(log).toEqual(['Enter']);
   });
 });
 
@@ -108,6 +128,29 @@ describe('a text input', () => {
     input.focus();
     await userEvent.keyboard('{Backspace}');
     expect(types).toEqual(server.browser === 'webkit' ? [] : ['deleteContentBackward']);
+  });
+
+  // So a segment cancels no `insertLineBreak`.
+  test('`preventDefault()` in the `beforeinput` of Enter, an `insertLineBreak`, stops the submit of the form in Chromium and not in Firefox; WebKit sends no such event', async () => {
+    const form = html('<form><input><button>Go</button></form>').querySelector('form')!;
+    const log: string[] = [];
+    form.addEventListener('beforeinput', (event) => {
+      event.preventDefault();
+      log.push(event.inputType);
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      log.push('submit');
+    });
+    form.querySelector('input')!.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(log).toEqual(
+      {
+        chromium: ['insertLineBreak'],
+        firefox: ['insertLineBreak', 'submit'],
+        webkit: ['submit'],
+      }[server.browser],
+    );
   });
 
   // A real composition of Chromium, through the DevTools Protocol. Playwright gives the other
