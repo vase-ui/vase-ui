@@ -5,6 +5,7 @@ import type { ComboboxRootHighlightEventDetails } from '@vase-ui/vue/combobox';
 import ComboboxChipScene from '../../test/fixtures/ComboboxChipScene.vue';
 import ComboboxInlineScene from '../../test/fixtures/ComboboxInlineScene.vue';
 import ComboboxParts from '../../test/fixtures/ComboboxParts.vue';
+import ComboboxPieces from '../../test/fixtures/ComboboxPieces.vue';
 import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
 import ComboboxTeleport from '../../test/fixtures/ComboboxTeleport.vue';
 import { fireEvent } from '../../test/fireEvent';
@@ -324,6 +325,21 @@ describe('the highlight of a single combobox', () => {
     await userEvent.click(input());
     await opened();
     await expectHighlight('banana');
+  });
+
+  test('Enter picks the item of the pointer after a status text above it moves it away from a pointer that rests', async () => {
+    const text = reactive({ status: '' });
+    mount(ComboboxPieces, { scene: 'Status', text });
+    await waitFor(() => expect(document.querySelector('[role="option"]')).not.toBe(null));
+    const control = document.querySelector('input')!;
+    const option = document.querySelector<HTMLElement>('[role="option"]')!;
+    control.focus();
+    await userEvent.hover(option);
+    await waitFor(() => expect(highlighted()).toBe('a'));
+    text.status = 'One letter.';
+    await waitFor(() => expect(byTestId('status')!.matches(':hover')).toBe(true));
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(control.value).toBe('a'));
   });
 });
 

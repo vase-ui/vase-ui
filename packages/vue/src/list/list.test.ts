@@ -474,6 +474,87 @@ describe('the pointer', () => {
       expect(highlighted()).toBe('b');
     },
   );
+
+  // The browser sends `pointerleave` in the task that ends the `:hover` of the item.
+  const movedAway = (key: string) => waitFor(() => expect(item(key).matches(':hover')).toBe(false));
+  const pointAt = (y: number) => {
+    const { left, top } = container().getBoundingClientRect();
+    return { coords: { x: left + 20, y: top + y } };
+  };
+
+  const text = () => {
+    const element = document.createElement('div');
+    element.style.height = '90px';
+    return element;
+  };
+
+  test.each([
+    { change: 'a new text', wheel: false },
+    { change: 'a scroll by the wheel', wheel: true },
+  ])(
+    '$change that moves the item away from a pointer that rests keeps the highlight; the next move to no item removes it',
+    async ({ wheel }) => {
+      await mountList({ items: keys('a', 'b', 'c') });
+      container().append(text());
+      // The pointer comes on the item at one place and rests at another one.
+      await userEvent.pointer(pointAt(35));
+      await userEvent.pointer(pointAt(50));
+      await waitFor(() => expect(document.activeElement).toBe(item('b')));
+      if (wheel) await userEvent.wheel(item('b'), { delta: { y: 60 } });
+      else container().prepend(text());
+      await movedAway('b');
+      expect(highlighted()).toBe('b');
+      expect(document.activeElement).toBe(item('b'));
+      await userEvent.pointer(pointAt(80));
+      await waitFor(() => expect(document.activeElement).toBe(container()));
+      expect(highlighted()).toBe(null);
+    },
+  );
+
+  test('an item that moves away from a pointer with no move since the mount keeps the highlight of a key, also after a move to no item; a move to another item takes it', async () => {
+    const first = await mountList({ items: keys('a', 'b') });
+    const rest = pointAt(15);
+    first.unmount();
+    await userEvent.pointer(rest);
+    await mountList({ items: keys('a', 'b') });
+    container().focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(item('a').matches(':hover')).toBe(true));
+    container().style.paddingTop = '30px';
+    await movedAway('a');
+    expect(document.activeElement).toBe(item('a'));
+    await userEvent.pointer(pointAt(20));
+    expect(document.activeElement).toBe(item('a'));
+    await userEvent.hover(item('b'));
+    await waitFor(() => expect(document.activeElement).toBe(item('b')));
+  });
+
+  test('a pointer that moves on the item of a key and then to no item removes the highlight, also when the item moves away between the two moves', async () => {
+    await mountList({ items: keys('a', 'b') });
+    container().focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.hover(item('a'));
+    container().style.paddingTop = '30px';
+    await movedAway('a');
+    expect(document.activeElement).toBe(item('a'));
+    await userEvent.pointer(pointAt(20));
+    await waitFor(() => expect(document.activeElement).toBe(container()));
+  });
+
+  test('a pointer that leaves the page at its last place removes the highlight', async () => {
+    await mountList({ items: keys('a', 'b') });
+    await userEvent.hover(item('a'));
+    await waitFor(() => expect(highlighted()).toBe('a'));
+    let last: PointerEvent | undefined;
+    item('a').addEventListener('pointermove', (event) => (last = event));
+    await userEvent.pointer(pointAt(20));
+    const { clientX, clientY } = last!;
+    item('a').dispatchEvent(
+      new PointerEvent('pointerleave', { pointerType: 'mouse', clientX, clientY }),
+    );
+    await nextTick();
+    expect(highlighted()).toBe(null);
+  });
 });
 
 describe('the grid keys', () => {
