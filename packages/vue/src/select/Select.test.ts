@@ -12,7 +12,7 @@ import SelectInTransition from '../../test/fixtures/SelectInTransition.vue';
 import SelectParts from '../../test/fixtures/SelectParts.vue';
 import SelectPopupElement from '../../test/fixtures/SelectPopupElement.vue';
 import { isScrollLocked } from '../../test/fixtures/scrollDocument';
-import { clientCenter, holdPress, touchDrag } from '../../test/pointer';
+import { clientCenter, firePointer, holdPress, touchDrag } from '../../test/pointer';
 import { mount, mountError, settle } from '../../test/render';
 import { scaleOrigin } from '../../test/scaleOrigin';
 import { takeReportedMessages } from '../../test/reportedMessages';
@@ -616,13 +616,21 @@ describe('press, drag, release', () => {
       root: { defaultValue: 'banana' },
       popup: { style: 'line-height: 40px' },
     });
-    const point = centerOf(trigger());
-    await userEvent.pointer({ coords: point, keys: '[MouseLeft>]' });
+    let pressedAt = 0;
+    trigger().addEventListener('pointerdown', (event) => (pressedAt = event.timeStamp));
+    const { point } = await holdPress(trigger());
     await opened();
     const to = { x: point.x, y: point.y + 9 };
     await userEvent.pointer({ coords: to });
-    expect(document.elementFromPoint(to.x, to.y)?.closest('[role="option"]')).toBe(item('banana'));
-    await userEvent.pointer({ coords: to, keys: '[/MouseLeft]' });
+    const target = document.elementFromPoint(to.x, to.y)!;
+    expect(target.closest('[role="option"]')).toBe(item('banana'));
+    // A real release can come later than 400 ms on a busy machine.
+    await firePointer.up(target, {
+      pointerType: 'mouse',
+      clientX: to.x,
+      clientY: to.y,
+      timeStamp: pressedAt + 399,
+    });
     expect(shown(popup())).toBe(true);
   });
 
