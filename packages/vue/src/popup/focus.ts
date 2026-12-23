@@ -26,13 +26,15 @@ interface ReturnChain {
   readonly targets: () => (HTMLElement | null)[];
   readonly settleFromChild: (childPopup: HTMLElement) => HTMLElement | null;
   closing: boolean;
+  /** The close passes until now. The last one ends `closing`. */
+  passes: number;
   returnsFocus: boolean;
   settled: boolean;
 }
 
 /**
- * Each open popup, until its close pass ends. A popup that opens from inside it keeps its targets,
- * because the update of the open can make them `inert`.
+ * Each open popup, until its last close pass ends. A popup that opens from inside it keeps its
+ * targets, because the update of the open can make them `inert`.
  */
 const returnChains = new Map<PopupRoot, ReturnChain>();
 
@@ -148,6 +150,9 @@ export function usePopupFocus(
   let inherited: (HTMLElement | null)[] = [];
   let parent: ReturnChain | null = null;
   let chain: ReturnChain | null = null;
+  // `root.open` stays `true` when the popup unmounts while it is open, with its root or alone.
+  let unmountedOpen = false;
+  const isOpen = () => root.open && !unmountedOpen;
 
   function findOrigin() {
     const doc = ownerDocument(root.activeTrigger ?? root.popup);
@@ -174,11 +179,9 @@ export function usePopupFocus(
   function release(closing: ReturnChain) {
     closing.closing = false;
     closing.returnsFocus = false;
-    if (chain !== closing) return;
-    returnChains.delete(root);
-    chain = null;
-    inherited = [];
-    parent = null;
+    // The record stays for a child popup that is still open in the content of this popup, which can
+    // unmount after a leave.
+    if (chain === closing) returnChains.delete(root);
   }
 
   function enter() {
@@ -189,25 +192,53 @@ export function usePopupFocus(
       chain.closing = false;
       chain.returnsFocus = false;
     }
-    parent = findOrigin();
-    inherited = parent ? parent.targets() : [];
+    // A popup that takes the place of another one in one update keeps the parent.
+    if (!unmountedOpen || !returnChains.has(root)) {
+      parent = findOrigin();
+      inherited = parent ? parent.targets() : [];
+    }
+    unmountedOpen = false;
     chain = {
       root,
       targets,
       settleFromChild,
       closing: false,
+      passes: 0,
       returnsFocus: false,
       settled: false,
     };
     returnChains.set(root, chain);
   }
 
-  function scheduleClose(given: ReturnType<typeof returnFocus>, closing: ReturnChain | null) {
-    if (!given && !closing) return;
-    void nextTick(() => {
-      if (given) settleFocus(given);
-      if (closing) void Promise.resolve().then(() => release(closing));
-    });
+  function startClose() {
+    lastFinalFocus = options.finalFocus();
+    pending = returnFocus();
+    if (chain) {
+      chain.closing = true;
+      chain.settled = false;
+      chain.returnsFocus = !!pending && !pending.onlyFinalFocus;
+    }
+  }
+
+  function scheduleClose() {
+    const given = pending;
+    pending = null;
+    openedFrom = null;
+    if (given) void nextTick(() => settleFocus(given));
+    scheduleRelease();
+  }
+
+  // A child popup that closes or unmounts in the same update settles before the release.
+  function scheduleRelease() {
+    const closing = chain;
+    if (!closing) return;
+    closing.closing = true;
+    const pass = (closing.passes += 1);
+    void nextTick(() =>
+      Promise.resolve().then(() => {
+        if (closing.passes === pass) release(closing);
+      }),
+    );
   }
 
   // Vue patches the props after the sync watcher (test/measurements/popup.test.ts).
@@ -231,13 +262,7 @@ export function usePopupFocus(
         enter();
         return;
       }
-      lastFinalFocus = options.finalFocus();
-      pending = returnFocus();
-      if (chain) {
-        chain.closing = true;
-        chain.settled = false;
-        chain.returnsFocus = !!pending && !pending.onlyFinalFocus;
-      }
+      startClose();
       closes.value += 1;
     },
     { flush: 'sync' },
@@ -250,23 +275,35 @@ export function usePopupFocus(
     () => {
       if (root.open) return;
       if (root.popup) lastFinalFocus = options.finalFocus();
-      const given = pending;
-      pending = null;
-      openedFrom = null;
-      scheduleClose(given, chain);
+      scheduleClose();
     },
     { flush: 'post' },
   );
   // A root that unmounts during its close update stops the post watcher, so the return schedules
   // here.
   onScopeDispose(() => {
-    const given = pending;
-    pending = null;
-    openedFrom = null;
-    const closing = chain;
-    if (given || closing?.closing) scheduleClose(given, closing);
-    else if (closing) release(closing);
+    if (pending || chain?.closing) scheduleClose();
+    // With the virtual DOM, an open popup unmounts after this and then starts its close.
+    else if (chain && !root.popup) release(chain);
   });
+  root.beforePopupUnmount = () => {
+    // A child popup in the content of this closed popup can still be open. It unmounts now, and the
+    // rules of this popup apply.
+    if (!isOpen()) {
+      scheduleRelease();
+      return;
+    }
+    unmountedOpen = true;
+    startClose();
+    scheduleClose();
+  };
+  watch(
+    () => root.popup,
+    (popup) => {
+      if (popup && root.open && unmountedOpen) enter();
+    },
+    { flush: 'sync' },
+  );
 
   function takeFocus(popup: HTMLElement) {
     const doc = ownerDocument(popup);
@@ -397,7 +434,7 @@ export function usePopupFocus(
   }
 
   function settleFromChild(childPopup: HTMLElement): HTMLElement | null {
-    if (root.open || chain?.settled) return null;
+    if (isOpen() || chain?.settled) return null;
     if (chain) chain.settled = true;
     if ((options.noReturn ?? ['focus-out']).includes(root.reason ?? '')) return null;
     return moveFocus(root.popup ?? childPopup);
@@ -405,7 +442,7 @@ export function usePopupFocus(
 
   function settleFocus({ popup, active, onlyFinalFocus }: NonNullable<typeof pending>) {
     // An open in the same task takes the focus itself.
-    if (root.open) return;
+    if (isOpen()) return;
     const doc = ownerDocument(popup);
     const now = activeElement(doc);
     // A listener of the developer focused another element.

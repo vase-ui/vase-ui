@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive, watch } from 'vue';
 import DialogFieldFocusedAtMount from '../../test/fixtures/DialogFieldFocusedAtMount.vue';
@@ -7,6 +7,7 @@ import DialogFromItem from '../../test/fixtures/DialogFromItem.vue';
 import DialogOpensDialog from '../../test/fixtures/DialogOpensDialog.vue';
 import DialogParts from '../../test/fixtures/DialogParts.vue';
 import DialogRemovedChild from '../../test/fixtures/DialogRemovedChild.vue';
+import DialogShownOpen from '../../test/fixtures/DialogShownOpen.vue';
 import DialogTabStopAfterMount from '../../test/fixtures/DialogTabStopAfterMount.vue';
 import PopupFocusReturn from '../../test/fixtures/PopupFocusReturn.vue';
 import { mount } from '../../test/render';
@@ -515,6 +516,176 @@ describe('the focus of a dialog', () => {
       await waitFor(() => expect(get('source-trigger')).toHaveFocus());
     },
   );
+});
+
+/** Mounts `DialogShownOpen`. Its first dialog is in the page while `scene.shown`. */
+function mountShown(shown: boolean, props: Props = {}) {
+  const scene = reactive({
+    shown,
+    open: true,
+    portal: true,
+    popup: true,
+    child: false,
+    childKey: 0,
+    set: (name: 'shown' | 'child', value: boolean) => (scene[name] = value),
+  });
+  return { scene, ...mount(DialogShownOpen, { ...props, scene }) };
+}
+
+/** Mounts `DialogShownOpen` and opens its first dialog with a key on the opener. */
+async function openShown(props: Props = {}) {
+  const result = mountShown(false, props);
+  await nextTick();
+  // A click gives a button no focus in WebKit on macOS.
+  get('opener').focus();
+  await userEvent.keyboard('{Enter}');
+  await waitFor(() => expect(byTestId('child-opener')).toHaveFocus());
+  return result;
+}
+
+/** Opens the second dialog of `DialogShownOpen` from the first. */
+async function openShownChild(props: Props = {}) {
+  const result = await openShown(props);
+  await userEvent.keyboard('{Enter}');
+  await waitFor(() => expect(byTestId('child-button')).toHaveFocus());
+  return result;
+}
+
+describe('the focus of a dialog that unmounts while it is open', () => {
+  test('goes from a modal dialog to the element that had it before the open, after the page loses `inert`', async () => {
+    await openShown();
+    expect(get('opener').closest('[inert]')).not.toBe(null);
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    await waitFor(() => expect(get('opener')).toHaveFocus());
+    expect(get('opener').closest('[inert]')).toBe(null);
+  });
+
+  test.each([
+    { name: 'an element', finalFocus: () => get('other') },
+    { name: 'a function', finalFocus: () => () => get('other') },
+  ])('goes to the `finalFocus` of the popup: $name', async ({ finalFocus }) => {
+    const popup = reactive<Props>({});
+    const { scene } = await openShown({ popup });
+    popup.finalFocus = finalFocus();
+    await nextTick();
+    scene.shown = false;
+    await closed();
+    await waitFor(() => expect(get('other')).toHaveFocus());
+  });
+
+  test('goes nowhere with `finalFocus` false', async () => {
+    const { scene } = await openShown({ popup: { finalFocus: false } });
+    scene.shown = false;
+    await closed();
+    await waitSingleFrame();
+    expect(document.body).toHaveFocus();
+  });
+
+  test('stays on an element outside the popup', async () => {
+    const { scene } = await openShown({ modal: false });
+    get('other').focus();
+    scene.shown = false;
+    await closed();
+    await waitSingleFrame();
+    expect(get('other')).toHaveFocus();
+  });
+
+  test('stays on a field that takes it at its mount in the same update', async () => {
+    const { scene } = await openShown();
+    Object.assign(scene, { shown: false, next: 'field' });
+    await closed();
+    await waitSingleFrame();
+    expect(get('next')).toHaveFocus();
+  });
+
+  test('goes from a nested dialog that unmounts alone to its opener in the parent', async () => {
+    const { scene } = await openShownChild();
+    scene.child = false;
+    await waitFor(() => expect(byTestId('child-popup')).toBe(null));
+    await waitFor(() => expect(get('child-opener')).toHaveFocus());
+  });
+
+  test.each([
+    { name: 'the default', finalFocus: undefined, target: 'opener' },
+    { name: 'an element', finalFocus: () => get('other'), target: 'other' },
+  ])(
+    'goes from a nested dialog that unmounts with its parent to the target of the parent: $name',
+    async ({ finalFocus, target }) => {
+      const { scene } = await openShownChild({ popup: { finalFocus } });
+      scene.shown = false;
+      await closed();
+      await waitFor(() => expect(get(target)).toHaveFocus());
+      expect(byTestId('child-popup')).toBe(null);
+    },
+  );
+
+  test.each([
+    { name: 'at once', leave: false },
+    { name: 'after a leave', leave: true },
+  ])(
+    'goes from a nested dialog that unmounts with the content of its closed parent to the `finalFocus` of the parent: $name',
+    async ({ leave }) => {
+      const { scene } = await openShownChild({ popup: { finalFocus: () => get('other') }, leave });
+      scene.open = false;
+      await closed();
+      await waitFor(() => expect(get('other')).toHaveFocus());
+    },
+  );
+
+  test.each([
+    { name: 'a nested dialog', childModal: false },
+    { name: 'a modal nested dialog', childModal: true },
+  ])(
+    'goes from $name to the target of the parent when the popup of the parent unmounts with a leave, in which it is inert',
+    async ({ childModal }) => {
+      const { scene } = await openShownChild({ modal: false, childModal, leave: true });
+      scene.popup = false;
+      await nextTick();
+      expect(get('popup')).toHaveAttribute('inert');
+      await closed();
+      expect(get('opener')).toHaveFocus();
+    },
+  );
+
+  test('goes from a nested dialog to the target of the parent also after a new popup part replaced its popup', async () => {
+    const { scene } = await openShownChild();
+    const replaced = get('child-popup');
+    scene.childKey += 1;
+    await waitFor(() => expect(get('child-popup')).not.toBe(replaced));
+    await waitFor(() => expect(get('child-button')).toHaveFocus());
+    scene.shown = false;
+    await closed();
+    await waitFor(() => expect(get('opener')).toHaveFocus());
+  });
+
+  test('goes back when only the portal unmounts, and into the popup when the portal mounts again', async () => {
+    const { scene } = await openShown();
+    scene.portal = false;
+    await closed();
+    await waitFor(() => expect(get('opener')).toHaveFocus());
+    scene.portal = true;
+    await waitFor(() => expect(byTestId('child-opener')).toHaveFocus());
+  });
+
+  test('goes back from a dialog that mounts in the update of the unmount to the element that had it before the first', async () => {
+    const { scene } = await openShown();
+    Object.assign(scene, { shown: false, next: 'dialog' });
+    await waitFor(() => expect(byTestId('next')).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(byTestId('next')).toBe(null));
+    await waitFor(() => expect(get('opener')).toHaveFocus());
+  });
+
+  test('goes to an element outside the app when the app unmounts', async () => {
+    const outside = document.body.appendChild(document.createElement('button'));
+    onTestFinished(() => outside.remove());
+    outside.focus();
+    const { unmount } = mountShown(true);
+    await waitFor(() => expect(byTestId('child-opener')).toHaveFocus());
+    unmount();
+    await waitFor(() => expect(outside).toHaveFocus());
+  });
 });
 
 describe('the focus ring of a dialog', () => {
