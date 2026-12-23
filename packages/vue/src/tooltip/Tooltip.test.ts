@@ -474,6 +474,35 @@ describe('the dismissal', () => {
     expect(element).toHaveAttribute('data-instant', 'dismiss');
   });
 
+  test('a handle opens and closes the tooltip with no `data-instant` after the focus opened it or Escape closed it', async () => {
+    const handle = Tooltip.createHandle();
+    await mountTooltips({
+      tooltips: [
+        {
+          name: 't',
+          root: { handle },
+          triggers: [{ key: 't', attrs: { id: 'trigger' } }],
+          portal: { keepMounted: true },
+        },
+      ],
+    });
+    const element = popup()!;
+    byId('before').focus();
+    await userEvent.keyboard('{Tab}');
+    await waitFor(() => expect(element).toHaveAttribute('data-instant', 'focus'));
+    handle.close();
+    await waitFor(() => expect(element).toHaveAttribute('hidden'));
+    expect(element).not.toHaveAttribute('data-instant');
+    handle.open('trigger');
+    await waitFor(() => expect(element).not.toHaveAttribute('hidden'));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(element).toHaveAttribute('hidden'));
+    expect(element).toHaveAttribute('data-instant', 'dismiss');
+    handle.open('trigger');
+    await waitFor(() => expect(element).not.toHaveAttribute('hidden'));
+    expect(element).not.toHaveAttribute('data-instant');
+  });
+
   test('allowPropagation() lets the Escape go on while the tooltip closes', async () => {
     const escapes: boolean[] = [];
     const listener = (event: KeyboardEvent) => escapes.push(event.defaultPrevented);

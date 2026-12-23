@@ -341,6 +341,29 @@ describe('the handle', () => {
     expect(byId('first')).not.toHaveAttribute('data-popup-open');
   });
 
+  test('opens and closes the card with no `data-instant` after the focus opened it or Escape closed it', async () => {
+    const handle = PreviewCard.createHandle();
+    await mountCard({
+      root: { handle },
+      triggers: [{ key: 't', attrs: { id: 'link', delay: 0 } }],
+      portal: { keepMounted: true },
+    });
+    const element = popup()!;
+    await tabToLink();
+    await waitFor(() => expect(element).toHaveAttribute('data-instant', 'focus'));
+    handle.close();
+    await waitFor(() => expect(element).toHaveAttribute('hidden'));
+    expect(element).not.toHaveAttribute('data-instant');
+    handle.open('link');
+    await waitFor(() => expect(element).not.toHaveAttribute('hidden'));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(element).toHaveAttribute('hidden'));
+    expect(element).toHaveAttribute('data-instant', 'dismiss');
+    handle.open('link');
+    await waitFor(() => expect(element).not.toHaveAttribute('hidden'));
+    expect(element).not.toHaveAttribute('data-instant');
+  });
+
   test('a root before its links is open at the mount for the link of `defaultTriggerId`, with no openChange', async () => {
     const log: string[] = [];
     mount(PreviewCardHandles, {
