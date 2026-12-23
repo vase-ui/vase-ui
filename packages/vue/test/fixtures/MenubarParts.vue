@@ -28,6 +28,7 @@ const props = defineProps({
   triggers: { type: Object as PropType<Record<string, Props>>, default: () => ({}) },
   portals: { type: Object as PropType<Record<string, Props>>, default: () => ({}) },
   positioners: { type: Object as PropType<Record<string, Props>>, default: () => ({}) },
+  popups: { type: Object as PropType<Record<string, Props>>, default: () => ({}) },
   submenus: Boolean,
   filter: Boolean,
   triggerless: Object as PropType<Props>,
@@ -88,6 +89,7 @@ const withRoot = (key: string) =>
         :submenus
         :portal="portals[payload as string]"
         :positioner="positioners[payload as string]"
+        :popup="popups[payload as string]"
       />
     </Menu.Root>
     <template v-else>
@@ -101,6 +103,7 @@ const withRoot = (key: string) =>
             :submenus
             :portal="portals[key]"
             :positioner="positioners[key]"
+            :popup="popups[key]"
           />
         </Menu.Root>
         <Menu.Trigger v-else :handle :payload="key" :data-key="key" v-bind="triggers[key]">{{
@@ -131,6 +134,7 @@ const withRoot = (key: string) =>
       :submenus
       :portal="portals[payload as string]"
       :positioner="positioners[payload as string]"
+      :popup="popups[payload as string]"
     />
   </Menu.Root>
   <input id="after" aria-label="After" />

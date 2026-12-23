@@ -114,7 +114,7 @@ export interface PopupRoot<Payload = unknown> {
   readonly leaving: boolean;
   /** The `keepMounted` of the portal. */
   readonly keepMounted: boolean;
-  /** The reason of the last accepted change. */
+  /** The reason of the last change. A change by the `open` prop has none. */
   readonly reason: string | undefined;
   /** The input of the last accepted open. An open by the `open` prop has none. */
   readonly interaction: InteractionType;
@@ -406,9 +406,9 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
   const instant = shallowRef<string>();
   const closeRequests = shallowRef(0);
 
-  // The input of an accepted open that the state does not show yet: a controlled root shows it
-  // when its parent writes the `open` prop.
-  let requestedInput: InteractionType | undefined;
+  // The accepted request that the state does not show yet: a controlled root shows it when its
+  // parent writes the `open` prop.
+  let requestedOpen: boolean | undefined;
 
   const givenPayload = shallowRef<{ value: Payload }>();
   const activeTriggerId = computed(() => state.activeTriggerId());
@@ -496,11 +496,9 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
     state.emitChange(next, entry, details);
     if (details.isCanceled) return details;
     reason.value = why;
-    if (next) interaction.value = requestedInput = input;
-    else {
-      closeInteraction.value = input;
-      requestedInput = undefined;
-    }
+    requestedOpen = next;
+    if (next) interaction.value = input;
+    else closeInteraction.value = input;
     instant.value = options.instantOf?.(next, why, event);
     if (next && entry !== undefined) {
       givenPayload.value = payload ?? (entry ? undefined : givenPayload.value);
@@ -535,8 +533,11 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
   watch(
     open,
     (isOpen) => {
-      if (isOpen) interaction.value = requestedInput ?? '';
-      requestedInput = undefined;
+      if (requestedOpen !== isOpen) {
+        reason.value = undefined;
+        if (isOpen) interaction.value = '';
+      }
+      requestedOpen = undefined;
       if (instant.value === 'trigger-change') instant.value = undefined;
       if (isOpen) {
         // A part that keeps its element shows it again. An element that Vue removes still leaves.

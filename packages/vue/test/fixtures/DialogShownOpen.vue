@@ -27,6 +27,8 @@ defineProps({
   popup: Object as PropType<Props>,
   /** The popup of the first dialog has a leave of 50 ms. */
   leave: Boolean,
+  /** The portals render the two dialogs in place. */
+  inPlace: Boolean,
   /** The `modal` of the second dialog, else the one of the first. */
   childModal: { type: Boolean, default: undefined },
 });
@@ -41,7 +43,7 @@ defineProps({
     :modal="modal"
     @update:open="scene.set('shown', false)"
   >
-    <Dialog.Portal v-if="scene.portal">
+    <Dialog.Portal v-if="scene.portal" :disabled="inPlace">
       <Transition name="dialog-shown-open" :css="leave">
         <Dialog.Popup
           v-if="scene.popup"
@@ -56,7 +58,7 @@ defineProps({
             :modal="childModal ?? modal"
             @update:open="scene.set('child', false)"
           >
-            <Dialog.Portal>
+            <Dialog.Portal :disabled="inPlace">
               <Dialog.Popup
                 :key="scene.childKey"
                 data-testid="child-popup"

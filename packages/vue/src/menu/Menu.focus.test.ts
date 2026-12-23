@@ -163,6 +163,53 @@ describe('the focus at the close', () => {
     await waitFor(() => expect(active()).toBe(outside));
   });
 
+  /** Opens the menu with a key, and a submenu with the next key for each item of `path`. */
+  async function openSubmenus(path: string[], setup: Props) {
+    const root = reactive<Props>({ open: false });
+    root['onUpdate:open'] = (open: boolean) => (root.open = open);
+    const { trigger } = await mountMenu({ root, items: [], ...setup });
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(active()).toBe(item('sub')));
+    for (const key of path) {
+      await userEvent.keyboard('{ArrowRight}');
+      await waitFor(() => expect(active()).toBe(item(key)));
+    }
+    return { root, trigger };
+  }
+
+  test.each([
+    { name: 'the trigger', finalFocus: undefined, target: 'menu-trigger' },
+    {
+      name: 'its `finalFocus`',
+      finalFocus: () => document.getElementById('after'),
+      target: 'after',
+    },
+    { name: 'no element with `finalFocus` false', finalFocus: false, target: '' },
+  ])(
+    'a menu that its `open` prop closes gives the focus from its submenu to $name',
+    async ({ finalFocus, target }) => {
+      const { root } = await openSubmenus(['s1'], {
+        trigger: { id: 'menu-trigger' },
+        popup: { finalFocus },
+        submenu: {},
+      });
+      root.open = false;
+      await waitFor(() => expect(popup()).toBe(null));
+      await frame();
+      expect(active()).toBe(document.getElementById(target) ?? document.body);
+    },
+  );
+
+  test('a menu that its `open` prop closes gives the focus from a submenu of its submenu to the trigger, also when its popup unmounts in the same update', async () => {
+    const shown = reactive({ popup: true });
+    const submenu = { items: [], nested: {} };
+    const { root, trigger } = await openSubmenus(['deep', 'd1'], { shown, submenu });
+    root.open = false;
+    shown.popup = false;
+    await waitFor(() => expect(active()).toBe(trigger));
+  });
+
   test('a hover that opens a kept submenu again leaves the focus outside the menu', async () => {
     await mountMenu({
       root: { open: true, modal: false, highlightItemOnHover: false },

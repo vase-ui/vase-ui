@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { MenuRootChangeEventDetails } from '@vase-ui/vue/menu';
@@ -398,6 +398,48 @@ describe('while a menu of the bar is open', () => {
     await waitFor(() => expect(popupOf('file')).toBe(null));
     expect(log).toEqual(['file true trigger-press', 'file false sibling-open']);
   });
+
+  test('a menu that opens takes the focus from a submenu of another menu, and the `finalFocus` of that menu does not run', async () => {
+    const finalFocus = vi.fn(() => document.getElementById('after'));
+    const roots = { edit: reactive<Props>({ open: false }) };
+    await mountBar({ roots, popups: { file: { finalFocus } }, submenus: true });
+    element('file').focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(active()).toBe(element('file-1')));
+    await userEvent.keyboard('{ArrowUp}');
+    await waitFor(() => expect(active()).toBe(element('share')));
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(active()).toBe(element('share-1')));
+    roots.edit.open = true;
+    await waitFor(() => expect(active()).toBe(popupOf('edit')));
+    expect(finalFocus).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    { name: 'its popup', keys: '', from: 'file-1' },
+    { name: 'its submenu', keys: '{ArrowUp}{ArrowRight}', from: 'share-1' },
+  ])(
+    'after another menu replaced a menu, a close by its `open` prop gives the focus from $name to the element that had it before the open',
+    async ({ keys, from }) => {
+      const file = reactive<Props>({ open: false });
+      file['onUpdate:open'] = (open: boolean) => (file.open = open);
+      await mountBar({ roots: { file }, submenus: true });
+      await userEvent.click(element('file'));
+      await waitFor(() => expect(popupOf('file')).not.toBe(null));
+      await userEvent.hover(element('edit'));
+      await waitFor(() => expect(popupOf('file')).toBe(null));
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(popupOf('edit')).toBe(null));
+      const before = document.getElementById('before')!;
+      before.focus();
+      file.open = true;
+      await waitFor(() => expect(active()).toBe(popupOf('file')));
+      await userEvent.keyboard(`{ArrowDown}${keys}`);
+      await waitFor(() => expect(active()).toBe(element(from)));
+      file.open = false;
+      await waitFor(() => expect(active()).toBe(before));
+    },
+  );
 
   test('an arrow key of the bar that moves to the next menu prevents its default; with `loopFocus` false, the key at the end keeps the menu open', async () => {
     const log: string[] = [];

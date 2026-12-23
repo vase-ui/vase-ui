@@ -621,12 +621,14 @@ describe('the focus of a dialog that unmounts while it is open', () => {
   );
 
   test.each([
-    { name: 'at once', leave: false },
-    { name: 'after a leave', leave: true },
+    { name: 'at once', leave: false, inPlace: false },
+    { name: 'after a leave', leave: true, inPlace: false },
+    { name: 'after a leave, in place', leave: true, inPlace: true },
   ])(
     'goes from a nested dialog that unmounts with the content of its closed parent to the `finalFocus` of the parent: $name',
-    async ({ leave }) => {
-      const { scene } = await openShownChild({ popup: { finalFocus: () => get('other') }, leave });
+    async ({ leave, inPlace }) => {
+      const popup = { finalFocus: () => get('other') };
+      const { scene } = await openShownChild({ popup, leave, inPlace });
       scene.open = false;
       await closed();
       await waitFor(() => expect(get('other')).toHaveFocus());
