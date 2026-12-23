@@ -962,7 +962,8 @@ describe('a list that the cap holds at the room on its side', () => {
       for (let frame = 0; frame < 5; frame += 1) await nextFrame();
       expect(positioner()).toHaveAttribute('data-side', 'top');
 
-      const align = positioner().dataset.align === 'start' ? 'center' : 'start';
+      // The trigger of the menu stands after an input, so `start` has no room where inputs are wide.
+      const align = positioner().dataset.align === 'start' ? 'center' : 'end';
       positionerProps.align = align;
       await waitFor(() => expect(positioner()).toHaveAttribute('data-side', 'bottom'));
       expect(positioner()).toHaveAttribute('data-align', align);
