@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026.12.6
+
+Same Base UI release and commit as 2026.12.5.
+
+### Fixed
+
+- In `Combobox`, `Autocomplete`, `Select`, `Menu`, its submenus, `ContextMenu` and the menus of a `Menubar`, an item keeps its highlight when content moves under a pointer that rests. A status text above the items, a popup that grows or a scroll by the wheel can cause this. Enter then still picks the item. The next move of the pointer to a place that is no item removes a highlight of the pointer. A highlight of a key stays. ([#956](https://github.com/vase-ui/vase-ui/pull/956))
+- In `DateField`, `TimeField` and the fields of `DatePicker`, `DateRangePicker` and `TimePicker`, Enter in a segment submits the form in Chromium too. The form needs a submit button, as for a native date input. With the `form` prop, Enter submits the form that the prop names, also when another form is around the field. ([#955](https://github.com/vase-ui/vase-ui/pull/955))
+- While one of these fields is invalid, each segment has the `aria-describedby` of the group. This includes the ID of `Field.Error`, so a screen reader can read the error at each segment. While the field is not invalid, only the first segment has the IDs of the group. An `aria-describedby` of your own on a segment comes before these IDs. ([#955](https://github.com/vase-ui/vase-ui/pull/955))
+- In `OTPField`, each `OTPField.Input` of an invalid field has the `aria-describedby` of the group in the same way. While the field is not invalid, only the first input has the IDs of the group. ([#957](https://github.com/vase-ui/vase-ui/pull/957))
+- In a form with no submit button, an input of the type `date`, `month`, `week`, `time` or `datetime-local` does not block the submit at Enter in `OTPField` and `NumberField`. In a browser without the type, such as `month` in Firefox, the input is a text input and still blocks the submit. ([#957](https://github.com/vase-ui/vase-ui/pull/957))
+
+### Size
+
+The first two rows give the package size. The unpacked package includes the Vapor sources. The last three rows sum the default public entries, each built with Vue as an external module. These sums exclude the Vapor build.
+
+| Measure                  | 2026.12.5 (B) | 2026.12.6 (B) |
+| ------------------------ | ------------: | ------------: |
+| Packed                   |     1,005,695 |     1,006,861 |
+| Unpacked                 |     4,806,910 |     4,811,043 |
+| Vapor sources (unpacked) |     2,361,315 |     2,364,318 |
+| Raw                      |     2,365,532 |     2,367,921 |
+| gzip                     |       780,146 |       781,023 |
+| Brotli                   |       680,388 |       681,224 |
+
 ## 2026.12.5
 
 Same Base UI release and commit as 2026.12.4.
