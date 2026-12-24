@@ -77,7 +77,7 @@ defineSlots<{
 
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-// A root in a panel of another root gives F6 to that root at its end.
+// At its end, this root leaves F6 to an outer root that takes it.
 const outer = inject(rootKey, null);
 
 const EMPTY: Sizes = Object.freeze({});
@@ -617,9 +617,20 @@ function findControl(items: readonly Part[]) {
   return undefined;
 }
 
+function partIndexIn(path: EventTarget[]) {
+  return ordered.value.findIndex((part) => part.element && path.includes(part.element));
+}
+
+function takesF6(path: EventTarget[]): boolean {
+  const from = partIndexIn(path);
+  const others = ordered.value.filter((_, index) => index !== from);
+  return (from >= 0 && !!findControl(others)) || !!outer?.takesF6(path);
+}
+
 // F6 moves the focus to the next panel, and Shift+F6 to the previous one, as the window splitter
-// pattern describes. At its end, a root in a panel of another root leaves the key to that root,
-// and another root goes on from its other end.
+// pattern describes. At its end, a root leaves the key to an outer root that has another panel to go
+// to. With no such root, it goes on from its other end. With no other panel, it leaves the key to
+// the page, so that F6 can go to the toasts.
 function onKeydown(event: KeyboardEvent) {
   if (
     event.key !== 'F6' ||
@@ -632,16 +643,14 @@ function onKeydown(event: KeyboardEvent) {
   }
   const items = ordered.value;
   const path = event.composedPath();
-  const from = items.findIndex((item) => item.element && path.includes(item.element));
+  const from = partIndexIn(path);
   if (from < 0) return;
   const forward = !event.shiftKey;
-  const isNested =
-    outer?.panels.some((panel) => element.value && panel.element?.contains(element.value)) ?? false;
   const control =
     findControl(forward ? items.slice(from + 1) : items.slice(0, from).reverse()) ??
-    (isNested
+    (outer?.takesF6(path)
       ? undefined
-      : findControl(forward ? items.slice(0, from + 1) : items.slice(from).reverse()));
+      : findControl(forward ? items.slice(0, from) : items.slice(from + 1).reverse()));
   if (control) {
     control.focus();
     event.preventDefault();
@@ -825,6 +834,7 @@ provide(rootKey, {
   expandPanel,
   resizePanel,
   resetPanel,
+  takesF6,
 });
 
 defineExpose({ element });

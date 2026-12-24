@@ -21,7 +21,7 @@ export interface LayoutPart {
   text?: string;
   /** Gives the panel a content that reads it in its first render. */
   log?: ContentLog;
-  /** A root in the panel. */
+  /** A root in the panel or in the element. */
   inner?: LayoutSpec;
   /** `false` takes the part out. */
   show?: boolean;

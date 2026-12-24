@@ -5,11 +5,12 @@ import type { LayoutSpec } from '../resizable';
 import ResizablePanelContent from './ResizablePanelContent.vue';
 
 // A root with the parts of `spec`, in a frame. Each part has `data-key`, and a panel its key as
-// its `id`. A panel can hold buttons and a root of its own, with a second level of parts.
+// its `id`. A panel or an element can hold buttons and a root of its own.
 defineProps({
   spec: { type: Object as PropType<LayoutSpec>, required: true },
   // The page of a test is 414 px wide, and a press needs a point in it.
   frame: { type: String, default: 'width: 400px; height: 100px' },
+  name: { type: String, default: 'root' },
 });
 const panels = reactive<Record<string, unknown>>({});
 defineExpose({ panels });
@@ -19,7 +20,7 @@ defineExpose({ panels });
   <div :style="spec.frame ?? frame">
     <Resizable.Root
       v-slot="{ state, sizes }"
-      data-key="root"
+      :data-key="name"
       style="height: 100%"
       v-bind="spec.root"
     >
@@ -37,31 +38,12 @@ defineExpose({ panels });
             <button v-for="control in part.controls" :id="control" :key="control">
               {{ control }}
             </button>
-            <Resizable.Root
+            <ResizableLayout
               v-if="part.inner"
-              data-key="inner-root"
-              style="height: 100%"
-              v-bind="part.inner.root"
-            >
-              <template v-for="inner in part.inner.parts" :key="inner.key">
-                <Resizable.Panel
-                  v-if="inner.kind === 'panel'"
-                  :id="inner.key"
-                  :data-key="inner.key"
-                  v-bind="inner.attrs"
-                >
-                  <button v-for="control in inner.controls" :id="control" :key="control">
-                    {{ control }}
-                  </button>
-                </Resizable.Panel>
-                <Resizable.Handle
-                  v-else-if="inner.kind === 'handle'"
-                  :data-key="inner.key"
-                  :aria-label="`Resize ${inner.key}`"
-                  v-bind="inner.attrs"
-                />
-              </template>
-            </Resizable.Root>
+              :spec="part.inner"
+              name="inner-root"
+              frame="height: 100%"
+            />
             <output class="panel-state" hidden>{{ JSON.stringify(panelState) }}</output>
           </Resizable.Panel>
           <Resizable.Handle
@@ -78,6 +60,12 @@ defineExpose({ panels });
               {{ control }}
             </button>
             {{ part.text }}
+            <ResizableLayout
+              v-if="part.inner"
+              :spec="part.inner"
+              name="inner-root"
+              frame="height: 100%"
+            />
           </div>
         </template>
       </template>
