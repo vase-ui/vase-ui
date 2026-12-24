@@ -2,9 +2,11 @@ import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { ResizableLayout, ResizableRootChangeEventDetails } from '@vase-ui/vue/resizable';
+import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
 import ResizableLayoutFixture from '../../test/fixtures/ResizableLayout.vue';
 import ResizableKeptAlive from '../../test/fixtures/ResizableKeptAlive.vue';
 import ResizableSwap from '../../test/fixtures/ResizableSwap.vue';
+import ToastParts from '../../test/fixtures/ToastParts.vue';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { mount, mountError, settle } from '../../test/render';
 import {
@@ -20,6 +22,7 @@ import {
   release,
   moveTo,
   widthOf,
+  type LayoutPart,
   type LayoutSpec,
 } from '../../test/resizable';
 import ResizableOutsideRoot from '../../test/fixtures/ResizableOutsideRoot.vue';
@@ -819,12 +822,22 @@ describe('F6', () => {
     return prevented;
   }
 
-  function panes(controls: Record<string, string[]> = { a: ['A'], b: ['B'], c: ['C'] }) {
-    return panelsAndHandles('a', 'b', 'c').map((each) => ({
+  function panes(
+    controls: Record<string, string[]> = { a: ['A'], b: ['B'], c: ['C'] },
+    keys = ['a', 'b', 'c'],
+  ) {
+    return panelsAndHandles(...keys).map((each) => ({
       ...each,
       controls: controls[each.key] ?? [],
     }));
   }
+
+  /** A pane that holds a root with the parts. */
+  function paneWithRoot(key: string, parts: LayoutPart[]): LayoutPart {
+    return { kind: 'panel', key, inner: { root: { orientation: 'vertical' }, parts } };
+  }
+
+  const xAndY = () => panes({ x: ['X'], y: ['Y'] }, ['x', 'y']);
 
   const focused = () => document.activeElement?.id;
 
@@ -835,13 +848,106 @@ describe('F6', () => {
     { name: 'Shift+F6 from a handle', from: 'h1', keys: '{Shift>}{F6}{/Shift}', to: 'A' },
     { name: 'F6 from the last pane', from: 'C', keys: '{F6}', to: 'A' },
     { name: 'Shift+F6 from the first pane', from: 'A', keys: '{Shift>}{F6}{/Shift}', to: 'C' },
-  ])('moves the focus to the next pane, and loops: $name', async ({ from, keys, to }) => {
+    {
+      name: 'F6 from a handle after the only pane with a control',
+      from: 'h1',
+      keys: '{F6}',
+      to: 'A',
+      parts: panes({ a: ['A'] }),
+    },
+    {
+      name: 'F6 from the last pane of a root in the only pane',
+      from: 'Y',
+      keys: '{F6}',
+      to: 'X',
+      parts: [paneWithRoot('a', xAndY())],
+    },
+    {
+      name: 'Shift+F6 from the first pane of a root in the only pane',
+      from: 'X',
+      keys: '{Shift>}{F6}{/Shift}',
+      to: 'Y',
+      parts: [paneWithRoot('a', xAndY())],
+    },
+    {
+      name: 'F6 from the last pane of the innermost of three roots',
+      from: 'Y',
+      keys: '{F6}',
+      to: 'X',
+      parts: [paneWithRoot('a', [paneWithRoot('b', xAndY())])],
+    },
+    {
+      name: 'Shift+F6 from the first pane of the innermost of three roots',
+      from: 'X',
+      keys: '{Shift>}{F6}{/Shift}',
+      to: 'Y',
+      parts: [paneWithRoot('a', [paneWithRoot('b', xAndY())])],
+    },
+    {
+      name: 'F6 from the innermost of three roots, with another pane in the outermost root',
+      from: 'Y',
+      keys: '{F6}',
+      to: 'C',
+      parts: [
+        paneWithRoot('a', [paneWithRoot('b', xAndY())]),
+        ...panes({ c: ['C'] }, ['a', 'c']).slice(1),
+      ],
+    },
+    {
+      name: 'F6 from the last pane of a root in an element that is not a pane',
+      from: 'Y',
+      keys: '{F6}',
+      to: 'X',
+      parts: [...panes(), { ...paneWithRoot('side', xAndY()), kind: 'element' as const }],
+    },
+  ])('moves the focus to the next pane, and loops: $name', async ({ from, keys, to, parts }) => {
     const prevented = recordPrevented();
-    const { root } = await mountLayout({ parts: panes() });
+    const { root } = await mountLayout({ parts: parts ?? panes() });
     (root.querySelector<HTMLElement>(`#${from}`) ?? byKey(root, from)).focus();
     await userEvent.keyboard(keys);
     expect(focused()).toBe(to);
     expect(prevented).toEqual([true]);
+  });
+
+  describe.each([
+    { name: 'one pane', parts: panes({ a: ['A', 'B'] }, ['a']) },
+    { name: 'a second pane with no control', parts: panes({ a: ['A', 'B'] }, ['a', 'c']) },
+    {
+      name: 'a second pane that is collapsed',
+      root: { defaultLayout: { a: 100, c: 0 } },
+      parts: panes({ a: ['A', 'B'], c: ['C'] }, ['a', 'c']).map((each) =>
+        each.key === 'c' ? { ...each, attrs: { collapsible: true, minSize: 10 } } : each,
+      ),
+    },
+    {
+      name: 'one pane that holds a root with one pane',
+      parts: [paneWithRoot('a', panes({ x: ['A', 'B'] }, ['x']))],
+    },
+    {
+      name: 'one pane in each of three roots',
+      parts: [paneWithRoot('a', [paneWithRoot('b', panes({ x: ['A', 'B'] }, ['x']))])],
+    },
+  ])('a root with $name', ({ root: rootProps, parts }) => {
+    test.each(['{F6}', '{Shift>}{F6}{/Shift}'])('leaves %s to the page', async (keys) => {
+      const prevented = recordPrevented();
+      const { root } = await mountLayout({ root: rootProps, parts });
+      root.querySelector<HTMLElement>('#B')!.focus();
+      await userEvent.keyboard(keys);
+      expect(focused()).toBe('B');
+      expect(prevented).toEqual([false]);
+    });
+  });
+
+  test('goes from the only pane to the toasts, and back', async () => {
+    const { exposed } = mount(ToastParts);
+    const { root } = await mountLayout({ parts: panes({ a: ['A', 'B'] }, ['a']) });
+    (exposed.manager as UseToastManagerReturnValue).add({ title: 'Saved', timeout: 0 });
+    await settle();
+    root.querySelector<HTMLElement>('#B')!.focus();
+    await userEvent.keyboard('{F6}');
+    expect(document.activeElement).toBe(document.querySelector('[data-testid="viewport"]'));
+    await userEvent.keyboard('{F6}');
+    expect(focused()).toBe('B');
   });
 
   test('passes over a pane with no tabbable element and a pane of size 0; works in a disabled root', async () => {
@@ -864,18 +970,7 @@ describe('F6', () => {
   test('a nested root gives the key to the outer root at its last pane', async () => {
     const { root } = await mountLayout({
       parts: panes({ a: ['A'], c: ['C'] }).map((each) =>
-        each.key === 'b'
-          ? {
-              ...each,
-              inner: {
-                root: { orientation: 'vertical' },
-                parts: panelsAndHandles('x', 'y').map((inner) => ({
-                  ...inner,
-                  controls: inner.kind === 'panel' ? [inner.key.toUpperCase()] : [],
-                })),
-              },
-            }
-          : each,
+        each.key === 'b' ? paneWithRoot('b', xAndY()) : each,
       ),
     });
     root.querySelector<HTMLElement>('#Y')!.focus();
