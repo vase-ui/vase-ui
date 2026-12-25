@@ -1366,6 +1366,29 @@ describe('a ResizeObserver callback that changes the size of its target', () => 
   });
 });
 
+describe('an element that a ResizeObserver observes again', () => {
+  test('gives a notice with no resize when the observation stopped first, and no notice when it did not stop', async () => {
+    const box = html('<div style="width: 20px; height: 20px"></div>').firstElementChild!;
+    let notices = 0;
+    const observer = new ResizeObserver(() => (notices += 1));
+    observer.observe(box);
+    await nextFrame();
+    await nextFrame();
+    expect(notices).toBe(1);
+    observer.observe(box);
+    await nextFrame();
+    await nextFrame();
+    expect(notices).toBe(1);
+    observer.unobserve(box);
+    observer.observe(box);
+    await nextFrame();
+    await nextFrame();
+    expect(notices).toBe(2);
+    observer.disconnect();
+    root!.remove();
+  });
+});
+
 describe('a ResizeObserver callback that resizes an element that another observer watches', () => {
   /**
    * The callback of the observer of the element deeper than the box makes the box higher in a

@@ -18,12 +18,14 @@ import {
   shift,
   size,
   useFloating,
+  type Dimensions,
   type ElementRects,
   type Middleware,
   type MiddlewareState,
   type Padding,
   type Placement,
   type Side as PhysicalSide,
+  type Strategy,
   type VirtualElement,
 } from '@floating-ui/vue';
 
@@ -419,8 +421,10 @@ export function usePlacement(
       {
         name: 'placeNumber',
         // A reset of the place runs the middleware again.
-        fn: ({ middlewareData }) =>
-          middlewareData.placeNumber ? {} : { data: { value: (started += 1) } },
+        fn: ({ middlewareData, rects }) =>
+          middlewareData.placeNumber
+            ? {}
+            : { data: { value: (started += 1), reference: rects.reference } },
       },
       ...(options.inline ? [options.inline] : []),
       offset((state) => {
@@ -481,9 +485,16 @@ export function usePlacement(
       {
         name: 'lastPlace',
         fn({ rects, placement: lastPlacement, middlewareData }) {
-          placedRects = rectsKey(rects);
+          const { value: number, reference } = middlewareData.placeNumber as {
+            value: number;
+            reference: Rect;
+          };
+          // `inline` replaces the rectangle of the anchor with one that a notice does not measure.
+          placedRects = rectsKey(
+            options.inline ? { ...rects, reference } : rects,
+            (middlewareData.insets as Insets | undefined)?.box,
+          );
           if (!lazyFlip?.()) return {};
-          const { value: number } = middlewareData.placeNumber as { value: number };
           // Only the last start gives the placement to keep: two places that each keep their own
           // side start each other with no end.
           if (number === started) kept.value = lastPlacement;
@@ -506,7 +517,10 @@ export function usePlacement(
     whileElementsMounted: (anchor, element, update) => {
       // The popup stays at its place while its anchor is out of the document: after the trigger
       // left the DOM, and before an app in a detached element joins the document.
-      const place = () => ('isConnected' in anchor && !anchor.isConnected ? undefined : update());
+      const isInDocument = () => !('isConnected' in anchor) || anchor.isConnected;
+      const place = () => {
+        if (isInDocument()) update();
+      };
       const tracks = !props.disableAnchorTracking;
       const stopMoves = autoUpdate(anchor, element, place, {
         ancestorScroll: tracks,
@@ -518,52 +532,80 @@ export function usePlacement(
       // the open comes in the frame after it, with the rectangles of the first place. A lock of the
       // page after the first place can make `<body>` the containing block of the positioner, and
       // the rectangle of the anchor in it then changes.
-      // A place can resize the positioner, and that resize in the delivery of a notice is a resize
-      // loop error. So the place of a notice stops the observation of the positioner until the next
-      // frame, as `autoUpdate` does for a notice of the anchor (test/measurements/popup.test.ts, "a
-      // ResizeObserver callback that changes the size of its target"). A place in the next frame
-      // shows a popup on the top side over its trigger for one frame when its content grows
-      // (placement.test.ts, "stays at its distance from the trigger").
+      // A place can resize the positioner, and its offset parent through a scrollbar. Such a resize
+      // in the delivery of a notice is a resize loop error. So the place of a notice stops the
+      // observation of both until the next frame, as `autoUpdate` does for a notice of the anchor
+      // (test/measurements/popup.test.ts, "a ResizeObserver callback that changes the size of its
+      // target"). A place in the next frame shows a popup on the top side over its trigger for one
+      // frame when its content grows (placement.test.ts, "stays at its distance from the trigger").
       let observeFrame = 0;
+      let offsetParent: Element | Window | undefined;
+      let observed: Element[] = [element];
+      // The new observation gives a notice, also with no resize (test/measurements/popup.test.ts,
+      // "an element that a ResizeObserver observes again").
+      const observeInNextFrame = () => {
+        cancelAnimationFrame(observeFrame);
+        observeFrame = requestAnimationFrame(() => {
+          for (const target of observed) {
+            resizeObserver.unobserve(target);
+            resizeObserver.observe(target);
+          }
+        });
+      };
+      // The place counts from the offset parent. A move of that parent, or a new offset parent, can
+      // move the positioner in the window with no resize. The notice in the next frame then checks
+      // the rectangles, after the places that a scroll and a move of the anchor give. The window
+      // does not move, so a positioner that stays in it needs no check.
+      const onPositionerMove = () => {
+        const parent = platform.getOffsetParent(element);
+        if (parent !== offsetParent || parent !== ownerWindow(element)) observeInNextFrame();
+      };
+      let stopPositionerMoves = () => {};
+      let isStopped = false;
       const placeIfChanged = async () => {
+        if (!isInDocument()) return;
+        const strategy = props.positionMethod;
+        const parent = await platform.getOffsetParent(element);
         const rects = await platform.getElementRects({
           reference: anchor,
           floating: element,
-          strategy: props.positionMethod,
+          strategy,
         });
-        if (rectsKey(rects) === placedRects) return;
-        resizeObserver.unobserve(element);
-        cancelAnimationFrame(observeFrame);
-        observeFrame = requestAnimationFrame(() => resizeObserver.observe(element));
-        place();
+        const box = options.insets() ? await insetsBox(element, strategy) : undefined;
+        // A virtual anchor can close the popup when it gives its rectangle.
+        if (isStopped) return;
+        const isChanged = rectsKey(rects, box) !== placedRects;
+        if (!isChanged && parent === offsetParent) return;
+        for (const target of observed) resizeObserver.unobserve(target);
+        offsetParent = parent;
+        observed = 'nodeType' in parent ? [element, parent] : [element];
+        observeInNextFrame();
+        stopPositionerMoves();
+        stopPositionerMoves = autoUpdate(element, null, onPositionerMove, {
+          ancestorScroll: false,
+          ancestorResize: false,
+          elementResize: false,
+        });
+        if (isChanged) place();
       };
-      // The first notice after each `observe()` has the size, also when no size changed. Without a
-      // check of the sizes, a card at a line of a link places in each frame. The rectangles of its
-      // place are never the rectangles that `getElementRects` measures at the link.
       // In one frame, the browser delivers the notices in steps. After a step, it delivers only the
       // notices of elements deeper than the shallowest element of that step. It logs a loop error
-      // for the others. A notice with no entry of the positioner holds only the anchor, which can
-      // be deeper than the content of the popup. The size variables of a place can resize an element
-      // of that content that another observer watches. So until the next frame, a place keeps its
-      // size variables, and that frame writes them (test/measurements/popup.test.ts, "a
-      // ResizeObserver callback that resizes an element that another observer watches"). The
-      // position stays in the frame of the notice.
-      const lastSizes = new Map<Element, string>();
+      // for the others. A notice with no entry of the positioner or of its offset parent holds only
+      // the anchor, which can be deeper than the content of the popup. The size variables of a
+      // place can resize an element of that content that another observer watches. So until the
+      // next frame, a place keeps its size variables, and that frame writes them
+      // (test/measurements/popup.test.ts, "a ResizeObserver callback that resizes an element that
+      // another observer watches"). The position stays in the frame of the notice.
       const resizeObserver = new ResizeObserver((entries) => {
-        let isResized = false;
-        for (const { target, contentBoxSize } of entries) {
-          const size = contentBoxSize.map((box) => `${box.inlineSize} ${box.blockSize}`).join();
-          if (lastSizes.get(target) !== size) isResized = true;
-          lastSizes.set(target, size);
-        }
-        if (!isResized) return;
-        if (!entries.some(({ target }) => target === element)) writeSizesInNextFrame();
+        if (!entries.some(({ target }) => target.contains(element))) writeSizesInNextFrame();
         void placeIfChanged();
       });
       const anchorElement = 'nodeType' in anchor ? anchor : anchor.contextElement;
       if (anchorElement) resizeObserver.observe(anchorElement);
       resizeObserver.observe(element);
       return mergeCleanups(stopMoves, () => {
+        isStopped = true;
+        stopPositionerMoves();
         cancelAnimationFrame(observeFrame);
         resizeObserver.disconnect();
       });
@@ -760,9 +802,19 @@ function endTransitions(element: Element, kept: Set<Animation>) {
   }
 }
 
-/** The rectangle of the anchor in the offset parent and the size of the positioner, as one value. */
-function rectsKey({ reference, floating }: ElementRects) {
-  return `${reference.x} ${reference.y} ${reference.width} ${reference.height} ${floating.width} ${floating.height}`;
+/**
+ * The rectangle of the anchor in the offset parent, the size of the positioner and the box of its
+ * insets, as one value. The rectangle comes from two rectangles in the window, and their rounding
+ * errors differ at each scroll. So the value has steps of 1/64 px.
+ */
+function rectsKey({ reference, floating }: ElementRects, box = { width: 0, height: 0 }) {
+  return [
+    reference.x,
+    reference.y,
+    ...[reference, floating, box].flatMap(({ width, height }) => [width, height]),
+  ]
+    .map((length) => Math.round(length * 64))
+    .join();
 }
 
 interface ArrowOptions {
@@ -994,6 +1046,29 @@ export const hide: Middleware = {
 interface Insets {
   x: 'left' | 'right';
   y: 'top' | 'bottom';
+  box: Dimensions;
+}
+
+/** The box whose edges the insets of `floating` count from, in pixels of `floating`. */
+async function insetsBox(floating: HTMLElement, strategy: Strategy): Promise<Dimensions> {
+  const win = ownerWindow(floating);
+  const parent = await platform.getOffsetParent(floating);
+  if (parent !== win) return platform.getDimensions(parent as Element);
+  const { clientWidth, clientHeight } = floating.ownerDocument.documentElement;
+  const { width, height } = (strategy === 'fixed' && win.visualViewport) || {
+    width: clientWidth,
+    height: clientHeight,
+  };
+  // Floating UI gives `x` and `y` in pixels of the floating element, which a CSS `zoom` makes
+  // differ from the pixels of the view. Its conversion gives the size of one such pixel.
+  const pixel = await platform.convertOffsetParentRelativeRectToViewportRelativeRect({
+    elements: { reference: floating, floating },
+    rect: { x: 0, y: 0, width: 1, height: 1 },
+    offsetParent: win as unknown as Element,
+    strategy,
+  });
+  const scale = pixel.width || 1;
+  return { width: width / scale, height: height / scale };
 }
 
 /**
@@ -1004,35 +1079,14 @@ interface Insets {
  */
 const insets = (enabled: () => boolean): Middleware => ({
   name: 'insets',
-  async fn({ x, y, rects, elements, platform, strategy, placement }) {
+  async fn({ x, y, rects, elements, strategy, placement }) {
     if (!enabled()) return {};
-    const win = ownerWindow(elements.floating);
-    const parent = await platform.getOffsetParent?.(elements.floating);
-    let box = { width: 0, height: 0 };
-    if (strategy === 'fixed' && win.visualViewport) {
-      box = { width: win.visualViewport.width, height: win.visualViewport.height };
-    } else if (parent === win) {
-      const html = elements.floating.ownerDocument.documentElement;
-      box = { width: html.clientWidth, height: html.clientHeight };
-    } else if (await platform.isElement?.(parent)) {
-      box = await platform.getDimensions(parent as Element);
-    }
-    if (parent === win) {
-      // Floating UI gives `x` and `y` in pixels of the floating element, which a CSS `zoom` makes
-      // differ from the pixels of the view. Its conversion gives the size of one such pixel.
-      const pixel = await platform.convertOffsetParentRelativeRectToViewportRelativeRect?.({
-        elements,
-        rect: { x: 0, y: 0, width: 1, height: 1 },
-        offsetParent: win,
-        strategy,
-      });
-      const scale = pixel?.width || 1;
-      box = { width: box.width / scale, height: box.height / scale };
-    }
+    const box = await insetsBox(elements.floating, strategy);
     const side = getSide(placement);
     const data: Insets = {
       x: side === 'left' ? 'right' : 'left',
       y: side === 'top' ? 'bottom' : 'top',
+      box,
     };
     return {
       x: side === 'left' ? box.width - (x + rects.floating.width) : x,
