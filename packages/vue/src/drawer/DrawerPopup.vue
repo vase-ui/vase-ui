@@ -7,6 +7,7 @@ import { injectDialogPortal } from '../dialog/root';
 import { usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { injectDrawer, viewportKey } from './root';
+import { useSwipeStyle } from './swipeStyle';
 import type { DrawerPopupProps, DrawerPopupState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -101,12 +102,19 @@ watch(
   { flush: 'sync', immediate: true },
 );
 
+const swipeStyle = useSwipeStyle(element, () => {
+  const { x, y } = drawer.leaving ?? drawer.sample;
+  return {
+    '--drawer-swipe-movement-x': `${x}px`,
+    '--drawer-swipe-movement-y': `${y}px`,
+    '--drawer-swipe-progress': drawer.nestedProgress,
+  };
+});
+
 function elementProps() {
   const closed = !root.open;
   const held = drawer.leaving;
   const offset = (held ? held.offset : drawer.snap.offset) ?? 0;
-  const x = held ? held.x : drawer.sample.x;
-  const y = held ? held.y : drawer.sample.y;
   return mergeProps(
     {
       id: givenId(props.id) ?? generatedId,
@@ -128,10 +136,8 @@ function elementProps() {
         transition: drawer.swiping ? 'none' : undefined,
         '--nested-drawers': drawer.nestedOpen,
         '--drawer-snap-point-offset': `${drawer.swipeDirection === 'up' ? -offset : offset}px`,
-        '--drawer-swipe-movement-x': `${x}px`,
-        '--drawer-swipe-movement-y': `${y}px`,
         '--drawer-swipe-strength': held ? held.strength : 1,
-        '--drawer-swipe-progress': drawer.nestedProgress,
+        ...swipeStyle(),
       },
     },
     attrs,

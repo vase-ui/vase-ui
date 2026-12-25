@@ -3,8 +3,10 @@ import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { DrawerSnapPoint } from '@vase-ui/vue/drawer';
 import DrawerParts from '../../test/fixtures/DrawerParts.vue';
+import ElementOfScene from '../../test/fixtures/ElementOfScene.vue';
 import { finishAnimations } from '../../test/animation';
 import { touchDrag } from '../../test/pointer';
+import { recordStyleProperty } from '../../test/recordStyleProperty';
 import { mount } from '../../test/render';
 import { readWhen, wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
@@ -728,6 +730,92 @@ describe('the swipe that closes', () => {
     const release = await press(textOf('text'), { x: 0, y: 90 });
     await nextTick();
     expect(sample().y).toBe('90px');
+    await release();
+  });
+});
+
+describe('the variables that a swipe changes at each move', () => {
+  test.each([
+    {
+      name: 'a popup',
+      setup: {},
+      swiped: 'popup',
+      part: 'popup',
+      variable: '--drawer-swipe-movement-y',
+      value: '60px',
+    },
+    {
+      name: 'a popup with a swipe of the drawer in it',
+      setup: { nested: { root: { defaultOpen: true } } },
+      swiped: 'nested-popup',
+      part: 'popup',
+      variable: '--drawer-swipe-progress',
+      value: '0.2',
+    },
+    {
+      name: 'an indent',
+      setup: { provider: true },
+      swiped: 'popup',
+      part: 'indent',
+      variable: '--drawer-swipe-progress',
+      value: '0.2',
+    },
+  ])(
+    'do not render the content of $name again in 20 moves',
+    async ({ setup, swiped, part, variable, value }) => {
+      const renders: string[] = [];
+      const count = (rendered: string) => {
+        renders.push(rendered);
+        return '';
+      };
+      await mountDrawer({ ...setup, count });
+      await waitFor(() => expect(byTestId(swiped)).not.toBe(null));
+      expect(renders).toContain(part);
+      const from = textOf(swiped);
+      const release = await press(from, { x: 0, y: 20 }, 2);
+      await nextTick();
+      renders.length = 0;
+      for (let y = 22; y <= 60; y += 2) {
+        await userEvent.pointer({ coords: { x: from.x, y: from.y + 1 + y } });
+      }
+      await nextTick();
+      expect(renders).toEqual([]);
+      expect(get(part).style.getPropertyValue(variable)).toBe(value);
+      await release();
+    },
+  );
+
+  test('follow each move, and the popup keeps them in the leave', async () => {
+    holdTransition('leave');
+    await mountDrawer({ transition: true, provider: true });
+    const popup = get('popup');
+    await entered(popup);
+    const movement = recordStyleProperty(popup, '--drawer-swipe-movement-y');
+    const progress = recordStyleProperty(get('indent'), '--drawer-swipe-progress');
+    await drag(textOf(), { x: 0, y: 240 }, 4);
+    await waitFor(() => expect(popup).toHaveClass('drawer-test-leave-to'));
+    expect(movement).toEqual(['0px', '60px', '120px', '180px', '240px']);
+    expect(progress).toEqual(['0', '0.2', '0.4', '0.6', '0.8', '0']);
+    await endLeave(popup);
+  });
+
+  test('do not replace a variable in the `style` of the developer', async () => {
+    await mountDrawer({ popup: { style: '--drawer-swipe-movement-y: 7px' } });
+    const release = await press(textOf(), { x: 0, y: 60 });
+    await nextTick();
+    expect(sample().y).toBe('7px');
+    await release();
+  });
+
+  test('are on a new element of the popup in the swipe', async () => {
+    const scene = reactive({ tag: 'div' });
+    await mountDrawer({ popup: { as: ElementOfScene, scene } });
+    const release = await press(textOf(), { x: 0, y: 60 });
+    await nextTick();
+    scene.tag = 'section';
+    await nextTick();
+    expect(get('popup').localName).toBe('section');
+    expect(sample().y).toBe('60px');
     await release();
   });
 });
