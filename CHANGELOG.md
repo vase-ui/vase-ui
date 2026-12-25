@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026.12.8
+
+Same Base UI release and commit as 2026.12.7.
+
+### Fixed
+
+- An open popup stays at its anchor, such as its trigger, when the layout around it moves. An example is a popup in a portal to a positioned element, when a sidebar or a banner appears beside that element. In 2026.12.7, the popup moved with its offset parent, such as that element, and stood away from its trigger. This applies to each popup with a `Positioner` part. After a move of the offset parent with no resize, the popup is at its anchor again one frame later. With `disableAnchorTracking`, the popup still moves with its offset parent. ([#968](https://github.com/vase-ui/vase-ui/pull/968))
+- With `positionMethod: 'fixed'`, a popup with a `Viewport` part opens at its trigger on each side, also in an element that has a `transform`. The same is true for each `NavigationMenu`. In 2026.12.7, the place on the top and left sides counted from the window, not from the containing block of the popup. The popup then stood away from its trigger. ([#968](https://github.com/vase-ui/vase-ui/pull/968))
+- A swipe of a `Drawer` does not render the content of `Drawer.Popup` and `Drawer.Indent` at each move. The two parts render at the start and at the end of the swipe, and when their state changes. In 2026.12.7, a long page or a drawer with many elements could drop frames. Each move writes `--drawer-swipe-movement-x`, `--drawer-swipe-movement-y` and `--drawer-swipe-progress` on the elements. So in the `element` slot, `props` holds the values of the last render. Read these variables in CSS. To set one of them yourself, use the `style` of the part, not of the element in this slot. ([#971](https://github.com/vase-ui/vase-ui/pull/971), [#973](https://github.com/vase-ui/vase-ui/pull/973))
+- In `ScrollArea`, a scroll of the user renders a part only when the state of that part changes. This occurs at the start and at the end of the scroll, and when an edge starts or stops to have overflow. In 2026.12.7, each `scroll` event of the user rendered the parts and the content of their slots. An area with thousands of elements could then drop frames. ([#969](https://github.com/vase-ui/vase-ui/pull/969))
+- In `ScrollArea`, `data-scrolling` stays for the whole scroll that a wheel, a key or a move of the pointer makes. This also applies when that event comes less than 100 ms after an earlier scroll. In 2026.12.7, `data-scrolling` could then end while the area still scrolled, such as in the smooth scroll after a key. ([#970](https://github.com/vase-ui/vase-ui/pull/970))
+- In `Resizable`, F6 and Shift+F6 go to the page when no other panel can take the focus, so they reach a toast. Examples are a root with one panel, and a root whose other panels have a size of 0 or no control. In 2026.12.7, the focus went to the first control of the same panel. A nested root still loops through its panels when no outer root has another panel to go to. Shift+F6 in its first panel then goes to its last panel. ([#967](https://github.com/vase-ui/vase-ui/pull/967))
+
+### Size
+
+The first two rows give the package size. The unpacked package includes the Vapor sources. The last three rows sum the default public entries, each built with Vue as an external module. These sums exclude the Vapor build.
+
+| Measure                  | 2026.12.7 (B) | 2026.12.8 (B) |
+| ------------------------ | ------------: | ------------: |
+| Packed                   |     1,009,749 |     1,011,926 |
+| Unpacked                 |     4,821,975 |     4,829,623 |
+| Vapor sources (unpacked) |     2,371,620 |     2,376,513 |
+| Raw                      |     2,379,709 |     2,384,571 |
+| gzip                     |       785,968 |       788,016 |
+| Brotli                   |       685,547 |       687,338 |
+
 ## 2026.12.7
 
 Same Base UI release and commit as 2026.12.6.
