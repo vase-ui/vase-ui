@@ -808,14 +808,17 @@ describe('nested roots', () => {
 });
 
 describe('F6', () => {
-  // A listener of the document reads the key after the root. It then stops the action of the
+  // The last listener of the key reads it. At its end, a root adds a listener to the window, so a
+  // listener of the document adds the last one after it. The last one then stops the action of the
   // browser: Firefox moves the focus out of the page for an F6 that no listener prevented.
   function recordPrevented() {
     const prevented: boolean[] = [];
-    const listener = (event: KeyboardEvent) => {
-      if (event.key !== 'F6') return;
+    const read = (event: KeyboardEvent) => {
       prevented.push(event.defaultPrevented);
       event.preventDefault();
+    };
+    const listener = (event: KeyboardEvent) => {
+      if (event.key === 'F6') window.addEventListener('keydown', read, { once: true });
     };
     document.addEventListener('keydown', listener);
     onTestFinished(() => document.removeEventListener('keydown', listener));
@@ -840,6 +843,9 @@ describe('F6', () => {
   const xAndY = () => panes({ x: ['X'], y: ['Y'] }, ['x', 'y']);
 
   const focused = () => document.activeElement?.id;
+
+  const f6Event = () =>
+    new KeyboardEvent('keydown', { key: 'F6', bubbles: true, cancelable: true });
 
   test.each([
     { name: 'F6 from a control', from: 'B', keys: '{F6}', to: 'C' },
@@ -894,6 +900,13 @@ describe('F6', () => {
       ],
     },
     {
+      name: 'F6 from the last pane of a root in the last pane',
+      from: 'Y',
+      keys: '{F6}',
+      to: 'A',
+      parts: [...panes({ a: ['A'] }).slice(0, 2), paneWithRoot('b', xAndY())],
+    },
+    {
       name: 'F6 from the last pane of a root in an element that is not a pane',
       from: 'Y',
       keys: '{F6}',
@@ -938,16 +951,148 @@ describe('F6', () => {
     });
   });
 
-  test('goes from the only pane to the toasts, and back', async () => {
-    const { exposed } = mount(ToastParts);
-    const { root } = await mountLayout({ parts: panes({ a: ['A', 'B'] }, ['a']) });
-    (exposed.manager as UseToastManagerReturnValue).add({ title: 'Saved', timeout: 0 });
+  describe('with an open toast', () => {
+    const f6 = '{F6}';
+    const shiftF6 = '{Shift>}{F6}{/Shift}';
+    const aAndB = () => panes({ a: ['A'], b: ['B'] }, ['a', 'b']);
+    const onlyInner = () => [paneWithRoot('a', xAndY())];
+    const innerLast = () => [...aAndB().slice(0, 2), paneWithRoot('b', xAndY())];
+
+    /** The viewport is in the pane with the key `viewportIn`, or in the body. */
+    async function mountWithToast(parts: LayoutPart[], viewportIn?: string) {
+      const { root, spec } = await mountLayout({ parts });
+      const list = reactive({ withoutViewport: false });
+      const { exposed } = mount(ToastParts, {
+        list,
+        ...(viewportIn && { portal: { to: byKey(root, viewportIn) } }),
+      });
+      await settle();
+      const manager = exposed.manager as UseToastManagerReturnValue;
+      manager.add({ title: 'Saved', timeout: 0 });
+      await settle();
+      const viewport = document.querySelector('[data-testid="viewport"]')!;
+      /** Presses the keys one after the other, and gives the place of the focus after each. */
+      async function visit(from: string, ...keys: string[]) {
+        root.querySelector<HTMLElement>(`#${from}`)!.focus();
+        const places: (string | undefined)[] = [];
+        for (const each of keys) {
+          await userEvent.keyboard(each);
+          places.push(document.activeElement === viewport ? 'toasts' : focused());
+        }
+        return places;
+      }
+      return { spec, list, manager, visit };
+    }
+
+    test.each([
+      { name: 'F6', keys: [f6, f6, f6], places: ['B', 'toasts', 'A'] },
+      { name: 'Shift+F6', keys: [shiftF6, shiftF6, shiftF6], places: ['toasts', 'B', 'A'] },
+      {
+        name: 'F6 from the last pane of a root in the only pane',
+        parts: onlyInner(),
+        from: 'Y',
+        keys: [f6, f6],
+        places: ['toasts', 'X'],
+      },
+      {
+        name: 'Shift+F6 from the first pane of a root in the only pane',
+        parts: onlyInner(),
+        from: 'X',
+        keys: [shiftF6, shiftF6],
+        places: ['toasts', 'Y'],
+      },
+      {
+        name: 'F6 from the last pane of a root in the last pane',
+        parts: innerLast(),
+        from: 'Y',
+        keys: [f6, f6],
+        places: ['toasts', 'A'],
+      },
+    ])(
+      'goes from the end of the root to the toasts, then to the other end: $name',
+      async ({ parts = aAndB(), from = 'A', keys, places }) => {
+        const { visit } = await mountWithToast(parts);
+        expect(await visit(from, ...keys)).toEqual(places);
+      },
+    );
+
+    test.each([
+      { name: 'Shift+F6 after F6', from: 'B', keys: [f6, shiftF6] },
+      { name: 'F6 after Shift+F6', from: 'A', keys: [shiftF6, f6] },
+      { name: 'Escape', from: 'B', keys: [f6, '{Escape}'] },
+      { name: 'Shift+Tab', from: 'B', keys: [f6, '{Shift>}{Tab}{/Shift}'] },
+    ])('goes from the toasts back to the pane: $name', async ({ from, keys }) => {
+      const { visit } = await mountWithToast(aAndB());
+      expect(await visit(from, ...keys)).toEqual(['toasts', from]);
+    });
+
+    test.each(['a close of the last toast', 'an unmount of the viewport'])(
+      'goes from the toasts back to the pane at %s',
+      async (end) => {
+        const { visit, manager, list } = await mountWithToast(aAndB());
+        expect(await visit('B', f6)).toEqual(['toasts']);
+        if (end === 'an unmount of the viewport') list.withoutViewport = true;
+        else manager.close();
+        await settle();
+        expect(focused()).toBe('B');
+      },
+    );
+
+    test('goes from the only pane to the toasts, and back', async () => {
+      const { visit } = await mountWithToast(panes({ a: ['A', 'B'] }, ['a']));
+      expect(await visit('B', f6, f6)).toEqual(['toasts', 'B']);
+    });
+
+    test('goes on to the first pane that has a control then, and with no such pane back', async () => {
+      const { spec, visit } = await mountWithToast(panes());
+      expect(await visit('C', f6)).toEqual(['toasts']);
+      part(spec, 'a').show = false;
+      await settle();
+      await userEvent.keyboard(f6);
+      expect(focused()).toBe('B');
+      expect(await visit('C', f6)).toEqual(['toasts']);
+      part(spec, 'b').show = false;
+      await settle();
+      await userEvent.keyboard(f6);
+      expect(focused()).toBe('C');
+    });
+
+    test('goes back when the first control at the other end is in the viewport', async () => {
+      const { visit } = await mountWithToast(panes({ b: ['B'] }, ['a', 'b']), 'a');
+      expect(await visit('B', f6, f6)).toEqual(['toasts', 'B']);
+    });
+  });
+
+  test('at its end, leaves the key to a listener of the window', async () => {
+    const { root } = await mountLayout({ parts: panes() });
+    const prevent = (event: KeyboardEvent) => event.preventDefault();
+    window.addEventListener('keydown', prevent);
+    onTestFinished(() => window.removeEventListener('keydown', prevent));
+    root.querySelector<HTMLElement>('#C')!.focus();
+    await userEvent.keyboard('{F6}');
+    expect(focused()).toBe('C');
+  });
+
+  test('moves no focus at the key after an F6 that the page stops', async () => {
+    const { root } = await mountLayout({ parts: panes() });
+    const c = root.querySelector<HTMLElement>('#C')!;
+    c.focus();
+    document.addEventListener('keydown', (event) => event.stopPropagation(), { once: true });
+    c.dispatchEvent(f6Event());
+    await userEvent.keyboard('x');
+    expect(focused()).toBe('C');
+  });
+
+  test('loops in a frame', async () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    onTestFinished(() => frame.remove());
+    const page = frame.contentDocument!;
+    mount(ResizableLayoutFixture, { spec: { parts: panes() } }, page.body);
     await settle();
-    root.querySelector<HTMLElement>('#B')!.focus();
-    await userEvent.keyboard('{F6}');
-    expect(document.activeElement).toBe(document.querySelector('[data-testid="viewport"]'));
-    await userEvent.keyboard('{F6}');
-    expect(focused()).toBe('B');
+    const last = page.querySelector<HTMLElement>('#C')!;
+    last.focus();
+    expect(last.dispatchEvent(f6Event())).toBe(false);
+    expect(page.activeElement?.id).toBe('A');
   });
 
   test('passes over a pane with no tabbable element and a pane of size 0; works in a disabled root', async () => {

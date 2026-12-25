@@ -103,8 +103,6 @@ export interface ResizableRootForParts {
   resizePanel(id: string, size: Size): void;
   /** Gives the panel its first size. The result is `false` when it has that size already. */
   resetPanel(id: string, move: HandleMove): boolean;
-  /** Whether an F6 with this event path moves the focus in this root or in a root around it. */
-  takesF6(path: EventTarget[]): boolean;
 }
 
 export const rootKey: InjectionKey<ResizableRootForParts> = Symbol(
