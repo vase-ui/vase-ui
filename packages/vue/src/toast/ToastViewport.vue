@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, mergeProps, onBeforeUnmount, shallowRef, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { f6Loops } from '../common/f6';
 import { useIsHydrated } from '../common/hydration';
 import { activeElement, contains } from '../common/shadowDom';
 import { visuallyHidden } from '../common/visuallyHidden';
@@ -22,8 +23,8 @@ const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 useToastRegion(element);
 const mounted = useIsHydrated();
-/** The element that had the focus before F6. */
-const origin = shallowRef<Element | null>(null);
+/** The element that had the focus before F6, and the event of that F6. */
+const origin = shallowRef<{ element: Element; event: KeyboardEvent } | null>(null);
 /** The last entry point for a move past a toast that is still inert. */
 let entry: Element | null = null;
 /**
@@ -33,19 +34,39 @@ let entry: Element | null = null;
  */
 let activeAtWindowBlur: Element | null = null;
 
+/** Gives `true` when the focus is outside the viewport. The viewport then has no origin. */
+function hasLeft(viewport: HTMLElement) {
+  const outside = !contains(viewport, activeElement(viewport.ownerDocument));
+  if (outside) origin.value = null;
+  return outside;
+}
+
 /**
  * Moves the focus to the target, which is the origin for a key. Gives `true` when the focus is then
  * outside the viewport.
  */
-function returnFocus(target = origin.value) {
+function returnFocus(target: Element | null = origin.value?.element ?? null) {
   const viewport = element.value;
   if (!target || !viewport) return false;
   const doc = viewport.ownerDocument;
   if (target === doc.body) (activeElement(doc) as HTMLElement | null)?.blur();
   else (target as HTMLElement).focus({ preventScroll: true });
-  const outside = !contains(viewport, activeElement(doc));
-  if (outside) origin.value = null;
-  return outside;
+  return hasLeft(viewport);
+}
+
+/**
+ * An F6 in the direction of the F6 that moved the focus here goes on to the other end of the
+ * component that gave that key to the page. Gives `true` when the focus is then outside the
+ * viewport.
+ */
+function goOn(event: KeyboardEvent) {
+  const viewport = element.value;
+  const entered = origin.value?.event;
+  if (!viewport || entered?.shiftKey !== event.shiftKey) return false;
+  const loop = f6Loops.get(entered);
+  if (!loop) return false;
+  loop();
+  return hasLeft(viewport);
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -58,7 +79,7 @@ function onKeydown(event: KeyboardEvent) {
     (event.key === 'Tab' && event.shiftKey && event.target === element.value) ||
     // An Escape that no toast took (VUE-130).
     (event.key === 'Escape' && !isComposing(event));
-  if (back && returnFocus()) {
+  if ((f6 && goOn(event)) || (back && returnFocus())) {
     event.stopPropagation();
     event.preventDefault();
   }
@@ -172,7 +193,7 @@ watch(
         restoreFocus,
         portal,
         returnFocus: () => {
-          const target = origin.value ?? (provider.toasts.length ? entry : null);
+          const target = origin.value?.element ?? (provider.toasts.length ? entry : null);
           if (target !== viewport.ownerDocument.body && returnFocus(target)) return true;
           if (!provider.toasts.length) origin.value = null;
           return false;
@@ -238,7 +259,8 @@ watch(
     const onWindowKeydown = (event: KeyboardEvent) => {
       if (event.key !== 'F6' || event.defaultPrevented) return;
       // A focus listener of the developer can close the toasts.
-      origin.value = activeElement(doc);
+      const active = activeElement(doc);
+      origin.value = active && { element: active, event };
       // The viewport then matches `:focus-visible` (test/measurements/toast.test.ts).
       focusByF6 = true;
       viewport.focus({ preventScroll: true });

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   computed,
-  inject,
   mergeProps,
   onMounted,
   provide,
@@ -14,6 +13,7 @@ import {
 } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import { f6Loops } from '../common/f6';
 import { useModel } from '../common/model';
 import { warn } from '../common/warn';
 import { tabbable } from './tabbable';
@@ -77,8 +77,6 @@ defineSlots<{
 
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-// At its end, this root leaves F6 to an outer root that takes it.
-const outer = inject(rootKey, null);
 
 const EMPTY: Sizes = Object.freeze({});
 const { value: given, setOwn } = useModel<Sizes>(
@@ -617,20 +615,10 @@ function findControl(items: readonly Part[]) {
   return undefined;
 }
 
-function partIndexIn(path: EventTarget[]) {
-  return ordered.value.findIndex((part) => part.element && path.includes(part.element));
-}
-
-function takesF6(path: EventTarget[]): boolean {
-  const from = partIndexIn(path);
-  const others = ordered.value.filter((_, index) => index !== from);
-  return (from >= 0 && !!findControl(others)) || !!outer?.takesF6(path);
-}
-
 // F6 moves the focus to the next panel, and Shift+F6 to the previous one, as the window splitter
-// pattern describes. At its end, a root leaves the key to an outer root that has another panel to go
-// to. With no such root, it goes on from its other end. With no other panel, it leaves the key to
-// the page, so that F6 can go to the toasts.
+// pattern describes. At its end, a root leaves the key to an outer root and to the page, so that F6
+// can go to the toasts. When nothing takes the key, the focus goes on from the other end of the
+// outermost root that has another panel to go to.
 function onKeydown(event: KeyboardEvent) {
   if (
     event.key !== 'F6' ||
@@ -643,18 +631,35 @@ function onKeydown(event: KeyboardEvent) {
   }
   const items = ordered.value;
   const path = event.composedPath();
-  const from = partIndexIn(path);
-  if (from < 0) return;
+  const index = items.findIndex((part) => part.element && path.includes(part.element));
+  const from = items[index];
+  if (!from) return;
   const forward = !event.shiftKey;
-  const control =
-    findControl(forward ? items.slice(from + 1) : items.slice(0, from).reverse()) ??
-    (outer?.takesF6(path)
-      ? undefined
-      : findControl(forward ? items.slice(0, from) : items.slice(from + 1).reverse()));
-  if (control) {
-    control.focus();
+  const next = findControl(forward ? items.slice(index + 1) : items.slice(0, index).reverse());
+  if (next) {
+    next.focus();
     event.preventDefault();
+    return;
   }
+  // The panels can change while the focus is in a toast.
+  const findAtOtherEnd = () => {
+    const others = ordered.value.filter((part) => part !== from);
+    return findControl(forward ? others : others.reverse());
+  };
+  if (!findAtOtherEnd()) return;
+  // The key goes from the inner root to the outer one, so the outermost root sets the last loop.
+  f6Loops.set(event, () => findAtOtherEnd()?.focus());
+  // A listener that comes in the dispatch runs after the listeners that the window has.
+  element.value?.ownerDocument.defaultView?.addEventListener(
+    'keydown',
+    (received) => {
+      // When the page stops the event before the window, the listener gets a later key.
+      if (received !== event || event.defaultPrevented) return;
+      f6Loops.get(event)?.();
+      event.preventDefault();
+    },
+    { once: true },
+  );
 }
 
 const state = computed<ResizableRootState>(() => ({
@@ -834,7 +839,6 @@ provide(rootKey, {
   expandPanel,
   resizePanel,
   resetPanel,
-  takesF6,
 });
 
 defineExpose({ element });
