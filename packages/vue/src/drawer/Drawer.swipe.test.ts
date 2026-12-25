@@ -2,8 +2,10 @@ import { describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { DrawerSnapPoint } from '@vase-ui/vue/drawer';
+import DrawerOfScene from '../../test/fixtures/DrawerOfScene.vue';
 import DrawerParts from '../../test/fixtures/DrawerParts.vue';
 import ElementOfScene from '../../test/fixtures/ElementOfScene.vue';
+import WrapperOfScene from '../../test/fixtures/WrapperOfScene.vue';
 import { finishAnimations } from '../../test/animation';
 import { touchDrag } from '../../test/pointer';
 import { recordStyleProperty } from '../../test/recordStyleProperty';
@@ -816,6 +818,31 @@ describe('the variables that a swipe changes at each move', () => {
     await nextTick();
     expect(get('popup').localName).toBe('section');
     expect(sample().y).toBe('60px');
+    await release();
+  });
+
+  test.each([
+    { name: 'a component in `as`', part: ElementOfScene, slotted: false },
+    { name: 'a component in the `element` slot', part: ElementOfScene, slotted: true },
+    { name: 'the root of a wrapper in `as`', part: WrapperOfScene, slotted: false },
+    { name: 'the root of a wrapper in the `element` slot', part: WrapperOfScene, slotted: true },
+  ])('stay through a render of $name in the swipe', async ({ part, slotted }) => {
+    const scene = reactive({ tag: 'div', tick: 0 });
+    mount(DrawerOfScene, { part, scene, slotted });
+    await waitFor(() => expect(byTestId('popup')).not.toBe(null));
+    const release = await press(textOf(), { x: 0, y: 60 });
+    await nextTick();
+    const read = () => [
+      get('popup').style.getPropertyValue('--drawer-swipe-movement-y'),
+      get('indent').style.getPropertyValue('--drawer-swipe-progress'),
+      get('indent').style.getPropertyValue('--drawer-height'),
+    ];
+    expect(read()).toEqual(['60px', '0.2', '300px']);
+    scene.tick = 1;
+    await nextTick();
+    expect(get('popup').dataset.tick).toBe('1');
+    expect(get('indent').dataset.tick).toBe('1');
+    expect(read()).toEqual(['60px', '0.2', '300px']);
     await release();
   });
 });

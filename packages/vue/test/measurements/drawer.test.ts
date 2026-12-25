@@ -455,3 +455,18 @@ describe('a style that a script writes on an element of a component', () => {
     },
   );
 });
+
+describe('a variable that a script writes with the value that it has', () => {
+  test('gives no mutation record, so an observer that writes the variable does not call itself again', () => {
+    html('<div id="target" style="--y: 60px">Target</div>');
+    const { style } = element('target');
+    const observer = new MutationObserver(() => {});
+    observer.observe(element('target'), { attributeFilter: ['style'] });
+    style.setProperty('--y', '60px');
+    style.setProperty('--absent', '');
+    expect(observer.takeRecords()).toEqual([]);
+    style.setProperty('--y', '0px');
+    expect(observer.takeRecords()).toHaveLength(1);
+    observer.disconnect();
+  });
+});
