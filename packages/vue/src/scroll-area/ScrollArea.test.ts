@@ -626,6 +626,21 @@ describe('scrolling', () => {
     expect(area).not.toHaveAttribute('data-scrolling');
   });
 
+  test('an event of the user less than 100 ms after a scroll of the user marks the scrolls that follow it', async () => {
+    const { viewport, area } = await mountArea();
+    vi.useFakeTimers();
+    await fireEvent.wheel(viewport);
+    await fireEvent.scroll(viewport, { target: { scrollTop: 1 } });
+    await vi.advanceTimersByTimeAsync(99);
+    await fireEvent.keyDown(viewport, { key: 'ArrowDown' });
+    await vi.advanceTimersByTimeAsync(10);
+    await fireEvent.scroll(viewport, { target: { scrollTop: 2 } });
+    await vi.advanceTimersByTimeAsync(499);
+    expect(area).toHaveAttribute('data-scrolling');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(area).not.toHaveAttribute('data-scrolling');
+  });
+
   test('a pointer that moves in the viewport marks the scrolls that follow, as a drag that selects text', async () => {
     const { viewport, area } = await mountArea();
     vi.useFakeTimers();
