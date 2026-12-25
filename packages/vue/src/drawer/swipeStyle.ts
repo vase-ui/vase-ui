@@ -15,13 +15,22 @@ export function useSwipeStyle(
   let style: SwipeStyle = {};
   watch(
     [element, read] as const,
-    ([target, variables]) => {
+    ([target, variables], _, onCleanup) => {
       style = variables;
       if (!target) return;
-      const given = Object(normalizeStyle([attrs.style])) as object;
-      for (const [name, value] of Object.entries(style)) {
-        if (!(name in given)) target.style.setProperty(name, String(value ?? ''));
-      }
+      const write = () => {
+        const given = Object(normalizeStyle([attrs.style])) as object;
+        for (const [name, value] of Object.entries(variables)) {
+          if (!(name in given)) target.style.setProperty(name, String(value ?? ''));
+        }
+      };
+      write();
+      // A component in `as` or in the `element` slot can render itself. It then writes the style of
+      // the last render of the part again (test/measurements/drawer.test.ts), and no hook of the part
+      // sees the render of a deeper component. The observer runs before the next paint.
+      const observer = new MutationObserver(write);
+      observer.observe(target, { attributeFilter: ['style'] });
+      onCleanup(() => observer.disconnect());
     },
     { immediate: true },
   );
