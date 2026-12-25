@@ -10,7 +10,8 @@ type Props = Record<string, unknown>;
 // text field, a button, a scroller of 600 px of content in 100 px, and the parts that their props
 // name, with a title and a description for `title`. A swipe area goes when its props have `removed`. With `transition`, the popup and the backdrop leave in 200 ms to their closed place, and the popup enters from it, or from the place of `enterFromClass`.
 // `nested` puts a second drawer with the same parts in the popup, and `dialog` puts a modal dialog
-// there. `provider` puts the drawer in a provider, beside an indent and its background.
+// there. `provider` puts the drawer in a provider, beside an indent and its background. Each render
+// of the content of a popup or of the indent calls `count` with the test id of the part.
 const props = defineProps({
   root: Object as PropType<Props>,
   trigger: { type: Object as PropType<Props>, default: () => ({}) },
@@ -30,6 +31,7 @@ const props = defineProps({
   testPrefix: { type: String, default: '' },
   /** The popup mounts while `scene.popup` is not `false`. */
   scene: Object as PropType<{ popup?: boolean }>,
+  count: { type: Function as PropType<(part: string) => string>, default: () => '' },
 });
 const rootPart = useTemplateRef('rootPart');
 defineExpose({ root: rootPart });
@@ -40,7 +42,7 @@ const id = (name: string) => `${props.testPrefix}${name}`;
   <component :is="provider ? Drawer.Provider : 'div'">
     <template v-if="provider">
       <Drawer.IndentBackground data-testid="indent-background" />
-      <Drawer.Indent data-testid="indent">Page</Drawer.Indent>
+      <Drawer.Indent data-testid="indent">Page{{ count('indent') }}</Drawer.Indent>
     </template>
     <Drawer.Root ref="rootPart" v-bind="root">
       <Drawer.Trigger v-if="trigger" :data-testid="id('trigger')" v-bind="trigger"
@@ -77,7 +79,9 @@ const id = (name: string) => `${props.testPrefix}${name}`;
               <Drawer.Description v-if="title" :data-testid="id('description')">
                 Description
               </Drawer.Description>
-              <p :data-testid="id('text')">Text of the drawer that a person can select.</p>
+              <p :data-testid="id('text')">
+                Text of the drawer that a person can select.{{ count(id('popup')) }}
+              </p>
               <input :data-testid="id('field')" aria-label="Field" value="Value" />
               <button :data-testid="id('button')">Button</button>
               <div :data-testid="id('scroller')" class="drawer-test-scroller">

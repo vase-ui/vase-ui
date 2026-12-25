@@ -2,6 +2,7 @@
 import { computed, inject, mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { providerKey } from './root';
+import { useSwipeStyle } from './swipeStyle';
 import type { DrawerIndentProps, DrawerIndentState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -17,17 +18,17 @@ const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const state = computed<DrawerIndentState>(() => ({ active: !!provider?.active }));
 
-function elementProps() {
-  const progress = provider?.progress ?? 0;
+const swipeStyle = useSwipeStyle(element, () => {
   const height = provider?.height ?? 0;
+  return {
+    '--drawer-swipe-progress': provider?.progress ?? 0,
+    '--drawer-height': height > 0 ? `${height}px` : undefined,
+  };
+});
+
+function elementProps() {
   return mergeProps(
-    {
-      'data-active': state.value.active ? '' : undefined,
-      style: {
-        '--drawer-swipe-progress': progress,
-        '--drawer-height': height > 0 ? `${height}px` : undefined,
-      },
-    },
+    { 'data-active': state.value.active ? '' : undefined, style: swipeStyle() },
     attrs,
   );
 }
