@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { hide as nativeHide } from '@floating-ui/vue';
 import type { MiddlewareState, Rect, SideObject } from '@floating-ui/vue';
-import { nextTick, reactive } from 'vue';
+import { nextTick, reactive, type Component } from 'vue';
 import { Menu } from '@vase-ui/vue/menu';
 import { Popover } from '@vase-ui/vue/popover';
 import { PreviewCard } from '@vase-ui/vue/preview-card';
@@ -16,6 +16,7 @@ import MenuParts from '../../test/fixtures/MenuParts.vue';
 import PopoverFilter from '../../test/fixtures/PopoverFilter.vue';
 import PopoverParts from '../../test/fixtures/PopoverParts.vue';
 import PopoverPlaceWithFocus from '../../test/fixtures/PopoverPlaceWithFocus.vue';
+import PopoverViewportParts from '../../test/fixtures/PopoverViewportParts.vue';
 import PopupFirstPlace from '../../test/fixtures/PopupFirstPlace.vue';
 import PreviewCardLinks from '../../test/fixtures/PreviewCardLinks.vue';
 import type { PopupContentReading } from '../../test/fixtures/popupContent';
@@ -32,8 +33,20 @@ const floatingRect: Rect = { x: 0, y: 0, width: 5, height: 5 };
 // anchor resizes the positioner.
 const availableHeightStyle = 'max-height: var(--available-height); overflow: auto';
 
+const collisionPadding = 5;
+
 const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+const frames = async (count: number) => {
+  for (let frame = 0; frame < count; frame += 1) await nextFrame();
+};
+const collectErrors = () => {
+  const errors: string[] = [];
+  const onError = (event: ErrorEvent) => errors.push(event.message);
+  window.addEventListener('error', onError);
+  onTestFinished(() => window.removeEventListener('error', onError));
+  return errors;
+};
 
 function createState(reference: Rect, overflow: SideObject): MiddlewareState {
   const referenceElement = document.createElement('button');
@@ -349,16 +362,6 @@ describe('the first place of an open', () => {
 });
 
 describe('a resize notice', () => {
-  const frames = async (count: number) => {
-    for (let frame = 0; frame < count; frame += 1) await nextFrame();
-  };
-  const collectErrors = () => {
-    const errors: string[] = [];
-    const onError = (event: ErrorEvent) => errors.push(event.message);
-    window.addEventListener('error', onError);
-    onTestFinished(() => window.removeEventListener('error', onError));
-    return errors;
-  };
   /**
    * An anchor in the container is deeper than the content of a popup in a portal, as a field in a
    * dialog is.
@@ -375,7 +378,6 @@ describe('a resize notice', () => {
 
   const twoHundred = <Item>(make: (index: number) => Item) =>
     Array.from({ length: 200 }, (_, index) => make(index));
-  const collisionPadding = 5;
 
   it.each([
     {
@@ -701,14 +703,18 @@ describe('a resize notice', () => {
   const callsOf = (records: ObserverRecord[]) =>
     records.reduce((sum, record) => sum + record.calls, 0);
 
-  it('observes nothing after a close in the frame after a place', async () => {
+  it('observes nothing after a close in the frame after a place, also after a resize of the window', async () => {
     const observersOf = spyOnObservers();
     const root = reactive({ open: true });
-    mount(PopoverParts, { root, popup: { style: 'width: 200px' } });
+    const offsetParent = document.body.appendChild(document.createElement('div'));
+    offsetParent.style.cssText = 'position: relative; height: 300px';
+    onTestFinished(() => offsetParent.remove());
+    mount(PopoverParts, { root, portal: { to: offsetParent }, popup: { style: 'width: 200px' } });
     await waitFor(() => expect(byTestId('popup')).toBeVisible());
     const placement = observersOf(byTestId('positioner'));
     expect(placement).toHaveLength(1);
     await frames(3);
+    expect(placement[0]!.targets).toContain(offsetParent);
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => {
         // The notice of this change comes in this frame, and its place stops the observation of
@@ -724,8 +730,50 @@ describe('a resize notice', () => {
     );
     await frames(2);
     const calls = callsOf(placement);
+    window.dispatchEvent(new Event('resize'));
     await frames(6);
     expect(placement[0]!.targets).toEqual(new Set());
+    expect(callsOf(placement)).toBe(calls);
+  });
+
+  it('observes nothing after the anchor closes the popup while a notice reads its rectangle', async () => {
+    const observersOf = spyOnObservers();
+    const root = reactive({ open: true });
+    let left = 100;
+    let closes = false;
+    const anchor = {
+      getBoundingClientRect: () => {
+        if (closes) root.open = false;
+        return new DOMRect(left, 100, 50, 20);
+      },
+    };
+    mount(PopoverParts, { root, positioner: { anchor }, popup: { style: 'width: 200px' } });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    const placement = observersOf(byTestId('positioner'));
+    await frames(3);
+    left = 150;
+    closes = true;
+    byTestId('popup').style.width = '250px';
+    await waitFor(() => expect(document.querySelector('[data-testid="popup"]')).toBeNull());
+    await frames(3);
+    const calls = callsOf(placement);
+    await frames(6);
+    expect(placement[0]!.targets).toEqual(new Set());
+    expect(callsOf(placement)).toBe(calls);
+  });
+
+  it('gives no notice in each frame after the anchor left the document', async () => {
+    const observersOf = spyOnObservers();
+    const anchor = document.body.appendChild(document.createElement('div'));
+    anchor.style.cssText = 'position: fixed; top: 100px; left: 100px; width: 150px; height: 20px';
+    mount(PopoverParts, { root: { defaultOpen: true }, positioner: { anchor } });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    const placement = observersOf(byTestId('positioner'));
+    await frames(3);
+    anchor.remove();
+    await frames(6);
+    const calls = callsOf(placement);
+    await frames(10);
     expect(callsOf(placement)).toBe(calls);
   });
 
@@ -743,6 +791,259 @@ describe('a resize notice', () => {
     const calls = callsOf(placement);
     await frames(10);
     expect(callsOf(placement)).toBe(calls);
+  });
+});
+
+describe('the offset parent of an open popup', () => {
+  type Page = ReturnType<typeof openInPage>;
+
+  /**
+   * A page with an anchor that keeps its place, a bar that a change shows, and the offset parent of
+   * the popup after the bar.
+   */
+  function openInPage({
+    direction = 'row',
+    parent: parentStyle = 'position: relative; flex: 1',
+    fixture = PopoverParts,
+    positioner = {},
+    popup = 'width: 40px; height: 30px',
+  }: {
+    direction?: 'row' | 'column';
+    parent?: string;
+    fixture?: Component;
+    positioner?: PlacementProps;
+    popup?: string;
+  }) {
+    const page = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => page.remove());
+    page.style.cssText = `display: flex; flex-direction: ${direction}; width: 360px; height: 400px`;
+    page.innerHTML = `
+      <button style="position: fixed; left: 250px; top: 200px; width: 60px; height: 20px"></button>
+      <div hidden style="flex: none; width: 100px; height: 60px"></div>
+      <div style="${parentStyle}"></div>`;
+    const [anchor, bar, parent] = page.children as unknown as HTMLElement[];
+    mount(fixture, {
+      root: { defaultOpen: true },
+      portal: { to: parent },
+      positioner: { anchor, align: 'start', ...positioner },
+      popup: { style: popup },
+    });
+    /** The distance of the popup from its place at the anchor. */
+    const distance = () => {
+      const from = anchor!.getBoundingClientRect();
+      const { left, top, bottom } = byTestId('popup').getBoundingClientRect();
+      const isAbove = byTestId('positioner').dataset.side === 'top';
+      return {
+        x: Math.round(left - from.left),
+        y: Math.round(isAbove ? from.top - bottom : top - from.bottom),
+      };
+    };
+    return { anchor: anchor!, bar: bar!, parent: parent!, distance };
+  }
+
+  const atAnchor = { x: 0, y: 0 };
+
+  it.each([
+    { change: 'a sidebar appears', props: { fixture: MenuParts } },
+    { change: 'a banner appears', props: { direction: 'column' as const } },
+    {
+      change: 'a sidebar appears beside the containing block of a fixed popup',
+      props: {
+        parent: 'transform: translateX(0); flex: 1',
+        positioner: { positionMethod: 'fixed' as const },
+      },
+    },
+    {
+      change: 'the containing block of a fixed popup over its anchor, with a viewport, gets higher',
+      props: {
+        direction: 'column' as const,
+        parent: 'transform: translateX(0); flex: none; height: 300px',
+        fixture: PopoverViewportParts,
+        positioner: { side: 'top' as const, positionMethod: 'fixed' as const },
+      },
+      act: (parent: HTMLElement) => {
+        parent.style.height = '350px';
+      },
+    },
+  ])('$change: the popup is at its anchor in the frame of the resize', async ({ props, act }) => {
+    const { bar, parent, distance } = openInPage(props);
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    // An observer that the test makes after the one of the placement runs after it, after its
+    // microtasks, so it reads the layout that the frame paints.
+    const painted: unknown[] = [];
+    const reader = new ResizeObserver(() => painted.push(distance()));
+    reader.observe(parent);
+    onTestFinished(() => reader.disconnect());
+    await frames(3);
+    expect(painted).toEqual([atAnchor]);
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => {
+        if (act) act(parent);
+        else bar.hidden = false;
+        resolve();
+      }),
+    );
+    await frames(2);
+    expect(painted).toEqual([atAnchor, atAnchor]);
+  });
+
+  // The browser gives a notice of a move with no resize only after the frame of the move.
+  it.each([
+    {
+      change: 'a banner moves the offset parent',
+      props: {
+        direction: 'column' as const,
+        parent: 'position: relative; flex: none; height: 300px',
+      },
+      act: ({ bar }: Page) => {
+        bar.hidden = false;
+      },
+    },
+    {
+      change: 'another element becomes the offset parent',
+      props: { parent: 'margin: 30px; flex: none; width: 200px; height: 300px' },
+      act: ({ parent }: Page) => {
+        parent.style.position = 'relative';
+      },
+    },
+  ])('$change with no resize: the popup goes back to its anchor', async ({ props, act }) => {
+    const page = openInPage(props);
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    await frames(3);
+    expect(page.distance()).toEqual(atAnchor);
+    act(page);
+    expect(page.distance()).not.toEqual(atAnchor);
+    await waitFor(() => expect(page.distance()).toEqual(atAnchor));
+  });
+
+  it('with `disableAnchorTracking`, the popup moves with its offset parent', async () => {
+    const { bar, distance } = openInPage({ positioner: { disableAnchorTracking: true } });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    await frames(3);
+    expect(distance()).toEqual(atAnchor);
+    bar.hidden = false;
+    await frames(5);
+    expect(distance()).toEqual({ x: 100, y: 0 });
+  });
+
+  it('a popup as wide as the room in an offset parent that gets narrower in each frame has the width of the room in the frame of each change, with no resize loop error for an observer of its content', async () => {
+    const errors = collectErrors();
+    const { bar, parent } = openInPage({
+      parent: 'position: relative; flex: 1; overflow: clip',
+      popup: 'width: var(--available-width)',
+    });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    // An observer of the page, as a ScrollArea or a virtual list has.
+    const button = byTestId('first');
+    button.style.width = '100%';
+    const observer = new ResizeObserver(() => {});
+    observer.observe(button);
+    onTestFinished(() => observer.disconnect());
+    const painted: unknown[] = [];
+    const reader = new ResizeObserver(() => {
+      const room = parent.getBoundingClientRect();
+      const { left, right } = byTestId('popup').getBoundingClientRect();
+      painted.push([Math.round(left - room.left), Math.round(room.right - right)]);
+    });
+    reader.observe(parent);
+    onTestFinished(() => reader.disconnect());
+    await frames(3);
+    painted.length = 0;
+    bar.style.width = '0px';
+    bar.hidden = false;
+    for (let width = 5; width <= 50; width += 5) {
+      bar.style.width = `${width}px`;
+      await nextFrame();
+    }
+    await frames(2);
+    expect(painted).toEqual(Array.from({ length: 10 }, () => [collisionPadding, collisionPadding]));
+    expect(errors).toEqual([]);
+  });
+
+  it('a place that resizes the offset parent gives no resize loop error', async () => {
+    const errors = collectErrors();
+    const { anchor, parent } = openInPage({
+      parent: 'position: relative; flex: 1; overflow: clip; box-sizing: border-box',
+    });
+    const style = document.head.appendChild(document.createElement('style'));
+    onTestFinished(() => style.remove());
+    style.textContent = 'div:has(> [data-side="top"]) { padding-bottom: 10px }';
+    // The anchor is deeper than the offset parent.
+    parent.append(anchor);
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    await frames(3);
+    expect(byTestId('positioner').dataset.side).toBe('bottom');
+    anchor.style.height = '180px';
+    await waitFor(() => expect(byTestId('positioner').dataset.side).toBe('top'));
+    await frames(3);
+    expect(getComputedStyle(parent).paddingBottom).toBe('10px');
+    expect(errors).toEqual([]);
+  });
+});
+
+describe('the places of an open popup', () => {
+  /** Opens a popup, and gives a function that counts its places from the call on. */
+  async function openAndCount(
+    anchor: Element,
+    to: Element,
+    positioner: PlacementProps & { style?: string },
+  ) {
+    let places = 0;
+    mount(PopoverParts, {
+      root: { defaultOpen: true },
+      portal: { to },
+      // Each place reads the offset one time.
+      positioner: { anchor, alignOffset: () => ((places += 1), 0), ...positioner },
+      popup: { style: 'width: 40px; height: 30px' },
+    });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    await frames(5);
+    const before = places;
+    return () => places - before;
+  }
+
+  it.each([
+    { popup: 'a popup in a positioned `<body>`', body: 'position: relative', positioner: {} },
+    { popup: 'a fixed popup', body: '', positioner: { positionMethod: 'fixed' as const } },
+  ])('$popup gets at most two places at each step of a scroll', async ({ body, positioner }) => {
+    document.body.style.cssText = body;
+    const page = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => {
+      window.scrollTo(0, 0);
+      page.remove();
+      document.body.removeAttribute('style');
+    });
+    // The rectangles of an element at such a place have a rounding error at each scroll.
+    page.style.cssText = 'padding: 200.3px 33.37px; height: 3000px';
+    page.innerHTML = '<button>Anchor</button>';
+    const count = await openAndCount(page.firstElementChild!, document.body, positioner);
+    // The event of the scroll gives one place, and the move of the anchor in the window gives one.
+    for (let step = 1; step <= 30; step += 1) {
+      window.scrollTo(0, step * 3.7);
+      await nextFrame();
+    }
+    await frames(3);
+    expect(count()).toBeGreaterThan(0);
+    expect(count()).toBeLessThanOrEqual(60);
+  });
+
+  it('a positioner that goes to its new place with a transition gets one place', async () => {
+    const page = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => page.remove());
+    page.innerHTML = `
+      <button style="position: fixed; left: 200px; top: 100px">Anchor</button>
+      <div style="position: fixed; left: 0; top: 0; width: 100px; height: 100px"></div>`;
+    const [anchor, parent] = page.children as unknown as HTMLElement[];
+    const count = await openAndCount(anchor!, parent!, {
+      style: 'transition: transform 100ms linear',
+    });
+    const positioner = byTestId('positioner');
+    const { left } = positioner.getBoundingClientRect();
+    parent!.style.left = '50px';
+    await nextEvent(positioner, 'transitionend');
+    await frames(3);
+    expect(positioner.getBoundingClientRect().left).toBeCloseTo(left, 0);
+    expect(count()).toBe(1);
   });
 });
 
