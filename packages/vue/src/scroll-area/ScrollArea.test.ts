@@ -11,6 +11,7 @@ import ScrollAreaDirectContent from '../../test/fixtures/ScrollAreaDirectContent
 import ScrollAreaInTransition from '../../test/fixtures/ScrollAreaInTransition.vue';
 import ScrollAreaParts from '../../test/fixtures/ScrollAreaParts.vue';
 import ScrollAreaPartsAlone from '../../test/fixtures/ScrollAreaPartsAlone.vue';
+import ScrollAreaRenders from '../../test/fixtures/ScrollAreaRenders.vue';
 import { mount, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';
@@ -277,6 +278,74 @@ describe('overflow', () => {
       'thumb-y style',
       'vase-ui-disable-scrollbar style',
     ]);
+  });
+
+  describe('the renders in a scroll of the user', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Mounts an area whose position is on no edge. `take` gives the renders after the last take. */
+    async function mountCounted() {
+      let renders: Record<string, number> = {};
+      const count = (part: string) => {
+        renders[part] = (renders[part] ?? 0) + 1;
+        return '';
+      };
+      const take = () => {
+        const taken = renders;
+        renders = {};
+        return taken;
+      };
+      const { root } = mount(ScrollAreaRenders, { count });
+      const viewport = root.querySelector<HTMLElement>('.viewport')!;
+      await waitFor(() => expect(distance(viewport, 'y-end')).not.toBe(''));
+      await settle();
+      await scrollViewport(viewport, 100, 100);
+      vi.useFakeTimers();
+      take();
+      const scrollBy = async (left: number, top: number) => {
+        await fireEvent.wheel(viewport);
+        await fireEvent.scroll(viewport, {
+          target: { scrollLeft: viewport.scrollLeft + left, scrollTop: viewport.scrollTop + top },
+        });
+      };
+      return { take, scrollBy };
+    }
+
+    const whole = { root: 1, viewport: 1, content: 1 };
+    const vertical = { vertical: 1, 'thumb-y': 1 };
+    const horizontal = { horizontal: 1, 'thumb-x': 1 };
+
+    test('a scroll in 20 steps renders a part only when its state changes: at the start, at an edge and at the end', async () => {
+      const { take, scrollBy } = await mountCounted();
+      await scrollBy(0, 10);
+      expect(take()).toEqual({ ...whole, ...vertical });
+      for (let step = 0; step < 20; step += 1) await scrollBy(0, 10);
+      expect(take()).toEqual({});
+      await scrollBy(0, -310);
+      expect(take()).toEqual({ ...whole, vertical: 1, horizontal: 1 });
+      await vi.advanceTimersByTimeAsync(499);
+      expect(take()).toEqual({});
+      await vi.advanceTimersByTimeAsync(1);
+      expect(take()).toEqual({ ...whole, ...vertical });
+    });
+
+    test('a second axis that starts and ends while the first axis scrolls renders only its scrollbar and its thumb', async () => {
+      const { take, scrollBy } = await mountCounted();
+      await scrollBy(0, 10);
+      take();
+      await scrollBy(10, 10);
+      expect(take()).toEqual(horizontal);
+      for (let step = 0; step < 5; step += 1) await scrollBy(10, 10);
+      expect(take()).toEqual({});
+      await vi.advanceTimersByTimeAsync(400);
+      await scrollBy(0, 10);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(take()).toEqual(horizontal);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(take()).toEqual({ ...whole, ...vertical });
+    });
   });
 
   test('a distance of 1px or less counts as the edge, also at a position that is not a whole number', async () => {

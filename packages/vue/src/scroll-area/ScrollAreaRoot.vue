@@ -19,6 +19,7 @@ import {
   scrollAreaKey,
   stateAttributes,
   type ScrollAreaAxisPart,
+  type ScrollAreaOverflowState,
   type ScrollAreaPress,
   type ScrollAreaViewportPart,
 } from './root';
@@ -85,8 +86,10 @@ const thresholds = computed(() => {
       };
 });
 
-const state = computed<ScrollAreaRootState>(() => ({
-  scrolling: scrolling.x || scrolling.y,
+// A state is a new object when a value that it reads changes, and a new object renders the parts.
+// So a state reads only the values that it gives.
+const scrollingAnyAxis = computed(() => scrolling.x || scrolling.y);
+const overflowState = computed<ScrollAreaOverflowState>(() => ({
   hasOverflowX: overflow.x,
   hasOverflowY: overflow.y,
   overflowXStart: overflow.xStart,
@@ -94,6 +97,10 @@ const state = computed<ScrollAreaRootState>(() => ({
   overflowYStart: overflow.yStart,
   overflowYEnd: overflow.yEnd,
   cornerHidden: !overflow.x || !overflow.y,
+}));
+const state = computed<ScrollAreaRootState>(() => ({
+  scrolling: scrollingAnyAxis.value,
+  ...overflowState.value,
 }));
 
 function readAxis(target: HTMLElement, vertical: boolean, rtl: boolean) {
@@ -229,7 +236,7 @@ function stopScroll(axis: 'x' | 'y') {
 
 function scroll(vertical: boolean) {
   const axis = vertical ? 'y' : 'x';
-  stopScroll(axis);
+  clearTimeout(timers[axis]);
   scrolling[axis] = true;
   timers[axis] = setTimeout(() => (scrolling[axis] = false), 500);
 }
@@ -244,6 +251,9 @@ function endPress() {
 provide(scrollAreaKey, {
   get state() {
     return state.value;
+  },
+  get overflowState() {
+    return overflowState.value;
   },
   get scrollingX() {
     return scrolling.x;
