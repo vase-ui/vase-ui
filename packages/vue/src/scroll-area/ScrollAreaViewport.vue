@@ -182,6 +182,7 @@ let userScrollEnd: ReturnType<typeof setTimeout> | undefined;
 let last = { x: 0, y: 0 };
 
 function markUser() {
+  clearTimeout(userScrollEnd);
   byUser = true;
 }
 
