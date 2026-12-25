@@ -4,11 +4,11 @@
 
 Vase UI is a port, so the people on this page did the hard part before we started. They spent years on focus management, screen readers and browser bugs. We carried their work across, and we thank each of them.
 
-Each list is GitHub's contributor list of the project, read on `2026-12-23` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
+Each list is GitHub's contributor list of the project, read on `2026-12-25` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
 
 ## Base UI
 
-The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `0ef3f6daf9087a6eaa0b1725d84facabc3d1b064`. Vase UI is a port of Base UI.
+The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `d87f30d2905df5ee3902d326ea1aaa9167a27a1f`. Vase UI is a port of Base UI.
 
 - [atomiks](https://github.com/atomiks)
 - [Michał Dudak](https://github.com/michaldudak)
@@ -159,6 +159,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `0ef
 - [CrawlerCode](https://github.com/CrawlerCode)
 - [Cristian](https://github.com/cristianchiriac)
 - [Daher Alfawares](https://github.com/da0x)
+- [I'am](https://github.com/DaniilPak)
 - [Md Danish](https://github.com/danish975)
 - [DarkKnight1992](https://github.com/DarkKnight1992)
 - [Sergei Aleksandrovich](https://github.com/DarthSim)
@@ -238,6 +239,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `0ef
 - [Jonah](https://github.com/Lioness100)
 - [ljjunh](https://github.com/ljjunh)
 - [Priyanshu Kumar](https://github.com/lord-0011)
+- [luqueleonjose-del](https://github.com/luqueleonjose-del)
 - [Minha Kang](https://github.com/m2na7)
 - [Makien Osman](https://github.com/makeeno)
 - [Joey Stroud](https://github.com/MalyisGreat)
@@ -270,6 +272,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `0ef
 - [Adrian Leonhard](https://github.com/NaridaL)
 - [nauvalazhar](https://github.com/nauvalazhar)
 - [Nicolas Debeissat](https://github.com/ndebeiss)
+- [Neutize](https://github.com/Neutize)
 - [Nikhil Shrivastava](https://github.com/nikhil-304)
 - [max](https://github.com/nnmax)
 - [Anamika](https://github.com/noviicee)
@@ -315,6 +318,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `0ef
 - [Shivam Kataria](https://github.com/shivamkataria2000)
 - [Daniel Sallai](https://github.com/silver-snoopy)
 - [Silviu Alexandru Avram](https://github.com/silviuaavram)
+- [Sina Moradi](https://github.com/sinaAvZ)
 - [Siraj Chokshi](https://github.com/SirajChokshi)
 - [Kevin Soruco](https://github.com/skevprog)
 - [Batrić Perović](https://github.com/skrabe)
