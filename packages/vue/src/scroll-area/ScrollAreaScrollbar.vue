@@ -44,7 +44,7 @@ provide(scrollbarKey, {
 });
 
 const state = computed<ScrollAreaScrollbarState>(() => ({
-  ...root.state,
+  ...root.overflowState,
   scrolling: vertical.value ? root.scrollingY : root.scrollingX,
   orientation: props.orientation,
 }));

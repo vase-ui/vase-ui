@@ -33,9 +33,13 @@ export interface ScrollAreaPress {
   startPosition: number;
 }
 
+/** The state of the root without `scrolling`, which a scrollbar has for its axis alone. */
+export type ScrollAreaOverflowState = Omit<ScrollAreaRootState, 'scrolling'>;
+
 /** What `ScrollArea.Root` gives to its parts. The properties are reactive, except `touch`. */
 export interface ScrollAreaForParts {
   readonly state: ScrollAreaRootState;
+  readonly overflowState: ScrollAreaOverflowState;
   readonly scrollingX: boolean;
   readonly scrollingY: boolean;
   /** The root measured its viewport one time or more. */
