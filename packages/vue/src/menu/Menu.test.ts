@@ -1346,6 +1346,17 @@ describe('submenus', () => {
     expect(subRect.left).toBeGreaterThanOrEqual(item('sub').getBoundingClientRect().right - 1);
   });
 
+  test('the popup and the positioner of a submenu have `data-nested`, and those of its parent do not', async () => {
+    const { trigger } = await mountMenu(submenu());
+    await openWithKeyboard(trigger);
+    await userEvent.keyboard('{End}{ArrowRight}');
+    await opened(subPopup);
+    expect(subPopup()).toHaveAttribute('data-nested', '');
+    expect(byTestId('sub-positioner')).toHaveAttribute('data-nested', '');
+    expect(popup()).not.toHaveAttribute('data-nested');
+    expect(byTestId('positioner')).not.toHaveAttribute('data-nested');
+  });
+
   test('the arrow key across the menu opens the submenu with its first item, and the other one closes it and gives the focus back', async () => {
     const { trigger } = await mountMenu(submenu());
     await openWithKeyboard(trigger);

@@ -556,6 +556,36 @@ describe('the focus', () => {
     expect(active()?.id).toBe('before');
   });
 
+  test.each([
+    { dir: 'ltr', openKey: '{ArrowRight}', closeKey: '{ArrowLeft}' },
+    { dir: 'rtl', openKey: '{ArrowLeft}', closeKey: '{ArrowRight}' },
+  ])(
+    'the arrow key that closes a submenu keeps the context menu open: $dir',
+    async ({ dir, openKey, closeKey }) => {
+      const { trigger } = await mountContextMenu({ popup: { dir }, subPopup: { dir } });
+      trigger.dispatchEvent(
+        new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 100,
+          clientY: 80,
+        }),
+      );
+      await placed();
+      await waitFor(() => expect(active()).toBe(popup()));
+      await userEvent.keyboard(`{ArrowDown}${closeKey}`);
+      await nextTick();
+      expect(popup()?.checkVisibility()).toBe(true);
+      expect(active()).toBe(item('a'));
+      await userEvent.keyboard(`{End}${openKey}`);
+      await waitFor(() => expect(active()).toBe(item('s1')));
+      await userEvent.keyboard(closeKey);
+      await waitFor(() => expect(byTestId('sub-popup')).toBe(null));
+      expect(popup()?.checkVisibility()).toBe(true);
+      expect(active()).toBe(item('sub'));
+    },
+  );
+
   test('a submenu opens at the inline end of its trigger', async () => {
     await mountContextMenu();
     await rightPress(100, 80);
