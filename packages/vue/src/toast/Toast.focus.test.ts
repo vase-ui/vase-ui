@@ -9,7 +9,6 @@ import { waitFor } from '../../test/waitFor';
 type Manager = UseToastManagerReturnValue;
 type Props = Record<string, unknown>;
 
-const viewport = () => document.querySelector<HTMLElement>('[data-testid="viewport"]')!;
 const toastRoot = (id: string) => document.querySelector<HTMLElement>(`[data-id="${id}"]`);
 const closeOf = (id: string) => toastRoot(id)!.querySelector<HTMLElement>('button:last-of-type')!;
 const byId = (id: string) => document.getElementById(id)!;
@@ -196,7 +195,7 @@ describe('the close', () => {
       await addedWithFocus(manager, 'a');
       change(byId('toast-before'));
       manager.close('a');
-      expect(document.activeElement).toBe(viewport());
+      expect(document.activeElement).toBe(document.body);
     },
   );
 });

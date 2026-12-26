@@ -25,7 +25,7 @@ useToastRegion(element);
 const mounted = useIsHydrated();
 /** The element that had the focus before F6, and the event of that F6. */
 const origin = shallowRef<{ element: Element; event: KeyboardEvent } | null>(null);
-/** The last entry point for a move past a toast that is still inert. */
+/** The element that had the focus before the focus came into the viewport from outside. */
 let entry: Element | null = null;
 /**
  * The active element when the window lost the focus. When the window gets the focus back, Chromium
@@ -52,6 +52,23 @@ function returnFocus(target: Element | null = origin.value?.element ?? null) {
   if (target === doc.body) (activeElement(doc) as HTMLElement | null)?.blur();
   else (target as HTMLElement).focus({ preventScroll: true });
   return hasLeft(viewport);
+}
+
+/**
+ * Moves the focus to no element. An element that leaves the document with the focus keeps the place
+ * of the next Tab. After a `blur()`, Tab in WebKit starts again at the top of the page
+ * (test/measurements/toast.test.ts).
+ */
+function dropFocus(viewport: HTMLElement) {
+  const leaving = viewport.ownerDocument.createElement('span');
+  leaving.tabIndex = -1;
+  viewport.prepend(leaving);
+  leaving.focus({ preventScroll: true });
+  leaving.remove();
+  origin.value = null;
+  // Firefox and WebKit send no `focusout` when the focused element leaves the document
+  // (test/measurements/toast.test.ts).
+  provider.setInteraction({ focus: false });
 }
 
 /**
@@ -168,6 +185,9 @@ function onFocusin(event: FocusEvent) {
 }
 
 function onFocusout(event: FocusEvent) {
+  // When the window loses the focus, its `blur` comes after this event
+  // (test/measurements/toast.test.ts).
+  activeAtWindowBlur = null;
   const related = event.relatedTarget as Element | null;
   if (related && contains(element.value, related)) return;
   provider.setInteraction({ focus: false });
@@ -192,11 +212,9 @@ watch(
         element: viewport,
         restoreFocus,
         portal,
-        returnFocus: () => {
-          const target = origin.value?.element ?? (provider.toasts.length ? entry : null);
-          if (target !== viewport.ownerDocument.body && returnFocus(target)) return true;
-          if (!provider.toasts.length) origin.value = null;
-          return false;
+        returnFocus() {
+          const target = origin.value?.element ?? entry;
+          if (target === viewport.ownerDocument.body || !returnFocus(target)) dropFocus(viewport);
         },
       }),
     );
@@ -240,7 +258,7 @@ watch(
   { immediate: true, flush: 'post' },
 );
 
-// A last close can leave focus on the empty viewport. A refill sends no focusin.
+// A script can focus the empty viewport. The next toast sends no `focusin`.
 watch(
   () => provider.toasts.length > 0,
   (any) => {

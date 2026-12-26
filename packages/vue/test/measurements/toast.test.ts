@@ -345,6 +345,25 @@ describe('the focus of the window', () => {
       window.removeEventListener('blur', onBlur);
     }
   });
+
+  test('an element that loses the focus to a frame sends `focusout` before the window gets `blur`', async () => {
+    html(
+      `<button id="outer">Outer</button><iframe id="frame" title="Frame" srcdoc="<button>In</button>"></iframe>`,
+    );
+    await new Promise((resolve) => element('frame').addEventListener('load', resolve));
+    const log: string[] = [];
+    const record = (event: Event) => log.push(event.type);
+    element('outer').addEventListener('focusout', record);
+    window.addEventListener('blur', record);
+    try {
+      element('outer').focus();
+      await userEvent.keyboard('{Tab}');
+      await wait(100);
+      expect(log).toEqual(['focusout', 'blur']);
+    } finally {
+      window.removeEventListener('blur', record);
+    }
+  });
 });
 
 describe('Tab and the sentinels', () => {
@@ -496,6 +515,49 @@ describe('a focused element that leaves', () => {
     await userEvent.keyboard('{Tab}');
     expect(activeId()).toBe('b');
   });
+
+  // The place holds after a `focus()` on an element that is gone, and while the toast leaves.
+  test.each([
+    { name: 'a button of a toast', id: 'action' },
+    { name: 'the container', id: 'vp' },
+  ])(
+    'after a `blur()` on $name, Tab and Shift+Tab start again at the ends of the page in WebKit, and go on from the container in the other two; after an element that takes the focus in the container and leaves, they go on from it in the three',
+    async ({ id }) => {
+      const order: Record<string, (string | undefined)[]> = { blur: [], leave: [] };
+      for (const [how, reached] of Object.entries(order)) {
+        for (const key of ['{Tab}', '{Shift>}{Tab}{/Shift}']) {
+          const page = html(
+            '<button id="first">First</button><button id="before">Before</button><button id="origin">Origin</button><div id="vp" tabindex="-1"><div id="toast" tabindex="0"><button id="action">Undo</button></div></div><button id="after">After</button><button id="last">Last</button>',
+          );
+          const origin = element('origin');
+          element(id).focus();
+          origin.remove();
+          origin.focus();
+          expect(activeId()).toBe(id);
+          if (how === 'blur') element(id).blur();
+          else {
+            const leaving = document.createElement('span');
+            leaving.tabIndex = -1;
+            element('vp').prepend(leaving);
+            leaving.focus({ preventScroll: true });
+            leaving.remove();
+          }
+          expect(activeId()).toBe('body');
+          const toast = element('toast');
+          toast.inert = true;
+          await frames();
+          toast.remove();
+          await userEvent.keyboard(key);
+          reached.push(activeId());
+          page.remove();
+        }
+      }
+      expect(order).toEqual({
+        blur: engine === 'webkit' ? ['first', 'last'] : ['after', 'before'],
+        leave: ['after', 'before'],
+      });
+    },
+  );
 
   test('a focused root that gets `inert` sends `focusout`, and the focus goes to <body>', async () => {
     html('<div id="vp" tabindex="-1"><div id="a" tabindex="0">a</div></div>');
