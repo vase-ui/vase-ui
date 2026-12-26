@@ -38,7 +38,7 @@ import { usePopupFocus } from '../popup/focus';
 import { isInPopup, useLayer, type Layer } from '../popup/layer';
 import { useFullWidth, type Side, type usePlacement } from '../popup/placement';
 import { usePopupPress } from '../popup/press';
-import { usePopupRoot, type PopupRoot } from '../popup/root';
+import { pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import { useScrollLock } from '../popup/useScrollLock';
 import { dispatchClickWithModifiers } from '../common/dispatchClickWithModifiers';
 import { filterItems, sameItems, type FilterItemToString, type ItemFilter } from './filter';
@@ -490,6 +490,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     },
     emitOpen: emit.updateOpen,
     emitTriggerId: () => {},
+    instantOf: pressPopupInstant,
   });
 
   const positioner = shallowRef<HTMLElement | null>(null);

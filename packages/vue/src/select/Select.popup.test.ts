@@ -171,6 +171,44 @@ describe('the trigger', () => {
   });
 });
 
+describe('`data-instant`', () => {
+  const instants = () => [popup(), positioner()].map((part) => part.getAttribute('data-instant'));
+
+  test.each(['{Enter}', ' ', '{ArrowDown}'])(
+    'is `click` on the popup and the positioner after the key "%s" opened them',
+    async (key) => {
+      await mountSelect();
+      trigger().focus();
+      await userEvent.keyboard(key);
+      await opened();
+      expect(instants()).toEqual(['click', 'click']);
+    },
+  );
+
+  test('is `dismiss` after Escape and `click` after Enter on an item; a press gives none', async () => {
+    await mountSelect();
+    await userEvent.click(trigger());
+    await opened();
+    expect(instants()).toEqual([null, null]);
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    expect(instants()).toEqual(['dismiss', 'dismiss']);
+    await userEvent.click(trigger());
+    await opened();
+    expect(instants()).toEqual([null, null]);
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await closed();
+    expect(valueText()).toBe('apple');
+    expect(instants()).toEqual(['click', 'click']);
+    await userEvent.click(trigger());
+    await opened();
+    await userEvent.click(item('banana'));
+    await closed();
+    expect(valueText()).toBe('banana');
+    expect(instants()).toEqual([null, null]);
+  });
+});
+
 describe('the place of the popup', () => {
   test('the positioner rests at `sideOffset`, a number or a function of the sizes, and at `alignOffset`', async () => {
     const box = { style: 'width: 72px; height: 36px; box-sizing: border-box; margin: 0' };

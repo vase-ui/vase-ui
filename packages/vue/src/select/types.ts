@@ -253,6 +253,7 @@ export interface SelectPositionerState {
   align: Align;
   /** The anchor is out of view. */
   anchorHidden: boolean;
+  instant: 'click' | 'dismiss' | undefined;
 }
 
 export interface SelectPopupProps
@@ -271,6 +272,11 @@ export interface SelectPopupState {
   open: boolean;
   side: Side | 'none';
   align: Align;
+  /**
+   * Why a style should skip its animation: `'click'` (a key on the trigger or an arrow key opened
+   * the popup, or a key picked the item that closed it) or `'dismiss'` (Escape closed it).
+   */
+  instant: 'click' | 'dismiss' | undefined;
 }
 
 export interface SelectArrowProps extends AsProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as'> {}

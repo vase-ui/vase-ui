@@ -550,6 +550,40 @@ describe('the trigger', () => {
     expect(active()).toBe(trigger);
   });
 
+  test('an arrow key that opens a menu or its submenu gives both parts the instant `click`, and one that closes the submenu gives `dismiss`', async () => {
+    const { trigger } = await mountMenu({ submenu: { portal: { keepMounted: true } } });
+    trigger.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(active()).toBe(item('a')));
+    expect(popup()).toHaveAttribute('data-instant', 'click');
+    expect(byTestId('positioner')).toHaveAttribute('data-instant', 'click');
+    await userEvent.keyboard('{End}{ArrowRight}');
+    await waitFor(() => expect(active()).toBe(item('s1')));
+    expect(subPopup()).toHaveAttribute('data-instant', 'click');
+    expect(byTestId('sub-positioner')).toHaveAttribute('data-instant', 'click');
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(active()).toBe(item('sub')));
+    expect(subPopup()).toHaveAttribute('data-instant', 'dismiss');
+    expect(byTestId('sub-positioner')).toHaveAttribute('data-instant', 'dismiss');
+    expect(popup()).toHaveAttribute('data-instant', 'click');
+  });
+
+  test('a close by a key on an item gives the instant `click`, and a close by a mouse press on an item gives none', async () => {
+    const { trigger } = await mountMenu({ portal: { keepMounted: true } });
+    await userEvent.click(trigger);
+    await waitFor(() => expect(active()).toBe(popup()));
+    expect(popup()).not.toHaveAttribute('data-instant');
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await waitFor(() => expect(popup()).not.toBeVisible());
+    expect(popup()).toHaveAttribute('data-instant', 'click');
+    await userEvent.click(trigger);
+    await waitFor(() => expect(popup()).toBeVisible());
+    await userEvent.click(item('b'));
+    await waitFor(() => expect(popup()).not.toBeVisible());
+    expect(popup()).not.toHaveAttribute('data-instant');
+    expect(byTestId('positioner')).not.toHaveAttribute('data-instant');
+  });
+
   test('the open keys prevent their default; a prevented key opens nothing', async () => {
     const { trigger: element } = await mountMenu();
     element.focus();

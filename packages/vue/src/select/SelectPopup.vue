@@ -38,6 +38,7 @@ const state = computed<SelectPopupState>(() => ({
   open: root.open,
   side: positioner.side.value,
   align: positioner.align.value,
+  instant: root.instant as SelectPopupState['instant'],
 }));
 
 const elementId = computed(() => givenId(props.id) ?? generatedId);
@@ -105,6 +106,7 @@ function elementProps(hidden = false) {
       ...listProps,
       'data-side': state.value.side,
       'data-align': state.value.align,
+      'data-instant': state.value.instant,
       inert: root.open ? undefined : true,
       class: hidesScrollbar.value ? styleDisableScrollbar.className : undefined,
       // The margin box of the popup fills the positioner that covers the trigger, and its list

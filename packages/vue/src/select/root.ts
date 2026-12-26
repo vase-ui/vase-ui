@@ -23,7 +23,7 @@ import { usePopupFocus } from '../popup/focus';
 import { isInPopup, useLayer, type Layer } from '../popup/layer';
 import type { Align, Side, usePlacement } from '../popup/placement';
 import { usePopupPress } from '../popup/press';
-import { usePopupRoot, type PopupRoot } from '../popup/root';
+import { pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import { useScrollLock } from '../popup/useScrollLock';
 import type {
   SelectItems,
@@ -165,6 +165,7 @@ export function useSelectRoot(
     },
     emitOpen: (open) => emit('update:open', open),
     emitTriggerId: () => {},
+    instantOf: pressPopupInstant,
   });
 
   const kept = shallowRef(false);

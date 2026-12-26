@@ -20,7 +20,13 @@ import { isInPopup, type Layer } from '../popup/layer';
 import { useModalLayer } from '../popup/modal';
 import type { usePlacement, VirtualElement } from '../popup/placement';
 import { usePopupPress } from '../popup/press';
-import { PopupHandle, rootOfHandle, usePopupRoot, type PopupRoot } from '../popup/root';
+import {
+  PopupHandle,
+  pressPopupInstant,
+  rootOfHandle,
+  usePopupRoot,
+  type PopupRoot,
+} from '../popup/root';
 import type { ViewportSizes } from '../popup/viewport';
 import { filterProviderKey, useMenuFilter, type MenuFilterRoot } from './filter';
 import type { MenuRootChangeEventReason, MenuRootOrientation } from './types';
@@ -218,16 +224,12 @@ export function useMenuRoot<Payload>(
     emitTriggerId: (id) => {
       if (place === 'root') emit('update:triggerId', id);
     },
-    instantOf(open, reason, event) {
+    instantOf(open, reason, interaction) {
       if (changeBar) {
         if (reason === 'sibling-open' || reason === 'list-navigation') return 'group';
         if (open && replacesSibling) return 'group';
       }
-      // A `contextmenu` and a `pointerdown` also have `detail` 0 in some browsers.
-      const keyClick = event.type === 'click' && (event as MouseEvent).detail === 0;
-      if (reason === 'trigger-press' && keyClick) return 'click';
-      if (!open && (reason === 'escape-key' || reason === 'none')) return 'dismiss';
-      return undefined;
+      return pressPopupInstant(open, reason, interaction);
     },
   });
 

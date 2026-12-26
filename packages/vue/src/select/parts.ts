@@ -175,6 +175,7 @@ export namespace Backdrop {
  * @selector `[data-side]` The side of the trigger that the popup is on: `top`, `bottom`, `left`, `right`, `inline-start` or `inline-end`. It is `none` while the popup covers the trigger.
  * @selector `[data-align]` The alignment of the popup on its side: `start`, `center` or `end`.
  * @selector `[data-anchor-hidden]` The anchor is out of view.
+ * @selector `[data-instant]` An animation must not run, with the values of the popup.
  * @cssVariable `--anchor-width` The width of the anchor, in pixels.
  * @cssVariable `--anchor-height` The height of the anchor, in pixels.
  * @cssVariable `--available-width` The width that the popup can fill before it overflows the boundary, in pixels.
@@ -194,6 +195,7 @@ export namespace Positioner {
  * `Field.Label`. Give it `aria-label` when a plain `<label for>` names the trigger.
  * @selector `[data-side]` The side of the trigger that the popup is on, or `none` while the popup covers the trigger.
  * @selector `[data-align]` The alignment of the popup on its side: `start`, `center` or `end`.
+ * @selector `[data-instant]` An animation must not run. The value says why: `click` (a key on the trigger or an arrow key opened the popup, or a key picked the item that closed it) or `dismiss` (Escape closed it).
  */
 export const Popup: typeof SelectPopup = SelectPopup;
 export namespace Popup {

@@ -132,6 +132,56 @@ describe('the open state', () => {
   });
 });
 
+describe('`data-instant`', () => {
+  test.each([
+    { key: '{Enter}', on: 'the trigger beside the input', setup: { trigger: true }, from: trigger },
+    {
+      key: '{ArrowDown}',
+      on: 'the trigger beside the input',
+      setup: { trigger: true },
+      from: trigger,
+    },
+    { key: ' ', on: 'the trigger of the input', setup: { inputInPopup: true }, from: trigger },
+    { key: '{ArrowUp}', on: 'the input', setup: {}, from: input },
+  ])('is `click` on the popup and the positioner after $key on $on opened it', async (open) => {
+    mount(ComboboxParts, open.setup);
+    await nextTick();
+    open.from().focus();
+    await userEvent.keyboard(open.key);
+    await opened();
+    expect(popup()).toHaveAttribute('data-instant', 'click');
+    expect(byTestId('positioner')).toHaveAttribute('data-instant', 'click');
+  });
+
+  test('is `dismiss` after Escape and `click` after Enter on an item; a press gives none', async () => {
+    mount(ComboboxParts, { portal: { keepMounted: true } });
+    await nextTick();
+    const instants = () =>
+      [popup(), byTestId('positioner')].map((element) => element!.getAttribute('data-instant'));
+    const shown = async (open: boolean) =>
+      waitFor(() => expect(input()).toHaveAttribute('aria-expanded', String(open)));
+    await userEvent.click(input());
+    await shown(true);
+    expect(instants()).toEqual([null, null]);
+    await userEvent.keyboard('{Escape}');
+    await shown(false);
+    expect(instants()).toEqual(['dismiss', 'dismiss']);
+    await userEvent.click(input());
+    await shown(true);
+    expect(instants()).toEqual([null, null]);
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await shown(false);
+    expect(input().value).toBe('Apple');
+    expect(instants()).toEqual(['click', 'click']);
+    await userEvent.click(input());
+    await shown(true);
+    await userEvent.click(item('Banana'));
+    await shown(false);
+    expect(input().value).toBe('Banana');
+    expect(instants()).toEqual([null, null]);
+  });
+});
+
 describe('a modal popup', () => {
   test('VUE-222: with the input in the popup, Tab from the last tab stop closes the popup, and the focus goes to the element after the trigger', async () => {
     mount(ComboboxParts, { inputInPopup: true, button: true, root: { modal: true } });
