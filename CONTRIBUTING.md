@@ -610,7 +610,7 @@ The workspace project `benchmarks` measures the size, the render time and the be
 - The scenario `AllComponents` of a library renders each of its other fixtures one time.
 - The setup `vdom` is a Vue app of `createApp`. The setup `vdom-3.6` is the same app of Vue 3.6, and it has only Vase UI. The setup `vapor-interop` is a Vapor app of Vue 3.6, and it renders the components of each library through `vaporInteropPlugin`. The setup `react` is for Base UI.
 - In `vapor-interop` and `vapor`, the build compiles the SFCs of the harness and of the fixtures in Vapor mode. In `vapor-interop`, the components of each library stay virtual DOM components.
-- The setup `vapor` uses the Vapor components of each library that has them, with no interop plugin. It selects the Vapor parts of Vase UI on the server and the client. Reka UI has the fixtures of `benchmarks/libraries/reka-ui/vapor`, which import its Vapor entry `reka-ui/vapor`. `pnpm benchmarks:time` times each other Vue library in `vapor` with its app of `vapor-interop`.
+- The setup `vapor` uses the Vapor components of a library, with no interop plugin. It selects the Vapor parts of Vase UI on the server and the client. A library with `vaporComponents` in `benchmarks/scenarios.ts` has an app in this setup. `pnpm benchmarks:time` times each other Vue library in `vapor` with its app of `vapor-interop`.
 - Each setup has an empty app: the harness with one button. The empty app of `vapor-interop` has no interop plugin, so the app of each library in that setup also counts the runtime of the plugin.
 - Each app has one copy of its framework and one JavaScript file. The build uses the defaults of Vite for production, with no module preload polyfill.
 
@@ -621,6 +621,7 @@ The workspace project `benchmarks` measures the size, the render time and the be
 | `pnpm benchmarks:time --engine <engine> --setup <setups> [--rounds <count>]` | Times the apps of `benchmarks/dist` in a Playwright browser: `chromium`, `firefox` or `webkit`. `<setups>` is a list of `vdom`, `vdom-3.6`, `vapor-interop` and `vapor` with commas, such as `vdom,vdom-3.6,vapor`. `vdom` also times Base UI. In each round, each visit opens the page of each library in each setup once, in a new browser context. The sequence of the pages is random in each visit. The default is 30 rounds. After each round, it writes the samples to the part `time.<engine>.<setup>` of `benchmarks/results.json` for each setup. Run `pnpm benchmarks:build` first. |
 | `pnpm benchmarks:behavior --engine <engine> [--runs <count>] [--group <group>]` | Runs the behavior checks on the behavior apps of `benchmarks/dist` in a Playwright browser: `chromium`, `firefox` or `webkit`. Each case of each check runs `--runs` times, 3 by default, each time in a new browser context. `--group` runs one group, such as `nested-dialogs`. After each group, it writes the part `behavior.<engine>` of `benchmarks/results.json`. Run `pnpm benchmarks:build` first. |
 | `pnpm test:benchmarks` | Tests the statistics, the behavior samples and both smoke checks. `pnpm lint` runs it. |
+| `pnpm test:benchmarks:browser` | Tests in Chromium that a visit fails when its instances hold no control. The job `smoke` of the workflow `Benchmarks` runs it. |
 | `pnpm benchmarks:typecheck` | Runs vue-tsc on the Vue files and tsc on the React files. The job `check` of CI runs it, so a pull request that changes the API of Vase UI also corrects the fixtures. Run `pnpm build` first. |
 
 `pnpm benchmarks:time` gives each library the same input:
@@ -630,11 +631,11 @@ The workspace project `benchmarks` measures the size, the render time and the be
 - Each timed open starts from a closed popup. When the focus on its input opens a Combobox, an Escape press closes it before the timed ArrowDown.
 - A list visit does the same with 1,000 options in Select and Combobox. Then it times one ArrowDown, and for Combobox the filter `9`, which leaves 271 options.
 - A hydration visit times the hydration of the server HTML of `AllComponents`.
-- A console error, a console warning or an uncaught error fails the sample. The cell then shows the reason, and the run goes on without the cell.
+- A console error, a console warning or an uncaught error fails the sample. After the timed part, a sample also fails when an instance does not hold the control of its component. `CONTROLS` of `benchmarks/scenarios.ts` names the control of each scenario. The cell then shows the reason, and the run goes on without the cell.
 - Chromium runs with its CPU four times slower. Firefox and WebKit run with no slowdown, because Playwright has no such control for them.
 - The setups of one job share each round and the machine. The jobs of the workflow `Benchmarks` can get different CPUs. So the page compares two setups only when one job times both, and the workflow times `vdom`, `vdom-3.6` and `vapor` in one job for each engine.
 
-A fixture is `benchmarks/libraries/<library>/<Scenario>.vue`, or `.tsx` for Base UI. In the setup `vapor`, a library with a Vapor entry has the fixture `benchmarks/libraries/<library>/vapor/<Scenario>.vue`: its fixture of the scenario, with the import form of its Vapor guide. Each fixture follows these rules, so that each library gets the same conditions:
+A fixture is `benchmarks/libraries/<library>/<Scenario>.vue`, or `.tsx` for Base UI. Each fixture follows these rules, so that each library gets the same conditions:
 
 1. Use the parts and the import form of the anatomy, or of the first example, in the documentation of the library at the pinned version.
 2. Use the default props of the library. Set a prop only for the start state of the scenario, such as the value 50 of the Slider, or where the documentation tells you to set it. A Combobox uses the filter of the documentation, which is the built-in filter where the library has one.

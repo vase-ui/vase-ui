@@ -53,13 +53,13 @@ This section compares Vase UI with other unstyled component libraries: the featu
 
 Vase UI is a port of Base UI to Vue. It gives the users and the developers of an app these behaviors:
 
-- Vase UI has each component of Base UI, and a Vase UI test runs each Base UI test case that applies to Vue ([Components of Base UI](#feature-components-of-base-ui), [Parity](/releases#parity-with-base-ui)).
+- Vase UI has each component of Base UI except Listbox and Password Field, which the Base UI docs call previews, and a Vase UI test runs each Base UI test case that applies to Vue ([Components of Base UI](#feature-components-of-base-ui), [Parity](/releases#parity-with-base-ui)).
 - A dialog or a drawer can open from another one, and the one below gets a style hook while the one on top is open ([dialogs](#feature-a-style-hook-on-a-dialog-while-a-dialog-on-top-of-it-is-open), [drawers](#feature-a-style-hook-on-a-drawer-while-a-drawer-on-top-of-it-is-open)).
 - A touch outside an open popup closes it only at a tap, so a touch that scrolls the page closes no popup ([Popover](/components/popover#differences-behavior)).
 - Toasts have a manager that a script calls, a stack, a limit, a swipe to close, and an announcement at once of an important toast ([Toast](#feature-a-toast-manager-that-a-script-calls), [swipe](#behavior-toasts-swipe-closes), [announcement](#behavior-toasts-important-is-assertive)).
 - The values of the date and time components are `Temporal` values ([Dates and times](#behavior-dates-and-times-value-type)).
 - In a virtual DOM app, the server HTML of each app hydrates with no message, and the docs show Vapor mode and a Nuxt module ([hydration](#feature-hydration-of-the-server-html-of-each-app-in-a-virtual-dom-app), [Vapor mode](#feature-vapor-mode-in-the-docs), [Nuxt](#feature-nuxt-module)).
-- Each Base UI component has a Vapor component, so a Vapor app needs no `vaporInteropPlugin` for Vase UI ([Vapor components](#feature-vapor-components-for-each-base-ui-component), [Vapor mode](#vapor-mode)).
+- Each Vase UI component has a Vapor component, so a Vapor app needs no `vaporInteropPlugin` for Vase UI ([Vapor components](#feature-vapor-components-for-each-base-ui-component), [Vapor mode](#vapor-mode)).
 
 The first table gives the behavior checks of each group that each library passes in Chromium, Firefox and WebKit, of the checks that have a fixture of the library ([Behavior](#behavior)). A `*` marks each group where Vase UI does not pass a check. It links to the check in the list of the losses.
 
@@ -75,7 +75,7 @@ A `*` marks each cell below 1, where the other library is faster. It links to th
 ### How to read the numbers
 
 - A virtual DOM app is a Vue 3.5 app of `createApp`, except `vdom-3.6` in [Vapor mode](#vapor-mode). A Vapor app is a Vue 3.6 app of `createVaporApp`.
-- The sections Size and Render time compare the virtual DOM components of each library. In `vapor-interop`, a Vapor app renders them through `vaporInteropPlugin`, so its size includes the plugin. [Vapor mode](#vapor-mode) measures the Vapor components of each library that has them.
+- The sections Size and Render time compare the virtual DOM components of each library. In `vapor-interop`, a Vapor app renders them through `vaporInteropPlugin`, so its size includes the plugin. [Vapor mode](#vapor-mode) measures the Vapor components of Vase UI.
 - Vue 3.6 is a prerelease. A failure in a Vapor app can be a fault of the prerelease.
 - Each comparison of libraries is in one setup. Only [Vapor mode](#vapor-mode) compares setups: Vase UI in a virtual DOM app of Vue 3.5, in a virtual DOM app of Vue 3.6 and in a Vapor app.
 - A time or memory cell gives the median and the 90th percentile (p90) of the samples. In each column of a Vue library except Vase UI, it also gives the ratio to Vase UI, with its 99% interval.
@@ -197,7 +197,7 @@ These tables give the apps of Vase UI in three setups. The virtual DOM app uses 
 
 #### Libraries in a Vapor app
 
-These tables compare the libraries in a Vapor app of Vue 3.6. Reka UI uses its experimental entry `reka-ui/vapor` ([Vapor guide](https://reka-ui.com/docs/guides/vapor)). That entry has no server render, so its hydration fails. Version 2.12.0 of that entry keeps almost all of the Vue runtime in each app. So its apps are about 80,000 gzip bytes larger than its apps in `vdom`. Its fixtures import named parts, as its Vapor guide shows. Ark UI, Headless UI and Vuetify0 have no Vapor components. The Vapor app renders them through `vaporInteropPlugin`, with their apps of `vapor-interop`. One job times each library in each engine. The cells read as in [How to read the numbers](#how-to-read-the-numbers).
+These tables compare the libraries in a Vapor app of Vue 3.6. Vase UI uses its Vapor parts. The Vapor app renders Reka UI, Ark UI, Headless UI and Vuetify0 through `vaporInteropPlugin`, with their apps of `vapor-interop`. Reka UI also has an experimental entry with Vapor components, `reka-ui/vapor`. Its [Vapor guide](https://reka-ui.com/docs/guides/vapor) names Vue 3.6.0-rc.16 as the version of its tests. In our check of version 2.13.0 with Vue 3.6.0-rc.21, the components of that entry do not render, so the tables do not measure it. One job times each library in each engine. The cells read as in [How to read the numbers](#how-to-read-the-numbers).
 
 <BenchmarksSize measure="app" setup="vapor" />
 
@@ -224,7 +224,7 @@ The site build makes this list from the tables above. It has each row where anot
 - **Durations.** A step starts in a frame callback, as in Speedometer 3. A timer after that callback checks the end state, and when the state is not there, the check runs again after each frame. A duration counts the script, style, layout and paint work of the frame of the step.
 - **Close.** A browser closes a native dialog or a popover only on a real Escape press, so each library gets a real Escape press. The time starts at the `keydown` event. In Chromium, the next frame comes before the check, so a close also counts that frame. Before each Escape press, the runner waits for two frames, so each close starts at the same point of a frame.
 - **Start state.** Each timed open starts from a closed popup. Five untimed pairs of open and close come before the timed pair. A mount and a hydration have no untimed run.
-- **Failures.** A console error, a console warning or an uncaught error in one sample fails the cell. A server render that reports an error fails the hydration. A cell that fails shows the reason.
+- **Failures.** A console error, a console warning or an uncaught error in one sample fails the cell. After the timed part, each instance on the page must hold the control of its component, such as an element with the role `slider`, else the cell fails. A server render that reports an error fails the hydration. A cell that fails shows the reason.
 - **Rounds.** In each round, each visit opens the page of each library in each setup of the job once. The sequence of the pages is random in each visit. The table "Runs of the render time" gives the count of rounds.
 - **Statistics.** The ratio to Vase UI is the median of the ratios of the same round, so the noise of the machine in a round reaches both sides. Each interval is a 99% bootstrap interval of 10,000 resamples. Each cell has the same 99% level and the same 5% band, so few verdicts come by chance.
 - **Machine.** The workflow `Benchmarks` runs on the `ubuntu-latest` machine of GitHub, in the Playwright image of the CI. The tables "Runs of the render time" and "Runs of the behavior checks" give the CPU and the browser version. Each job can get another CPU. One job times the virtual DOM apps and the Vapor app, and another job times `vapor-interop`.

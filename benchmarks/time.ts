@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import type { CDPSession, Page } from 'playwright';
+import type { Browser, CDPSession, Page } from 'playwright';
 import { hydrationApp, librariesOf, libraryApp, SERVER_RENDER_ERROR_FILE } from './build.ts';
 import { installDriver, type Action, type Condition } from './harness/driver.ts';
 import type { TimeResults } from './results.ts';
@@ -18,6 +18,7 @@ import {
 } from './runner.ts';
 import {
   appSetupOf,
+  controlsOf,
   FILTER,
   LIBRARIES,
   LONG_LIST_OPTIONS,
@@ -152,6 +153,68 @@ async function runSteps(
   }
 }
 
+/**
+ * Fails when an instance of the scenario does not hold its controls. A library can render no control
+ * and throw no error, and the timed step finds only the elements of the harness.
+ */
+async function requireControls(page: Page, scenario: string): Promise<void> {
+  const reason = await page.evaluate((controls) => {
+    const instances = Array.from(document.querySelectorAll('[data-bench="instance"]'));
+    for (const control of controls) {
+      const rendered = instances.filter((instance) => instance.querySelector(control)).length;
+      if (rendered === 0 || rendered < instances.length) {
+        return `${String(rendered)} of ${String(instances.length)} instances rendered ${control}.`;
+      }
+    }
+    return undefined;
+  }, controlsOf(scenario));
+  if (reason !== undefined) {
+    throw new Error(reason);
+  }
+}
+
+/** Runs one visit of the page of an app in a new context, and gives its measures. */
+export async function sample(
+  browser: Browser,
+  visit: Visit,
+  url: string,
+): Promise<Partial<Record<Measure, number>>> {
+  const context = await browser.newContext();
+  const limit = timeout(VISIT_TIMEOUT);
+  try {
+    await context.addInitScript(installDriver);
+    const page = await context.newPage();
+    const messages: Promise<string>[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error' || message.type() === 'warning') {
+        messages.push(textOf(message));
+      }
+    });
+    page.on('pageerror', (error) => messages.push(Promise.resolve(error.message)));
+    const run = async () => {
+      await page.goto(url);
+      if (!(await page.evaluate(() => crossOriginIsolated))) {
+        throw new Error('The page is not cross-origin isolated.');
+      }
+      await page.evaluate(() => window.benchmarkDriver.nextFrames());
+      const cdp =
+        browser.browserType().name() === 'chromium' ? await context.newCDPSession(page) : undefined;
+      await cdp?.send('Emulation.setCPUThrottlingRate', { rate: CPU_THROTTLE });
+      return runSteps(page, cdp, visit);
+    };
+    const measures = await Promise.race([run(), limit.promise]);
+    const [message] = await Promise.all(messages);
+    if (message !== undefined) {
+      throw new Error(message);
+    }
+    await requireControls(page, visit.scenario);
+    return measures;
+  } finally {
+    limit.clear();
+    await context.close();
+  }
+}
+
 function shuffled<T>(items: readonly T[]): T[] {
   const result = [...items];
   for (let index = result.length - 1; index > 0; index--) {
@@ -269,42 +332,6 @@ async function main(): Promise<void> {
     setups: setups.map((setup) => setup.id),
   };
 
-  /** Runs one visit of one library in a new context, and gives its measures. */
-  async function sample(visit: Visit, path: string): Promise<Partial<Record<Measure, number>>> {
-    const context = await browser.newContext();
-    const limit = timeout(VISIT_TIMEOUT);
-    try {
-      await context.addInitScript(installDriver);
-      const page = await context.newPage();
-      const messages: Promise<string>[] = [];
-      page.on('console', (message) => {
-        if (message.type() === 'error' || message.type() === 'warning') {
-          messages.push(textOf(message));
-        }
-      });
-      page.on('pageerror', (error) => messages.push(Promise.resolve(error.message)));
-      const run = async () => {
-        await page.goto(new URL(path, server.origin).href);
-        if (!(await page.evaluate(() => crossOriginIsolated))) {
-          throw new Error('The page is not cross-origin isolated.');
-        }
-        await page.evaluate(() => window.benchmarkDriver.nextFrames());
-        const cdp = hasCdp ? await context.newCDPSession(page) : undefined;
-        await cdp?.send('Emulation.setCPUThrottlingRate', { rate: CPU_THROTTLE });
-        return runSteps(page, cdp, visit);
-      };
-      const measures = await Promise.race([run(), limit.promise]);
-      const [message] = await Promise.all(messages);
-      if (message !== undefined) {
-        throw new Error(message);
-      }
-      return measures;
-    } finally {
-      limit.clear();
-      await context.close();
-    }
-  }
-
   try {
     for (let round = 1; round <= rounds; round++) {
       const roundStart = performance.now();
@@ -317,7 +344,7 @@ async function main(): Promise<void> {
           }
           const setupMetrics = metrics.get(entry.setup);
           try {
-            const measures = await sample(visit, cell.path);
+            const measures = await sample(browser, visit, new URL(cell.path, server.origin).href);
             for (const [measureName, value] of Object.entries(measures)) {
               const samples =
                 setupMetrics?.[metricOf(visit.scenario, measureName as Measure)]?.[
