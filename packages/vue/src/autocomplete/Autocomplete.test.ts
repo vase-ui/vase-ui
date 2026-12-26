@@ -1052,7 +1052,7 @@ describe('a popup in a <Transition>', () => {
 // The case throws in `setup`, so it is the last of the file.
 test('a part outside the root throws an error that names the root of Autocomplete', () => {
   expect(String(mountError(AutocompleteValueAlone))).toBe(
-    'Error: Vase UI: <Autocomplete.Value> must be inside <Autocomplete.Root>. Without a root the part has no combobox. Put the part inside its root.',
+    'Error: Vase UI error #12: <Autocomplete.Value> must be inside <Autocomplete.Root>. Without a root the part has no combobox. Put the part inside its root.',
   );
   // After the error, Vapor renders the part with no setup, and warns about each binding.
   takeReportedMessages();

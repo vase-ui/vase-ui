@@ -243,7 +243,7 @@ describe('modifier names', () => {
   ])('refuses the name of an attribute of a day: %s', (name) => {
     expect(() => {
       assertModifierNames('Calendar.Root', [name]);
-    }).toThrow(/^Vase UI: The `modifiers` prop of <Calendar.Root> has the key `/);
+    }).toThrow(/^Vase UI error #5: The `modifiers` prop of <Calendar.Root> has the key `/);
   });
 
   it('accepts other names, and no modifiers', () => {

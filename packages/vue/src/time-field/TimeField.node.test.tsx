@@ -71,7 +71,7 @@ describe('the time field with no Temporal', () => {
     vi.resetModules();
     const { TimeField: TimeFieldWithoutTemporal } = await import('@vase-ui/vue/time-field');
     await expect(renderToString(<TimeFieldWithoutTemporal.Root />)).rejects.toThrow(
-      'Vase UI: <TimeField.Root> needs the global `Temporal`',
+      'Vase UI error #19: <TimeField.Root> needs the global `Temporal`',
     );
     expect(takeReportedMessages()).toEqual([
       expect.stringContaining('Unhandled error during execution of setup function'),

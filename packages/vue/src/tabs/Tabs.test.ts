@@ -1607,22 +1607,22 @@ describe('the errors', () => {
     {
       part: 'list',
       message:
-        'Vase UI: A part of Tabs must be inside <Tabs.Root>. Without a root the part has no value and no orientation. Put the part inside <Tabs.Root>.',
+        'Vase UI error #64: A part of Tabs must be inside <Tabs.Root>. Without a root the part has no value and no orientation. Put the part inside <Tabs.Root>.',
     },
     {
       part: 'panel',
       message:
-        'Vase UI: A part of Tabs must be inside <Tabs.Root>. Without a root the part has no value and no orientation. Put the part inside <Tabs.Root>.',
+        'Vase UI error #64: A part of Tabs must be inside <Tabs.Root>. Without a root the part has no value and no orientation. Put the part inside <Tabs.Root>.',
     },
     {
       part: 'tab',
       message:
-        'Vase UI: A tab or an indicator of Tabs must be inside <Tabs.List>. Without a list the part has no list element to read and no keyboard navigation. Put the part inside <Tabs.List>.',
+        'Vase UI error #63: A tab or an indicator of Tabs must be inside <Tabs.List>. Without a list the part has no list element to read and no keyboard navigation. Put the part inside <Tabs.List>.',
     },
     {
       part: 'indicator',
       message:
-        'Vase UI: A tab or an indicator of Tabs must be inside <Tabs.List>. Without a list the part has no list element to read and no keyboard navigation. Put the part inside <Tabs.List>.',
+        'Vase UI error #63: A tab or an indicator of Tabs must be inside <Tabs.List>. Without a list the part has no list element to read and no keyboard navigation. Put the part inside <Tabs.List>.',
     },
   ])('a $part outside its parent throws an error that says so', ({ part, message }) => {
     expect((mountError(TabsPartOutside, { part }) as Error).message).toBe(message);

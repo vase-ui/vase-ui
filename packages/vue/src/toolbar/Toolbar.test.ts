@@ -755,7 +755,7 @@ test.each(['group', 'button', 'input', 'link', 'separator'])(
   'a part outside Toolbar.Root throws an error that says so (%s)',
   (part) => {
     expect((mountError(ToolbarPartOutside, { part }) as Error).message).toBe(
-      'Vase UI: A part of Toolbar must be inside <Toolbar.Root>. Without a root the part has no orientation and no disabled state. Put the part inside <Toolbar.Root>.',
+      'Vase UI error #71: A part of Toolbar must be inside <Toolbar.Root>. Without a root the part has no orientation and no disabled state. Put the part inside <Toolbar.Root>.',
     );
     // After the error, Vapor renders the part with no setup, and warns about each binding.
     takeReportedMessages();

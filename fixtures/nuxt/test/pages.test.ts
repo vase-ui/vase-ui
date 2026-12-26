@@ -1843,7 +1843,9 @@ describe.each(MODES)('in $name', async ({ dev }) => {
 
     expect(response?.status()).toBe(200);
     await expectPage(page);
-    expect(getServerLogs().filter((line) => /\[Vue warn\]|Vase UI:/.test(line))).toEqual([]);
+    expect(
+      getServerLogs().filter((line) => /\[Vue warn\]|Vase UI(?::| error #)/.test(line)),
+    ).toEqual([]);
   });
 
   it.each(PAGES)(

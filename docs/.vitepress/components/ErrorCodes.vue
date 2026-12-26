@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { errorMessages } from '../../../packages/vue/src/common/createError.ts';
+import { developmentText, errorMessages } from '../../../packages/vue/src/common/createError.ts';
 import TextWithCode from './TextWithCode.vue';
 </script>
 
@@ -12,9 +12,9 @@ import TextWithCode from './TextWithCode.vue';
       </tr>
     </thead>
     <tbody>
-      <tr v-for="(text, code) in errorMessages" :id="code" :key="code">
+      <tr v-for="(_, code) in errorMessages" :id="code" :key="code">
         <td>{{ code }}</td>
-        <td><TextWithCode :text="text" /></td>
+        <td><TextWithCode :text="developmentText(code)" /></td>
       </tr>
     </tbody>
   </table>
