@@ -30,6 +30,8 @@ import type {
   TimePickerPositionerState,
   TimePickerRootChangeEventDetails,
   TimePickerRootChangeEventReason,
+  TimePickerRootCommitEventDetails,
+  TimePickerRootCommitEventReason,
   TimePickerRootEmits,
   TimePickerRootGranularity,
   TimePickerRootOpenChangeEventDetails,
@@ -57,6 +59,8 @@ export namespace Root {
   export type Granularity = TimePickerRootGranularity;
   export type ChangeEventReason = TimePickerRootChangeEventReason;
   export type ChangeEventDetails = TimePickerRootChangeEventDetails;
+  export type CommitEventReason = TimePickerRootCommitEventReason;
+  export type CommitEventDetails = TimePickerRootCommitEventDetails;
   export type OpenChangeEventReason = TimePickerRootOpenChangeEventReason;
   export type OpenChangeEventDetails = TimePickerRootOpenChangeEventDetails;
 }

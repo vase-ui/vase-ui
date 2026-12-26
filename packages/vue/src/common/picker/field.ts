@@ -1,5 +1,6 @@
 import { computed, inject, provide, shallowRef, watch } from 'vue';
 import { fieldKey, type FieldForControl } from '../../field/control';
+import { dateTimeFieldHostKey } from '../date-time-field/field';
 import { useFormReset } from '../formEvents';
 import { usePickerPopup } from './popup';
 import type { PickerForPart } from './root';
@@ -17,11 +18,21 @@ export interface FieldRootExposed {
  */
 export type OwnedKeys<Props, Keys extends keyof Props> = Keys;
 
+/** Connects the entries of the field root in the part to the picker. */
+export function provideFieldHost(picker: PickerForPart<unknown>, groupId?: string) {
+  provide(dateTimeFieldHostKey, {
+    groupId,
+    addPartial: (partial) => picker.addPartial(partial),
+    endEntry: (reason, event) => picker.endEntry(reason, event),
+  });
+}
+
 /**
- * What the field parts of the pickers share: the element in the root, the native reset, and
- * Alt+ArrowDown. The part binds `setField` as the ref of its field root.
+ * What the field parts of the pickers share: the element and the entries in the root, the native
+ * reset, and Alt+ArrowDown. The part binds `setField` as the ref of its field root.
  */
-export function usePickerField(picker: PickerForPart<unknown>, part: string) {
+export function usePickerField(picker: PickerForPart<unknown>, part: string, groupId?: string) {
+  provideFieldHost(picker, groupId);
   const popup = usePickerPopup(part);
   const field = shallowRef<FieldRootExposed | null>(null);
   const element = computed(() => field.value?.element ?? null);

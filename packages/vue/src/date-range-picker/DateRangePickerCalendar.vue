@@ -2,6 +2,7 @@
 import { computed, mergeProps, provide, shallowRef, useAttrs } from 'vue';
 import type { DateValue } from '../common/date-time/temporal';
 import { pickerControlKey } from '../common/picker/control';
+import { useFocusInPicker } from '../common/picker/focus';
 import { addPopupFocusTarget, usePickerPopup } from '../common/picker/popup';
 import RangeCalendarRoot from '../range-calendar/RangeCalendarRoot.vue';
 import type {
@@ -28,10 +29,13 @@ const calendar = shallowRef<CalendarExposed | null>(null);
 function setCalendar(value: unknown) {
   calendar.value = value as CalendarExposed | null;
 }
+const element = computed(() => calendar.value?.element ?? null);
+useFocusInPicker(picker, element);
 
 provide(pickerControlKey, {
   addFocusTarget: addPopupFocusTarget,
-  onPick(event) {
+  onPick({ reason, event }) {
+    picker.endEntry(reason, event);
     if (picker.closeOnSelect) popup.closeAfterPick(event);
   },
   // One Escape puts back the range in progress and closes the popup.
@@ -59,7 +63,7 @@ function calendarProps() {
 }
 
 defineExpose({
-  element: computed(() => calendar.value?.element ?? null),
+  element,
   /** Gives the focus to `date`, else to the tab stop. */
   focus: (date?: DateValue) => calendar.value?.focus(date),
 });

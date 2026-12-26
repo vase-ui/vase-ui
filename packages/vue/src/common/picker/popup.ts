@@ -6,10 +6,12 @@ import {
   shallowRef,
   watch,
   type InjectionKey,
+  type Ref,
 } from 'vue';
 import { injectPopoverRoot } from '../../popover/root';
 import type { FocusTarget } from '../../popup/focus';
 import { byDocumentOrder } from '../element';
+import { useFocusInPicker } from './focus';
 import type { PickerForPart } from './root';
 
 type FocusTargetOf = () => HTMLElement | null | undefined;
@@ -32,16 +34,18 @@ const popupKey: InjectionKey<PopupForPart> = Symbol(
  * ask for the target of the picker.
  */
 export function usePopupFocusTargets(
+  picker: PickerForPart<unknown>,
   initialFocus: () => FocusTarget | undefined,
-  element: () => HTMLElement | null,
+  element: Readonly<Ref<HTMLElement | null>>,
 ): FocusTarget {
+  useFocusInPicker(picker, element, injectPopoverRoot('Popup'));
   const targets = shallowReactive(new Set<FocusTargetOf>());
   provide(popupKey, {
     addFocusTarget(target) {
       targets.add(target);
       return () => targets.delete(target);
     },
-    element,
+    element: () => element.value,
   });
   const first = () =>
     [...targets]

@@ -8,6 +8,7 @@ import PopoverRoot from '../popover/PopoverRoot.vue';
 import { timePickerKey } from './root';
 import type {
   TimePickerRootChangeEventDetails,
+  TimePickerRootCommitEventDetails,
   TimePickerRootEmits,
   TimePickerRootOpenChangeEventDetails,
   TimePickerRootProps,
@@ -36,6 +37,8 @@ const { picker } = usePicker<TimePickerRootValue>(props, {
   emitChange: (value, details) =>
     emit('valueChange', value as Value | null, details as TimePickerRootChangeEventDetails),
   emitModel: (value) => emit('update:modelValue', value as Value | null),
+  emitCommit: (value, details) =>
+    emit('valueCommitted', value as Value | null, details as TimePickerRootCommitEventDetails),
   same: sameTemporal,
   fallback: () => props.referenceDate ?? new Temporal.PlainTime(),
   closes: () => true,

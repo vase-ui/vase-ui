@@ -13,6 +13,8 @@ import type {
   TimeFieldLiteralState,
   TimeFieldRootChangeEventDetails,
   TimeFieldRootChangeEventReason,
+  TimeFieldRootCommitEventDetails,
+  TimeFieldRootCommitEventReason,
   TimeFieldRootEmits,
   TimeFieldRootGranularity,
   TimeFieldRootProps,
@@ -47,6 +49,8 @@ export namespace Root {
   export type Granularity = TimeFieldRootGranularity;
   export type ChangeEventReason = TimeFieldRootChangeEventReason;
   export type ChangeEventDetails = TimeFieldRootChangeEventDetails;
+  export type CommitEventReason = TimeFieldRootCommitEventReason;
+  export type CommitEventDetails = TimeFieldRootCommitEventDetails;
 }
 
 /**

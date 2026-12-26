@@ -196,6 +196,12 @@ The reason of `valueChange`: `day-press` and `month-press` for a pick in the cal
 
 <ApiReference name="DatePicker.Root.ChangeEventReason" />
 
+### DatePicker.Root.CommitEventReason
+
+The reason of `valueCommitted`: `day-press` and `month-press` for a pick in the calendar, `input-blur` when the focus leaves the picker, and the other reasons for an entry in the field, as in [Date Field](/components/date-field).
+
+<ApiReference name="DatePicker.Root.CommitEventReason" />
+
 ### DatePicker.Root.OpenChangeEventReason
 
 The reason of `openChange`: Alt+Down in the field gives `trigger-press`, and a pick that closes the popup gives `imperative-action`.

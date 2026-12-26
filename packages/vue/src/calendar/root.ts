@@ -664,8 +664,9 @@ export function useCalendar(
 
   function press(date: Temporal.PlainDate, event: MouseEvent) {
     const state = stateOf(date);
-    if (!props.readonly && canSelect(state) && selection.press(date, create('day-press', event))) {
-      picker?.onPick(event);
+    const details = create('day-press', event);
+    if (!props.readonly && canSelect(state) && selection.press(date, details)) {
+      picker?.onPick(details);
     }
     // A day that no page owns shows as an outside day. A press on it shows its page.
     if (canFocus(state) && !isOwned(date)) {
@@ -819,9 +820,8 @@ export function useCalendar(
     if (!month || isCellDisabled(cell, unit)) return;
     if (unit === 'month' && isMonthValue.value) {
       // A month of a value that is a year and month is a value.
-      if (!props.readonly && selection.press(cellDate(cell), create('month-press', event))) {
-        picker?.onPick(event);
-      }
+      const details = create('month-press', event);
+      if (!props.readonly && selection.press(cellDate(cell), details)) picker?.onPick(details);
       return;
     }
     const reason = unit === 'month' ? 'month-press' : 'year-press';

@@ -1,11 +1,12 @@
 import { inject, onScopeDispose, provide, type InjectionKey } from 'vue';
+import type { GenericEventDetails } from '../changeEventDetails';
 
 /** What a picker part gives to the calendar root or the clock root that it renders. */
 export interface PickerForControl {
   /** Adds the element that takes the focus when the popup opens. Returns the function that removes it. */
   addFocusTarget(target: () => HTMLElement | null | undefined): () => void;
   /** The user completed a pick with a press or a drag, also when the value did not change. */
-  onPick(event: Event): void;
+  onPick(details: GenericEventDetails): void;
   /** The control took an Escape for itself and prevented the key. */
   onCancel(event: KeyboardEvent): void;
 }

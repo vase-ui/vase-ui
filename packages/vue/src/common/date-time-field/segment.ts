@@ -150,7 +150,7 @@ export function useDateTimeFieldSegment(
     const changes = canChange();
     switch (event.key) {
       case 'Enter':
-        field.onEnter();
+        field.onEnter(event);
         return;
       case 'ArrowLeft':
       case 'ArrowRight': {

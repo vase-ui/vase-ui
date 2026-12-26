@@ -2,6 +2,7 @@
 import { computed, mergeProps, provide, useAttrs, watchEffect } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { toPlainTime } from '../common/date-time/temporal';
+import { useFocusInPicker } from '../common/picker/focus';
 import { mergeGetters } from '../common/picker/root';
 import { warn } from '../common/warn';
 import { listKey, useListbox } from './listbox';
@@ -34,6 +35,7 @@ if (process.env.NODE_ENV !== 'production') {
 const picker = injectTimePicker('List');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+useFocusInPicker(picker, element);
 // A developer can give a new object for the same limit at each render, so the list reads the text
 // of each limit, and its times stay the same objects.
 const min = computed(() => picker.props.min?.toString());

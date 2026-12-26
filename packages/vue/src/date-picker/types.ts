@@ -4,9 +4,10 @@ import type {
   CalendarRootState,
   CalendarRootView,
 } from '../calendar/types';
-import type { ChangeEventDetails } from '../common/changeEventDetails';
+import type { ChangeEventDetails, GenericEventDetails } from '../common/changeEventDetails';
 import type {
   DateTimeFieldChangeEventReason,
+  DateTimeFieldCommitEventReason,
   DateTimeFieldGranularity,
 } from '../common/date-time-field/field';
 import type { DateMatcher } from '../common/date-time/matchers';
@@ -34,6 +35,11 @@ export type DatePickerRootChangeEventReason =
   'day-press' | 'month-press' | DateTimeFieldChangeEventReason;
 
 export type DatePickerRootChangeEventDetails = ChangeEventDetails<DatePickerRootChangeEventReason>;
+
+export type DatePickerRootCommitEventReason =
+  'day-press' | 'month-press' | DateTimeFieldCommitEventReason;
+
+export type DatePickerRootCommitEventDetails = GenericEventDetails<DatePickerRootCommitEventReason>;
 
 export type DatePickerRootOpenChangeEventReason = PopoverRootChangeEventReason;
 
@@ -151,6 +157,12 @@ export interface DatePickerRootEmits<Value extends DatePickerRootValue = DatePic
    * the form and `clear()` of a field emit it with no `valueChange`.
    */
   'update:modelValue': [value: Value | null];
+  /**
+   * The user ends an entry: a pick in the calendar, Enter, a press on `Clear` or a fill in a field,
+   * or the focus leaves the fields, the triggers and the popup. It comes only with a value that is
+   * not the last committed one, and not while a field has a part of its segments empty.
+   */
+  valueCommitted: [value: Value | null, details: DatePickerRootCommitEventDetails];
   /** The popup opens or closes. `details.cancel()` keeps it as it was. */
   openChange: [open: boolean, details: DatePickerRootOpenChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */

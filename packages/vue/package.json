@@ -68,8 +68,8 @@
     "prepack": "pnpm build && cp ../../LICENSE ../../THIRD_PARTY_NOTICES.md ../../README.md ."
   },
   "dependencies": {
-    "@floating-ui/utils": "^0.2.12",
-    "@floating-ui/vue": "^2.0.1"
+    "@floating-ui/utils": "^0.2.13",
+    "@floating-ui/vue": "^2.0.2"
   },
   "peerDependencies": {
     "nuxt": ">=3.0.0",

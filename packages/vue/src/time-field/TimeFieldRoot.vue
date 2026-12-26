@@ -29,6 +29,7 @@ const root = useDateTimeFieldRoot<Value>({
   inputElement,
   emitChange: (value, details) => emit('valueChange', value, details),
   emitModel: (value) => emit('update:modelValue', value),
+  emitCommit: (value, details) => emit('valueCommitted', value, details),
 });
 
 function setInput(target: unknown) {

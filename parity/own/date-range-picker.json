@@ -5,5 +5,9 @@
   ],
   "reason": "A person types the first day and the last day of a range in two fields, or picks them in a calendar in a popup. The picker gives two Temporal values to a form.",
   "parts": ["Root", "StartField", "EndField", "Trigger", "Positioner", "Popup", "Calendar"],
-  "types": ["DateRangePicker.Root.ChangeEventReason", "DateRangePicker.Root.OpenChangeEventReason"]
+  "types": [
+    "DateRangePicker.Root.ChangeEventReason",
+    "DateRangePicker.Root.CommitEventReason",
+    "DateRangePicker.Root.OpenChangeEventReason"
+  ]
 }

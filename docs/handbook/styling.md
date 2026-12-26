@@ -87,11 +87,9 @@ Set the `dir` attribute on `<html>`, or on an element around the parts. Each par
 
 A CSS `zoom` on a popup, or on an element in it, scales the popup and its arrow. The arrow points at the anchor, and `--transform-origin` is in the pixels of the popup.
 
-Give `zoom` to the popup, not to its positioner. Floating UI places the positioner in the pixels of its offset parent, so a `zoom` of the positioner moves it away from its anchor.
+Give `zoom` to the popup, not to its positioner. In a container with a `position`, a `zoom` of the positioner moves it away from its anchor.
 
-Floating UI 1.8.0 reads a `zoom` of an ancestor only on the offset parent of the positioner, and only when that element has a height. Another `zoom`, such as one on `<html>` or `<body>`, moves the popup away from its anchor: up to 255 px at `zoom: 1.5`. With `positionMethod: 'fixed'`, each `zoom` of an ancestor does this.
-
-[floating-ui#3492](https://github.com/floating-ui/floating-ui/pull/3492) corrects a `zoom` on `<html>` or `<body>`, and a `zoom` of an ancestor with `positionMethod: 'fixed'`. It reads the zoom from `Element.currentCSSZoom`, so it has no effect in a browser without that property. No release has it yet. It does not correct a `zoom` on an offset parent with no height, or on an element between the positioner and its offset parent: these still move the popup away from its anchor. For these cases, and until a release has the correction, render the portal with `to` into an element with the `zoom`, a `position` and a height.
+A `zoom` of an ancestor, such as `<html>` or `<body>`, keeps the popup at its anchor. This needs a browser with `Element.currentCSSZoom`. With `positionMethod: 'absolute'`, such a `zoom` can still move the popup when an ancestor of the positioner has a `position`. The popup moves if the nearest such ancestor has no height, or if an element between it and the positioner has the `zoom`. For these cases, and in a browser without `Element.currentCSSZoom`, render the portal with `to` into an element with the `zoom`, a `position` and a height.
 
 In WebKit, when an ancestor and the popup both have a `zoom`, a margin of the popup or a padding of the positioner moves the arrow and the transform origin. A 16 px margin moves them 24 px under `zoom: 1.5` on the ancestor.
 

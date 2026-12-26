@@ -6,5 +6,9 @@
   ],
   "reason": "A person types a time into one segment for each part, as the spinbutton pattern describes. The field gives one Temporal value to a form.",
   "parts": ["Root", "Input", "Segment", "Literal", "Clear"],
-  "types": ["TimeField.Root.Granularity", "TimeField.Root.ChangeEventReason"]
+  "types": [
+    "TimeField.Root.Granularity",
+    "TimeField.Root.ChangeEventReason",
+    "TimeField.Root.CommitEventReason"
+  ]
 }
