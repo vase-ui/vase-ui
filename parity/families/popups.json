@@ -83,7 +83,7 @@
       "upstream": "packages/react/src/utils/popups/event.test.ts",
       "kind": "replaced",
       "test": "packages/vue/src/popup/trigger.test.ts",
-      "reason": "`trigger.test.ts` tests `isVirtualPress`: the mouse press of a screen reader with no size or of 1 by 1 pixel, a real mouse press, a press of TalkBack on Android, a touch of VoiceOver on iOS, and a pen. A trigger calls it only for a `pointerdown`, so it does not read the type of the event. `Menu.test.ts` opens a menu with each press of a screen reader."
+      "reason": "`trigger.test.ts` tests `isVirtualPress`: the mouse press of a screen reader with no size or, in Chromium, of 1 by 1 pixel, a real mouse press, a fast mouse press on macOS, a press of TalkBack on Android, a touch of VoiceOver on iOS, and a pen. A trigger calls it only for a `pointerdown`, so it does not read the type of the event. `Menu.test.ts` opens a menu with each press of a screen reader."
     },
     {
       "upstream": "packages/react/src/utils/popups/event.ts",

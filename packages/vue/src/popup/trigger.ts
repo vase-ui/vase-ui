@@ -50,10 +50,14 @@ export function isMouseClick(event: MouseEvent) {
 }
 
 /**
- * The `pointerdown` of a press that a screen reader gives. With a mouse pointer, it has no size, or
- * it is 1 by 1 pixel with no pressure and no pressed button, as Chrome gives for TalkBack,
- * VoiceOver and NVDA. On Android, TalkBack gives a pressed button, so only the pressure counts.
- * VoiceOver on iOS gives a touch of less than 1 by 1 pixel with no pressure.
+ * Takes a `pointerdown` for the press of a screen reader. A mouse press counts with no size, and in
+ * Chromium also with 1 by 1 pixel, no pressure and no pressed button. On Android, TalkBack gives a
+ * pressed button, so only the pressure counts. VoiceOver on iOS gives a touch of less than 1 by 1
+ * pixel with no pressure.
+ *
+ * In WebKit and Firefox, no screen reader gives a mouse press of 1 by 1 pixel with no pressure. A
+ * fast press of a real mouse gives it on macOS, where both read the pressed buttons when they
+ * handle the event, and the button can be up again.
  */
 export function isVirtualPress(event: PointerEvent) {
   const { width, height, pressure } = event;
@@ -61,7 +65,11 @@ export function isVirtualPress(event: PointerEvent) {
   if (event.pointerType !== 'mouse') return false;
   if (width === 0 && height === 0) return true;
   return (
-    width === 1 && height === 1 && pressure === 0 && (platform.os.android || event.buttons === 0)
+    platform.engine.blink &&
+    width === 1 &&
+    height === 1 &&
+    pressure === 0 &&
+    (platform.os.android || event.buttons === 0)
   );
 }
 
