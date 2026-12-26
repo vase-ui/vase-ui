@@ -1,0 +1,10 @@
+{
+  "id": "VUE-244",
+  "evidence": [
+    "https://github.com/mui/base-ui/pull/6390",
+    "https://github.com/mui/base-ui/pull/6486",
+    "https://www.w3.org/TR/css-variables-1/#using-variables"
+  ],
+  "behavior": "`ScrollArea.Content` sets the overflow variables of the viewport to `initial` in each browser, and Vase UI registers no CSS property. One `inherit` on `ScrollArea.Content` gives a variable to each element in the content, and a `var()` uses its fallback until the first measurement. Base UI sets the variables to `initial` only in WebKit. In the other browsers it registers them with no inheritance, so each element from the content to the reader needs `inherit`.",
+  "dueWith": "packages/react/src/scroll-area/content/ScrollAreaContent.tsx"
+}

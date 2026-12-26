@@ -1,6 +1,6 @@
 import axe from 'axe-core';
 import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
-import { server, userEvent } from 'vitest/browser';
+import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import { nextEvent } from '../../test/animation';
 import { dataAttributes } from '../../test/field';
@@ -938,22 +938,24 @@ describe('right-to-left', () => {
 
 describe('the overflow variables in the content', () => {
   const VARIABLE = '--scroll-area-overflow-y-start';
+  const readVariable = (element: Element) => getComputedStyle(element).getPropertyValue(VARIABLE);
 
-  test('in WebKit, an element in ScrollArea.Content inherits no overflow variable, and a rule of the developer in a cascade layer gives it back', async () => {
+  test('VUE-244: an element in ScrollArea.Content inherits no overflow variable, and an element of the viewport beside it does', async () => {
+    const { get, viewport } = await mountArea();
+    const beside = viewport.appendChild(document.createElement('div'));
+    await scrollViewport(viewport, 0, 400);
+    expect(readVariable(beside)).toBe('400px');
+    expect(readVariable(get('content')!.firstElementChild!)).toBe('');
+  });
+
+  test('VUE-244: `inherit` on ScrollArea.Content, in a cascade layer of the developer, gives the variable to each element in it', async () => {
     const style = document.head.appendChild(document.createElement('style'));
     style.textContent = `@layer utilities { .opt-in { ${VARIABLE}: inherit } }`;
     onTestFinished(() => style.remove());
-    const content = reactive<Record<string, unknown>>({});
-    const { get, viewport } = await mountArea({ content });
+    const { get, viewport } = await mountArea({ content: { class: 'opt-in' } });
+    const nested = get('content')!.firstElementChild!.appendChild(document.createElement('div'));
     await scrollViewport(viewport, 0, 400);
-    const read = (element: Element) => getComputedStyle(element).getPropertyValue(VARIABLE);
-    const child = get('content')!.firstElementChild!;
-    expect(read(viewport)).toBe('400px');
-    expect(read(child)).toBe(server.browser === 'webkit' ? '' : '400px');
-
-    content.class = 'opt-in';
-    await nextTick();
-    expect(read(child)).toBe('400px');
+    expect(readVariable(nested)).toBe('400px');
   });
 });
 

@@ -17,12 +17,12 @@ export const styleDisableScrollbar = {
   css: [
     `.${DISABLE_SCROLLBAR_CLASS_NAME}{scrollbar-width:none}`,
     `@supports not (scrollbar-width:none){.${DISABLE_SCROLLBAR_CLASS_NAME}::-webkit-scrollbar{display:none}}`,
-    // The viewport writes its overflow variables at each scroll. WebKit then needs a long time to
-    // give each element that inherits them a new style. Only WebKit has `-webkit-backdrop-filter`
-    // (test/measurements/scroll-area.test.ts). In a layer, a rule of the developer wins.
-    `@supports (-webkit-backdrop-filter:none){@layer{.${CONTENT_CLASS_NAME}{`,
+    // The viewport writes its overflow variables at each scroll, and each element that inherits
+    // them then gets a new style. The style element is the first of the head, so the rule of a
+    // developer wins, in a layer too.
+    `@layer{.${CONTENT_CLASS_NAME}{`,
     '--scroll-area-overflow-x-start:initial;--scroll-area-overflow-x-end:initial;',
-    '--scroll-area-overflow-y-start:initial;--scroll-area-overflow-y-end:initial}}}',
+    '--scroll-area-overflow-y-start:initial;--scroll-area-overflow-y-end:initial}}',
   ].join(''),
 };
 

@@ -49,7 +49,15 @@
       "upstream": "packages/react/src/scroll-area/content/ScrollAreaContent.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/scroll-area/ScrollArea.test.ts",
-      "reason": "`ScrollArea.test.ts` tests the attributes and the `element` slot of the content, the measurement when it resizes, its error outside a viewport, and the overflow variables in WebKit. `StyleDisableScrollbar.node.test.tsx` tests the text of the style element. `ScrollArea.hydration.test.ts` tests the fallback of a `var()` in the server HTML."
+      "reason": "`ScrollArea.test.ts` tests the attributes and the `element` slot of the content, the measurement when it resizes, its error outside a viewport, and the overflow variables in the content (VUE-244)."
+    },
+    {
+      "upstream": "packages/react/src/scroll-area/content/ScrollAreaContent.test.tsx",
+      "describe": ["<ScrollArea.Content />"],
+      "title": "renders the overflow CSS variable reset that WebKit applies to the content",
+      "kind": "replaced",
+      "test": "packages/vue/src/scroll-area/StyleDisableScrollbar.node.test.tsx",
+      "reason": "The rule applies in each browser, so it has no `@supports` query (VUE-244)."
     },
     {
       "upstream": "packages/react/src/scroll-area/corner/ScrollAreaCorner.test.tsx",
@@ -120,7 +128,7 @@
       "describe": ["<ScrollArea.Viewport />"],
       "title": "registers its CSS properties before layout effects in the same commit run",
       "kind": "not-applicable",
-      "reason": "Vase UI registers no CSS property. The page shows the `@property` rule to the developer. A registration by the library would take the value from each child that reads a variable with no `inherit`."
+      "reason": "Vase UI registers no CSS property: `ScrollArea.Content` sets the overflow variables to `initial` in each browser (VUE-244)."
     },
     {
       "upstream": "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",
@@ -199,7 +207,7 @@
     },
     {
       "sha": "574321dec8ee3c0b6cc2baab760abb76b6620503",
-      "reason": "Vase UI registers no CSS property. The page shows the `@property` rule to the developer."
+      "reason": "Vase UI registers no CSS property: `ScrollArea.Content` sets the overflow variables to `initial` in each browser (VUE-244)."
     }
   ],
   "relocations": [

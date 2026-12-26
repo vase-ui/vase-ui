@@ -16,9 +16,9 @@ describe('StyleDisableScrollbar on a server, in ScrollArea.Root', () => {
       '<style nonce="test-nonce">',
       '.vase-ui-disable-scrollbar{scrollbar-width:none}',
       '@supports not (scrollbar-width:none){.vase-ui-disable-scrollbar::-webkit-scrollbar{display:none}}',
-      '@supports (-webkit-backdrop-filter:none){@layer{.vase-ui-scroll-area-content{',
+      '@layer{.vase-ui-scroll-area-content{',
       '--scroll-area-overflow-x-start:initial;--scroll-area-overflow-x-end:initial;',
-      '--scroll-area-overflow-y-start:initial;--scroll-area-overflow-y-end:initial}}}',
+      '--scroll-area-overflow-y-start:initial;--scroll-area-overflow-y-end:initial}}',
       '</style>',
       '<!--[-->Content<!--]--></div>',
     ].join('');

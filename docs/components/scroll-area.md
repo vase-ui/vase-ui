@@ -51,7 +51,7 @@ A native scroll container with custom scrollbars.
 
 ## Usage guidelines
 
-- **Wrap the content in `<ScrollArea.Content>`**: In Safari, this part keeps the scroll fast when the scroll area has many elements.
+- **Wrap the content in `<ScrollArea.Content>`**: This part keeps the scroll fast when the scroll area has many elements. An element of the viewport outside it inherits the [overflow variables](#gradient-scroll-fade), and gets a new style at each scroll.
 
 ## Anatomy
 
@@ -100,24 +100,15 @@ Use the overflow CSS variables of the viewport in a CSS mask. The fade then grow
 
 The server HTML has no value for the variables. A `var()` with no fallback then makes the mask invalid, and the browser shows no fade. To show the fade before the hydration, give each `var()` a fallback. Use `0px` for the start edge, and the size of the fade for the end edge.
 
-The viewport writes the variables at each scroll, and each element in it inherits them. With thousands of elements in the viewport, the browser can then need some milliseconds in a frame. In Safari, `ScrollArea.Content` sets the variables to `initial`, so the elements in it inherit no value. For the other browsers, register the variables with `inherits: false`.
-
-To use a variable in the content, set it to `inherit` on `ScrollArea.Content` and on each element from there to the element that uses it:
+`ScrollArea.Content` sets the variables to `initial`, so the elements in it inherit no value, and the scroll stays fast with thousands of elements. To use a variable in the content, set it to `inherit` on `ScrollArea.Content`:
 
 ```css
-@property --scroll-area-overflow-y-start {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-.Content,
-.Child {
+.Content {
   --scroll-area-overflow-y-start: inherit;
 }
 ```
 
-Before the measurement, a registered variable has its `initial-value`, not the fallback of `var()`.
+Each element in the content then inherits the variable, and gets a new style at each scroll.
 
 <DemoFrame>
   <DemoScrollAreaScrollFade />
