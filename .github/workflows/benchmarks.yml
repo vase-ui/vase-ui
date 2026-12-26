@@ -55,7 +55,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
       options: --user 1001 --ipc=host
     # One job times one engine. The setups of a job share each round, so the page compares Vase UI
     # in `vdom`, `vdom-3.6` and `vapor`. In Chromium, that job took 2.6 hours on an Intel Xeon
@@ -97,7 +97,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
       options: --user 1001 --ipc=host
     timeout-minutes: 120
     permissions:
@@ -154,7 +154,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
       options: --user 1001 --ipc=host
     timeout-minutes: 30
     permissions:
@@ -185,7 +185,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
       options: --user 1001 --ipc=host
     timeout-minutes: 45
     permissions:

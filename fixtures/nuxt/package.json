@@ -18,7 +18,7 @@
   },
   "devDependencies": {
     "@nuxt/test-utils": "4.5.0",
-    "playwright-core": "1.66.1",
+    "playwright-core": "1.65.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2",
     "vue-tsc": "3.4.4"
