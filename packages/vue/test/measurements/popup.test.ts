@@ -130,7 +130,7 @@ describe('the focus move of Tab', () => {
     expect(moves).toEqual(['a after true']);
   });
 
-  test('runs a microtask of `keydown` during the dispatch in Chromium and WebKit, and after the move in Firefox', async () => {
+  test('comes after a microtask of `keydown`, which runs during the dispatch', async () => {
     html(`<input id="a" aria-label="A"><input id="b" aria-label="B"><input id="c" aria-label="C">`);
     const moves = recordMoves();
     element('a').addEventListener('keydown', () => queueMicrotask(() => element('c').focus()), {
@@ -139,11 +139,7 @@ describe('the focus move of Tab', () => {
     element('a').focus();
     await userEvent.keyboard('{Tab}');
     await waitFor(() => expect(moves).toHaveLength(2));
-    expect(moves).toEqual(
-      server.browser === 'firefox'
-        ? ['a after false', 'b after false']
-        : ['a during false', 'c after false'],
-    );
+    expect(moves).toEqual(['a during false', 'c after false']);
   });
 });
 
@@ -422,21 +418,31 @@ describe('focus()', () => {
     expect(window.scrollY).toBe(0);
   });
 
-  test('from a key listener after a press gives :focus-visible in Chromium and WebKit, and in Firefox only with `focusVisible: true`', async () => {
-    html(`<button id="target">Target</button><button id="start">Start</button>`);
-    const visible: boolean[] = [];
-    for (const options of [undefined, { focusVisible: true } as FocusOptions]) {
-      // WebKit gives a pressed button no focus.
-      await userEvent.click(element('start'));
-      element('start').focus();
-      element('start').addEventListener('keydown', () => element('target').focus(options), {
-        once: true,
-      });
-      await userEvent.keyboard('{Escape}');
-      visible.push(element('target').matches(':focus-visible'));
-    }
-    expect(visible).toEqual([server.browser !== 'firefox', true]);
-  });
+  test.each([
+    { name: 'a microtask of Enter', key: 'Enter', later: queueMicrotask, inFirefox: true },
+    { name: 'a timer of Enter', key: 'Enter', later: setTimeout, inFirefox: false },
+    { name: 'a microtask of Escape', key: 'Escape', later: queueMicrotask, inFirefox: false },
+  ])(
+    'after a press, from $name: gives :focus-visible in Chromium and WebKit, and in Firefox: $inFirefox; with `focusVisible: true`, gives it in each browser',
+    async ({ key, later, inFirefox }) => {
+      html(`<button id="target">Target</button><button id="start">Start</button>`);
+      const visible: boolean[] = [];
+      for (const options of [undefined, { focusVisible: true } as FocusOptions]) {
+        // WebKit gives a pressed button no focus.
+        await userEvent.click(element('start'));
+        element('start').focus();
+        element('start').addEventListener(
+          'keydown',
+          () => later(() => element('target').focus(options)),
+          { once: true },
+        );
+        await userEvent.keyboard(`{${key}}`);
+        await waitFor(() => expect(activeId()).toBe('target'));
+        visible.push(element('target').matches(':focus-visible'));
+      }
+      expect(visible).toEqual([server.browser !== 'firefox' || inFirefox, true]);
+    },
+  );
 });
 
 describe('a press', () => {

@@ -1245,7 +1245,18 @@ describe('hover, focus and the window', () => {
     const leaving = toastRoot('a')!;
     manager.close('a');
     await waitFor(() => expect(leaving.isConnected).toBe(false));
-    // The pointer rests. WebKit then sends no `mouseleave` (test/measurements/toast.test.ts).
+    // The pointer rests.
+    await waitFor(() => expect(viewport()).not.toHaveAttribute('data-expanded'));
+  });
+
+  // Older versions of WebKit send no `mouseleave` when the toast under the pointer leaves the
+  // document, only a `mouseover` outside (test/measurements/toast.test.ts).
+  test('the hover ends at a `mouseover` outside the viewport with no `mouseleave`', async () => {
+    const { manager } = await mountToasts();
+    await added(manager, { id: 'a', title: 'A' });
+    await userEvent.hover(toastRoot('a')!);
+    await waitFor(() => expect(viewport()).toHaveAttribute('data-expanded'));
+    document.body.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     await waitFor(() => expect(viewport()).not.toHaveAttribute('data-expanded'));
   });
 

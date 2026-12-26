@@ -8,7 +8,6 @@ import { defineComponent, h, nextTick, reactive, render, renderSlot, TransitionG
 import { nextEvent } from '../animation';
 import MeasureToastGroup from '../fixtures/MeasureToastGroup.vue';
 import MeasureToastStack from '../fixtures/MeasureToastStack.vue';
-import MeasureToastTab from '../fixtures/MeasureToastTab.vue';
 import { touchDrag } from '../pointer';
 import { mount } from '../render';
 import { takeReportedMessages } from '../reportedMessages';
@@ -237,7 +236,7 @@ describe('a pointer at rest', () => {
     if (engine === 'chromium') expect(atOnce).toEqual([]);
   });
 
-  test('a toast under the pointer leaves the document: `mouseleave` at once in Firefox, at once or at the next move in Chromium, never in WebKit, which sends a `mouseover` outside', async () => {
+  test('a toast under the pointer leaves the document: a `mouseover` outside, and `mouseleave` at once in Firefox and WebKit, at once or at the next move in Chromium', async () => {
     const overs: string[] = [];
     const onMouseover = (event: MouseEvent) =>
       overs.push((event.target as Element).id || (event.target as Element).localName);
@@ -246,11 +245,10 @@ describe('a pointer at rest', () => {
         document.addEventListener('mouseover', onMouseover, true);
         element('a').remove();
       });
-      // On a busy machine, Chromium can send it at the next move (seen in CI).
-      expect([...result.atOnce, ...result.afterAMove]).toEqual(
-        engine === 'webkit' ? [] : ['mouseleave'],
-      );
-      if (engine === 'firefox') expect(result.atOnce).toEqual(['mouseleave']);
+      // On a busy machine, Chromium can send it at the next move (seen in CI). WebKit of Playwright
+      // 1.65 and earlier sends no `mouseleave`, only the `mouseover`.
+      expect([...result.atOnce, ...result.afterAMove]).toEqual(['mouseleave']);
+      if (engine !== 'chromium') expect(result.atOnce).toEqual(['mouseleave']);
       expect(overs.length).toBeGreaterThan(0);
       expect(overs).not.toContain('a');
     } finally {
@@ -440,25 +438,6 @@ describe('a container that has the tab stop of its content', () => {
     element('after').focus();
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     expect(log).toEqual(['from before', 't1 true', 'from after', 't2 true']);
-  });
-
-  test('a render that a `keydown` listener of Tab starts comes before the move of the focus in Chromium and WebKit, and after it in Firefox', async () => {
-    const { exposed } = mount(MeasureToastTab);
-    const order: (string | undefined)[] = [];
-    element('t').focus();
-    await userEvent.keyboard('{Tab}');
-    order.push(activeId());
-    expect(element('button').tabIndex).toBe(0);
-    exposed.keyboard = false;
-    await nextTick();
-    expect(element('vp').tabIndex).toBe(0);
-    element('t').focus();
-    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-    order.push(activeId());
-    expect(element('vp').tabIndex).toBe(-1);
-    // In Chromium and WebKit, Tab reaches the button that the render gives a tab stop, and Shift+Tab
-    // skips the container that the render takes out of the tab order.
-    expect(order).toEqual(engine === 'firefox' ? ['after', 'vp'] : ['button', 'before']);
   });
 });
 

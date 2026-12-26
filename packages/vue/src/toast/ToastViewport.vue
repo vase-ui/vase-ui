@@ -342,8 +342,8 @@ watch(
   { immediate: true, flush: 'post' },
 );
 
-// WebKit sends no `mouseleave` when the toast under the pointer leaves the document
-// (test/measurements/toast.test.ts).
+// Older versions of WebKit send no `mouseleave` when the toast under the pointer leaves the document,
+// only a `mouseover` outside (test/measurements/toast.test.ts).
 watch(
   [element, () => provider.expanded],
   ([viewport, expanded], _, onCleanup) => {
