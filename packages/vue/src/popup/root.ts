@@ -211,8 +211,8 @@ interface PopupRootModels {
 export type PopupRootOptions = {
   /** The family, for the text of an error. */
   name: string;
-  /** The `instant` state of a change. */
-  instantOf?: (open: boolean, reason: string, event: Event) => string | undefined;
+  /** The `instant` state of a change. `interaction` is the input of the change. */
+  instantOf?: (open: boolean, reason: string, interaction: InteractionType) => string | undefined;
   /**
    * The root is closed for its parts while it is `true`, and the state keeps its value. After the
    * mount, a disabled root with an open state asks for a close with the reason `'disabled'`.
@@ -285,6 +285,19 @@ export function interactionOf(event: Event): InteractionType {
   return (
     (type as InteractionType) || (pointerTypes.get(ownerDocument(target as Element))?.type ?? '')
   );
+}
+
+/**
+ * The `instant` state of a change of a popup that a press opens: `'click'` after a key press on the
+ * trigger or on an item, or after an arrow key opened the popup, and `'dismiss'` after Escape, an
+ * arrow key or a change with no reason closed it.
+ */
+export function pressPopupInstant(open: boolean, reason: string, interaction: InteractionType) {
+  if (reason === 'trigger-press' || reason === 'item-press') {
+    return interaction === 'keyboard' ? 'click' : undefined;
+  }
+  if (reason === 'list-navigation') return open ? 'click' : 'dismiss';
+  return !open && (reason === 'escape-key' || reason === 'none') ? 'dismiss' : undefined;
 }
 
 // The mounted roots of each handle, in the order in which they took it, and the last one of them.
@@ -500,7 +513,7 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
     requestedOpen = next;
     if (next) interaction.value = input;
     else closeInteraction.value = input;
-    instant.value = options.instantOf?.(next, why, event);
+    instant.value = options.instantOf?.(next, why, input);
     if (next && entry !== undefined) {
       givenPayload.value = payload ?? (entry ? undefined : givenPayload.value);
     }

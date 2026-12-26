@@ -67,6 +67,7 @@ export namespace Trigger {
  * @selector `[data-side]` The side of the anchor that the popup is on: `top`, `bottom`, `left`, `right`, `inline-start` or `inline-end`. A logical side shows with a logical `side` prop, and for a submenu with no `side` prop.
  * @selector `[data-align]` The alignment of the popup on its side: `start`, `center` or `end`.
  * @selector `[data-anchor-hidden]` The anchor is out of view.
+ * @selector `[data-instant]` An animation should not run, with the values of the popup.
  * @cssVariable `--anchor-width` The width of the anchor, in pixels.
  * @cssVariable `--anchor-height` The height of the anchor, in pixels.
  * @cssVariable `--available-width` The width from the anchor to the edge of the collision boundary, in pixels.

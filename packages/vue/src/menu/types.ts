@@ -232,9 +232,9 @@ export interface MenuPopupState {
   /** The menu is a submenu. */
   nested: boolean;
   /**
-   * Why a style should skip its animation: `'click'` (a key on the trigger), `'dismiss'` (Escape),
-   * `'group'` (a move between the menus of a menubar), `'trigger-change'` (a move to another
-   * trigger).
+   * Why a style should skip its animation: `'click'` (a key opened the menu or pressed an item),
+   * `'dismiss'` (Escape, or an arrow key that closed the submenu), `'group'` (a move between the
+   * menus of a menubar), `'trigger-change'` (a move to another trigger).
    */
   instant: string | undefined;
 }

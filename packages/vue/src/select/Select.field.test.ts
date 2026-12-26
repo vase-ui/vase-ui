@@ -217,6 +217,9 @@ describe('the field', () => {
     expect(trigger()).toHaveAttribute('aria-describedby', 'description');
     await userEvent.click(label);
     await waitFor(() => expect(shown(byTestId('popup'))).toBe(true));
+    // The click of the label is no key press, also in WebKit, where it has `detail` 0
+    // (test/measurements/select.test.ts).
+    expect(byTestId('popup')).not.toHaveAttribute('data-instant');
     // A pointer open highlights no item. A key goes to the list, from the trigger or the popup.
     expect(byTestId('popup').querySelector('[data-highlighted]')).toBe(null);
     await userEvent.keyboard('{ArrowDown}');

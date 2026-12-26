@@ -98,6 +98,7 @@ export function useMenuPositioner(
       'data-side': state.value.side,
       'data-align': state.value.align,
       'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,
+      'data-instant': state.value.instant,
     }),
   };
 }

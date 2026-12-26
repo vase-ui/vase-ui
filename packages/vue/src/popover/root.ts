@@ -3,7 +3,7 @@ import { createError } from '../common/createError';
 import { usePopupFocus } from '../popup/focus';
 import { isInPopup, type Layer } from '../popup/layer';
 import { useModalLayer } from '../popup/modal';
-import { PopupHandle, usePopupRoot, type PopupRoot } from '../popup/root';
+import { PopupHandle, pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import { useHandleRoot } from '../popup/trigger';
 import { useFullWidth, type usePlacement } from '../popup/placement';
 import type { ViewportSizes } from '../popup/viewport';
@@ -75,12 +75,8 @@ export function usePopoverRoot<Payload>(
       emit('openChange', open, details as PopoverRootChangeEventDetails),
     emitOpen: (open) => emit('update:open', open),
     emitTriggerId: (id) => emit('update:triggerId', id),
-    instantOf(open, reason, event) {
-      if (reason === 'trigger-press' && (event as MouseEvent).detail === 0) return 'click';
-      if (!open && (reason === 'escape-key' || reason === 'none')) return 'dismiss';
-      if (reason === 'focus-out') return 'focus';
-      return undefined;
-    },
+    instantOf: (open, reason, interaction) =>
+      reason === 'focus-out' ? 'focus' : pressPopupInstant(open, reason, interaction),
   });
 
   const closes = shallowRef(0);

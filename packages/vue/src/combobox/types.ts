@@ -404,6 +404,11 @@ export interface ComboboxPositionerState {
   anchorHidden: boolean;
   /** The list is empty. */
   empty: boolean;
+  /**
+   * Why a style should skip its animation: `'click'` (a key on the trigger or an arrow key opened
+   * the popup, or a key picked the item that closed it) or `'dismiss'` (Escape closed it).
+   */
+  instant: 'click' | 'dismiss' | undefined;
 }
 
 export interface ComboboxPopupProps

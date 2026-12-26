@@ -150,6 +150,7 @@ export namespace Backdrop {
  * @selector `[data-side]` The side of the anchor that the popup is on: `top`, `bottom`, `left`, `right`, `inline-start` or `inline-end`. A logical side shows with a logical `side` prop, and for a submenu or a menu of a vertical menubar with no `side` prop.
  * @selector `[data-align]` The alignment of the popup on its side: `start`, `center` or `end`.
  * @selector `[data-anchor-hidden]` The anchor is out of view.
+ * @selector `[data-instant]` An animation should not run, with the values of the popup.
  * @cssVariable `--anchor-width` The width of the anchor, in pixels.
  * @cssVariable `--anchor-height` The height of the anchor, in pixels.
  * @cssVariable `--available-width` The width from the anchor to the edge of the collision boundary, in pixels.
@@ -169,7 +170,7 @@ export namespace Positioner {
  * Renders a `<div>` element.
  * @selector `[data-side]` The side of the anchor that the popup is on, as on the positioner.
  * @selector `[data-align]` The alignment of the popup on its side: `start`, `center` or `end`.
- * @selector `[data-instant]` An animation should not run: `click` after a key on the trigger, `dismiss` after Escape, `group` at a move between the menus of a menubar, or `trigger-change` after a move to another trigger.
+ * @selector `[data-instant]` An animation should not run: `click` after a key that opened the menu or pressed an item, `dismiss` after Escape or an arrow key that closed the submenu, `group` at a move between the menus of a menubar, or `trigger-change` after a move to another trigger.
  * @selector `[hidden]` The menu is closed, and `keepMounted` of the portal keeps the popup in the DOM.
  * @cssVariable `--popup-width` The width of the popup, in pixels: the old width, then the new width, while `Menu.Viewport` moves to another trigger.
  * @cssVariable `--popup-height` The height of the popup, in pixels: the old height, then the new height, while `Menu.Viewport` moves to another trigger.

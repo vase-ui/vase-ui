@@ -68,6 +68,22 @@ describe('the text', () => {
     expect(input().value).toBe('docs');
   });
 
+  test('`data-instant` of the popup and the positioner is `click` after an arrow key opened them, and `dismiss` after Escape', async () => {
+    await mountAutocomplete({ portal: { keepMounted: true } });
+    const instants = () =>
+      [popup(), popup()!.parentElement].map((part) => part!.getAttribute('data-instant'));
+    input().focus();
+    await userEvent.keyboard('d');
+    await waitFor(() => expect(popup()).toBeVisible());
+    expect(instants()).toEqual([null, null]);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(popup()).not.toBeVisible());
+    expect(instants()).toEqual(['dismiss', 'dismiss']);
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(popup()).toBeVisible());
+    expect(instants()).toEqual(['click', 'click']);
+  });
+
   test('with no `autoHighlight`, an open highlights nothing, and the next arrow key gives the first item', async () => {
     await mountAutocomplete();
     input().focus();

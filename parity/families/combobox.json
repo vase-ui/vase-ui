@@ -530,6 +530,11 @@
       "reason": "The part reads `id` for `aria-controls` of the trigger, or a generated id when `id` is absent, so it is a declared prop."
     },
     {
+      "entry": "Positioner",
+      "stateField": "instant",
+      "reason": "The state says why an animation must not run, as on the popup. Base UI has the field from 1.10.0 on."
+    },
+    {
       "entry": "Item",
       "prop": "id",
       "nativeAttribute": true,

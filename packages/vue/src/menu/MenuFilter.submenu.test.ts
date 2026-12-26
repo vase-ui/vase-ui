@@ -142,6 +142,18 @@ describe('the keys of a filterable submenu', () => {
     expect(activeDescendant()).toBe('Delete');
   });
 
+  test('Enter on the highlighted trigger gives the submenu the instant `click`, and Left gives `dismiss`', async () => {
+    await mountOpen({
+      entries: [submenu('Move', entries('Archive'), { portal: { keepMounted: true } })],
+    });
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await inSubmenu('Move');
+    expect(popup('Move')).toHaveAttribute('data-instant', 'click');
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(active()).toBe(input()));
+    expect(popup('Move')).toHaveAttribute('data-instant', 'dismiss');
+  });
+
   test('the key across the list does not open a submenu that closed', async () => {
     await mountOpen({
       entries: [

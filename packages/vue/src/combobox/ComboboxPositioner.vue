@@ -50,6 +50,7 @@ const state = computed<ComboboxPositionerState>(() => ({
   align: placement.align.value,
   anchorHidden: placement.anchorHidden.value,
   empty: context.empty,
+  instant: context.root.instant as ComboboxPositionerState['instant'],
 }));
 
 function elementProps() {
@@ -60,6 +61,7 @@ function elementProps() {
       'data-align': state.value.align,
       'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,
       'data-empty': state.value.empty ? '' : undefined,
+      'data-instant': state.value.instant,
     },
     attrs,
   );
