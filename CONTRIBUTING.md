@@ -77,7 +77,6 @@ Each pnpm patch in `patches` corrects a fault of a dependency. When a release of
 
 | Patch | Fault | Check |
 | --- | --- | --- |
-| `vue-component-meta` | The package lists no exposed member of an SFC that has `generic`. | `pnpm test:parity` |
 | `@vitest/browser-playwright` | A real click, key press or drag that is the first browser command of a test file can fail ([vitest-dev/vitest#11876](https://github.com/vitest-dev/vitest/issues/11876), [vitest-dev/vitest#11928](https://github.com/vitest-dev/vitest/issues/11928)). | `test/browserFrame.test.ts`. Delete it, `test/server/inspectBrowserFrame.ts` and the command `inspectBrowserFrame` of `test/server/browserOptions.ts` with the patch. |
 | `vitepress` | The search box returns the focus to `<body>` when it closes, and the Tab key of some browsers leaves the open box. | `pnpm docs:search-focus` |
 

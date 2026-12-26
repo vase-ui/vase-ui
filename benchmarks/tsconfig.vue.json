@@ -12,8 +12,8 @@
     "noUncheckedSideEffectImports": true,
     "noPropertyAccessFromIndexSignature": false,
     "types": ["node"],
-    // The workspace package can resolve another version of `vue`, and a type of Vue is not equal to
-    // the type of another copy. The build has the same alias.
+    // The built package resolves the Vue of `packages/vue`. An app has one copy of Vue, and so has
+    // `build.ts`.
     "paths": { "vue": ["./node_modules/vue"] }
   },
   "vueCompilerOptions": {

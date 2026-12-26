@@ -2,7 +2,7 @@
   "name": "@vase-ui/monorepo",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.18.0",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "build": "pnpm --filter @vase-ui/vue build",
     "typecheck": "tsc --project tsconfig.json && pnpm --filter @vase-ui/vue typecheck",
@@ -52,19 +52,19 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@tsconfig/strictest": "2.0.9",
-    "@types/node": "26.6.6",
-    "eslint": "10.14.0",
-    "eslint-config-prettier": "10.1.8",
-    "eslint-plugin-vue": "10.12.1",
-    "globals": "17.14.0",
-    "marked": "18.2.0",
-    "prettier": "3.9.10",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-vue": "10.14.0",
+    "globals": "17.15.1",
+    "marked": "18.4.4",
+    "prettier": "3.10.3",
     "resolve-pkg-maps": "1.0.0",
-    "tsdown": "0.23.10",
+    "tsdown": "0.23.12",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.2",
-    "vue": "3.5.46",
-    "vue-component-meta": "3.4.1",
-    "vue-eslint-parser": "10.4.2"
+    "typescript-eslint": "8.77.0",
+    "vue": "3.5.48",
+    "vue-component-meta": "3.4.4",
+    "vue-eslint-parser": "10.5.1"
   }
 }

@@ -36,8 +36,7 @@ function valueText(row: FeatureRow, value: string): string {
         <tr v-for="row in group.rows" :id="row.id" :key="row.feature">
           <th scope="row">{{ row.feature }}</th>
           <td v-for="library in data.libraries" :key="library.id">
-            <strong>{{ valueText(row, row.cells[library.id].value) }}</strong
-            ><br />
+            <strong>{{ valueText(row, row.cells[library.id].value) }}</strong><br />
             <template v-if="row.cells[library.id].note">
               <TextWithCode :text="row.cells[library.id].note ?? ''" /><br />
             </template>
