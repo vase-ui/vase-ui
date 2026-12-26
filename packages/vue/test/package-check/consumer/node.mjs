@@ -5,6 +5,7 @@ import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import * as vaseUi from '@vase-ui/vue';
 import { Avatar } from '@vase-ui/vue/avatar';
+import { Calendar } from '@vase-ui/vue/calendar';
 import { MultiPart } from '@vase-ui/vue/multi-part';
 import { ScriptedPart } from '@vase-ui/vue/scripted-part';
 import { SinglePart } from '@vase-ui/vue/single-part';
@@ -19,6 +20,28 @@ await assert.rejects(import('@vase-ui/vue/common/part-marker'));
 
 const scriptedHtml = await renderToString(h(ScriptedPart));
 assert.ok(scriptedHtml.includes('data-scripted-part-ran'), scriptedHtml);
+
+// In production, Vue gives the scope id of a page to a part only when the root of the part is one
+// element. These parts have a comment beside their root in the template.
+const page = {
+  __scopeId: 'data-v-page',
+  render: () =>
+    h(Calendar.Root, { today: Temporal.PlainDate.from('2026-12-26') }, () =>
+      h(Calendar.Months, null, {
+        month: ({ month }) =>
+          h(Calendar.Month, { month }, () => [
+            h(Calendar.Caption, { id: 'caption' }),
+            h(Calendar.Weekday, { id: 'weekday', weekday: 1 }),
+            h(Calendar.ViewTrigger, { id: 'view-trigger' }),
+          ]),
+      }),
+    ),
+};
+const pageHtml = await renderToString(createSSRApp(page));
+for (const id of ['caption', 'weekday', 'view-trigger']) {
+  const [tag] = pageHtml.match(new RegExp(`<[^>]* id="${id}"[^>]*>`));
+  assert.match(tag, / data-v-page/);
+}
 
 const errors = [];
 const imageWithNoRoot = createSSRApp({ render: () => h(Avatar.Image) });
