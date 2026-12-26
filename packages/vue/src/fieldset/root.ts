@@ -8,7 +8,7 @@ export interface FieldsetForLegend {
    */
   readonly firstLegendId: string | undefined;
   /** Adds a legend. Returns the function that removes it. */
-  addLegend(legend: { readonly id: string }): () => void;
+  addLegend(legend: { readonly id: string | undefined }): () => void;
 }
 
 export const legendKey: InjectionKey<FieldsetForLegend> = Symbol(

@@ -5,7 +5,7 @@ import type { AccordionItemState } from './types';
 
 /** A trigger of an item, from its `setup` to its unmount. The properties are reactive. */
 export interface AccordionTriggerEntry {
-  readonly id: string;
+  readonly id: string | undefined;
 }
 
 /** What `Accordion.Item` gives to its header, its trigger and its panel. The properties are reactive. */

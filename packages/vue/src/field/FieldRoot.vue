@@ -88,7 +88,9 @@ const { element, setElement } = useElement<HTMLDivElement>();
 
 // A swap of controls removes the old one before the new one registers.
 const control = shallowRef<FieldControl>();
-const describers = shallowReactive<{ readonly id: string; readonly shown: boolean }[]>([]);
+const describers = shallowReactive<{ readonly id: string | undefined; readonly shown: boolean }[]>(
+  [],
+);
 const labels = shallowReactive<FieldLabel[]>([]);
 const { givenControlId, setGivenId } = usePendingControlId(labels, controlId);
 

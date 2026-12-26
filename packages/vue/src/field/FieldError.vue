@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { fieldStateAttributes } from './control';
 import { injectFieldRoot } from './root';
 import type { FieldErrorProps, FieldErrorState } from './types';
@@ -9,7 +9,7 @@ import type { FieldErrorProps, FieldErrorState } from './types';
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<FieldErrorProps>();
-const slots = defineSlots<{
+defineSlots<{
   /**
    * The content of the error. With no content, the error shows the messages of the field: one
    * message as text, and more as a list.
@@ -24,9 +24,8 @@ const slots = defineSlots<{
 
 const field = injectFieldRoot('Error');
 const attrs = useAttrs();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLDivElement>();
-const elementId = computed(() => givenId(props.id) ?? generatedId);
+const ids = useElementId(element, () => props.id);
 const shown = computed(() =>
   props.match ? field.validity[props.match] : field.state.valid === false,
 );
@@ -35,9 +34,8 @@ const messages = computed(() =>
 );
 
 const unregister = field.addDescriber({
-  // The `element` slot can give the element another `id`.
   get id() {
-    return (slots.element && element.value?.id) || elementId.value;
+    return ids.id;
   },
   get shown() {
     return shown.value;
@@ -49,7 +47,7 @@ defineExpose({ element });
 
 function elementProps() {
   return mergeProps(
-    { id: elementId.value, ...fieldStateAttributes(field.state, field.state.disabled) },
+    { id: ids.ownId, ...fieldStateAttributes(field.state, field.state.disabled) },
     attrs,
   );
 }

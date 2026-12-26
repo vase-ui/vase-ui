@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useId, watch } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { injectGroup } from './group';
 import type { MenuGroupLabelProps, MenuGroupLabelState } from './types';
 
@@ -14,15 +14,14 @@ defineSlots<{
 }>();
 
 const attrs = useAttrs();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
 const group = injectGroup();
-const labelId = computed(() => givenId(props.id) ?? generatedId);
+const label = useElementId(element, () => props.id);
 const state = computed<MenuGroupLabelState>(() => ({}));
-watch(labelId, (value, _, onCleanup) => onCleanup(group.setLabel(value)), { immediate: true });
+onScopeDispose(group.addLabel(label));
 
 function elementProps() {
-  return mergeProps({ id: labelId.value, 'aria-hidden': 'true' }, attrs);
+  return mergeProps({ id: label.ownId, 'aria-hidden': 'true' }, attrs);
 }
 
 defineExpose({ element });

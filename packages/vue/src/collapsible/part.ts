@@ -4,7 +4,7 @@ import type { CollapsibleRootChangeEventReason } from './types';
 
 /** A panel of a root or an item, from its `setup` to its unmount. The properties are reactive. */
 export interface CollapsiblePanelEntry {
-  readonly id: string;
+  readonly id: string | undefined;
 }
 
 /**

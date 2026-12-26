@@ -1,7 +1,38 @@
+import { computed, onUpdated, shallowRef, useId, watch, type Ref } from 'vue';
+
 /**
  * The `id` of the developer. HTML gives an id no white space, and white space separates the ids of
  * `aria-labelledby`, so an `id` of white space only counts as no `id`.
  */
 export function givenId(id: string | undefined): string | undefined {
   return id?.trim() ? id : undefined;
+}
+
+/**
+ * The ids of a part that another part names, such as a label in `aria-labelledby`. The part writes
+ * `ownId` on its element: the `id` of the developer, else `defaultId`. The other part names `id`,
+ * the one that the element has. The `element` slot or a component in `as` can give the element
+ * another `id`, or none. With no element, `id` is `ownId`, so a hydration starts from the ids of
+ * the server HTML.
+ */
+export function useElementId(
+  element: Readonly<Ref<Element | null>>,
+  id: () => string | undefined,
+  defaultId = useId(),
+) {
+  const ownId = computed(() => givenId(id()) ?? defaultId);
+  const idOfElement = shallowRef<string | undefined>(ownId.value);
+  function read() {
+    idOfElement.value = element.value ? givenId(element.value.id) : ownId.value;
+  }
+  watch(element, read, { flush: 'post' });
+  onUpdated(read);
+  return {
+    get ownId() {
+      return ownId.value;
+    },
+    get id() {
+      return idOfElement.value;
+    },
+  };
 }

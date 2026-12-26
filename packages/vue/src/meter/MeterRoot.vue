@@ -48,7 +48,7 @@ const formattedValue = computed(() =>
   formatter.value.format(props.format ? heldValue.value : percent.value / 100),
 );
 
-const labels = shallowReactive<{ readonly id: string }[]>([]);
+const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
 // A server writes the attributes of the root before the `setup` of a label, so the root assumes a
 // label until the mount.
 const mounted = shallowRef(false);

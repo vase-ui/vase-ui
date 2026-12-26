@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
+import { mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { injectMeterRoot } from './root';
 import type { MeterLabelProps } from './types';
 
@@ -21,19 +21,13 @@ const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLSpanElement>();
 
 // The root writes this id in its server HTML before the label renders.
-const elementId = computed(() => givenId(props.id) ?? meter.labelId);
-
-const unregister = meter.addLabel({
-  get id() {
-    return elementId.value;
-  },
-});
-onScopeDispose(unregister);
+const label = useElementId(element, () => props.id, meter.labelId);
+onScopeDispose(meter.addLabel(label));
 
 defineExpose({ element });
 
 function elementProps() {
-  return mergeProps({ id: elementId.value }, attrs);
+  return mergeProps({ id: label.ownId }, attrs);
 }
 </script>
 

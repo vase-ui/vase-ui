@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
+import { inject, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { groupKey, injectComboboxRoot } from './root';
 import type { ComboboxGroupLabelProps, ComboboxGroupLabelState } from './types';
 
@@ -16,19 +16,13 @@ defineSlots<{
 injectComboboxRoot('GroupLabel');
 const group = inject(groupKey, null);
 const attrs = useAttrs();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
-const elementId = computed(() => givenId(props.id) ?? generatedId);
-const removeLabel = group?.addLabel({
-  get id() {
-    return elementId.value;
-  },
-});
-onScopeDispose(() => removeLabel?.());
+const label = useElementId(element, () => props.id);
+if (group) onScopeDispose(group.addLabel(label));
 const state: ComboboxGroupLabelState = {};
 
 function elementProps() {
-  return mergeProps({ id: elementId.value, 'aria-hidden': 'true' }, attrs);
+  return mergeProps({ id: label.ownId, 'aria-hidden': 'true' }, attrs);
 }
 
 defineExpose({ element });
