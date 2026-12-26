@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstream": "docs/src/app/(docs)/react/components/scroll-area/demos",
   "files": {
     "both/css-modules/index.module.css": "99ac86fb778b1194691b5dd6e6040ad2441977b28e72cf5e9090e63739e6fd4c",
@@ -8,9 +8,9 @@
     "hero/css-modules/index.module.css": "043e6e95b37bbae6e4e3014f886da531b0ddaba7c3ba1539b4ca474670b14a3d",
     "hero/css-modules/index.tsx": "af83e43982dcca4cd17317f59535aec87cf9d8dee9447de23ae50d1f107141a0",
     "hero/tailwind/index.tsx": "bc9fd023879e355d017ae64cf3d921fa6a862131f6f579c163648f1b5030eda9",
-    "scroll-fade/css-modules/index.module.css": "18b0f57404b118b2fdff5f0ceeb5122e1237d5b8b5938ad3e8cbf8a97034f4ba",
+    "scroll-fade/css-modules/index.module.css": "ed94c362a4ae0292dce7ea36b50bf60d13c97071cd5c1392dcb84d0758434356",
     "scroll-fade/css-modules/index.tsx": "abf780f99fdc833b7ae9e4aae9927a9a781a311410057013f301532dc3f28c95",
-    "scroll-fade/tailwind/index.tsx": "0885c5eb2c7601b45a0cb05e1a9f3a11bd5e9afc88104baa685f104edd105bb0"
+    "scroll-fade/tailwind/index.tsx": "6c1e218b0f5d0961a97d8e182e1e1ff761a8e8d0f50c7c36a9df9c805899cd4c"
   },
   "classes": {
     "both/tailwind": {
@@ -59,7 +59,7 @@
       ],
       "ScrollArea.Thumb": ["w-full bg-neutral-950 dark:bg-white"],
       "ScrollArea.Viewport": [
-        "h-full bg-neutral-100 dark:bg-neutral-800 outline-none mask-linear-[to_bottom,transparent_0,black_min(40px,var(--scroll-area-overflow-y-start)),black_calc(100%_-_min(40px,var(--scroll-area-overflow-y-end,40px))),transparent_100%] mask-no-repeat"
+        "h-full bg-neutral-100 dark:bg-neutral-800 outline-none mask-linear-[to_bottom,transparent_0,black_min(40px,var(--scroll-area-overflow-y-start,0px)),black_calc(100%_-_min(40px,var(--scroll-area-overflow-y-end,40px))),transparent_100%] mask-no-repeat"
       ]
     }
   }

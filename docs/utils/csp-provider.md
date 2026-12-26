@@ -43,7 +43,7 @@ Then give the nonce to the root component as a prop, for example with `createSSR
 
 These parts render an inline element that gets the nonce:
 
-- `ScrollArea.Root` renders a `<style>` element that hides the native scrollbar of `ScrollArea.Viewport`.
+- `ScrollArea.Root` renders a `<style>` element that hides the native scrollbar of `ScrollArea.Viewport`. In Safari, the element also keeps the overflow variables of the viewport out of `ScrollArea.Content`, so that the scroll stays fast.
 - `Select.Popup` and `Select.List` use the same `<style>` element while the popup aligns its item with the trigger. They also use it while the popup has a scroll arrow and the user does not use touch.
 - `Tabs.Indicator` with `renderBeforeHydration` renders a `<script>` element in the server HTML.
 
@@ -59,8 +59,20 @@ Then put the rules of the `<style>` element in your own style sheet:
 .vase-ui-disable-scrollbar {
   scrollbar-width: none;
 }
-.vase-ui-disable-scrollbar::-webkit-scrollbar {
-  display: none;
+@supports not (scrollbar-width: none) {
+  .vase-ui-disable-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+@supports (-webkit-backdrop-filter: none) {
+  @layer {
+    .vase-ui-scroll-area-content {
+      --scroll-area-overflow-x-start: initial;
+      --scroll-area-overflow-x-end: initial;
+      --scroll-area-overflow-y-start: initial;
+      --scroll-area-overflow-y-end: initial;
+    }
+  }
 }
 ```
 

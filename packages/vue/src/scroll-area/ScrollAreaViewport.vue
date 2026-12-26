@@ -207,7 +207,8 @@ function onScroll() {
 let animationsRead: ReturnType<typeof setTimeout> | undefined;
 onMounted(() => {
   animationsRead = setTimeout(() => {
-    for (const animation of element.value?.getAnimations({ subtree: true }) ?? []) {
+    // jsdom has no `getAnimations`.
+    for (const animation of element.value?.getAnimations?.({ subtree: true }) ?? []) {
       animation.finished.then(root.measure, () => {});
     }
   });

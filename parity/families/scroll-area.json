@@ -3,7 +3,7 @@
     "packages/react/src/scroll-area/**",
     "docs/src/app/(docs)/react/components/scroll-area/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/scroll-area/content/ScrollAreaContentDataAttributes.ts",
@@ -49,7 +49,7 @@
       "upstream": "packages/react/src/scroll-area/content/ScrollAreaContent.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/scroll-area/ScrollArea.test.ts",
-      "reason": "`ScrollArea.test.ts` tests the attributes and the `element` slot of the content, the measurement when it resizes, and its error outside a viewport."
+      "reason": "`ScrollArea.test.ts` tests the attributes and the `element` slot of the content, the measurement when it resizes, its error outside a viewport, and the overflow variables in WebKit. `StyleDisableScrollbar.node.test.tsx` tests the text of the style element. `ScrollArea.hydration.test.ts` tests the fallback of a `var()` in the server HTML."
     },
     {
       "upstream": "packages/react/src/scroll-area/corner/ScrollAreaCorner.test.tsx",
@@ -113,7 +113,14 @@
       "upstream": "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/scroll-area/ScrollArea.test.ts",
-      "reason": "`ScrollArea.test.ts` tests the tab stop, the overflow attributes, the rubber band of WebKit, the animations, `scrolling` and the errors of the viewport."
+      "reason": "`ScrollArea.test.ts` tests the tab stop, the overflow attributes, the rubber band of WebKit, the animations, `scrolling`, the errors of the viewport, the `::-webkit-scrollbar` rule, a DOM with no `getAnimations`, and a mount under `content-visibility: hidden`."
+    },
+    {
+      "upstream": "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",
+      "describe": ["<ScrollArea.Viewport />"],
+      "title": "registers its CSS properties before layout effects in the same commit run",
+      "kind": "not-applicable",
+      "reason": "Vase UI registers no CSS property. The page shows the `@property` rule to the developer. A registration by the library would take the value from each child that reads a variable with no `inherit`."
     },
     {
       "upstream": "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",
@@ -185,7 +192,16 @@
   ],
   "surfaceAdditions": [],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "adfa5911d9fe73bd9b2608d6029f67cbbcce89bb",
+      "reason": "It changes only the internals of the parts of Base UI."
+    },
+    {
+      "sha": "574321dec8ee3c0b6cc2baab760abb76b6620503",
+      "reason": "Vase UI registers no CSS property. The page shows the `@property` rule to the developer."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/scroll-area/constants.ts",

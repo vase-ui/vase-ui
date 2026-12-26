@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { server } from 'vitest/browser';
 import ScrollAreaOnServer from '../../test/fixtures/ScrollAreaOnServer.vue';
 import { hydrate, renderOnServer, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
@@ -47,6 +48,16 @@ describe('server render and hydration', () => {
     const shared = disableScrollbarStyles(document.head);
     expect(shared).toHaveLength(1);
     expect(shared[0]).toHaveAttribute('nonce', 'test-nonce');
+  });
+
+  test('before the hydration, in WebKit, a `var()` in the content uses its fallback and not the value of an outer viewport', async () => {
+    const page = await renderOnServer('ScrollAreaOnServer');
+    page
+      .querySelector<HTMLElement>('.viewport')!
+      .style.setProperty('--scroll-area-overflow-y-end', '10px');
+    const child = page.querySelector('.content')!.firstElementChild as HTMLElement;
+    child.style.width = 'var(--scroll-area-overflow-y-end, 40px)';
+    expect(child.offsetWidth).toBe(server.browser === 'webkit' ? 40 : 10);
   });
 
   test('with disableStyleElements, the server HTML and the document have no style element', async () => {

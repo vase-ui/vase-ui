@@ -1,6 +1,6 @@
 import axe from 'axe-core';
 import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import { nextEvent } from '../../test/animation';
 import { dataAttributes } from '../../test/field';
@@ -461,6 +461,53 @@ describe('overflow', () => {
     expect(area).toHaveAttribute('data-has-overflow-y');
   });
 
+  test('a scroll area that mounts under `content-visibility: hidden` reads no size, and measures when it shows', async () => {
+    const page = document.body.appendChild(document.createElement('div'));
+    page.style.setProperty('content-visibility', 'hidden');
+    onTestFinished(() => page.remove());
+    // A read of a size there makes the browser lay out the hidden content.
+    const reads = [
+      vi.spyOn(Element.prototype, 'getClientRects'),
+      vi.spyOn(Element.prototype, 'scrollHeight', 'get'),
+      vi.spyOn(Element.prototype, 'clientHeight', 'get'),
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get'),
+    ];
+    onTestFinished(() => {
+      for (const read of reads) read.mockRestore();
+    });
+    const { root } = mount(
+      ScrollAreaParts,
+      { scene: { corner: true }, vertical: { keepMounted: true } },
+      page,
+    );
+    const area = root.querySelector('.root')!;
+    const thumb = root.querySelector<HTMLElement>('.thumb-y')!;
+    await new Promise(requestAnimationFrame);
+    await settle();
+    const readElements = reads.flatMap(({ mock }): unknown[] => mock.contexts);
+    expect(readElements.filter((element) => page.contains(element as Node))).toEqual([]);
+    expect(area).not.toHaveAttribute('data-has-overflow-y');
+    expect(thumb.style.visibility).toBe('hidden');
+
+    page.style.setProperty('content-visibility', 'visible');
+    await waitFor(() => expect(area).toHaveAttribute('data-has-overflow-y'));
+    expect(thumb.style.visibility).toBe('');
+    await waitFor(() => expect(root.querySelector('.corner')).not.toBeNull());
+  });
+
+  test('a scroll of a script under `content-visibility: hidden` moves the thumb', async () => {
+    const { root, get, viewport } = await mountArea();
+    root.style.setProperty('content-visibility', 'hidden');
+    await scrollViewport(viewport, 0, 400);
+    // The observer reports no size when the content shows with the size that it had.
+    root.style.setProperty('content-visibility', 'visible');
+    await new Promise(requestAnimationFrame);
+    await settle();
+    expect(viewport.scrollTop).toBe(400);
+    expect(distance(viewport, 'y-start')).toBe('400px');
+    expect(get('thumb-y')!.style.translate).toBe('0px 80px');
+  });
+
   test('the root measures when the viewport mounts, so the scrollbar and its thumb show before the observer reports a size', async () => {
     // A real observer reports in the first frame (test/measurements/scroll-area.test.ts, "the
     // first report of a ResizeObserver"). The test replaces it, so only the measure at the mount
@@ -889,7 +936,33 @@ describe('right-to-left', () => {
   );
 });
 
+describe('the overflow variables in the content', () => {
+  const VARIABLE = '--scroll-area-overflow-y-start';
+
+  test('in WebKit, an element in ScrollArea.Content inherits no overflow variable, and a rule of the developer in a cascade layer gives it back', async () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = `@layer utilities { .opt-in { ${VARIABLE}: inherit } }`;
+    onTestFinished(() => style.remove());
+    const content = reactive<Record<string, unknown>>({});
+    const { get, viewport } = await mountArea({ content });
+    await scrollViewport(viewport, 0, 400);
+    const read = (element: Element) => getComputedStyle(element).getPropertyValue(VARIABLE);
+    const child = get('content')!.firstElementChild!;
+    expect(read(viewport)).toBe('400px');
+    expect(read(child)).toBe(server.browser === 'webkit' ? '' : '400px');
+
+    content.class = 'opt-in';
+    await nextTick();
+    expect(read(child)).toBe('400px');
+  });
+});
+
 describe('the platform', () => {
+  test('a browser that has `scrollbar-width` applies no `::-webkit-scrollbar` rule to the viewport', async () => {
+    const { viewport } = await mountArea();
+    expect(getComputedStyle(viewport, '::-webkit-scrollbar').display).not.toBe('none');
+  });
+
   test('the viewport shows no native scrollbar', async () => {
     const { viewport } = await mountArea();
     expect(viewport.offsetWidth - viewport.clientWidth).toBe(0);
@@ -1447,6 +1520,19 @@ describe('lifetime', () => {
     expect(vi.getTimerCount()).toBe(0);
     expect(disconnect).toHaveBeenCalledTimes(1);
     expect(observed.size).toBe(0);
+  });
+
+  test('a scroll area gives no error in a DOM with no `getAnimations` and no `checkVisibility`, such as jsdom', () => {
+    vi.useFakeTimers();
+    for (const name of ['getAnimations', 'checkVisibility']) {
+      const method = Object.getOwnPropertyDescriptor(Element.prototype, name)!;
+      Reflect.deleteProperty(Element.prototype, name);
+      onTestFinished(() => {
+        Object.defineProperty(Element.prototype, name, method);
+      });
+    }
+    mount(ScrollAreaParts);
+    expect(() => vi.runAllTimers()).not.toThrow();
   });
 
   test('a viewport that unmounts before it reads its animations leaves no timer', () => {

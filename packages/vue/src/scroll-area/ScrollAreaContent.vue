@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { mergeProps, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { styleDisableScrollbar } from '../common/styles';
 import { injectScrollArea, injectViewport, stateAttributes } from './root';
 import type { ScrollAreaContentProps, ScrollAreaContentState } from './types';
 
@@ -31,7 +32,14 @@ watch(
 defineExpose({ element });
 
 function elementProps() {
-  return mergeProps({ style: { minWidth: 'fit-content' }, ...stateAttributes(root.state) }, attrs);
+  return mergeProps(
+    {
+      class: styleDisableScrollbar.contentClassName,
+      style: { minWidth: 'fit-content' },
+      ...stateAttributes(root.state),
+    },
+    attrs,
+  );
 }
 </script>
 

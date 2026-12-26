@@ -5,13 +5,25 @@ import { cspKey } from '../csp-provider/part';
 import { followRootNode, isDocumentOrShadowRoot } from './observeRootNode';
 
 const DISABLE_SCROLLBAR_CLASS_NAME = 'vase-ui-disable-scrollbar';
+const CONTENT_CLASS_NAME = 'vase-ui-scroll-area-content';
 
 export const styleDisableScrollbar = {
   className: DISABLE_SCROLLBAR_CLASS_NAME,
+  /** The class of `ScrollArea.Content`. */
+  contentClassName: CONTENT_CLASS_NAME,
   // The text has none of the characters `&`, `<`, `>`, `"` and `'`.
   // A server render escapes these characters in text.
   // A browser does not decode them in the text of a `<style>` element.
-  css: `.${DISABLE_SCROLLBAR_CLASS_NAME}{scrollbar-width:none}.${DISABLE_SCROLLBAR_CLASS_NAME}::-webkit-scrollbar{display:none}`,
+  css: [
+    `.${DISABLE_SCROLLBAR_CLASS_NAME}{scrollbar-width:none}`,
+    `@supports not (scrollbar-width:none){.${DISABLE_SCROLLBAR_CLASS_NAME}::-webkit-scrollbar{display:none}}`,
+    // The viewport writes its overflow variables at each scroll. WebKit then needs a long time to
+    // give each element that inherits them a new style. Only WebKit has `-webkit-backdrop-filter`
+    // (test/measurements/scroll-area.test.ts). In a layer, a rule of the developer wins.
+    `@supports (-webkit-backdrop-filter:none){@layer{.${CONTENT_CLASS_NAME}{`,
+    '--scroll-area-overflow-x-start:initial;--scroll-area-overflow-x-end:initial;',
+    '--scroll-area-overflow-y-start:initial;--scroll-area-overflow-y-end:initial}}}',
+  ].join(''),
 };
 
 interface SharedStyle {

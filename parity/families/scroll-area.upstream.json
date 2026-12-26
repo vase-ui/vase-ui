@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/scroll-area/**",
     "docs/src/app/(docs)/react/components/scroll-area/**"
@@ -44,6 +44,62 @@
             "<ScrollArea.Content />"
           ],
           "title": "throws a descriptive error when rendered outside <ScrollArea.Viewport>"
+        },
+        {
+          "describe": [
+            "<ScrollArea.Content />"
+          ],
+          "title": "renders the overflow CSS variable reset that WebKit applies to the content"
+        },
+        {
+          "describe": [
+            "<ScrollArea.Content />",
+            "overflow CSS variables in WebKit"
+          ],
+          "title": "keeps the viewport overflow CSS variables out of the content subtree",
+          "conditions": [
+            "skipIf(!platform.engine.webkit)"
+          ]
+        },
+        {
+          "describe": [
+            "<ScrollArea.Content />",
+            "overflow CSS variables in WebKit"
+          ],
+          "title": "keeps a mask fade with var() fallbacks in nested viewports before hydration",
+          "conditions": [
+            "skipIf(!platform.engine.webkit)"
+          ]
+        },
+        {
+          "describe": [
+            "<ScrollArea.Content />",
+            "overflow CSS variables in WebKit"
+          ],
+          "title": "lets a stylesheet opt the content back in",
+          "conditions": [
+            "skipIf(!platform.engine.webkit)"
+          ]
+        },
+        {
+          "describe": [
+            "<ScrollArea.Content />",
+            "overflow CSS variables in WebKit"
+          ],
+          "title": "follows an inline opt-in as it is added and removed",
+          "conditions": [
+            "skipIf(!platform.engine.webkit)"
+          ]
+        },
+        {
+          "describe": [
+            "<ScrollArea.Content />",
+            "overflow CSS variables in WebKit"
+          ],
+          "title": "keeps the reset when the rendered element changes",
+          "conditions": [
+            "skipIf(!platform.engine.webkit)"
+          ]
         },
         {
           "describe": [
@@ -733,6 +789,21 @@
           "describe": [
             "<ScrollArea.Viewport />"
           ],
+          "title": "registers its CSS properties before layout effects in the same commit run",
+          "conditions": [
+            "skipIf(!isJSDOM || reactMajor < 18)"
+          ]
+        },
+        {
+          "describe": [
+            "<ScrollArea.Viewport />"
+          ],
+          "title": "only hides scrollbars with ::-webkit-scrollbar where scrollbar-width is unsupported"
+        },
+        {
+          "describe": [
+            "<ScrollArea.Viewport />"
+          ],
           "title": "does not use a presentational role on the focusable viewport"
         },
         {
@@ -740,6 +811,16 @@
             "<ScrollArea.Viewport />"
           ],
           "title": "handles a user scroll callback unmounting the viewport"
+        },
+        {
+          "describe": [
+            "<ScrollArea.Viewport />",
+            "without the Web Animations API"
+          ],
+          "title": "does not throw after mount",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
         },
         {
           "describe": [
@@ -820,6 +901,16 @@
             "overflow data attributes (viewport)"
           ],
           "title": "applies data attributes on viewport",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<ScrollArea.Viewport />",
+            "viewport hidden at mount"
+          ],
+          "title": "reads no viewport layout inside a content-visibility: hidden parent and measures once it is revealed",
           "conditions": [
             "skipIf(isJSDOM)"
           ]

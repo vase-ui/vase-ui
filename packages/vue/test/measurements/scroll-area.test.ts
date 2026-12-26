@@ -447,3 +447,10 @@ describe('content changes in a scroll container', () => {
     expect(resized).toEqual(['box']);
   });
 });
+
+describe('the @supports queries of the style element', () => {
+  test('only WebKit has -webkit-backdrop-filter, and each browser has scrollbar-width', () => {
+    expect(CSS.supports('-webkit-backdrop-filter', 'none')).toBe(server.browser === 'webkit');
+    expect(CSS.supports('scrollbar-width', 'none')).toBe(true);
+  });
+});

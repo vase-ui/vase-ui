@@ -49,6 +49,10 @@ A native scroll container with custom scrollbars.
 
 </DemoSource>
 
+## Usage guidelines
+
+- **Wrap the content in `<ScrollArea.Content>`**: In Safari, this part keeps the scroll fast when the scroll area has many elements.
+
 ## Anatomy
 
 Import the component and assemble its parts:
@@ -96,7 +100,9 @@ Use the overflow CSS variables of the viewport in a CSS mask. The fade then grow
 
 The server HTML has no value for the variables. A `var()` with no fallback then makes the mask invalid, and the browser shows no fade. To show the fade before the hydration, give each `var()` a fallback. Use `0px` for the start edge, and the size of the fade for the end edge.
 
-The viewport writes the variables at each scroll, and each element in it inherits them. With thousands of elements in the viewport, the browser can then need some milliseconds in a frame. Register the variables with `inherits: false`. Then set each variable that a child uses to `inherit`:
+The viewport writes the variables at each scroll, and each element in it inherits them. With thousands of elements in the viewport, the browser can then need some milliseconds in a frame. In Safari, `ScrollArea.Content` sets the variables to `initial`, so the elements in it inherit no value. For the other browsers, register the variables with `inherits: false`.
+
+To use a variable in the content, set it to `inherit` on `ScrollArea.Content` and on each element from there to the element that uses it:
 
 ```css
 @property --scroll-area-overflow-y-start {
@@ -105,6 +111,7 @@ The viewport writes the variables at each scroll, and each element in it inherit
   initial-value: 0px;
 }
 
+.Content,
 .Child {
   --scroll-area-overflow-y-start: inherit;
 }
