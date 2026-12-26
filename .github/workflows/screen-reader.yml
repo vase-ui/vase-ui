@@ -39,9 +39,9 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      # The action installs portable NVDA in the registry path that Guidepup 0.28 reads.
+      # The manifest of the installed Guidepup names the NVDA build and its SHA-256.
       - name: Install NVDA
-        uses: guidepup/setup-action@acf1a64cc26292ebe0db6a28d1341bd1bae93c65 # 0.21.0
+        run: pnpm --filter @vase-ui/vue exec guidepup install nvda
       - name: Install Firefox
         if: matrix.browser == 'firefox'
         run: pnpm --filter @vase-ui/vue exec playwright install firefox
