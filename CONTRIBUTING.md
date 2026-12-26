@@ -107,7 +107,9 @@ Code that comes from another project keeps its "License:" comment. `THIRD_PARTY_
 
 ### To port a Base UI change
 
-1. Run `pnpm parity:track <sha> --upstream <path>` for the new Base UI commit. A new Base UI component needs its complete family in the same pull request, because `pnpm test:docs` checks the count ([Pages and navigation](#pages-and-navigation)).
+Vase UI adds a Base UI preview only when it becomes stable, because its API can change. The filter of Menu is the one exception.
+
+1. Read which parts are previews at the new Base UI commit. Give each preview that Vase UI leaves out a `notPorted` row in `parity/scope.json`, and remove the row when the part becomes stable. Then run `pnpm parity:track <sha> --upstream <path>`, which leaves out a component that such a row names. A new stable component needs its complete family in the same pull request, because `pnpm test:docs` checks the count ([Pages and navigation](#pages-and-navigation)).
 2. The parity report of the site then shows each family that a new commit changes as queued. Read each such commit.
 3. Port each change that a user or a developer can see, with a test that fails without it. Write it in the form of Vue, as [Parts](#parts) says.
 4. Give a commit that does not apply to Vue a row of `notApplicableCommits` in the family file, with the reason.
