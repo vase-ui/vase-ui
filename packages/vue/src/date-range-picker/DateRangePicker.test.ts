@@ -323,6 +323,19 @@ describe('the Escape key', () => {
 });
 
 describe('the fields', () => {
+  test.each([
+    { before: '2026-11-10', digits: '31102026', after: '2026-10-31' },
+    { before: null, digits: '29022024', after: '2024-02-29' },
+  ])('keeps the typed day of $digits at both ends', async ({ before, digits, after }) => {
+    const props = model([], range(before, before), { locale: 'en-GB' });
+    const { segments, inputs } = await mountPicker({ root: props });
+    for (const end of ['start', 'end']) {
+      segments(end)[0]!.focus();
+      await userEvent.keyboard(digits);
+    }
+    expect(inputs().map((input) => input.value)).toEqual([after, after]);
+  });
+
   test('a typed end changes that end; Alt+ArrowDown in the end field opens the popup', async () => {
     mockToday('2026-11-18');
     const log: string[] = [];

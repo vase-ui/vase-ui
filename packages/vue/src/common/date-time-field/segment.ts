@@ -77,18 +77,18 @@ export function useDateTimeFieldSegment(
     let full = false;
     let accepted = false;
     if (isNumericType(segmentType)) {
-      const { min, max } = view.value;
+      const range = field.rangeForDigits(segmentType);
       let number: number | undefined;
       for (const character of text) {
         const digit = digitOf(character, field.digits);
         if (digit === undefined) continue;
-        const typed = typeDigit(typedDigits, digit, { min, max });
+        const typed = typeDigit(typedDigits, digit, range);
         typedDigits = typed.digits;
         number = typed.number ?? number;
         full = typed.advance;
         if (full) break;
       }
-      if (number !== undefined) accepted = field.setNumber(segmentType, number, details);
+      if (number !== undefined) accepted = field.setNumber(segmentType, number, full, details);
     } else {
       let dayPeriod: DayPeriod | undefined;
       for (const character of text)
@@ -105,7 +105,7 @@ export function useDateTimeFieldSegment(
     if (view.value.number === undefined) {
       if (backward) moveFocus(-1);
     } else if (isNumericType(segmentType)) {
-      field.setNumber(segmentType, undefined, details);
+      field.setNumber(segmentType, undefined, false, details);
     } else {
       field.setDayPeriod(undefined, details);
     }
@@ -149,6 +149,9 @@ export function useDateTimeFieldSegment(
     const segmentType = type.value;
     const changes = canChange();
     switch (event.key) {
+      case 'Enter':
+        field.onEnter();
+        return;
       case 'ArrowLeft':
       case 'ArrowRight': {
         const rtl = getComputedStyle(event.currentTarget as Element).direction === 'rtl';

@@ -297,6 +297,21 @@ describe('the value', () => {
     expect(segments()[1]!.value).toBe('18');
   });
 
+  test.each([
+    { before: '2026-11-10', digits: '31102026', after: '2026-10-31' },
+    { before: null, digits: '29022024', after: '2024-02-29' },
+  ])(
+    'keeps the typed day of $digits in the field and the model',
+    async ({ before, digits, after }) => {
+      const props = model([], before && day(before), { locale: 'en-GB' });
+      const { segments, formInput } = await mountPicker({ root: props });
+      segments()[0]!.focus();
+      await userEvent.keyboard(digits);
+      expect(String(props.modelValue)).toBe(after);
+      expect(formInput.value).toBe(after);
+    },
+  );
+
   test('a typed date gives the root the details of the field, with no second update', async () => {
     const log: string[] = [];
     const { segments } = await mountPicker({
