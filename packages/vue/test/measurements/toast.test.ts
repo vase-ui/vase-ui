@@ -497,6 +497,39 @@ describe('a focused element that leaves', () => {
     expect(activeId()).toBe('b');
   });
 
+  test.each([
+    { name: 'a button of a toast', id: 'action' },
+    { name: 'the container', id: 'vp' },
+  ])(
+    'after a `focus()` on an element that is gone and a `blur()` on $name, Tab goes to the control after the container and Shift+Tab to the one before it, also when the toast leaves at once or later',
+    async ({ id }) => {
+      const order: (string | undefined)[] = [];
+      for (const leave of ['at once', 'later']) {
+        for (const key of ['{Tab}', '{Shift>}{Tab}{/Shift}']) {
+          const page = html(
+            '<button id="first">First</button><button id="before">Before</button><button id="origin">Origin</button><div id="vp" tabindex="-1"><div id="toast" tabindex="0"><button id="action">Undo</button></div></div><button id="after">After</button><button id="last">Last</button>',
+          );
+          const origin = element('origin');
+          const toast = element('toast');
+          element(id).focus();
+          origin.remove();
+          origin.focus();
+          expect(activeId()).toBe(id);
+          element(id).blur();
+          expect(activeId()).toBe('body');
+          toast.inert = true;
+          if (leave === 'later') await frames();
+          toast.remove();
+          await frames();
+          await userEvent.keyboard(key);
+          order.push(activeId());
+          page.remove();
+        }
+      }
+      expect(order).toEqual(['after', 'before', 'after', 'before']);
+    },
+  );
+
   test('a focused root that gets `inert` sends `focusout`, and the focus goes to <body>', async () => {
     html('<div id="vp" tabindex="-1"><div id="a" tabindex="0">a</div></div>');
     const log: string[] = [];
