@@ -1,4 +1,4 @@
-import { describe, expect, onTestFinished, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { DatePickerRootCommitEventDetails } from '@vase-ui/vue/date-picker';
@@ -81,16 +81,18 @@ describe('the focus', () => {
     expect(log.slice(2)).toEqual(['commit 2026-11-16 input-blur focusout']);
   });
 
-  test('a press on the trigger, which opens or closes the popup, commits nothing', async () => {
+  test('a press on the trigger commits nothing when it opens or closes the popup', async () => {
     const log: string[] = [];
     const { trigger } = await mountPicker({ root: logged(log, { modelValue: day('2026-11-14') }) });
     await type('day', '{ArrowUp}');
     await userEvent.click(trigger);
     await focusOn('2026-11-15');
     await settle();
-    await userEvent.click(trigger);
+    // The popup can cover the trigger.
+    trigger.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, detail: 1 }));
+    trigger.focus();
+    trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
     await closed();
-    await waitFor(() => expect(trigger).toHaveFocus());
     await settle();
     expect(commits(log)).toEqual([]);
     await leave();
@@ -99,27 +101,26 @@ describe('the focus', () => {
 
   // WebKit on macOS gives the focus to `<body>` at a press on a button
   // (test/measurements/select.test.ts).
-  test('a press on the trigger that takes the focus from the field commits nothing when it opens the popup', async () => {
+  test('a press on the trigger that gives the focus to <body> commits only when the focus does not come back', async () => {
     const log: string[] = [];
     const { trigger } = await mountPicker({ root: logged(log, { modelValue: day('2026-11-14') }) });
-    const press = (type: string) =>
-      trigger.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: 1 }));
+    const press = async (...types: string[]) => {
+      for (const type of types)
+        trigger.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: 1 }));
+      if (types[0] === 'mousedown') (document.activeElement as HTMLElement).blur();
+      await settle();
+    };
     await type('day', '{ArrowUp}');
-    press('mousedown');
-    segment('day').blur();
-    await settle();
-    press('mouseup');
-    press('click');
+    await press('mousedown');
+    await press('mouseup', 'click');
     await focusOn('2026-11-15');
-    await settle();
-    expect(commits(log)).toEqual([]);
-    await userEvent.keyboard('{Escape}');
+    await press('mousedown');
+    await press('mouseup', 'click');
     await closed();
-    press('mousedown');
-    trigger.blur();
-    await settle();
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await press('mousedown');
     expect(commits(log)).toEqual([]);
-    press('mouseup');
+    await press('mouseup');
     await waitFor(() => expect(commits(log)).toEqual(['commit 2026-11-15 input-blur focusout']));
   });
 
@@ -151,24 +152,22 @@ describe('the focus', () => {
     await waitFor(() => expect(commits(log)).toEqual(['commit 2026-11-15 input-blur focusout']));
   });
 
+  // The element keeps the focus in its document, and `focusout` has no related target
+  // (test/measurements/tooltip.test.ts).
   test('a window that loses the focus ends the entry, also while the focus is in the popup', async () => {
     const log: string[] = [];
     await mountPicker({ root: logged(log, { modelValue: day('2026-11-14') }) });
-    // The page around the frame of the test takes the focus from the window of the test.
-    const around = window.parent.document.createElement('button');
-    window.parent.document.body.append(around);
-    onTestFinished(() => around.remove());
+    const leaveWindow = () =>
+      document.activeElement!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await type('day', '{ArrowUp}');
-    around.focus();
-    await waitFor(() => expect(commits(log)).toEqual(['commit 2026-11-15 input-blur focusout']));
-    expect(document.activeElement).toBe(segment('day'));
+    await settle();
+    leaveWindow();
+    expect(commits(log)).toEqual(['commit 2026-11-15 input-blur focusout']);
     await type('day', '{ArrowUp}');
     await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
     await focusOn('2026-11-16');
-    around.focus();
-    await waitFor(() =>
-      expect(commits(log).slice(1)).toEqual(['commit 2026-11-16 input-blur focusout']),
-    );
+    leaveWindow();
+    expect(commits(log).slice(1)).toEqual(['commit 2026-11-16 input-blur focusout']);
     expect(popup()).not.toBe(null);
   });
 

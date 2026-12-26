@@ -19,13 +19,15 @@ export function usePickerLeave(onLeave: (event: FocusEvent) => void) {
   let pressed = false;
   /** A move of the focus out of the parts, while the focus can come back. */
   let left: FocusEvent | undefined;
+  /** The press that made this move is not at its end. */
+  let held = false;
 
   const isInside = (element: Element | null) =>
     !!element &&
     ([...elements].some((part) => contains(part, element)) || !!popover?.inside(element));
 
   function settle() {
-    if (!left) return;
+    if (!left || held) return;
     const doc = ownerDocument(left.target as Element);
     const active = activeElement(doc);
     // An open popup takes the focus, or its close gives it back.
@@ -48,16 +50,23 @@ export function usePickerLeave(onLeave: (event: FocusEvent) => void) {
     const from = event.target as Element;
     const to = event.relatedTarget as Element | null;
     left = undefined;
+    held = false;
     if (isInside(to)) return;
     if (pressed) {
       // WebKit on macOS gives the focus to `<body>` at a press on a button
       // (test/measurements/select.test.ts). The click can then open or close the popup.
       left = event;
-      addEventListener(ownerDocument(from), 'mouseup', settleLater, { capture: true, once: true });
+      held = true;
+      addEventListener(ownerDocument(from), 'mouseup', onMouseup, { capture: true, once: true });
     } else if (canReturn(from, to)) {
       left = event;
       settleLater();
     } else onLeave(event);
+  }
+
+  function onMouseup() {
+    held = false;
+    settleLater();
   }
 
   function onMousedown() {

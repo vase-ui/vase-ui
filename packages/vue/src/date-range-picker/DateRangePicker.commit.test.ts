@@ -86,7 +86,9 @@ describe('the fields', () => {
       await mountPicker(log, range('2026-11-14', '2026-11-20'));
       const first = segment(end, 'day').value;
       await type(end, 'day', '{Backspace}{Enter}');
-      await type(other, 'day', '{ArrowUp}{Enter}{ArrowDown}');
+      // The browser gives the focus to the invalid field at Enter.
+      await type(other, 'day', '{ArrowUp}{Enter}');
+      await type(other, 'day', '{ArrowDown}');
       await leave();
       await type(end, 'day', first);
       await leave();
