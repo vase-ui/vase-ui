@@ -13,9 +13,9 @@
               "source": "https://vase-ui.com/components/dialog#nested-dialogs"
             },
             "reka-ui": {
-              "value": "no",
-              "note": "The content has only `data-state`.",
-              "source": "https://reka-ui.com/docs/components/dialog#content"
+              "value": "yes",
+              "note": "`[data-nested-dialog-open]` and `--nested-dialogs`.",
+              "source": "https://reka-ui.com/docs/components/dialog#nested-dialog"
             },
             "ark-ui": {
               "value": "yes",
@@ -308,7 +308,7 @@
             },
             "reka-ui": {
               "value": "yes",
-              "note": "Vapor components through the experimental entry `reka-ui/vapor`, or virtual DOM components through `vaporInteropPlugin`.",
+              "note": "Components through `vaporInteropPlugin`, or Vapor components through the experimental entry `reka-ui/vapor`, which the guide tests with Vue 3.6.0-rc.16.",
               "source": "https://reka-ui.com/docs/guides/vapor"
             },
             "ark-ui": {
@@ -342,7 +342,7 @@
             },
             "reka-ui": {
               "value": "partial",
-              "note": "27 of 37, through the experimental entry `reka-ui/vapor`, with no server render. The guide lists Autocomplete, Drawer, Field, Form and Toolbar as not supported, and the entry has no `CheckboxGroupRoot`. Reka UI has no Button, Fieldset, Input or Meter.",
+              "note": "27 of 37, through the experimental entry `reka-ui/vapor`, with no server render. The guide names Vue 3.6.0-rc.16 as the version of its tests. Our check with Vue 3.6.0-rc.21: the components of the entry do not render, and the components of `reka-ui` work through `vaporInteropPlugin`. The guide lists Autocomplete, Drawer, Field, Form and Toolbar as not supported, and the entry has no `CheckboxGroupRoot`. Reka UI has no Button, Fieldset, Input or Meter.",
               "source": "https://reka-ui.com/docs/guides/vapor"
             },
             "ark-ui": {
@@ -787,9 +787,9 @@
               "source": "https://headlessui.com/v1/vue"
             },
             "vuetify0": {
-              "value": "partial",
-              "note": "Time Picker. The `createCalendar` composable gives a month grid.",
-              "source": "https://0.vuetifyjs.com/components/forms/time-picker"
+              "value": "yes",
+              "note": "Date Picker, Date Range Picker and Time Picker.",
+              "source": "https://0.vuetifyjs.com/llms.txt"
             },
             "base-ui": {
               "value": "no",
@@ -820,7 +820,8 @@
             },
             "vuetify0": {
               "value": "None",
-              "source": "https://0.vuetifyjs.com/components/forms/time-picker"
+              "note": "The default adapter uses `Date`.",
+              "source": "https://0.vuetifyjs.com/composables/plugins/use-date"
             },
             "base-ui": {
               "value": "No date components",
@@ -876,7 +877,7 @@
               "source": "https://vase-ui.com/quick-start"
             },
             "reka-ui": {
-              "value": "60",
+              "value": "62",
               "note": "The component pages of the docs.",
               "source": "https://reka-ui.com/docs/overview/introduction"
             },
@@ -891,13 +892,13 @@
               "source": "https://headlessui.com/v1/vue"
             },
             "vuetify0": {
-              "value": "49",
+              "value": "52",
               "note": "The component pages of the docs.",
               "source": "https://0.vuetifyjs.com/llms.txt"
             },
             "base-ui": {
               "value": "37",
-              "note": "The component pages of the docs.",
+              "note": "The component pages of the docs, without the previews Listbox and Password Field.",
               "source": "https://base-ui.com/llms.txt"
             }
           }
@@ -908,16 +909,17 @@
           "cells": {
             "vase-ui": {
               "value": "37 of 37",
+              "note": "Base UI also has the previews Listbox and Password Field. Vase UI does not have them.",
               "source": "https://vase-ui.com/releases#parity-with-base-ui"
             },
             "reka-ui": {
               "value": "33 of 37",
-              "note": "No Button, Fieldset, Input or Meter. Dropdown Menu is Menu, Hover Card is Preview Card and Pin Input is OTP Field.",
+              "note": "No Button, Fieldset, Input or Meter. Dropdown Menu is Menu, Hover Card is Preview Card and Pin Input is OTP Field. Reka UI also has Listbox, a preview in Base UI.",
               "source": "https://reka-ui.com/llms.txt"
             },
             "ark-ui": {
               "value": "30 of 37",
-              "note": "No Autocomplete, Button, Form, Menubar, Meter, Separator or Toolbar. Alert Dialog is a `role` of Dialog, Context Menu is a trigger of Menu, Input is a part of Field, Hover Card is Preview Card, Number Input is Number Field and Pin Input is OTP Field.",
+              "note": "No Autocomplete, Button, Form, Menubar, Meter, Separator or Toolbar. Alert Dialog is a `role` of Dialog, Context Menu is a trigger of Menu, Input is a part of Field, Hover Card is Preview Card, Number Input is Number Field and Pin Input is OTP Field. Ark UI also has Listbox and Password Input, which are previews in Base UI.",
               "source": "https://ark-ui.com/llms.txt"
             },
             "headless-ui": {
@@ -926,13 +928,13 @@
               "source": "https://headlessui.com/v1/vue"
             },
             "vuetify0": {
-              "value": "25 of 37",
-              "note": "No Autocomplete, Context Menu, Drawer, Field, Fieldset, Menubar, Meter, Navigation Menu, Preview Card, Scroll Area, Separator or Toolbar. ExpansionPanel is Accordion, Otp is OTP Field and Snackbar is Toast.",
+              "value": "28 of 37",
+              "note": "No Autocomplete, Drawer, Field, Fieldset, Meter, Navigation Menu, Preview Card, Separator or Toolbar. Context Menu and Menubar are parts of Menu, ExpansionPanel is Accordion, Otp is OTP Field and Snackbar is Toast.",
               "source": "https://0.vuetifyjs.com/llms.txt"
             },
             "base-ui": {
               "value": "37 of 37",
-              "note": "The component pages of the docs.",
+              "note": "The component pages of the docs, without the previews Listbox and Password Field.",
               "source": "https://base-ui.com/llms.txt"
             }
           }
@@ -949,12 +951,12 @@
             "reka-ui": {
               "value": "9",
               "note": "Floating UI, `@internationalized/date`, `@internationalized/number`, `@tanstack/vue-virtual`, VueUse and others.",
-              "source": "https://www.npmjs.com/package/reka-ui/v/2.11.0?activeTab=dependencies"
+              "source": "https://www.npmjs.com/package/reka-ui/v/2.13.0?activeTab=dependencies"
             },
             "ark-ui": {
               "value": "69",
               "note": "`@internationalized/date` and the Zag.js packages.",
-              "source": "https://www.npmjs.com/package/@ark-ui/vue/v/5.40.0?activeTab=dependencies"
+              "source": "https://www.npmjs.com/package/@ark-ui/vue/v/5.40.3?activeTab=dependencies"
             },
             "headless-ui": {
               "value": "1",
@@ -964,12 +966,12 @@
             "vuetify0": {
               "value": "0",
               "note": "Optional peer dependencies for its adapters.",
-              "source": "https://www.npmjs.com/package/@vuetify/v0/v/1.4.0?activeTab=dependencies"
+              "source": "https://www.npmjs.com/package/@vuetify/v0/v/1.5.0?activeTab=dependencies"
             },
             "base-ui": {
               "value": "5",
               "note": "Floating UI, `@base-ui/utils`, `@babel/runtime` and `use-sync-external-store`.",
-              "source": "https://www.npmjs.com/package/@base-ui/react/v/1.9.0?activeTab=dependencies"
+              "source": "https://www.npmjs.com/package/@base-ui/react/v/1.10.0?activeTab=dependencies"
             }
           }
         },
@@ -983,11 +985,11 @@
             },
             "reka-ui": {
               "value": "MIT",
-              "source": "https://www.npmjs.com/package/reka-ui/v/2.11.0"
+              "source": "https://www.npmjs.com/package/reka-ui/v/2.13.0"
             },
             "ark-ui": {
               "value": "MIT",
-              "source": "https://www.npmjs.com/package/@ark-ui/vue/v/5.40.0"
+              "source": "https://www.npmjs.com/package/@ark-ui/vue/v/5.40.3"
             },
             "headless-ui": {
               "value": "MIT",
@@ -999,7 +1001,7 @@
             },
             "base-ui": {
               "value": "MIT",
-              "source": "https://www.npmjs.com/package/@base-ui/react/v/1.9.0"
+              "source": "https://www.npmjs.com/package/@base-ui/react/v/1.10.0"
             }
           }
         },
@@ -1012,24 +1014,24 @@
               "source": "https://github.com/vase-ui/vase-ui"
             },
             "reka-ui": {
-              "value": "2026-10-05",
-              "source": "https://www.npmjs.com/package/reka-ui/v/2.11.0"
+              "value": "2026-12-25",
+              "source": "https://www.npmjs.com/package/reka-ui/v/2.13.0"
             },
             "ark-ui": {
-              "value": "2026-10-29",
-              "source": "https://www.npmjs.com/package/@ark-ui/vue/v/5.40.0"
+              "value": "2026-12-10",
+              "source": "https://www.npmjs.com/package/@ark-ui/vue/v/5.40.3"
             },
             "headless-ui": {
               "value": "2024-09-09",
               "source": "https://www.npmjs.com/package/@headlessui/vue/v/1.7.23"
             },
             "vuetify0": {
-              "value": "2026-11-19",
-              "source": "https://www.npmjs.com/package/@vuetify/v0/v/1.4.0"
+              "value": "2026-12-15",
+              "source": "https://www.npmjs.com/package/@vuetify/v0/v/1.5.0"
             },
             "base-ui": {
-              "value": "2026-10-09",
-              "source": "https://www.npmjs.com/package/@base-ui/react/v/1.9.0"
+              "value": "2026-12-18",
+              "source": "https://www.npmjs.com/package/@base-ui/react/v/1.10.0"
             }
           }
         }
