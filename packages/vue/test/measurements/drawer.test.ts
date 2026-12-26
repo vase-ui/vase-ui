@@ -357,6 +357,25 @@ describe('a real touch on an element with `touch-action: pan-y`', () => {
   );
 
   test.skipIf(server.browser !== 'chromium')(
+    'scrolls no horizontal scroller around it, also from its middle',
+    async () => {
+      const { log } = area();
+      const target = element('area');
+      target.style.cssText = 'width: 1000px; height: 100px; touch-action: pan-y';
+      const scroller = target.parentElement!.insertBefore(document.createElement('div'), target);
+      scroller.style.cssText = 'position: fixed; left: 0; top: 0; width: 200px; overflow-x: auto';
+      scroller.append(target);
+      scroller.scrollLeft = 400;
+      await touchDrag({ x: 150, y: 50 }, { x: 50, y: 50 }, 8);
+      await wait(50);
+      expect([log, scroller.scrollLeft]).toEqual([
+        ['pointerdown', 'pointermove', 'pointerup'],
+        400,
+      ]);
+    },
+  );
+
+  test.skipIf(server.browser !== 'chromium')(
     'gives a drag on its own axis to the browser',
     async () => {
       const { log } = area();
