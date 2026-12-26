@@ -15,7 +15,9 @@ import { createError } from '../common/createError';
 import { useModel } from '../common/model';
 import type { FieldForControl } from '../field/control';
 import { compareItemEquality, defaultItemEquality, removeItem } from '../common/itemEquality';
+import { ownerDocument } from '../common/owner';
 import { stringifyAsValue } from '../common/resolveValueLabel';
+import { activeElement } from '../common/shadowDom';
 import { useList, type List, type ListItem } from '../list/list';
 import { listNameFromControl } from '../list/name';
 import { useTypeahead } from '../list/typeahead';
@@ -318,25 +320,49 @@ export function useSelectRoot(
     if (!multiple.value) root.request(false, 'item-press', event);
   }
 
-  // An item that leaves changes the value, as an option of a native select that leaves. A list that
-  // mounts for the first time changes nothing. The user did not edit the value, so the field keeps
-  // its errors.
-  let listMounted = false;
+  // An item that leaves changes the value, as an option of a native select that leaves. An item that
+  // stays and gets a value that differs left too, as in a list with the index as its key. Only for
+  // an object with no `isItemEqualToValue` does the element count: a refetch gives the item a new
+  // object, and `Object.is` cannot tell it from another item. The user did not edit the value, so
+  // the field keeps its errors.
+  let valueItems = new Map<unknown, HTMLElement>();
   watch(
-    () => list.items({ hidden: true }).map((item) => itemValues.get(item.element)),
-    (present) => {
-      if (!listMounted) {
-        listMounted = present.length > 0;
-        return;
-      }
-      const has = (each: unknown) => present.some((itemValue) => equal(itemValue, each));
+    () =>
+      new Map(
+        list.items({ hidden: true }).map(({ element }) => [element, itemValues.get(element)]),
+      ),
+    (present, previous) => {
+      const itemOf = (each: unknown, items: Map<HTMLElement, unknown>) =>
+        [...items.keys()].find((element) => equal(items.get(element), each));
+      const before = valueItems;
+      const known = new Set(before.values());
+      const came = new Set<HTMLElement>();
+      valueItems = new Map();
+      const stays = (each: unknown) => {
+        const last = itemOf(each, previous) ?? before.get(each);
+        const element = itemOf(each, present) ?? last;
+        if (!element) return true;
+        const comparable = !!props.isItemEqualToValue || typeof each !== 'object' || each === null;
+        const left = comparable ? !equal(present.get(element), each) : !present.has(element);
+        if (left) return false;
+        valueItems.set(each, element);
+        if (!last && !known.has(element)) came.add(element);
+        return true;
+      };
       const event = new Event('vase-ui');
       if (multiple.value) {
-        const next = values.value.filter(has);
+        const next = values.value.filter(stays);
         if (next.length !== values.value.length) change(next, 'none', event, false);
-      } else if (value.value != null && !has(value.value)) {
-        change(firstValue != null && has(firstValue) ? firstValue : null, 'none', event, false);
+      } else if (!stays(value.value) && value.value != null) {
+        const first = firstValue != null && itemOf(firstValue, present) ? firstValue : null;
+        change(first, 'none', event, false);
       }
+      // The item that comes to the value gets the highlight, as at the open. A focus outside the
+      // popup stays there.
+      const { popup } = root;
+      if (came.size === 0 || !popup?.contains(activeElement(ownerDocument(popup)))) return;
+      const target = selectedItem();
+      if (target && came.has(target.element)) list.highlight(target, 'none');
     },
     { flush: 'post' },
   );

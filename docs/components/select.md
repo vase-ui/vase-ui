@@ -165,6 +165,8 @@ Add the `multiple` prop to `<Select.Root>` to allow more than one selected item.
 
 An item can have an object as its value. The default slot of `<Select.Value>` then gets the whole object, and the select needs no `items` for the lookup.
 
+When the items can change, give each item a stable `:key`, or pass `isItemEqualToValue`, so that the select knows which item left.
+
 <DemoFrame>
   <DemoSelectObjectValues />
   <template #tailwind>
