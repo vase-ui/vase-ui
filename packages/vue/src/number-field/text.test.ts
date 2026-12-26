@@ -746,6 +746,12 @@ describe('the number of a text', () => {
       expect(parseNumber('1 23', 'fr-FR', off)).toBe(undefined);
     });
 
+    it('reads two spaces as one, at a group and before a label', () => {
+      expect(parseNumber('1  234', 'en-US')).toBe(1234);
+      expect(parseNumber('1  234,56  €', 'de-DE', eur)).toBe(1234.56);
+      expect(createNumberText('de-DE', eur).hasDuplicates('1  234,56  €')).toBe(false);
+    });
+
     it('ignores a space in the fraction', () => {
       expect(parseNumber('3.141 592', 'en-US')).toBe(3.141592);
       expect(parseNumber('3,141 592', 'de-DE')).toBe(3.141592);

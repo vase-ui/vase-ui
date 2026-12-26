@@ -53,6 +53,9 @@ const samples = [0, 1, 2, 3, 5, 6, 7, 11, 21, 100, 0.02, 1.01, 1.5, 1.49, 1e6, 1
 const controls = /\p{Cf}/gu;
 const groupsOfThree = /^\d{1,3}([.,_])(?:\d{3}\1)*\d{3}$/;
 
+/** The text with no control characters. A run of spaces counts as its first one. */
+const clean = (text: string) => text.replace(controls, '').replace(/(\s)\s+/g, '$1');
+
 export function createNumberText(
   locale: Intl.LocalesArgument,
   options: Intl.NumberFormatOptions = {},
@@ -89,7 +92,7 @@ export function createNumberText(
         negativeOnly.has(character) ? negative : isAccepted(character),
       ),
     hasDuplicates(text) {
-      const rest = text.replace(controls, '');
+      const rest = clean(text);
       const simple = simplify(rest);
       const labels = Array.from(rest.matchAll(labelPattern), ([label]) => label);
       return (
@@ -174,14 +177,14 @@ function createParser(locale: Intl.LocalesArgument, options: Intl.NumberFormatOp
   // The longest first, so that a short label (`g`) does not cut into a longer one (`grame` in ak).
   const labels = parts
     .filter((part) => part.type === 'currency' || part.type === 'unit')
-    .map((part) => part.value.replace(controls, ''))
+    .map((part) => clean(part.value))
     .filter((label, index, all) => label !== '' && all.indexOf(label) === index)
     .sort((a, b) => b.length - a.length)
     .map((label) => label.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'));
   const anyLabel = labels.join('|') || '(?!)';
   // A label between two digits stays: `12€50` is not 1250, and the `$` of `12$50` can be a sign.
   const labelPattern = new RegExp(
-    `(?<!\\p{Nd}\\s*)(?:${anyLabel})|(?:${anyLabel})(?!\\s*\\p{Nd})`,
+    `(?<!\\p{Nd}\\s?)(?:${anyLabel})|(?:${anyLabel})(?!\\s?\\p{Nd})`,
     'gu',
   );
 
@@ -220,11 +223,11 @@ function createParser(locale: Intl.LocalesArgument, options: Intl.NumberFormatOp
   }
 
   function parse(text: string): number | null | undefined {
-    const input = text.replace(controls, '').trim();
+    const input = clean(text).trim();
     if (input === '') return null;
     const simple = simplify(input);
     // A space between two digits is a group sign in each locale.
-    const unscaled = simple.replace(/[%‰]/g, '').replace(/(?<=\d)\p{Zs}+(?=\d)/gu, '_');
+    const unscaled = simple.replace(/[%‰]/g, '').replace(/(?<=\d)\p{Zs}(?=\d)/gu, '_');
     const match = /([\d.,٫](?:[\d.,٫_]*[\d.,٫])?)(?:[eE]([+-]?\d+))?/.exec(unscaled);
     if (!match) return undefined;
     const [number, digits = '', exponent = '0'] = match;
