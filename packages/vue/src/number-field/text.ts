@@ -51,6 +51,8 @@ const roundingOptions = [
 const samples = [0, 1, 2, 3, 5, 6, 7, 11, 21, 100, 0.02, 1.01, 1.5, 1.49, 1e6, 1234567.8];
 
 const controls = /\p{Cf}/gu;
+const groupsOfThree = /^\d{1,3}([.,_])(?:\d{3}\1)*\d{3}$/;
+
 export function createNumberText(
   locale: Intl.LocalesArgument,
   options: Intl.NumberFormatOptions = {},
@@ -102,7 +104,7 @@ export function createNumberText(
   };
 }
 
-/** The group sign and the decimal sign of a format, also when the format writes none. */
+/** The signs of a format, and the shape of its groups, also when the format writes no group. */
 function separatorsOf(
   locale: Intl.LocalesArgument,
   { style, currency, unit, numberingSystem }: Intl.NumberFormatOptions,
@@ -119,9 +121,12 @@ function separatorsOf(
     parts.filter((part) => part.type === type).map((part) => part.value);
   const [group = ''] = valuesOf('group');
   const [decimal = '.'] = valuesOf('decimal');
-  // The groups before the last one have two digits in some locales (`12,34,567.8` in en-IN).
-  const groupSize = Array.from(valuesOf('integer').at(-2) ?? '123').length;
-  return { group, decimal, groupSize };
+  // Some locales have groups of two digits (`12,34,567.8` in en-IN, `1 23 45 67,8` in tok).
+  const sizes = valuesOf('integer').map((digits) => Array.from(digits).length);
+  const [size = 3, ...others] = sizes.slice(1);
+  const last = others.at(-1) ?? size;
+  const shape = new RegExp(`^\\d{1,${size}}([.,_])(?:\\d{${size}}\\1)*\\d{${last}}$`);
+  return { group, decimal, shape };
 }
 
 /** Reads the number of a text that a user typed or pasted, in the locale and the format. */
@@ -162,7 +167,7 @@ function createParser(locale: Intl.LocalesArgument, options: Intl.NumberFormatOp
   const groupSigns = new Set(separators.map(({ group }) => toSimple(group)));
   groupSigns.delete(decimalSign);
   // The group sign that the format writes, so that a text with a digit less still has it.
-  const writtenGroup = useGrouping ? toSimple(own.group) : '_';
+  const writtenGroup = useGrouping ? toSimple(own.group) : '';
 
   const parts = samples.flatMap((value) => formatter.formatToParts(value));
   const exponentSeparator = parts.find((part) => part.type === 'exponentSeparator')?.value ?? 'E';
@@ -184,11 +189,7 @@ function createParser(locale: Intl.LocalesArgument, options: Intl.NumberFormatOp
   const simplify = (text: string) =>
     toSimple(text.replace(labelPattern, '')).replaceAll(toSimple(exponentSeparator), 'e');
 
-  const groupSizes = new Set([3, ...separators.map(({ groupSize }) => groupSize)]);
-  const shapes = Array.from(
-    groupSizes,
-    (size) => new RegExp(`^\\d{1,${size}}([.,])(?:\\d{${size}}\\1)*\\d{3}$`),
-  );
+  const shapes = [groupsOfThree, ...separators.map(({ shape }) => shape)];
   /** The signs of the digits are group signs: the one that the format writes, or one at each group. */
   const isGrouped = (digits: string) =>
     /^\d*$/.test(digits.replaceAll(writtenGroup, '')) || shapes.some((shape) => shape.test(digits));
@@ -207,12 +208,13 @@ function createParser(locale: Intl.LocalesArgument, options: Intl.NumberFormatOp
   /** The digits with a dot as the decimal sign and no group signs. */
   function toDecimal(digits: string): string | undefined {
     const [, head = '', sign, end = ''] = /^(.*)([.,٫])([\d_]*)$/.exec(digits) ?? [];
-    if (!sign) return digits.replaceAll('_', '');
     const fraction = end.replaceAll('_', '');
     const whole = `${head}${sign}${fraction}`;
-    const isLone = /^[\d_]*$/.test(head);
-    if (isGrouped(whole) && (!isLone || isLoneGroup(whole, sign))) return whole.replace(/\D/g, '');
-    if (isLone || isGrouped(head)) return `${head.replace(/\D/g, '')}.${fraction}`;
+    const isLone = /^\d*$/.test(head);
+    if (!sign || (isGrouped(whole) && (!isLone || isLoneGroup(whole, sign)))) {
+      return isGrouped(digits) ? digits.replace(/\D/g, '') : undefined;
+    }
+    if (isGrouped(head)) return `${head.replace(/\D/g, '')}.${fraction}`;
     // A sign at the end has no meaning (`12,50.`).
     return fraction === '' ? toDecimal(head) : undefined;
   }
@@ -223,7 +225,7 @@ function createParser(locale: Intl.LocalesArgument, options: Intl.NumberFormatOp
     const simple = simplify(input);
     // A space between two digits is a group sign in each locale.
     const unscaled = simple.replace(/[%‰]/g, '').replace(/(?<=\d)\p{Zs}+(?=\d)/gu, '_');
-    const match = /([\d.,٫][\d.,٫_]*)(?:[eE]([+-]?\d+))?/.exec(unscaled);
+    const match = /([\d.,٫](?:[\d.,٫_]*[\d.,٫])?)(?:[eE]([+-]?\d+))?/.exec(unscaled);
     if (!match) return undefined;
     const [number, digits = '', exponent = '0'] = match;
     const before = unscaled.slice(0, match.index).replace(/[\s_]/g, '');
@@ -235,7 +237,7 @@ function createParser(locale: Intl.LocalesArgument, options: Intl.NumberFormatOp
     // Signs with no digit between them count as one: the decimal sign, if it is one of them.
     const decimal = toDecimal(
       digits.replace(/[.,٫_]{2,}/g, (signs) =>
-        signs.includes(decimalSign) ? decimalSign : signs.replaceAll('_', '').charAt(0),
+        signs.includes(decimalSign) ? decimalSign : signs.replaceAll('_', '').charAt(0) || '_',
       ),
     );
     // A hyphen after a letter is the rest of a label (`US-` of `US-Dollar`) or of an exponent.

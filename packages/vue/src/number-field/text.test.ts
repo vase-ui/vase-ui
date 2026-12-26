@@ -690,7 +690,7 @@ describe('the number of a text', () => {
         expect(['1.234.567', '1,234,567'].map(read)).toEqual([1234567, 1234567]);
         expect(['1 234,56', '1 234.56'].map(read)).toEqual([1234.56, 1234.56]);
         expect(['1\u00a0234.567', '1\u202f234,567'].map(read)).toEqual([1234.567, 1234.567]);
-        expect(['-1 234,5', '1 234 567', '1 2'].map(read)).toEqual([-1234.5, 1234567, 12]);
+        expect(['-1 234,5', '1 234 567'].map(read)).toEqual([-1234.5, 1234567]);
       },
     );
 
@@ -718,12 +718,38 @@ describe('the number of a text', () => {
       ['fr-FR', eur, '12€50'],
       ['fr-FR', eur, '12 € 50'],
       ['en-US', {}, '12-34'],
+      ['en-US', {}, '1,234 567'],
     ] as [string, Intl.NumberFormatOptions, string][])(
       'VUE-242: text that is more than one number gives undefined: %s %j %j',
       (locale, format, text) => {
         expect(parseNumber(text, locale, format)).toBe(undefined);
       },
     );
+
+    it.each([
+      ['en-US', {}],
+      ['en-US', off],
+      ['de-DE', {}],
+      ['de-DE', off],
+    ] as [string, Intl.NumberFormatOptions][])(
+      'VUE-242: a space that is not at each group of three gives undefined: %s %j',
+      (locale, format) => {
+        for (const text of ['10 20', '12 34', '555 1234', '+49 30 1234', '10 20.5', '10 20,5']) {
+          expect(parseNumber(text, locale, format), text).toBe(undefined);
+        }
+      },
+    );
+
+    it('reads what a deletion leaves of the groups of a locale that writes a space', () => {
+      expect(parseNumber('1 23', 'fr-FR')).toBe(123);
+      expect(parseNumber('1\u202f23,5', 'fr-FR')).toBe(123.5);
+      expect(parseNumber('1 23', 'fr-FR', off)).toBe(undefined);
+    });
+
+    it('ignores a space in the fraction', () => {
+      expect(parseNumber('3.141 592', 'en-US')).toBe(3.141592);
+      expect(parseNumber('3,141 592', 'de-DE')).toBe(3.141592);
+    });
 
     it('reads the groups of two digits of an Indian number, also with no written groups', () => {
       expect(parseNumber('12,34,567.89', 'en-IN')).toBe(1234567.89);
@@ -843,6 +869,7 @@ describe('the number of a text', () => {
       'ff-Adlm',
       'nqo',
       'sd',
+      'tok',
       'af',
       'de-DE',
       'de-CH',

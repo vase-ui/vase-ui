@@ -599,6 +599,24 @@ describe('paste and composition', () => {
     },
   );
 
+  test('a paste of two numbers, 10 20 in en-US, keeps the value and the text', async () => {
+    const log: string[] = [];
+    const { root, input } = await mountField({ root: record(log, { defaultValue: 5 }) });
+    const source = root.appendChild(document.createElement('input'));
+    source.value = '10 20';
+    source.focus();
+    source.select();
+    await userEvent.copy();
+    input.focus();
+    input.select();
+    await userEvent.paste();
+    await settle();
+    expect(input.value).toBe('5');
+    input.blur();
+    await settle();
+    expect(log).toEqual([]);
+  });
+
   /** Made events of a composition, with the last `input` before or after `compositionend`. */
   async function compose(input: HTMLInputElement, texts: string[], inputAfterEnd = false) {
     input.dispatchEvent(new CompositionEvent('compositionstart'));
