@@ -41,8 +41,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       # The manifest of the installed Guidepup names the NVDA build and its SHA-256.
       - name: Install NVDA
-        working-directory: packages/vue
-        run: pnpm dlx @guidepup/setup@0.30.0 install nvda
+        run: pnpm --filter @vase-ui/vue exec guidepup install nvda
       - name: Install Firefox
         if: matrix.browser == 'firefox'
         run: pnpm --filter @vase-ui/vue exec playwright install firefox
