@@ -55,6 +55,20 @@ describe('a chip', () => {
     await opened();
   });
 
+  test.each(['group', 'chips'])(
+    'a press on an icon in the %s with a tab stop gives the focus to the input and opens the popup',
+    async (part) => {
+      await mountChips({ layout: 'group' });
+      const around = byTestId(part)!;
+      around.tabIndex = 0;
+      const icon = around.appendChild(document.createElement('span'));
+      icon.textContent = '⌕';
+      await userEvent.click(icon);
+      expect(active()).toBe(input());
+      await opened();
+    },
+  );
+
   test.each([{ disabled: true }, { readonly: true }])(
     'with $0, the keys of a chip move no focus and remove no value',
     async (lock) => {

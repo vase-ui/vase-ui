@@ -85,9 +85,10 @@ export interface AutocompleteRootProps<Item = unknown>
    */
   mode?: 'list' | 'both' | 'inline' | 'none' | undefined;
   /**
-   * The first item gets the highlight after each typed text that is not empty. With `'always'`,
-   * the first item gets the highlight whenever the open list has items and no item has it. In a
-   * `virtualized` list, the first item gets the highlight only at the open and after a typed text.
+   * The first item gets the highlight after each typed text that is not empty, and at new results
+   * until a key or the pointer highlights an item. With `'always'`, the first item gets the
+   * highlight whenever the open list has items and no item has it. In a `virtualized` list, this
+   * starts only at the open and after a typed text.
    * @default false
    */
   autoHighlight?: boolean | 'always' | undefined;

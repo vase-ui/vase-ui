@@ -775,6 +775,71 @@ describe('the highlight when the items change', () => {
       expect(highlighted()).toBe(undefined);
     },
   );
+
+  test.each([true, 'always'] as const)(
+    'with `autoHighlight` %s, the first new result gets the highlight that no user made, and Enter takes it',
+    async (autoHighlight) => {
+      const { items } = await mountTags(autoHighlight);
+      await openWith('f');
+      // An item comes before the first one, the items change their order, and the first item goes.
+      items.unshift(tag('build'));
+      await waitFor(() => expect(highlighted()).toBe('build'));
+      items.reverse();
+      await waitFor(() => expect(highlighted()).toBe('chore'));
+      remove(items, 'chore');
+      await waitFor(() => expect(highlighted()).toBe('docs'));
+      expect(input()).toHaveAttribute('aria-activedescendant', byTestId('item-docs')!.id);
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(input().value).toBe('docs'));
+    },
+  );
+
+  test("with `autoHighlight: 'always'`, the first new result gets the highlight after an open and after a clear press", async () => {
+    const items = reactive(['feature', 'fix', 'docs'].map(tag));
+    await mountAutocomplete({ root: { autoHighlight: 'always' }, items, clear: true });
+    await openWith('');
+    items.unshift(tag('build'));
+    await waitFor(() => expect(highlighted()).toBe('build'));
+    await userEvent.keyboard('fi');
+    await waitFor(() => expect(highlighted()).toBe('fix'));
+    await userEvent.click(byTestId('clear')!);
+    await waitFor(() => expect(highlighted()).toBe('build'));
+  });
+
+  test.each(['key', 'pointer', 'focus'])(
+    'with `autoHighlight: true`, a %s highlight stays on its item at new results, until the user types',
+    async (move) => {
+      const { items } = await mountTags(true);
+      await openWith('f');
+      if (move === 'key') await userEvent.keyboard('{ArrowDown}');
+      else if (move === 'pointer') await userEvent.hover(byTestId('item-fix')!);
+      // A screen reader gives an item the real focus.
+      else byTestId('item-fix')!.focus();
+      await waitFor(() => expect(highlighted()).toBe('fix'));
+      items.unshift(tag('build'));
+      await waitFor(() => expect(itemNames()[0]).toBe('build'));
+      await settle();
+      expect(highlighted()).toBe('fix');
+      input().focus();
+      await userEvent.keyboard(' ');
+      await waitFor(() => expect(highlighted()).toBe('build'));
+      items.unshift(tag('ci'));
+      await waitFor(() => expect(highlighted()).toBe('ci'));
+    },
+  );
+
+  test('with `autoHighlight: true`, an arrow key on the only match keeps the highlight on it at new results', async () => {
+    const items = reactive([tag('fix')]);
+    await mountAutocomplete({ root: { autoHighlight: true, filter: null }, items });
+    input().focus();
+    await userEvent.keyboard('f');
+    await waitFor(() => expect(highlighted()).toBe('fix'));
+    await userEvent.keyboard('{ArrowDown}');
+    items.unshift(tag('feature'));
+    await waitFor(() => expect(itemNames()).toEqual(['feature', 'fix']));
+    await settle();
+    expect(highlighted()).toBe('fix');
+  });
 });
 
 describe('the modes and the filter', () => {
