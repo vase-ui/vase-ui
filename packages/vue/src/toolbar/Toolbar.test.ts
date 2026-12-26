@@ -1,6 +1,7 @@
 import { describe, expect, onTestFinished, test } from 'vitest';
 import { cdp, server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
+import ToolbarFocusedAtMount from '../../test/fixtures/ToolbarFocusedAtMount.vue';
 import ToolbarParts from '../../test/fixtures/ToolbarParts.vue';
 import ToolbarPartOutside from '../../test/fixtures/ToolbarPartOutside.vue';
 import ToolbarElements from '../../test/fixtures/ToolbarElements.vue';
@@ -507,6 +508,21 @@ describe('the tab stop', () => {
     item('after').focus();
     expect(tabindexes('a', 'link')).toEqual(['-1', '0']);
     expect(await press('{Shift>}{Tab}{/Shift}')).toEqual(['link']);
+  });
+
+  test.each([
+    ['with the toolbar', true],
+    ['after the toolbar', false],
+  ])('is an item that mounts %s and takes the focus in a mount hook', async (_, b) => {
+    const scene = reactive({ b });
+    const byId = (id: string) => document.getElementById(id)!;
+    mount(ToolbarFocusedAtMount, { scene, focus: () => byId('b').focus() });
+    await nextTick();
+    scene.b = true;
+    await settle();
+    expect(byId('b')).toHaveFocus();
+    expect(byId('a')).toHaveAttribute('tabindex', '-1');
+    expect(byId('b')).toHaveAttribute('tabindex', '0');
   });
 
   test('passes a disabled item that cannot take the focus, and moves off an item that becomes one; it stays on an item that keeps the focus', async () => {
