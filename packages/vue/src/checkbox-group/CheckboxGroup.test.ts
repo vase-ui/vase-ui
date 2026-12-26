@@ -330,6 +330,74 @@ describe('the parent checkbox', () => {
     }
   });
 
+  describe('with a value that the parent component sets', () => {
+    const everyApple = ['fuji', 'gala', 'pink'];
+
+    /** The children that are checked after each step: a press on a checkbox, or a new value. */
+    async function mountSteps(modelValue: string[] = []) {
+      const group = groupModel([], modelValue);
+      group.allValues = everyApple;
+      const { box, checked } = await mountGroup({
+        group,
+        items: [parent, ...apples(...everyApple)],
+      });
+      const shown = async () => {
+        await settle();
+        return checked().filter((id) => id !== 'all');
+      };
+      return {
+        group,
+        press(key = 'all') {
+          box(key).click();
+          return shown();
+        },
+        set(value: string[]) {
+          group.modelValue = value;
+          return shown();
+        },
+      };
+    }
+
+    test.each([
+      ['before a press', []],
+      ['after a press on a child', ['fuji']],
+      ['after the parent ticked all', ['fuji', 'all']],
+      ['after the parent unticked all', ['fuji', 'all', 'all']],
+    ])('gives back the selection of a value %s', async (_, presses) => {
+      const { press, set } = await mountSteps();
+      for (const key of presses) await press(key);
+      expect(await set(['gala'])).toEqual(['gala']);
+      expect(await press()).toEqual(everyApple);
+      expect(await press()).toEqual([]);
+      expect(await press()).toEqual(['gala']);
+    });
+
+    test.each([
+      ['that a press on a child made', ['fuji']],
+      ['that the parent gave back', ['fuji', 'all', 'all', 'all']],
+    ])('gives back no selection %s and the parent component cleared', async (_, presses) => {
+      const { press, set } = await mountSteps();
+      for (const key of presses) await press(key);
+      expect(await set([])).toEqual([]);
+      expect(await press()).toEqual(everyApple);
+      expect(await press()).toEqual([]);
+      expect(await press()).toEqual(everyApple);
+    });
+
+    test('asks again for a selection that the parent component refused', async () => {
+      const { group, press } = await mountSteps(['fuji']);
+      await press();
+      expect(await press()).toEqual([]);
+      const write = group['onUpdate:modelValue'];
+      group['onUpdate:modelValue'] = () => {};
+      await nextTick();
+      expect(await press()).toEqual([]);
+      group['onUpdate:modelValue'] = write;
+      await nextTick();
+      expect(await press()).toEqual(['fuji']);
+    });
+  });
+
   test('a disabled child keeps its state, also when it becomes disabled after the mount', async () => {
     const gala = reactive<Record<string, unknown>>({});
     const { box, checked } = await mountGroup({
@@ -464,6 +532,25 @@ describe('in a native form', () => {
     box('all').click();
     await settle();
     expect(checked()).toEqual(['fuji']);
+  });
+
+  test('a reset that keeps the value starts the cycle of the parent again', async () => {
+    const { root, box, checked } = await mountGroup({
+      group: { allValues: ['fuji', 'gala'] },
+      items: [parent, ...apples('fuji', 'gala')],
+    });
+    for (const key of ['fuji', 'all', 'all']) {
+      box(key).click();
+      await settle();
+    }
+    expect(checked()).toEqual([]);
+    root.querySelector('form')!.reset();
+    await settle();
+    for (const expected of [['all', 'fuji', 'gala'], [], ['all', 'fuji', 'gala']]) {
+      box('all').click();
+      await settle();
+      expect(checked()).toEqual(expected);
+    }
   });
 
   test.each([

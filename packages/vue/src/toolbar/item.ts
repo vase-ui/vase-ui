@@ -74,7 +74,8 @@ export function useToolbarItem(
         }),
       );
     },
-    { flush: 'post' },
+    // Before the mount hooks of the app, so that the toolbar knows an item that takes the focus there.
+    { flush: 'sync' },
   );
   return computed(() => {
     const tabStop = toolbar.tabStop;

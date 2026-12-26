@@ -13,6 +13,7 @@ import MenuEachPartSlot from '../../test/fixtures/MenuEachPartSlot.vue';
 import MenuGroupLabels from '../../test/fixtures/MenuGroupLabels.vue';
 import MenuTriggerHides from '../../test/fixtures/MenuTriggerHides.vue';
 import MenuWithDialog from '../../test/fixtures/MenuWithDialog.vue';
+import SubmenuWithDialog from '../../test/fixtures/SubmenuWithDialog.vue';
 import MenuHandleTrigger from '../../test/fixtures/MenuHandleTrigger.vue';
 import MenuPartAlone from '../../test/fixtures/MenuPartAlone.vue';
 import MenuViewportParts from '../../test/fixtures/MenuViewportParts.vue';
@@ -2446,6 +2447,24 @@ describe('a menu and a dialog', () => {
       unmount();
     }
   });
+
+  test.each(['dialog', 'drawer'] as const)(
+    'a %s with no portal in a submenu takes its own keys: they reach `document`, and the submenu keeps its highlight and stays open',
+    async (kind) => {
+      mount(SubmenuWithDialog, { kind });
+      const input = (await opened(() => byTestId('name'))) as HTMLInputElement;
+      input.focus();
+      const keys: string[] = [];
+      const record = (event: KeyboardEvent) => !event.defaultPrevented && keys.push(event.key);
+      document.addEventListener('keydown', record);
+      onTestFinished(() => document.removeEventListener('keydown', record));
+      await userEvent.keyboard('{ArrowUp}{ArrowDown}{Home}{End}i{ArrowRight}{ArrowLeft}');
+      expect(keys).toEqual(['ArrowUp', 'ArrowDown', 'Home', 'End', 'i', 'ArrowRight', 'ArrowLeft']);
+      expect(input).toHaveFocus();
+      expect(input).toHaveValue('i');
+      expect(item('sub')).toHaveAttribute('aria-expanded', 'true');
+    },
+  );
 
   test('an item that hides the trigger of its menu in a dialog leaves the focus in the dialog', async () => {
     mount(MenuTriggerHides, { dialog: true });

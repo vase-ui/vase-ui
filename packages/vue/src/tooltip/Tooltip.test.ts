@@ -1533,6 +1533,70 @@ describe('the group', () => {
     expect(popup('a')).not.toBe(null);
   });
 
+  /**
+   * The tooltip `shared` with the trigger `first` in a provider with the tooltip `a`, and with the
+   * trigger `second` in another provider with the tooltip `b`.
+   */
+  async function mountTwoProviders(timeout: number) {
+    const handle = Tooltip.createHandle();
+    const a = reactive<Props>({ open: false });
+    const b = reactive<Props>({ open: false });
+    await mountTooltips({
+      provider: { timeout },
+      tooltips: [
+        { name: 'shared', root: { handle }, triggers: [{ key: 'first', attrs: { id: 'first' } }] },
+        { name: 'a', root: a },
+      ],
+    });
+    await mountTooltips({
+      provider: { timeout },
+      tooltips: [
+        { name: 'c', triggers: [{ key: 'second', attrs: { id: 'second', handle } }] },
+        { name: 'b', root: b },
+      ],
+    });
+    handle.open('first');
+    await opened('shared');
+    return { handle, a, b };
+  }
+
+  test.each([
+    ['closes, and opens again at', true],
+    ['moves while it is open to', false],
+  ])(
+    'a tooltip that %s a trigger of another provider is in the group of that provider',
+    async (_, closes) => {
+      const { handle, a, b } = await mountTwoProviders(10_000);
+      if (closes) {
+        handle.close();
+        await closed('shared');
+      }
+      handle.open('second');
+      await opened('shared');
+      a.open = true;
+      await opened('a');
+      await sleep(40);
+      expect(popup('shared')).not.toBe(null);
+      b.open = true;
+      await closed('shared');
+      expect(popup('a')).not.toBe(null);
+    },
+  );
+
+  test.each([
+    { timeout: 10_000, instant: 'delay' },
+    { timeout: 20, instant: null },
+  ])(
+    'after an open tooltip moves to a trigger of another provider, the first group ends after its `timeout`: $timeout ms',
+    async ({ timeout, instant }) => {
+      const { handle, a } = await mountTwoProviders(timeout);
+      handle.open('second');
+      await sleep(60);
+      a.open = true;
+      expect((await opened('a')).getAttribute('data-instant')).toBe(instant);
+    },
+  );
+
   test('a closed tooltip that unmounts leaves the timer of its group (VUE-48)', async () => {
     const tooltips = reactive<({ name: string } & Props)[]>([
       { name: 'a', triggers: [{ key: 'a', attrs: { delay: 0 } }] },

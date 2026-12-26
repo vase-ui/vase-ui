@@ -35,9 +35,12 @@ const { value, setOwn, resetValue } = useModel<readonly string[]>(
   [...(props.modelValue ?? props.defaultValue ?? [])],
 );
 const checkboxes = shallowReactive<GroupCheckbox[]>([]);
-// The selection that a press on the parent gives back: the value after the last press on a
-// child, or the first value.
-let selection = value.value;
+// The checked children that a press on the parent checkbox gives back: the last ones that did not
+// come from such a press.
+let selection: string[] = [];
+// The checked children that came from the last press on the parent checkbox: the ones that it asked
+// for, and the ones that the parent component made of them.
+let answers: string[][] = [];
 // The last reset that the group followed. Each checkbox of the group tells the group a reset.
 let lastReset: Event | undefined;
 
@@ -68,6 +71,8 @@ const state = computed<CheckboxGroupState>(() => ({
   valid: field?.state.valid ?? null,
   filled: field?.state.filled ?? false,
 }));
+const checkedChildren = (values: readonly string[]) =>
+  childValues.value.filter((v) => values.includes(v));
 const parentChecked = computed(
   () => childValues.value.length > 0 && childValues.value.every((v) => value.value.includes(v)),
 );
@@ -100,7 +105,10 @@ provide(checkboxGroupKey, {
   },
   nextOfParent,
   change,
-  onEdit: () => field?.onEdit(),
+  onEdit() {
+    if (answers.length > 0) answers.push(checkedChildren(value.value));
+    field?.onEdit();
+  },
   onReset,
   addCheckbox(checkbox) {
     checkboxes.push(checkbox);
@@ -124,6 +132,8 @@ function elementProps() {
 
 function nextOfParent() {
   const current: readonly string[] = value.value;
+  const shown = checkedChildren(current);
+  if (!answers.some((answer) => sameValue(answer, shown))) selection = shown;
   // A disabled child keeps its state.
   const keeps = (v: string) =>
     checkboxes.some((checkbox) => checkbox.value === v && checkbox.disabled);
@@ -148,7 +158,7 @@ function nextOfParent() {
 function change(next: string[], details: ChangeEventDetails<'none'>, byChild: boolean) {
   emit('valueChange', next, details);
   if (details.isCanceled) return false;
-  if (byChild) selection = next;
+  answers = byChild ? [] : [checkedChildren(next)];
   setOwn(next);
   emit('update:modelValue', next);
   return true;
@@ -158,7 +168,7 @@ function onReset(event: Event) {
   if (event === lastReset) return;
   lastReset = event;
   const reset = [...resetValue(props.defaultValue ?? [])];
-  selection = reset;
+  answers = [];
   if (!sameValue(value.value, reset)) {
     setOwn(reset);
     emit('update:modelValue', [...reset]);

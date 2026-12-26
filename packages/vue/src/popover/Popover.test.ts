@@ -2662,6 +2662,25 @@ describe('the hover', () => {
     expect(popup()).not.toBe(null);
   });
 
+  test('a popover that a press opened stays open when the pointer leaves; after the pointer moves it to another hover trigger, it closes when the pointer leaves', async () => {
+    const hover = { openOnHover: true, delay: 0, closeDelay: 0 };
+    const { trigger } = await mountPopover({
+      triggers: [
+        { key: 'a', attrs: { id: 'a', ...hover } },
+        { key: 'b', attrs: { id: 'b', ...hover } },
+      ],
+    });
+    await userEvent.click(trigger('a'));
+    await opened();
+    await userEvent.hover(byId('outside'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(popup()).not.toBe(null);
+    await userEvent.hover(trigger('b'));
+    await waitFor(() => expect(trigger('b')).toHaveAttribute('aria-expanded', 'true'));
+    await userEvent.hover(byId('outside'));
+    await closed();
+  });
+
   test('a hover on the trigger while the popup leaves after a hover close opens the popover at once; the same popup goes back', async () => {
     const log: string[] = [];
     const trigger = reactive<Props>({ openOnHover: true, delay: 0 });

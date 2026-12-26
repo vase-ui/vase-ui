@@ -1,4 +1,4 @@
-import { describe, expect, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import { Dialog, type DialogRootChangeEventDetails } from '@vase-ui/vue/dialog';
@@ -655,6 +655,20 @@ describe('modal', () => {
       expect(popup()).not.toBe(null);
     },
   );
+
+  test('Tab two times before the next frame, in each direction, keeps the focus in a modal popup', async () => {
+    await mountDialog({ root: { defaultOpen: true } });
+    await opened();
+    await waitFor(() => expect(byTestId('field')).toHaveFocus());
+    const frames = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0);
+    onTestFinished(() => frames.mockRestore());
+    byTestId('button')!.focus();
+    await userEvent.keyboard('{Tab}{Tab}');
+    expect(popup()).toContainElement(document.activeElement as HTMLElement);
+    byTestId('field')!.focus();
+    await userEvent.keyboard('{Shift>}{Tab}{Tab}{/Shift}');
+    expect(popup()).toContainElement(document.activeElement as HTMLElement);
+  });
 
   test('a dialog that is not modal closes with `focus-out` when Tab leaves it, and the focus goes to the element after the trigger', async () => {
     const log: string[] = [];

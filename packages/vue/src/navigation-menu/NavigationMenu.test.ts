@@ -2,6 +2,7 @@ import { afterEach, describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { NavigationMenuRootChangeEventDetails } from '@vase-ui/vue/navigation-menu';
+import NavigationMenuInPopup from '../../test/fixtures/NavigationMenuInPopup.vue';
 import NavigationMenuInTransition from '../../test/fixtures/NavigationMenuInTransition.vue';
 import NavigationMenuParts from '../../test/fixtures/NavigationMenuParts.vue';
 import NavigationMenuPartAlone from '../../test/fixtures/NavigationMenuPartAlone.vue';
@@ -1342,6 +1343,22 @@ describe('nested roots', () => {
       expect(get(id), id).not.toHaveAttribute('aria-orientation');
     }
   });
+});
+
+describe('a root in the popup of another family', () => {
+  test.each(['popover', 'preview-card'] as const)(
+    'in a %s, the root is a <nav> with a popup of its own, and Escape closes only the menu',
+    async (host) => {
+      mount(NavigationMenuInPopup, { host });
+      await waitFor(() => expect(byTestId('root')).not.toBe(null));
+      expect(get('root').localName).toBe('nav');
+      await userEvent.click(get('trigger-one'));
+      await waitFor(() => expect(byTestId('popup')).toContainElement(byTestId('link-one-a')));
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(byTestId('popup')).toBe(null));
+      expect(get('host')).toContainElement(get('root'));
+    },
+  );
 });
 
 describe('a popover in a content', () => {

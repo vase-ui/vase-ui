@@ -2,6 +2,7 @@
 import { computed, mergeProps, provide, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
+import { layersAbove } from '../popup/layer';
 import { usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge } from '../popup/viewport';
@@ -52,8 +53,10 @@ watch(
 );
 
 function onKeydown(event: KeyboardEvent) {
-  // A submenu with no portal is in this popup, and it takes its own keys.
-  if (menu.openChild?.root.popup?.contains(event.target as Node)) return;
+  // A popup with no portal, such as that of a submenu or a dialog, is in this popup, and it takes
+  // its own keys.
+  const target = event.target as Node;
+  if (layersAbove(menu.layer).some(({ root: above }) => above.popup?.contains(target))) return;
   const filter = menu.filter;
   if (filter?.input.value) filter.takeKey(event);
   else menu.onKeydown(event);
