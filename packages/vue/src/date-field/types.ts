@@ -3,6 +3,8 @@ import type { AsProps } from '../common/element';
 import type {
   DateTimeFieldChangeEventDetails,
   DateTimeFieldChangeEventReason,
+  DateTimeFieldCommitEventDetails,
+  DateTimeFieldCommitEventReason,
   DateTimeFieldGranularity,
   DateTimeFieldSegment,
   DateTimeFieldState,
@@ -19,6 +21,10 @@ export type DateFieldRootGranularity = DateTimeFieldGranularity;
 export type DateFieldRootChangeEventReason = DateTimeFieldChangeEventReason;
 
 export type DateFieldRootChangeEventDetails = DateTimeFieldChangeEventDetails;
+
+export type DateFieldRootCommitEventReason = DateTimeFieldCommitEventReason;
+
+export type DateFieldRootCommitEventDetails = DateTimeFieldCommitEventDetails;
 
 export interface DateFieldRootState extends DateTimeFieldState {}
 
@@ -106,6 +112,12 @@ export interface DateFieldRootEmits<Value extends DateFieldRootValue = DateField
    * `v-model` uses it. A reset of the form and `clear()` emit it with no change event.
    */
   'update:modelValue': [value: Value | null];
+  /**
+   * The user ends an entry: the focus leaves the field, Enter, a press on `Clear` or a fill. It
+   * comes only with a value that is not the last committed one, and not while a part of the
+   * segments is empty.
+   */
+  valueCommitted: [value: Value | null, details: DateFieldRootCommitEventDetails];
 }
 
 /**

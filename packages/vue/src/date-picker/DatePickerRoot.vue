@@ -9,6 +9,7 @@ import { datePickerKey } from './root';
 import { hasTime, templateOf } from './template';
 import type {
   DatePickerRootChangeEventDetails,
+  DatePickerRootCommitEventDetails,
   DatePickerRootEmits,
   DatePickerRootOpenChangeEventDetails,
   DatePickerRootProps,
@@ -36,6 +37,8 @@ const { picker, readClock } = usePicker<DatePickerRootValue>(props, {
   emitChange: (value, details) =>
     emit('valueChange', value as Value | null, details as DatePickerRootChangeEventDetails),
   emitModel: (value) => emit('update:modelValue', value as Value | null),
+  emitCommit: (value, details) =>
+    emit('valueCommitted', value as Value | null, details as DatePickerRootCommitEventDetails),
   same: sameTemporal,
   fallback: (today) => props.referenceDate ?? templateOf(props.granularity, props.calendar, today),
   closes: (template) => !hasTime(template),

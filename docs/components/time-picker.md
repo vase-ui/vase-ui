@@ -158,6 +158,12 @@ The reason of `valueChange`: `item-press` comes from the list and the columns, `
 
 <ApiReference name="TimePicker.Root.ChangeEventReason" />
 
+### TimePicker.Root.CommitEventReason
+
+The reason of `valueCommitted`: `item-press` comes from the list and the columns, `drag` from the clock face, `keyboard` from the clock or for Enter in the field, `input-blur` when the focus leaves the picker, and the other reasons from the field.
+
+<ApiReference name="TimePicker.Root.CommitEventReason" />
+
 ### TimePicker.Root.OpenChangeEventReason
 
 The reason of `openChange`: Alt+Down in the field gives `trigger-press`, and a pick that closes the popup gives `imperative-action`.

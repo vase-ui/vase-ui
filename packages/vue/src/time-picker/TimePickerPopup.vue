@@ -14,13 +14,10 @@ defineSlots<{
   element?(scope: ElementSlotProps<TimePickerPopupState>): unknown;
 }>();
 
-injectTimePicker('Popup');
+const picker = injectTimePicker('Popup');
 const attrs = useAttrs();
 const part = usePickerPart();
-const focusTarget = usePopupFocusTargets(
-  () => props.initialFocus,
-  () => part.element.value,
-);
+const focusTarget = usePopupFocusTargets(picker, () => props.initialFocus, part.element);
 
 function popupProps() {
   return mergeProps(attrs, { initialFocus: focusTarget });

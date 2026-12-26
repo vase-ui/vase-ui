@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
-import type { TimeFieldRootChangeEventDetails } from '@vase-ui/vue/time-field';
+import type {
+  TimeFieldRootChangeEventDetails,
+  TimeFieldRootCommitEventDetails,
+} from '@vase-ui/vue/time-field';
 import DateTimeFieldParts from '../../test/fixtures/DateTimeFieldParts.vue';
 import TimeFields from '../../test/fixtures/TimeFields.vue';
 import { mount, settle } from '../../test/render';
@@ -149,6 +152,41 @@ describe('the value', () => {
     await userEvent.keyboard('{ArrowDown}');
     expect(log).toEqual(['valueChange 00:00:00 keyboard']);
   });
+});
+
+test('valueCommitted: a typed time gives one commit at the end of the entry, and a partial entry gives none', async () => {
+  const log: string[] = [];
+  const { segment, form } = await mountFields([
+    record(log, {
+      locale: 'en-US',
+      hourCycle: 24,
+      defaultValue: time('09:05'),
+      onValueCommitted: (value: unknown, details: TimeFieldRootCommitEventDetails) =>
+        log.push(`commit ${String(value)} ${details.reason}`),
+    }),
+  ]);
+  const leave = async () => {
+    form.querySelector('button')!.focus();
+    await settle();
+  };
+  segment('hour').focus();
+  await userEvent.keyboard('1545');
+  await leave();
+  expect(log).toEqual([
+    'valueChange 01:05:00 input-change',
+    'valueChange 15:05:00 input-change',
+    'valueChange 15:04:00 input-change',
+    'valueChange 15:45:00 input-change',
+    'commit 15:45:00 input-blur',
+  ]);
+  log.length = 0;
+  segment('minute').focus();
+  await userEvent.keyboard('{Backspace}');
+  await leave();
+  segment('minute').focus();
+  await userEvent.keyboard('46{Enter}');
+  await leave();
+  expect(log.filter((line) => line.startsWith('commit'))).toEqual(['commit 15:46:00 keyboard']);
 });
 
 describe('the form input', () => {

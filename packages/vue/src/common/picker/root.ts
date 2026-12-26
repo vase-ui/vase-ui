@@ -1,10 +1,12 @@
 import { computed, inject, nextTick, onMounted, shallowReactive, shallowRef, watch } from 'vue';
 import { fieldKey } from '../../field/control';
 import { useInDisabledFieldset } from '../../fieldset/part';
-import type { ChangeEventDetails } from '../changeEventDetails';
+import type { ChangeEventDetails, GenericEventDetails } from '../changeEventDetails';
 import { isKind } from '../date-time/temporal';
 import { byDocumentOrder } from '../element';
 import { useModel } from '../model';
+import { useValueCommit } from '../valueCommit';
+import { usePickerLeave, type PickerPopover } from './focus';
 
 /** What a picker root gives to its parts. The properties are reactive. */
 export interface PickerForPart<Value, Template = Value> {
@@ -32,8 +34,17 @@ export interface PickerForPart<Value, Template = Value> {
    * time for each event.
    */
   reset(event: Event): void;
+  /**
+   * The user ended an entry: a pick in the popup, or a key, a clear or a fill in a field. The root
+   * also ends the entry when the focus leaves its parts.
+   */
+  endEntry(reason: string, event: Event): void;
+  /** Adds a function that tells if a field has a partial entry, which holds each commit. */
+  addPartial(partial: () => boolean): () => void;
   addField(element: HTMLElement): () => void;
   addTrigger(element: HTMLElement): () => void;
+  /** Adds another element that can have the focus. `Popup` gives its popover. */
+  addPart(element: HTMLElement, popover?: PickerPopover): () => void;
 }
 
 export interface PickerProps<Value> {
@@ -59,6 +70,7 @@ export function usePicker<Value, Template = Value>(
   options: {
     emitChange(value: Value | null, details: ChangeEventDetails): void;
     emitModel(value: Value | null): void;
+    emitCommit(value: Value | null, details: GenericEventDetails): void;
     /** The template that a value gives: the first end of a range that has a value. */
     templateOf?: (value: Value) => Template | null;
     same(a: Value | null, b: Value | null): boolean;
@@ -110,9 +122,21 @@ export function usePicker<Value, Template = Value>(
   const disabled = computed(
     () => !!props.disabled || !!field?.disabled || inDisabledFieldset.value,
   );
+  const partials = new Set<() => boolean>();
+  const entry = useValueCommit<Value | null>({
+    value,
+    same: (a, b) => options.same(a, b),
+    partial: () => [...partials].some((partial) => partial()),
+    emit: (next, details) => options.emitCommit(next, details),
+  });
+  const addPart = usePickerLeave((event) => entry.end('input-blur', event));
   const add = (list: HTMLElement[], element: HTMLElement) => {
     list.push(element);
-    return () => list.splice(list.indexOf(element), 1);
+    const removePart = addPart(element);
+    return () => {
+      removePart();
+      list.splice(list.indexOf(element), 1);
+    };
   };
 
   let lastReset: Event | undefined;
@@ -122,6 +146,7 @@ export function usePicker<Value, Template = Value>(
     if (details.isCanceled) return false;
     options.emitChange(next, details);
     if (details.isCanceled) return false;
+    entry.change(next);
     model.setOwn(next);
     options.emitModel(next);
     // A controlled parent answers in its next render. A field root also calls `onEdit` for its own
@@ -131,9 +156,11 @@ export function usePicker<Value, Template = Value>(
   }
 
   function set(next: Value | null) {
-    if (options.same(next, value.value)) return;
-    model.setOwn(next);
-    options.emitModel(next);
+    if (!options.same(next, value.value)) {
+      model.setOwn(next);
+      options.emitModel(next);
+    }
+    entry.drop();
   }
 
   const picker = {
@@ -171,8 +198,14 @@ export function usePicker<Value, Template = Value>(
       set(model.resetValue(props.defaultValue ?? null));
       field?.onReset();
     },
+    endEntry: (reason: string, event: Event) => entry.end(reason, event),
+    addPartial(partial: () => boolean) {
+      partials.add(partial);
+      return () => partials.delete(partial);
+    },
     addField: (element: HTMLElement) => add(fields, element),
     addTrigger: (element: HTMLElement) => add(triggers, element),
+    addPart,
   } satisfies PickerForPart<Value, Template>;
 
   return {

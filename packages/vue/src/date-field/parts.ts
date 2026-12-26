@@ -13,6 +13,8 @@ import type {
   DateFieldLiteralState,
   DateFieldRootChangeEventDetails,
   DateFieldRootChangeEventReason,
+  DateFieldRootCommitEventDetails,
+  DateFieldRootCommitEventReason,
   DateFieldRootEmits,
   DateFieldRootGranularity,
   DateFieldRootProps,
@@ -47,6 +49,8 @@ export namespace Root {
   export type Granularity = DateFieldRootGranularity;
   export type ChangeEventReason = DateFieldRootChangeEventReason;
   export type ChangeEventDetails = DateFieldRootChangeEventDetails;
+  export type CommitEventReason = DateFieldRootCommitEventReason;
+  export type CommitEventDetails = DateFieldRootCommitEventDetails;
 }
 
 /**

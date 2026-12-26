@@ -3,6 +3,7 @@ import { computed, mergeProps, onMounted, provide, useAttrs, watchEffect } from 
 import { useElement, type ElementSlotProps } from '../common/element';
 import { toPlainTime } from '../common/date-time/temporal';
 import { getDisplayNames } from '../common/displayNames';
+import { useFocusInPicker } from '../common/picker/focus';
 import { mergeGetters } from '../common/picker/root';
 import { warn } from '../common/warn';
 import { isValidStep } from '../time-clock/views';
@@ -43,6 +44,7 @@ if (process.env.NODE_ENV !== 'production') {
 const picker = injectTimePicker('Column');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+useFocusInPicker(picker, element);
 const values = computed(() =>
   columnValues(props.unit, picker.hourCycle, isValidStep(props.step) ? props.step : 1),
 );

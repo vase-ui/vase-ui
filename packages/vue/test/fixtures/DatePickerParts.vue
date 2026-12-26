@@ -31,6 +31,8 @@ defineProps({
   formErrors: Object as PropType<Record<string, string>>,
   /** Renders `DatePicker.TimeField` beside the field, with these props. */
   inlineTimeField: Object as PropType<Props>,
+  /** Renders `DateField.Clear` in the field. */
+  clear: Boolean,
   noField: Boolean,
   noTrigger: Boolean,
   months: Boolean,
@@ -59,6 +61,7 @@ defineExpose({
         <DatePicker.Root ref="rootPart" v-bind="root">
           <DatePicker.Field v-if="!noField" ref="fieldPart" v-bind="field">
             <DateField.Input />
+            <DateField.Clear v-if="clear" aria-label="Clear" />
           </DatePicker.Field>
           <DatePicker.TimeField v-if="inlineTimeField" v-bind="inlineTimeField">
             <TimeField.Input />

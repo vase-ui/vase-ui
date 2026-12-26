@@ -10,6 +10,8 @@ export type {
   DateFieldLiteralState,
   DateFieldRootChangeEventDetails,
   DateFieldRootChangeEventReason,
+  DateFieldRootCommitEventDetails,
+  DateFieldRootCommitEventReason,
   DateFieldRootEmits,
   DateFieldRootGranularity,
   DateFieldRootProps,

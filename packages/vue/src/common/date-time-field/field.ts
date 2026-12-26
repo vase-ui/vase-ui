@@ -1,6 +1,6 @@
 import { inject, type InjectionKey } from 'vue';
 import { fieldStateAttributes, type FieldState } from '../../field/control';
-import type { ChangeEventDetails } from '../changeEventDetails';
+import type { ChangeEventDetails, GenericEventDetails } from '../changeEventDetails';
 import { createError } from '../createError';
 import type { DayPeriod, EditableSegmentType, NumericSegmentType, SegmentRange } from './layout';
 
@@ -15,6 +15,11 @@ export type DateTimeFieldChangeEventReason =
   'input-change' | 'input-clear' | 'input-paste' | 'keyboard' | 'clear-press';
 
 export type DateTimeFieldChangeEventDetails = ChangeEventDetails<DateTimeFieldChangeEventReason>;
+
+export type DateTimeFieldCommitEventReason =
+  'input-blur' | 'input-change' | 'keyboard' | 'clear-press';
+
+export type DateTimeFieldCommitEventDetails = GenericEventDetails<DateTimeFieldCommitEventReason>;
 
 export interface DateTimeFieldState extends FieldState {
   /** No segment has a number. */
@@ -86,7 +91,7 @@ export interface DateTimeFieldForPart {
     details: DateTimeFieldChangeEventDetails,
   ): boolean;
   setDayPeriod(dayPeriod: DayPeriod | undefined, details: DateTimeFieldChangeEventDetails): boolean;
-  onEnter(): void;
+  onEnter(event: KeyboardEvent): void;
   spin(
     type: EditableSegmentType,
     spin: SegmentSpin,
@@ -117,7 +122,11 @@ export function injectDateTimeField(): DateTimeFieldForPart {
 /** What a picker part that renders a field root gives to the root. */
 export interface DateTimeFieldHost {
   /** The `id` of the group, which `aria-labelledby` of the group can name. */
-  groupId: string;
+  groupId?: string | undefined;
+  /** Adds a function that tells if the field has a partial entry. Returns the function that removes it. */
+  addPartial(partial: () => boolean): () => void;
+  /** The user ended an entry in the field with the focus still in it. */
+  endEntry(reason: DateTimeFieldCommitEventReason, event: Event): void;
 }
 
 export const dateTimeFieldHostKey: InjectionKey<DateTimeFieldHost> = Symbol(

@@ -5,5 +5,9 @@
   ],
   "reason": "A person types a date in a field, or picks it in a calendar in a popup. The picker gives one Temporal value to a form.",
   "parts": ["Root", "Field", "Trigger", "Positioner", "Popup", "Calendar", "TimeField"],
-  "types": ["DatePicker.Root.ChangeEventReason", "DatePicker.Root.OpenChangeEventReason"]
+  "types": [
+    "DatePicker.Root.ChangeEventReason",
+    "DatePicker.Root.CommitEventReason",
+    "DatePicker.Root.OpenChangeEventReason"
+  ]
 }

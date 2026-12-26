@@ -2,7 +2,8 @@
 import { computed, mergeProps, provide, shallowRef, useAttrs } from 'vue';
 import { createError } from '../common/createError';
 import type { DateTimeFieldChangeEventDetails } from '../common/date-time-field/field';
-import type { FieldRootExposed } from '../common/picker/field';
+import { provideFieldHost, type FieldRootExposed } from '../common/picker/field';
+import { useFocusInPicker } from '../common/picker/focus';
 import { fieldKey } from '../field/control';
 import TimeFieldRoot from '../time-field/TimeFieldRoot.vue';
 import { injectDatePicker } from './root';
@@ -22,6 +23,9 @@ const field = shallowRef<FieldRootExposed | null>(null);
 function setField(value: unknown) {
   field.value = value as FieldRootExposed | null;
 }
+const element = computed(() => field.value?.element ?? null);
+provideFieldHost(picker);
+useFocusInPicker(picker, element);
 
 if (process.env.NODE_ENV !== 'production' && !hasTime(picker.template)) {
   throw createError(21);
@@ -61,7 +65,7 @@ function fieldProps() {
 }
 
 defineExpose({
-  element: computed(() => field.value?.element ?? null),
+  element,
   /** Empties each segment. `update:modelValue` follows when the picker had a value. */
   clear() {
     field.value?.clear();

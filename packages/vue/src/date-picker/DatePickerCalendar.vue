@@ -4,6 +4,7 @@ import CalendarRoot from '../calendar/CalendarRoot.vue';
 import type { CalendarRootChangeEventDetails } from '../calendar/types';
 import type { DateValue } from '../common/date-time/temporal';
 import { pickerControlKey } from '../common/picker/control';
+import { useFocusInPicker } from '../common/picker/focus';
 import { addPopupFocusTarget, usePickerPopup } from '../common/picker/popup';
 import { injectDatePicker } from './root';
 import type {
@@ -29,10 +30,13 @@ const calendar = shallowRef<CalendarExposed | null>(null);
 function setCalendar(value: unknown) {
   calendar.value = value as CalendarExposed | null;
 }
+const element = computed(() => calendar.value?.element ?? null);
+useFocusInPicker(picker, element);
 
 provide(pickerControlKey, {
   addFocusTarget: addPopupFocusTarget,
-  onPick(event) {
+  onPick({ reason, event }) {
+    picker.endEntry(reason, event);
     if (picker.closeOnSelect) popup.closeAfterPick(event);
   },
   onCancel() {},
@@ -58,7 +62,7 @@ function calendarProps() {
 }
 
 defineExpose({
-  element: computed(() => calendar.value?.element ?? null),
+  element,
   /** Gives the focus to `date`, else to the tab stop. */
   focus: (date?: DateValue) => calendar.value?.focus(date),
 });

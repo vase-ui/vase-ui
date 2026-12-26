@@ -62,13 +62,14 @@ export function useOption(
     disabled: button.disabled.value,
   }));
 
-  // A press on the selected item changes no value, and still closes the popup.
+  // A press on the selected item changes no value, and still ends the entry and closes the popup.
   function onClick(event: MouseEvent) {
     if (picker.readonly) return;
     if (!options.selected()) {
       const details = createChangeEventDetails('item-press', event);
       if (!picker.commit(withTime(picker.template, options.time()), details)) return;
     }
+    picker.endEntry('item-press', event);
     if (listbox.closes) popup.closeAfterPick(event);
   }
 

@@ -3,6 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type {
   TimePickerRootChangeEventDetails,
+  TimePickerRootCommitEventDetails,
   TimePickerRootOpenChangeEventDetails,
 } from '@vase-ui/vue/time-picker';
 import PickerPartAlone from '../../test/fixtures/PickerPartAlone.vue';
@@ -457,6 +458,63 @@ describe('the clock', () => {
     await userEvent.keyboard('{Enter}');
     expect(log).toEqual(['committed 09:30:00', 'viewChange minute']);
     expect(face).toHaveAccessibleName('hour');
+  });
+});
+
+describe('valueCommitted', () => {
+  function committed(log: string[]) {
+    const root = model([], time('09:30'), {
+      hourCycle: 24,
+      onValueCommitted: (value: unknown, details: TimePickerRootCommitEventDetails) =>
+        log.push(`${String(value)} ${details.reason} ${details.event.type}`),
+    });
+    return root;
+  }
+  const leave = async () => {
+    document.querySelector<HTMLElement>('#outside')!.focus();
+    await settle();
+  };
+
+  test('a typed time commits when the focus leaves the picker, and a press on an item at once', async () => {
+    const log: string[] = [];
+    const { segments, trigger } = await mountPicker({
+      root: committed(log),
+      parts: ['list', 'hour'],
+    });
+    segments()[0]!.focus();
+    await userEvent.keyboard('15');
+    trigger.focus();
+    await settle();
+    expect(log).toEqual([]);
+    await leave();
+    await userEvent.click(trigger);
+    await opened();
+    await userEvent.click(options('hour')[16]!);
+    await settle();
+    await userEvent.click(option('list', '10:00'));
+    await closed();
+    await leave();
+    expect(log).toEqual([
+      '15:30:00 input-blur focusout',
+      '16:30:00 item-press click',
+      '10:00:00 item-press click',
+    ]);
+  });
+
+  test('the clock commits with its own commit', async () => {
+    const log: string[] = [];
+    const { trigger } = await mountPicker({ root: committed(log), parts: ['clock'] });
+    await userEvent.click(trigger);
+    await opened();
+    const face = byTestId('face').querySelector('input')!;
+    await waitFor(() => expect(face).toHaveFocus());
+    await userEvent.keyboard('{ArrowUp}');
+    expect(log).toEqual([]);
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard('{Enter}');
+    await closed();
+    await leave();
+    expect(log).toEqual(['10:30:00 keyboard keydown']);
   });
 });
 
