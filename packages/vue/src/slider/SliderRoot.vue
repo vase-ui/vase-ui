@@ -75,7 +75,7 @@ const formatter = computed(() => getNumberFormat(textLocale.value, props.format)
 
 // The thumbs in the order of `setup`, and the labels.
 const entries = shallowReactive<SliderThumbEntry[]>([]);
-const labels = shallowReactive<{ readonly id: string }[]>([]);
+const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
 const mounted = shallowRef(false);
 const dragging = shallowRef(false);
 const active = shallowRef<SliderThumbEntry>();

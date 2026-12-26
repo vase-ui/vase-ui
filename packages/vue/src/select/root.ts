@@ -92,7 +92,7 @@ export interface SelectContext {
   change(value: unknown, reason: SelectRootChangeEventReason, event: Event): boolean;
   /** The content stays in the DOM from now on. */
   keep(): void;
-  addLabel(label: { readonly id: string }): () => void;
+  addLabel(label: { readonly id: string | undefined }): () => void;
   addTriggerName(attrs: Record<string, unknown>): () => void;
   listName(attrs: Record<string, unknown>): { 'aria-labelledby'?: string; 'aria-label'?: string };
   /** The first item of the value, in the order of the document, shown or not. */
@@ -188,7 +188,7 @@ export function useSelectRoot(
   const arrows = shallowRef(0);
   const itemValues = shallowReactive(new Map<Element, unknown>());
   const itemTexts = shallowReactive(new Map<Element, HTMLElement>());
-  const labels = shallowReactive<{ readonly id: string }[]>([]);
+  const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
   const triggerNames = shallowReactive<Record<string, unknown>[]>([]);
   const container = () => listElement.value ?? root.popup;
 
@@ -505,5 +505,5 @@ export const selectItemKey: InjectionKey<Readonly<Ref<HTMLElement | null>>> = Sy
 
 /** What `Select.Group` gives to its label. */
 export const selectGroupKey: InjectionKey<{
-  addLabel(label: { readonly id: string }): () => void;
+  addLabel(label: { readonly id: string | undefined }): () => void;
 }> = Symbol(process.env.NODE_ENV !== 'production' ? 'select group' : undefined);

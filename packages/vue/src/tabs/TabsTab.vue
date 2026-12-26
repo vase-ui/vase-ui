@@ -1,8 +1,8 @@
 <script setup lang="ts" generic="Value = any">
-import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { injectTabsList } from './list';
 import { injectTabsRoot, rootStateAttributes, type RootTab } from './root';
 import type { TabsTabProps, TabsTabState } from './types';
@@ -19,10 +19,9 @@ const root = injectTabsRoot();
 const list = injectTabsList();
 const attrs = useAttrs();
 const asTag = useAsTag(() => props.as, 'button');
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
 
-const elementId = computed(() => givenId(props.id) ?? generatedId);
+const ids = useElementId(element, () => props.id);
 const active = computed(() => root.value === props.value);
 const state = computed<TabsTabState>(() => ({
   ...root.state,
@@ -36,7 +35,7 @@ const tab: RootTab = {
     return props.value;
   },
   get id() {
-    return elementId.value;
+    return ids.id;
   },
   get disabled() {
     return props.disabled;
@@ -55,7 +54,7 @@ function elementProps() {
     {
       role: 'tab',
       type: button ? 'button' : undefined,
-      id: elementId.value,
+      id: ids.ownId,
       'aria-selected': active.value ? 'true' : 'false',
       'aria-controls': root.panelId(props.value),
       // A disabled tab keeps the focus, so it has no `disabled` attribute.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
+import { mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { injectPopoverRoot } from './root';
 import type { PopoverTitleProps, PopoverTitleState } from './types';
 
@@ -15,20 +15,14 @@ defineSlots<{
 
 const { root } = injectPopoverRoot('Title');
 const attrs = useAttrs();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
-const elementId = computed(() => givenId(props.id) ?? generatedId);
+const title = useElementId(element, () => props.id);
 const state: PopoverTitleState = {};
 
-const unregister = root.addLabel('title', {
-  get id() {
-    return elementId.value;
-  },
-});
-onScopeDispose(unregister);
+onScopeDispose(root.addLabel('title', title));
 
 function elementProps() {
-  return mergeProps({ id: elementId.value }, attrs);
+  return mergeProps({ id: title.ownId }, attrs);
 }
 
 defineExpose({ element });

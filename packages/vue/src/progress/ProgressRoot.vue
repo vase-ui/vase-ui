@@ -33,7 +33,7 @@ const attrs = useAttrs();
 const labelId = useId();
 const { element, setElement } = useElement<HTMLDivElement>();
 const textLocale = useLocale(() => props.locale);
-const labels = shallowReactive<{ readonly id: string }[]>([]);
+const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
 const mounted = shallowRef(false);
 onMounted(() => (mounted.value = true));
 

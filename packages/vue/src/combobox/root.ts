@@ -237,7 +237,7 @@ export interface ComboboxRootContext {
   listName(attrs: Record<string, unknown>): { 'aria-labelledby'?: string; 'aria-label'?: string };
   setTrigger(element: HTMLElement | null): () => void;
   setList(list: { readonly element: HTMLElement | null; readonly id: string }): () => void;
-  setLabel(label: { readonly id: string }): () => void;
+  setLabel(label: { readonly id: string | undefined }): () => void;
   addItem(element: HTMLElement, item: ItemEntry): () => void;
   /** Adds an element that is inside the layer: a group, a clear button, the chips. */
   addInside(element: () => Element | null): () => void;
@@ -452,7 +452,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   const lists = shallowReactive<{ readonly element: HTMLElement | null; readonly id: string }[]>(
     [],
   );
-  const labels = shallowReactive<{ readonly id: string }[]>([]);
+  const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
   const empties = shallowRef(0);
   const textInput = shallowRef<HTMLInputElement | null>(null);
   // The form control of Autocomplete is its input outside the popup.
@@ -1378,8 +1378,9 @@ export const rowKey: InjectionKey<boolean> = Symbol(
 );
 
 /** What a `Group` gives to its label. */
-export const groupKey: InjectionKey<{ addLabel(label: { readonly id: string }): () => void }> =
-  Symbol(process.env.NODE_ENV !== 'production' ? 'combobox group' : undefined);
+export const groupKey: InjectionKey<{
+  addLabel(label: { readonly id: string | undefined }): () => void;
+}> = Symbol(process.env.NODE_ENV !== 'production' ? 'combobox group' : undefined);
 
 /**
  * The items that the filter of the root keeps, in the form of `items`. Call it in the `setup` of a

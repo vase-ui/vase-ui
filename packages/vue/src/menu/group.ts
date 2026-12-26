@@ -1,10 +1,10 @@
-import { computed, inject, provide, shallowRef, type InjectionKey } from 'vue';
+import { computed, inject, provide, shallowReactive, type InjectionKey } from 'vue';
 import { createError } from '../common/createError';
 
 /** What a group gives to its label. */
 export interface MenuGroupForLabel {
-  /** Names the group with the id of the label. Returns the function that removes it. */
-  setLabel(id: string): () => void;
+  /** Adds a label. The group names the last one. Returns the function that removes it. */
+  addLabel(label: { readonly id: string | undefined }): () => void;
 }
 
 export const groupLabelKey: InjectionKey<MenuGroupForLabel> = Symbol(
@@ -13,17 +13,15 @@ export const groupLabelKey: InjectionKey<MenuGroupForLabel> = Symbol(
 
 /** The `id` of the label of the group, while it is mounted. */
 export function useGroupLabel() {
-  const labelId = shallowRef<string>();
+  const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
   provide(groupLabelKey, {
-    setLabel(id) {
-      labelId.value = id;
-      // A template can mount the new label before it unmounts the old one.
-      return () => {
-        if (labelId.value === id) labelId.value = undefined;
-      };
+    // A template can mount the new label before it unmounts the old one.
+    addLabel(label) {
+      labels.push(label);
+      return () => labels.splice(labels.indexOf(label), 1);
     },
   });
-  return computed(() => labelId.value);
+  return computed(() => labels.at(-1)?.id);
 }
 
 /** The group of a label. A label with no group throws an error. */
