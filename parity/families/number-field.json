@@ -122,13 +122,13 @@
       "upstream": "packages/react/src/number-field/utils/parse.test.ts",
       "kind": "replaced",
       "test": "packages/vue/src/number-field/text.test.ts",
-      "reason": "`text.test.ts` has the cases of the parse of a text in a locale and a format, and of the characters that the input accepts."
+      "reason": "`text.test.ts` has the cases of the parse of a text in a locale and a format, and of the characters that the input accepts. The case \"parses number with mixed separators (US)\" has the number of VUE-242."
     },
     {
       "upstream": "packages/react/src/number-field/utils/validate.test.ts",
       "kind": "replaced",
       "test": "packages/vue/src/number-field/step.test.ts",
-      "reason": "`step.test.ts` has the cases of one step, the snap and the binary noise. `text.test.ts` has the cases of the rounding of the format."
+      "reason": "`step.test.ts` has the cases of one step, the snap and the binary noise. `text.test.ts` has the cases of the rounding of the format. The case \"adds the digits of each number\" has the numbers of VUE-243."
     },
     {
       "upstream": "packages/react/src/number-field/input/NumberFieldInput.test.tsx",

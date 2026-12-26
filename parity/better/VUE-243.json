@@ -1,0 +1,8 @@
+{
+  "id": "VUE-243",
+  "evidence": [
+    "https://github.com/mui/base-ui/blob/37df60d928737a60a7068da7adf8e7513147ee25/packages/react/src/number-field/utils/validate.test.ts#L602"
+  ],
+  "behavior": "A step adds the decimal numbers, so the result has no digit that neither number has, at each size of the numbers. A step of 100000000000000 down from 100000000000000.02 gives 0.02. Base UI 1.10.0 adds binary numbers when their digits are more than a safe integer holds, and gives 0.015625.",
+  "dueWith": "packages/react/src/number-field/utils/validate.ts"
+}

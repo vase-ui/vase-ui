@@ -512,6 +512,22 @@ describe('the characters that the input takes', () => {
     await typeAtEnd(input, '1,5');
     expect(hidden.value).toBe('15');
   });
+
+  test('with useGrouping off, a typed number keeps its thousands: 100,000.00 in de-DE, also with its fraction deleted, and both apostrophes in de-CH', async () => {
+    const root = reactive<Attrs>({ locale: 'de-DE', format: { useGrouping: false } });
+    const { input, hidden } = await mountField({ root });
+    await typeAtEnd(input, '100,000.00');
+    expect(hidden.value).toBe('100000');
+    await userEvent.keyboard('{Backspace}{Backspace}');
+    expect(input.value).toBe('100,000.');
+    expect(hidden.value).toBe('100000');
+    root.locale = 'de-CH';
+    await nextTick();
+    await clear(input);
+    await typeAtEnd(input, "1'234’567");
+    expect(input.value).toBe("1'234’567");
+    expect(hidden.value).toBe('1234567');
+  });
 });
 
 describe('paste and composition', () => {
@@ -541,6 +557,47 @@ describe('paste and composition', () => {
     expect(input.value).toBe('1,342');
     expect(log).toEqual(['change 1342 input-paste', 'update 1342', 'commit 1342 input-blur']);
   });
+
+  const eur = { style: 'currency', currency: 'EUR' } as const;
+
+  test.each([
+    { text: '1 234,56', locale: 'de-DE', format: {}, number: 1234.56 },
+    { text: '1\u202f234,56', locale: 'en-US', format: {}, number: 1234.56 },
+    { text: '1 234,56', locale: 'fr-FR', format: { useGrouping: false }, number: 1234.56 },
+    { text: '1,234.56', locale: 'de-DE', format: { useGrouping: false }, number: 1234.56 },
+    { text: '1.234.567', locale: 'en-US', format: {}, number: 1234567 },
+    { text: '12.345,67', locale: 'en-BE', format: eur, number: 12345.67 },
+    {
+      text: '12.345,67',
+      locale: 'en-BE',
+      format: { ...eur, useGrouping: false },
+      number: 12345.67,
+    },
+  ])(
+    'a paste of $text in $locale with $format shows the text, and the form gets $number',
+    async ({ text, locale, format, number }) => {
+      const { root, input, hidden } = await mountField({
+        root: { defaultValue: 5, locale, format: { ...format } },
+      });
+      const source = root.appendChild(document.createElement('input'));
+      source.value = text;
+      source.focus();
+      source.select();
+      await userEvent.copy();
+      input.focus();
+      // The label of a currency stays around the pasted number.
+      const shown = input.value;
+      const digits = /\d.*\d|\d/.exec(shown)![0];
+      input.setSelectionRange(shown.indexOf(digits), shown.indexOf(digits) + digits.length);
+      await userEvent.paste();
+      await settle();
+      expect(input.value).toBe(shown.replace(digits, text));
+      expect(hidden.value).toBe(String(number));
+      input.blur();
+      await settle();
+      expect(input.value).toBe(new Intl.NumberFormat(locale, format).format(number));
+    },
+  );
 
   /** Made events of a composition, with the last `input` before or after `compositionend`. */
   async function compose(input: HTMLInputElement, texts: string[], inputAfterEnd = false) {
@@ -781,6 +838,16 @@ describe('steps', () => {
     await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}');
     await settle();
     expect(rounded.hidden.value).toBe('1.3');
+  });
+
+  test('with min 0, step 0.01 and snapOnStep, each step up from 16384 adds 0.01', async () => {
+    const { input, hidden } = await mountField({
+      root: { defaultValue: 16384, min: 0, step: 0.01, snapOnStep: true },
+    });
+    input.focus();
+    await userEvent.keyboard('{ArrowUp}{ArrowUp}');
+    await settle();
+    expect(hidden.value).toBe('16384.02');
   });
 
   test.each([
