@@ -38,6 +38,10 @@ for (const priority of ['high', 'low']) {
         return (await phrases(name, action)).join(' ');
       }
 
+      // On a new Windows runner, the click from `act()` can reach the page more than 2 s late. The
+      // capture ends after 1 s of silence, so wait longer for the first phrase.
+      const act = () => nvda.act({ captureOptions: { initialTimeout: 10_000 } });
+
       async function browse(name: string) {
         await expect.soft(page.locator('[role="alert"], [role="status"]')).toHaveCount(0);
         await expect(viewport.and(page.locator(':focus-within'))).toHaveCount(0);
@@ -64,10 +68,10 @@ for (const priority of ['high', 'low']) {
       }
 
       await test.step('A. Add', async () => {
-        once(await speech('A', () => nvda.act()), original);
+        once(await speech('A', act), original);
       });
       await test.step('E. Repeat the same ID and text', async () => {
-        once(await speech('E', () => nvda.act()), original);
+        once(await speech('E', act), original);
       });
       await test.step('C. Browse before F6', () => browse('C-before'));
 
@@ -100,7 +104,7 @@ for (const priority of ['high', 'low']) {
         await nvda.perform(nvda.keyboardCommands.reportCurrentFocus);
         expect(await nvda.lastSpokenPhrase()).toMatch(/change message/i);
         const heard = await speech('D', async () => {
-          await nvda.act();
+          await act();
           await expect(viewport.getByRole('heading')).toHaveText('Transfer complete');
         });
         once(heard, ['transfer complete', 'document saved']);
