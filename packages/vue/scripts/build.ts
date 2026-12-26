@@ -107,7 +107,12 @@ export function buildOptions(
     format: 'esm',
     platform: 'neutral',
     target: 'baseline-widely-available',
-    plugins: [prehydrationScripts(sourceRoots), Vue({ isProduction: true })],
+    plugins: [
+      prehydrationScripts(sourceRoots),
+      // `unplugin-vue` runs the development build of the compiler, which keeps a comment beside the
+      // root of a part. The part then renders a fragment, and a fragment gets no scope id.
+      Vue({ isProduction: true, template: { compilerOptions: { comments: false } } }),
+    ],
     tsconfig: 'tsconfig.build.json',
     dts: { generator: 'tsc', tsc: { vue: true } },
     // The Nuxt module imports the built-in modules of Node.js.
