@@ -145,12 +145,12 @@ describe('the data of Intl on the server and in the browser', () => {
     expect(days(inBrowser).join() === days(onServer).join()).toBe(server.browser !== 'webkit');
   });
 
-  // Firefox and WebKit resolve `ar-SA-u-ca-islamic` to `islamic-tbla`, which their `Temporal` has,
-  // and Node.js resolves it to `islamic`, which `Temporal` refuses.
-  test('gives the same calendar of each locale in Chromium, and others in Firefox and WebKit', async () => {
+  // Each browser resolves `ar-SA-u-ca-islamic` to `islamic-tbla`, which its `Temporal` has. Node.js
+  // and Chromium before version 161 resolve it to `islamic`, which `Temporal` refuses.
+  test('gives another calendar of `ar-SA-u-ca-islamic` in each browser than on the server, and the same calendar of each other locale', async () => {
     const [onServer, inBrowser] = (await read()).calendars;
-    expect(JSON.stringify(inBrowser) === JSON.stringify(onServer)).toBe(
-      server.browser === 'chromium',
-    );
+    const others = locales.filter((_, index) => inBrowser[index] !== onServer[index]);
+    expect(others).toEqual(['ar-SA-u-ca-islamic']);
+    expect(inBrowser[locales.indexOf('ar-SA-u-ca-islamic')]).toBe('islamic-tbla');
   });
 });

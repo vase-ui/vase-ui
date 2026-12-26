@@ -111,7 +111,7 @@ A component shows a date in the calendar that its `calendar` prop names. With no
 
 Set `calendar="gregory"` to show Gregorian dates in each locale. The value that the component gives back keeps its own calendar. A grid of another calendar does not change the calendar of the value.
 
-For a calendar other than ISO and Gregorian in an engine that needs the polyfill, import `temporal-polyfill/full/global`. When `Temporal` has no calendar of the locale, the component uses `gregory`. This happens with the plain polyfill, and with a locale such as `ar-SA-u-ca-islamic` in Chrome.
+For a calendar other than ISO and Gregorian in an engine that needs the polyfill, import `temporal-polyfill/full/global`. When `Temporal` has no calendar of the locale, the component uses `gregory`. This happens with the plain polyfill, and with a locale such as `ar-SA-u-ca-islamic` in Node.js 26 and in Chrome before version 161.
 
 ## Time zones
 

@@ -51,10 +51,11 @@ function resolve(
 /**
  * A focus by script takes the ring of the last key, also after a press whose `mousedown` the code
  * took over (`trigger.ts`), so a pointer needs `focusVisible: false`
- * (test/measurements/select.test.ts). Firefox shows the ring after a key only with
- * `focusVisible: true` (test/measurements/popup.test.ts). A field that takes text matches
- * `:focus-visible` at each focus, and `false` would hide its ring, so a pointer gives it nothing
- * (test/measurements/select.test.ts). A browser without the option ignores it.
+ * (test/measurements/select.test.ts). After a press, Firefox shows no ring at a focus from Escape,
+ * or from a later task than the key, without `focusVisible: true` (test/measurements/popup.test.ts).
+ * A field that takes text matches `:focus-visible` at each focus, and `false` would hide its ring,
+ * so a pointer gives it nothing (test/measurements/select.test.ts). A browser without the option
+ * ignores it.
  */
 export function focusAs(element: HTMLElement | null | undefined, input: InteractionType = '') {
   if (!element) return;

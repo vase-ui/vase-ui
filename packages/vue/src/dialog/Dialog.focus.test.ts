@@ -1,5 +1,5 @@
 import { describe, expect, onTestFinished, test } from 'vitest';
-import { server, userEvent } from 'vitest/browser';
+import { userEvent } from 'vitest/browser';
 import { nextTick, reactive, watch } from 'vue';
 import DialogFieldFocusedAtMount from '../../test/fixtures/DialogFieldFocusedAtMount.vue';
 import DialogFocusTargets from '../../test/fixtures/DialogFocusTargets.vue';
@@ -741,9 +741,9 @@ describe('the focus ring of a dialog', () => {
     expect(ringed(popup)).toBe(false);
   });
 
-  // After a press, a focus by script from a key listener has the ring in Chromium and WebKit, and
-  // in Firefox only with `focusVisible: true` (test/measurements/popup.test.ts).
-  test('an open by code after a press and a key leaves the ring of the first focus to the browser', async () => {
+  // The open gives no interaction, so the browser decides. The first focus comes in a microtask of
+  // the `click` of Enter, and each browser gives it the ring (test/measurements/popup.test.ts).
+  test('an open by code after a press and a key gives the first focus the ring', async () => {
     const root = reactive<Props>({ open: false });
     root['onUpdate:open'] = (open: boolean) => (root.open = open);
     mount(DialogParts, { root, popup: { initialFocus: () => get('button') } });
@@ -756,7 +756,7 @@ describe('the focus ring of a dialog', () => {
     await userEvent.keyboard('{Enter}');
     await opened();
     await waitFor(() => expect(get('button')).toHaveFocus());
-    expect(ringed(get('button'))).toBe(server.browser !== 'firefox');
+    expect(ringed(get('button'))).toBe(true);
   });
 });
 
