@@ -67,7 +67,7 @@
         "packages/react/src/listbox/**",
         "docs/src/app/(docs)/react/components/listbox/**"
       ],
-      "reason": "Base UI marks it as a preview. A preview can change or go at each release, so Vase UI adds it when Base UI takes the mark away."
+      "reason": "A Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
     },
     {
       "what": "`Password Field`",
@@ -75,7 +75,7 @@
         "packages/react/src/password-field/**",
         "docs/src/app/(docs)/react/components/password-field/**"
       ],
-      "reason": "Base UI marks it as a preview. A preview can change or go at each release, so Vase UI adds it when Base UI takes the mark away."
+      "reason": "A Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
     },
     {
       "what": "the filter of Select: `Select.FilterProvider`, `Select.Input`, `Select.Clear`, `Select.Empty` and `Select.useFilter`",
@@ -87,7 +87,7 @@
         "packages/react/src/select/empty/**",
         "docs/src/app/(docs)/react/components/select/demos/filter/**"
       ],
-      "reason": "Base UI marks it as a preview. A preview can change or go at each release, so Vase UI adds it when Base UI takes the mark away."
+      "reason": "A Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
     }
   ],
   "outOfScope": [
