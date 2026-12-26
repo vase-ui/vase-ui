@@ -611,6 +611,7 @@ describe('paste and composition', () => {
     });
     const process = new KeyboardEvent('keydown', {
       key: 'ArrowUp',
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- An input method sends the key code 229.
       keyCode: 229,
       cancelable: true,
     });

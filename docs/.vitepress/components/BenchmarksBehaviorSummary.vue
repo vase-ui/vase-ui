@@ -39,8 +39,7 @@ const rows = data.behaviorSummary.rows.map((row) => ({
             <a :href="`#${row.group}`">{{ row.title }}</a>
           </th>
           <td v-for="{ column, text, loss } in row.texts" :key="column">
-            <strong>{{ text }}</strong
-            ><BenchmarksNoteLink
+            <strong>{{ text }}</strong><BenchmarksNoteLink
               v-if="loss"
               :note="loss"
               :title="`${row.title}: a check that Vase UI does not pass`"

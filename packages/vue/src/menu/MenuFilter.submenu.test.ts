@@ -173,6 +173,7 @@ describe('the keys of a filterable submenu', () => {
     input()!.dispatchEvent(
       new KeyboardEvent('keydown', {
         key: 'ArrowRight',
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- An input method sends the key code 229.
         keyCode: 229,
         bubbles: true,
         cancelable: true,
@@ -764,6 +765,7 @@ describe('a filterable submenu in a plain menu', () => {
     input('Move')!.dispatchEvent(
       new KeyboardEvent('keydown', {
         key: 'ArrowLeft',
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- An input method sends the key code 229.
         keyCode: 229,
         bubbles: true,
         cancelable: true,

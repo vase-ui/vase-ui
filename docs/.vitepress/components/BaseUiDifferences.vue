@@ -116,8 +116,7 @@ const MEMBER_KIND_WORDS = {
   <p>
     The handbook gives the differences that all components share:
     <template v-for="(link, index) in HANDBOOK_DIFFERENCES" :key="link.href">
-      <a :href="link.href">{{ link.title }}</a
-      >{{
+      <a :href="link.href">{{ link.title }}</a>{{
         index === HANDBOOK_DIFFERENCES.length - 1
           ? '.'
           : index === HANDBOOK_DIFFERENCES.length - 2

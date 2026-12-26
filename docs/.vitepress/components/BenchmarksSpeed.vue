@@ -33,8 +33,7 @@ const rows = data.speed.map((engine) => ({
           <th scope="row">{{ engineName(row.engine) }}</th>
           <td v-for="{ library, speed } in row.cells" :key="library">
             <template v-if="speed">
-              <strong>{{ formatRatio(speed.ratio) }}</strong
-              ><BenchmarksNoteLink
+              <strong>{{ formatRatio(speed.ratio) }}</strong><BenchmarksNoteLink
                 v-if="speed.losses"
                 :note="speed.losses"
                 title="Where Vase UI is larger, slower or fails a check"
