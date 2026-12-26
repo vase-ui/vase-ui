@@ -1591,6 +1591,129 @@ describe('the keys', () => {
     expect(viewport().matches(':focus-visible')).toBe(true);
   });
 
+  describe('a focus of the viewport from no element', () => {
+    const high = [
+      { id: 'last', title: 'Last', priority: 'high' },
+      { id: 'first', title: 'First', priority: 'high' },
+    ] as const;
+
+    const press = (key: 'Tab' | 'Shift+Tab') =>
+      userEvent.keyboard(key === 'Tab' ? '{Tab}' : '{Shift>}{Tab}{/Shift}');
+
+    /**
+     * Presses the key to enter a page with the toasts, which has a button beside the viewport or no
+     * other tab stop. The page is a frame, so it gets no `keydown`. A page also gets none when the
+     * address bar of the browser has the focus.
+     */
+    async function enterPage(key: 'Tab' | 'Shift+Tab', button: 'before' | 'after' | null) {
+      const outside = document.body.appendChild(document.createElement('button'));
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      outside.textContent = 'Outside';
+      frame.title = 'Page';
+      const page = frame.contentWindow!;
+      const onKeydown = vi.fn((event: KeyboardEvent) => event.stopImmediatePropagation());
+      page.addEventListener('keydown', onKeydown, true);
+      window.addEventListener('keydown', onKeydown, true);
+      onTestFinished(() => {
+        window.removeEventListener('keydown', onKeydown, true);
+        outside.remove();
+        frame.remove();
+      });
+      const doc = page.document;
+      const { manager } = await mountToasts({ portal: { to: doc.body } });
+      const region = doc.querySelector<HTMLElement>('[data-testid="viewport"]')!;
+      if (button) {
+        const stop = doc.createElement('button');
+        stop.textContent = 'Stop';
+        region[button](stop);
+      }
+      for (const toast of high) manager.add({ timeout: 0, ...toast });
+      await waitFor(() => expect(region.querySelectorAll('[data-id]')).toHaveLength(2));
+      // The inputs of the fixture come after the frame.
+      (key === 'Tab' ? outside : byId('toast-before')).focus();
+      await press(key);
+      expect(onKeydown.mock.calls.filter(([event]) => event.view === page)).toEqual([]);
+      return { region, active: doc.activeElement };
+    }
+
+    test.each([
+      { key: 'Shift+Tab', button: 'before', reached: 'last' },
+      { key: 'Tab', button: 'after', reached: 'first' },
+    ] as const)(
+      '$key from outside the page to the viewport moves the focus to the $reached toast',
+      async ({ key, button, reached }) => {
+        const { region, active } = await enterPage(key, button);
+        expect(active).toBe(region.querySelector(`[data-id="${reached}"]`));
+      },
+    );
+
+    test.each(['Shift+Tab', 'Tab'] as const)(
+      '%s from outside a page with no other tab stop keeps the focus on the viewport',
+      async (key) => {
+        const { region, active } = await enterPage(key, null);
+        expect(active).toBe(region);
+      },
+    );
+
+    test('the focus that the window gets back stays on the viewport', async () => {
+      const { manager } = await mountToasts({ inPlace: true });
+      await added(manager, ...high);
+      byId('toast-after').remove();
+      byId('toast-before').focus();
+      await userEvent.keyboard('{Tab}');
+      viewport().focus();
+      expect(viewport().matches(':focus-visible')).toBe(true);
+      // Chromium and Firefox send these events, and the viewport stays the active element
+      // (test/measurements/tooltip.test.ts).
+      viewport().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      window.dispatchEvent(new FocusEvent('blur'));
+      await waitFor(() => expect(viewport()).toHaveAttribute('tabindex', '0'));
+      window.dispatchEvent(new FocusEvent('focus'));
+      viewport().dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(document.activeElement).toBe(viewport());
+    });
+
+    test.each([
+      { key: 'Shift+Tab', place: 'after', reached: 'last' },
+      { key: 'Tab', place: 'before', reached: 'first' },
+    ] as const)(
+      '$key from a frame $place the viewport moves the focus to the $reached toast',
+      async ({ key, place, reached }) => {
+        const { manager } = await mountToasts({ inPlace: true });
+        await added(manager, ...high);
+        const frame = document.createElement('iframe');
+        frame.title = 'Frame';
+        byId(`toast-${place}`).replaceWith(frame);
+        const button = frame.contentDocument!.createElement('button');
+        button.textContent = 'In';
+        frame.contentDocument!.body.append(button);
+        button.focus();
+        // Firefox gives the frame as the active element one task after the `blur` of the window.
+        await wait(0);
+        await press(key);
+        expect(document.activeElement).toBe(toastRoot(reached));
+      },
+    );
+
+    test.each([
+      { key: 'Shift+Tab', place: 'after', reached: 'last' },
+      { key: 'Tab', place: 'before', reached: 'first' },
+    ] as const)(
+      '$key after a press on plain text $place the viewport moves the focus to the $reached toast',
+      async ({ key, place, reached }) => {
+        const { manager } = await mountToasts({ inPlace: true });
+        await added(manager, ...high);
+        const text = document.createElement('p');
+        text.textContent = 'Text';
+        viewport()[place](text);
+        await userEvent.click(text);
+        expect(document.activeElement).toBe(document.body);
+        await press(key);
+        expect(document.activeElement).toBe(toastRoot(reached));
+      },
+    );
+  });
+
   test('VUE-127: Escape in a toast closes it, and a popup under it gets no Escape', async () => {
     const log: string[] = [];
     mount(PopoverParts, {
@@ -2931,6 +3054,23 @@ describe('the names and the announcements', () => {
       expect(manager.toasts.value).toHaveLength(0);
     },
   );
+
+  test('a portal move just after the focus of the window keeps the focus on the viewport', async () => {
+    const from = portalHost();
+    // The hosts come before the inputs, so the viewport is the first tab stop after the move too.
+    const to = portalHost();
+    const portal = reactive({ to: from });
+    const { manager } = await mountToasts({ portal });
+    await added(manager, { id: 'file', title: 'Ready', priority: 'high' });
+    byId('toast-before').focus();
+    window.dispatchEvent(new FocusEvent('focus'));
+    window.dispatchEvent(f6Event());
+    expect(document.activeElement).toBe(viewport());
+    portal.to = to;
+    await flushMicrotasks();
+    expect(viewport().parentElement).toBe(to);
+    expect(document.activeElement).toBe(viewport());
+  });
 
   test('a portal move waits for the destination to connect before it restores focus and announces', async () => {
     const host = portalHost();
