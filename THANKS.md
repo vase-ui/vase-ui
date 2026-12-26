@@ -4,7 +4,7 @@
 
 Vase UI is a port, so the people on this page did the hard part before we started. They spent years on focus management, screen readers and browser bugs. We carried their work across, and we thank each of them.
 
-Each list is GitHub's contributor list of the project, read on `2026-12-25` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
+Each list is GitHub's contributor list of the project, read on `2026-12-26` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
 
 ## Base UI
 
@@ -373,7 +373,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `d87
 
 ## Floating UI
 
-The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/floating-ui) at commit `799dfa3c01a50f6e777ea5bf543e5d9865f4cc9c`. Base UI ported its popup modules from Floating UI.
+The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/floating-ui) at commit `6fb67097097b4df8e90fbb7177ac66ce2371b891`. Base UI ported its popup modules from Floating UI.
 
 - [atomiks](https://github.com/atomiks)
 - [Federico Zivolo](https://github.com/FezVrasta)
@@ -408,6 +408,7 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [Michael Cousins](https://github.com/mcous)
 - [Mateusz](https://github.com/ptu14)
 - [Rom Grk](https://github.com/romgrk)
+- [Sonu Kapoor](https://github.com/sonukapoor)
 - [YonLD](https://github.com/YonLD)
 - [Maksim Nazarjev](https://github.com/acupofspirt)
 - [Adam Miller](https://github.com/adammiller)
@@ -416,6 +417,7 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [Allex](https://github.com/allex)
 - [Mateusz Burzyński](https://github.com/Andarist)
 - [andreas](https://github.com/andreasvirkus)
+- [Arnav Sharma](https://github.com/arnavsharma93)
 - [Arya Asemanfar](https://github.com/arya)
 - [atlas-Fox](https://github.com/atlas-Fox)
 - [Aviv Nakar](https://github.com/aviv-skillset)
@@ -505,7 +507,6 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [Roland](https://github.com/shlroland)
 - [Matija Marohnić](https://github.com/silvenon)
 - [Sergio Garcia](https://github.com/singiamtel)
-- [Sonu Kapoor](https://github.com/sonukapoor)
 - [Subin Kim](https://github.com/sudosubin)
 - [Tom Van Rompaey](https://github.com/tvanro)
 - [Twiink](https://github.com/Twiink)
