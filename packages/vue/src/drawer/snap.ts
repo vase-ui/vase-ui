@@ -60,18 +60,14 @@ export function resolveSnapPoints(
   if (!points?.length || !(sizes.popup > 0) || !(sizes.viewport > 0)) return [];
   const max = Math.min(sizes.popup, sizes.viewport);
   const resolved: ResolvedSnapPoint[] = [];
-  for (const value of points) {
-    const height = snapPointHeight(value, sizes);
-    if (height === null) continue;
-    const clamped = within(height, 0, max);
-    resolved.push({ value, height: clamped, offset: Math.max(0, sizes.popup - clamped) });
+  for (const value of [...points].reverse()) {
+    const given = snapPointHeight(value, sizes);
+    if (given === null) continue;
+    const height = within(given, 0, max);
+    if (resolved.some((later) => Math.abs(later.height - height) <= SAME_HEIGHT)) continue;
+    resolved.push({ value, height, offset: sizes.popup - height });
   }
-  return resolved.filter(
-    (point, index) =>
-      !resolved
-        .slice(index + 1)
-        .some((later) => Math.abs(later.height - point.height) <= SAME_HEIGHT),
-  );
+  return resolved.reverse();
 }
 
 function nearest(points: readonly ResolvedSnapPoint[], target: number, key: 'height' | 'offset') {
