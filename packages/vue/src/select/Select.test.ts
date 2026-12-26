@@ -7,6 +7,7 @@ import type {
 } from '@vase-ui/vue/select';
 import { nextEvent } from '../../test/animation';
 import SelectArrowsInTransition from '../../test/fixtures/SelectArrowsInTransition.vue';
+import SelectInField from '../../test/fixtures/SelectInField.vue';
 import SelectInPopover from '../../test/fixtures/SelectInPopover.vue';
 import SelectInTransition from '../../test/fixtures/SelectInTransition.vue';
 import SelectParts from '../../test/fixtures/SelectParts.vue';
@@ -1076,6 +1077,86 @@ describe('items that leave', () => {
     await wait(10);
     expect(log).toEqual([]);
     expect(item('leek')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  describe('in a list with the index as its key', () => {
+    const valueKinds = [
+      { name: 'a string', toValue: (id: string): unknown => id, props: {} },
+      {
+        name: 'an object with isItemEqualToValue',
+        toValue: (id: string): unknown => ({ id }),
+        props: { isItemEqualToValue: (a: { id: string }, b: { id: string }) => a.id === b.id },
+      },
+    ];
+
+    async function mountList(root: Props, toValue: (id: string) => unknown) {
+      const toItem = (id: string) => ({ value: toValue(id), text: id });
+      const items = reactive(['apple', 'banana', 'cherry'].map(toItem));
+      mount(SelectInField, { noField: true, root, items });
+      await nextTick();
+      trigger().focus();
+      await waitFor(() => expect(item('1')).not.toBe(null));
+      await wait(10);
+      return items;
+    }
+
+    test.each(valueKinds)(
+      '$name whose item leaves becomes the first value, else null',
+      async ({ toValue, props }) => {
+        const log: string[] = [];
+        const root = rootEvents(log, { ...props, defaultValue: toValue('apple') });
+        const items = await mountList(root, toValue);
+        await userEvent.keyboard('b');
+        const [apple, banana] = ['apple', 'banana'].map((id) => JSON.stringify(toValue(id)));
+        expect(log).toEqual([`valueChange ${banana} none`, `update ${banana}`]);
+        log.length = 0;
+        items.splice(1, 1);
+        await wait(10);
+        expect(log).toEqual([`valueChange ${apple} none`, `update ${apple}`]);
+        log.length = 0;
+        items.splice(0, 1);
+        await wait(10);
+        expect(log).toEqual(['valueChange null none', 'update null']);
+      },
+    );
+
+    test.each(valueKinds)(
+      'with multiple, $name whose item leaves goes',
+      async ({ toValue, props }) => {
+        const log: string[] = [];
+        const defaultValue = ['apple', 'banana'].map(toValue);
+        const root = rootEvents(log, { ...props, multiple: true, defaultValue });
+        const items = await mountList(root, toValue);
+        items.splice(1, 1);
+        await wait(10);
+        const apple = JSON.stringify([toValue('apple')]);
+        expect(log).toEqual([`valueChange ${apple} none`, `update ${apple}`]);
+        log.length = 0;
+        items.splice(0, 1);
+        await wait(10);
+        expect(log).toEqual(['valueChange [] none', 'update []']);
+      },
+    );
+
+    test.each([{ multiple: false }, { multiple: true }])(
+      'a refetch that gives each item a new object keeps the value: multiple $multiple',
+      async ({ multiple }) => {
+        const log: string[] = [];
+        const root = rootEvents(log, { multiple });
+        const items = await mountList(root, (id) => ({ id }));
+        // The value is the object that the item has, as after a press.
+        root.modelValue = multiple ? [items[1]!.value] : items[1]!.value;
+        await nextTick();
+        items.splice(
+          0,
+          3,
+          ...items.map(({ value, text }) => ({ value: { ...(value as object) }, text })),
+        );
+        await wait(10);
+        expect(log).toEqual([]);
+        expect(trigger()).toHaveTextContent('banana');
+      },
+    );
   });
 
   describe('a refetch that gives each item a new object', () => {

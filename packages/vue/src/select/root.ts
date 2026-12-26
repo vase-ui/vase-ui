@@ -321,9 +321,10 @@ export function useSelectRoot(
   }
 
   // An item that leaves changes the value, as an option of a native select that leaves. An item that
-  // stays and gets another value is still the item of the value: a refetch gives each item a new
-  // object, which does not equal the old one. The user did not edit the value, so the field keeps
-  // its errors.
+  // stays and gets a value that differs left too, as in a list with the index as its key. Only for
+  // an object with no `isItemEqualToValue` does the element count: a refetch gives the item a new
+  // object, and `Object.is` cannot tell it from another item. The user did not edit the value, so
+  // the field keeps its errors.
   let valueItems = new Map<unknown, HTMLElement>();
   watch(
     () =>
@@ -341,7 +342,9 @@ export function useSelectRoot(
         const last = itemOf(each, previous) ?? before.get(each);
         const element = itemOf(each, present) ?? last;
         if (!element) return true;
-        if (!present.has(element)) return false;
+        const comparable = !!props.isItemEqualToValue || typeof each !== 'object' || each === null;
+        const left = comparable ? !equal(present.get(element), each) : !present.has(element);
+        if (left) return false;
         valueItems.set(each, element);
         if (!last && !known.has(element)) came.add(element);
         return true;
