@@ -237,7 +237,7 @@ describe('the number of a text', () => {
     });
 
     it('parses number with mixed separators (US)', () => {
-      expect(parseNumber('1.234.567,89', 'en-US')).toBe(1234.56789);
+      expect(parseNumber('1.234.567,89', 'en-US')).toBe(1234567.89);
     });
 
     it('gives null for empty and whitespace-only input', () => {
@@ -612,6 +612,168 @@ describe('the number of a text', () => {
     });
   });
 
+  describe('the group sign and the decimal sign', () => {
+    const off = { useGrouping: false } as const;
+    const eur = { style: 'currency', currency: 'EUR' } as const;
+    const eurOff = { ...eur, ...off } as const;
+    const kilogramOff = { style: 'unit', unit: 'kilogram', ...off } as const;
+    const percentOff = { style: 'percent', ...off } as const;
+
+    it.each([
+      ['de-DE', off, '1.5', 1.5],
+      ['de-DE', off, '1.234', 1.234],
+      ['de-DE', eurOff, '1.5 €', 1.5],
+      ['de-DE', eurOff, '-1.05 €', -1.05],
+      ['de-DE', eurOff, '0.125 €', 0.125],
+      ['de-DE', eurOff, '1.2345 €', 1.2345],
+      ['de-DE', eurOff, '1234.567 €', 1234.567],
+      ['de-DE', kilogramOff, '1234.567 kg', 1234.567],
+      ['en-US', off, '1,5', 1.5],
+      ['en-US', off, '12,50', 12.5],
+      ['en-BE', eurOff, '€0,67', 0.67],
+      ['en-BE', eurOff, '€1.5', 1.5],
+      ['fr-FR', off, '1.234', 1.234],
+      ['fr-FR', {}, '1.5', 1.5],
+    ] as [string, Intl.NumberFormatOptions, string, number][])(
+      'with no written groups, one sign is the decimal sign: %s %j %j',
+      (locale, format, text, number) => {
+        expect(parseNumber(text, locale, format)).toBe(number);
+      },
+    );
+
+    it.each([
+      ['de-DE', eurOff, '12.345 €', 12345],
+      ['de-DE', kilogramOff, '12.345 kg', 12345],
+      ['de-DE', percentOff, '1.234 %', 12.34],
+      ['en-US', off, '1,234', 1234],
+      ['en-US', eurOff, '€12,345', 12345],
+      ['en-BE', eurOff, '€12,345', 12345],
+      ['en-US', {}, '1,2', 12],
+      ['en-US', {}, ',234', 234],
+      ['de-DE', {}, '1.23', 123],
+      ['en-DE', { style: 'currency', currency: 'JPY' }, '1,35', 135],
+      ['en-US', { minimumIntegerDigits: 4 }, '0,005', 5],
+    ] as [string, Intl.NumberFormatOptions, string, number][])(
+      'one sign is a group sign before three digits, or where the format writes it: %s %j %j',
+      (locale, format, text, number) => {
+        expect(parseNumber(text, locale, format)).toBe(number);
+      },
+    );
+
+    it.each([
+      ['de-DE', '0.5', 0.5],
+      ['de-DE', '0.125', 0.125],
+      ['de-DE', '.5', 0.5],
+      ['en-US', '0,67', 0.67],
+      ['en-US', ',5', 0.5],
+      ['en-BE', '-0.5', -0.5],
+    ] as [string, string, number][])(
+      'a number below 1 has no groups: %s %j',
+      (locale, text, number) => {
+        expect(parseNumber(text, locale)).toBe(number);
+      },
+    );
+
+    it.each(
+      [{}, off, eur, eurOff].flatMap((format) =>
+        ['de-DE', 'en-US', 'en-BE', 'fr-FR'].map(
+          (locale) => [locale, format] as [string, Intl.NumberFormatOptions],
+        ),
+      ),
+    )(
+      'VUE-242: the last of two signs is the decimal sign, and a repeated sign is a group sign: %s %j',
+      (locale, format) => {
+        const read = (text: string) => parseNumber(text, locale, format);
+        expect(['1.234,5', '1,234.5'].map(read)).toEqual([1234.5, 1234.5]);
+        expect(['12.345,67', '12,345.67'].map(read)).toEqual([12345.67, 12345.67]);
+        expect(['1.234.567,89', '1,234,567.89'].map(read)).toEqual([1234567.89, 1234567.89]);
+        expect(['1.234.567', '1,234,567'].map(read)).toEqual([1234567, 1234567]);
+        expect(['1 234,56', '1 234.56'].map(read)).toEqual([1234.56, 1234.56]);
+        expect(['1\u00a0234.567', '1\u202f234,567'].map(read)).toEqual([1234.567, 1234.567]);
+        expect(['-1 234,5', '1 234 567'].map(read)).toEqual([-1234.5, 1234567]);
+      },
+    );
+
+    it.each([
+      ['de-DE', '100,000.', 100000],
+      ['de-DE', '100,000.00', 100000],
+      ['de-DE', '12,50.', 12.5],
+      ['de-DE', '0,5.', 0.5],
+      ['en-US', '100,000.', 100000],
+      ['fr-FR', '12,', 12],
+    ])('a sign at the end is no part of the number: %s %j', (locale, text, number) => {
+      expect(parseNumber(text, locale, off)).toBe(number);
+    });
+
+    it.each([
+      ['de-DE', off, '1.5,5'],
+      ['de-DE', {}, '1,5.5'],
+      ['de-DE', {}, '1.234,567.89'],
+      ['de-DE', {}, '12,34,567.89'],
+      ['en-US', off, '12,34,567.89'],
+      ['en-US', {}, '1.5,5'],
+      ['en-US', {}, '1234.567,89'],
+      ['en-US', {}, '10, 20'],
+      ['fr-FR', {}, '1.5,5'],
+      ['fr-FR', eur, '12€50'],
+      ['fr-FR', eur, '12 € 50'],
+      ['en-US', {}, '12-34'],
+      ['en-US', {}, '1,234 567'],
+    ] as [string, Intl.NumberFormatOptions, string][])(
+      'VUE-242: text that is more than one number gives undefined: %s %j %j',
+      (locale, format, text) => {
+        expect(parseNumber(text, locale, format)).toBe(undefined);
+      },
+    );
+
+    it.each([
+      ['en-US', {}],
+      ['en-US', off],
+      ['de-DE', {}],
+      ['de-DE', off],
+    ] as [string, Intl.NumberFormatOptions][])(
+      'VUE-242: a space that is not at each group of three gives undefined: %s %j',
+      (locale, format) => {
+        for (const text of ['10 20', '12 34', '555 1234', '+49 30 1234', '10 20.5', '10 20,5']) {
+          expect(parseNumber(text, locale, format), text).toBe(undefined);
+        }
+      },
+    );
+
+    it('reads what a deletion leaves of the groups of a locale that writes a space', () => {
+      expect(parseNumber('1 23', 'fr-FR')).toBe(123);
+      expect(parseNumber('1\u202f23,5', 'fr-FR')).toBe(123.5);
+      expect(parseNumber('1 23', 'fr-FR', off)).toBe(undefined);
+    });
+
+    it('reads two spaces as one, at a group and before a label', () => {
+      expect(parseNumber('1  234', 'en-US')).toBe(1234);
+      expect(parseNumber('1  234,56  €', 'de-DE', eur)).toBe(1234.56);
+      expect(createNumberText('de-DE', eur).hasDuplicates('1  234,56  €')).toBe(false);
+    });
+
+    it('ignores a space in the fraction', () => {
+      expect(parseNumber('3.141 592', 'en-US')).toBe(3.141592);
+      expect(parseNumber('3,141 592', 'de-DE')).toBe(3.141592);
+    });
+
+    it('reads the groups of two digits of an Indian number, also with no written groups', () => {
+      expect(parseNumber('12,34,567.89', 'en-IN')).toBe(1234567.89);
+      expect(parseNumber('12,34,567.89', 'en-IN', off)).toBe(1234567.89);
+      expect(parseNumber('12,34,567', 'en-IN', eurOff)).toBe(1234567);
+    });
+
+    it('reads each apostrophe as a group sign with no written groups', () => {
+      expect(parseNumber("1'234’567", 'de-CH', off)).toBe(1234567);
+    });
+
+    it('reads a text that is copied into the label of an accounting format', () => {
+      const format = { ...eurOff, currencySign: 'accounting' } as const;
+      expect(parseNumber('(€12,345.67)', 'en-US', format)).toBe(-12345.67);
+      expect(parseNumber('(€12.345,67)', 'en-US', format)).toBe(-12345.67);
+    });
+  });
+
   // Every format must read back as the number it shows, also with a minus sign typed before or
   // after it. Expected numbers come from the engine's own `formatToParts`, not from the parser, so
   // the check follows each engine's locale data.
@@ -633,6 +795,10 @@ describe('the number of a text', () => {
       { style: 'currency', currency: 'USD' },
       { style: 'currency', currency: 'EUR' },
       { style: 'currency', currency: 'JPY' },
+      { style: 'currency', currency: 'CVE' },
+      { style: 'currency', currency: 'CVE', maximumFractionDigits: 0 },
+      { style: 'currency', currency: 'EUR', numberingSystem: 'arab' },
+      { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' },
       { style: 'currency', currency: 'BRL' },
       { style: 'currency', currency: 'CHF', currencyDisplay: 'code' },
       { style: 'currency', currency: 'USD', currencyDisplay: 'name' },
@@ -695,82 +861,130 @@ describe('the number of a text', () => {
       return style === 'percent' ? Number(`${number}e-2`) : number;
     }
 
-    it.each(
-      [
-        'en-US',
-        'en-IN',
-        'de-DE',
-        'de-CH',
-        'fr-FR',
-        'fr-CH',
-        'es-ES',
-        'pt-BR',
-        'it-IT',
-        'nl-NL',
-        'pl-PL',
-        'ru-RU',
-        'uk-UA',
-        'cs-CZ',
-        'sv-SE',
-        'nb-NO',
-        'fi-FI',
-        'tr-TR',
-        'el-GR',
-        'he-IL',
-        'ar-EG',
-        'ar-SA',
-        'fa-IR',
-        'ur-PK',
-        'hi-IN',
-        'bn-BD-u-nu-beng',
-        'mr-IN-u-nu-deva',
-        'th-TH-u-nu-thai',
-        'my-MM-u-nu-mymr',
-        'zh-CN',
-        'zh-CN-u-nu-hanidec',
-        'ja-JP',
-        'ko-KR',
-        'vi-VN',
-        'id-ID',
-        'sw-KE',
-        'eu-ES',
-        'ee',
-        'fy',
-        'ga',
-      ].map((locale) => ({ name: locale, locale })),
-    )('reads back formatted values with and without a typed minus sign ($name)', ({ locale }) => {
-      const failures: string[] = [];
+    // The locales of common languages, and one for each other pair of a group and a decimal sign, in
+    // a plain number or in a currency
+    const locales = [
+      'en-US',
+      'en-IN',
+      'en-BE',
+      'en-CH',
+      'en-FR',
+      'en-ZA',
+      'de-AT',
+      'pt-CV',
+      'ff-Adlm',
+      'nqo',
+      'sd',
+      'tok',
+      'af',
+      'de-DE',
+      'de-CH',
+      'fr-FR',
+      'fr-CH',
+      'es-ES',
+      'pt-BR',
+      'it-IT',
+      'nl-NL',
+      'pl-PL',
+      'ru-RU',
+      'uk-UA',
+      'cs-CZ',
+      'sv-SE',
+      'nb-NO',
+      'fi-FI',
+      'tr-TR',
+      'el-GR',
+      'he-IL',
+      'ar-EG',
+      'ar-SA',
+      'fa-IR',
+      'ur-PK',
+      'hi-IN',
+      'bn-BD-u-nu-beng',
+      'mr-IN-u-nu-deva',
+      'th-TH-u-nu-thai',
+      'my-MM-u-nu-mymr',
+      'zh-CN',
+      'zh-CN-u-nu-hanidec',
+      'ja-JP',
+      'ko-KR',
+      'vi-VN',
+      'id-ID',
+      'sw-KE',
+      'eu-ES',
+      'ee',
+      'fy',
+      'ga',
+    ].map((locale) => ({ name: locale, locale }));
 
-      FORMATS.forEach((format) => {
-        const formatter = new Intl.NumberFormat(locale, format);
+    it.each(locales)(
+      'reads a grouped number of another source in each format ($name)',
+      ({ locale }) => {
+        const failures: string[] = [];
 
-        VALUES.forEach((value) => {
-          const expected = getDisplayedNumber(formatter, value);
-          if (expected === undefined) {
-            return;
-          }
-
-          const text = formatter.format(value);
-          const inputs: [string, number][] = [[text, expected]];
-          // A typed minus sign negates a positive value, unless the text already shows a sign
-          const hasSign = formatter.formatToParts(value).some((part) => part.type === 'plusSign');
-          if (value > 0 && !hasSign) {
-            inputs.push([`-${text}`, -expected], [`${text}-`, -expected]);
-          }
-
-          inputs.forEach(([input, number]) => {
-            const parsed = parseNumber(input, locale, format);
-            if (parsed !== number) {
-              failures.push(
-                `${JSON.stringify(format)} ${JSON.stringify(input)}: ${parsed} (expected ${number})`,
-              );
+        for (const format of FORMATS) {
+          const sources: Intl.NumberFormatOptions[] = [
+            { ...format, notation: 'standard', useGrouping: true },
+          ];
+          // A number and a currency can have other separators in one locale
+          if (format.style === 'currency') sources.push({ useGrouping: true });
+          for (const source of sources) {
+            const formatter = new Intl.NumberFormat(locale, source);
+            for (const value of [123456789.125, -123456789.125]) {
+              const text = formatter.format(value);
+              const expected = getDisplayedNumber(formatter, value);
+              for (const display of [format, { ...format, useGrouping: false }]) {
+                const parsed = parseNumber(text, locale, display);
+                if (parsed !== expected) {
+                  failures.push(
+                    `${JSON.stringify(display)} ${text}: ${parsed} (expected ${expected})`,
+                  );
+                }
+              }
             }
+          }
+        }
+
+        expect(failures).toEqual([]);
+      },
+    );
+
+    it.each(locales)(
+      'reads back formatted values with and without a typed minus sign ($name)',
+      ({ locale }) => {
+        const failures: string[] = [];
+
+        FORMATS.forEach((format) => {
+          const formatter = new Intl.NumberFormat(locale, format);
+
+          VALUES.forEach((value) => {
+            const expected = getDisplayedNumber(formatter, value);
+            if (expected === undefined) {
+              return;
+            }
+
+            const text = formatter.format(value);
+            const inputs: [string, number][] = [[text, expected]];
+            // A typed minus sign negates a positive value, unless the text already shows a sign
+            const hasSign = formatter.formatToParts(value).some((part) => part.type === 'plusSign');
+            if (value > 0 && !hasSign) {
+              inputs.push([`-${text}`, -expected], [`${text}-`, -expected]);
+            }
+
+            inputs.forEach(([input, number]) => {
+              const parsed = parseNumber(input, locale, format);
+              if (parsed !== number) {
+                failures.push(
+                  `${JSON.stringify(format)} ${JSON.stringify(input)}: ${parsed} (expected ${number})`,
+                );
+              }
+            });
           });
         });
-      });
 
-      expect(failures).toEqual([]);
-    });
+        expect(failures).toEqual([]);
+      },
+    );
   });
 });
 
@@ -793,8 +1007,21 @@ describe('the characters that the input accepts', () => {
   it('accepts the separators, a plus sign and the control characters of a locale', () => {
     const enUS = createNumberText('en-US');
     expect(enUS.accepts('1,234.5．，٫٬+＋\u200e', false)).toBe(true);
-    expect(createNumberText('fr-FR').accepts('1 234,5', false)).toBe(true);
+    expect(createNumberText('de-CH').accepts("1'234’567", false)).toBe(true);
+    expect(createNumberText('en-US').accepts("5'11", false)).toBe(false);
     expect(createNumberText('bn-BD-u-nu-beng').accepts('১২', false)).toBe(true);
+  });
+
+  it.each(['de-DE', 'en-US', 'en-BE', 'fr-FR'])('accepts a space in each locale: %s', (locale) => {
+    expect(createNumberText(locale).accepts('1 2\u00a03\u202f4', false)).toBe(true);
+  });
+
+  it('accepts the signs of a plain number in a currency that has others', () => {
+    const format = { style: 'currency', currency: 'EUR' } as const;
+    for (const locale of ['en-BE', 'de-AT', 'en-CH', 'en-FR']) {
+      const text = new Intl.NumberFormat(locale).format(1234567.5);
+      expect(createNumberText(locale, format).accepts(text, false)).toBe(true);
+    }
   });
 
   it('accepts a letter, a currency and a unit only where the format writes them', () => {
@@ -845,6 +1072,10 @@ describe('a second separator, sign, percent sign or label', () => {
     ['en-US', {}, '1,234.5', false],
     ['de-DE', {}, '1.234,5', false],
     ['de-DE', {}, '1,5,', true],
+    ['de-DE', { useGrouping: false }, '1,234.56', false],
+    ['fr-FR', {}, '1.234,5', false],
+    ['en-BE', { style: 'currency', currency: 'EUR' }, '€1,234,567.8', false],
+    ['en-BE', { style: 'currency', currency: 'EUR' }, '€1.5.', true],
     ['en-US', {}, '-5', false],
     ['en-US', {}, '-5-', true],
     ['en-US', {}, '+-5', true],

@@ -1,0 +1,9 @@
+{
+  "id": "VUE-242",
+  "evidence": [
+    "https://github.com/mui/base-ui/blob/37df60d928737a60a7068da7adf8e7513147ee25/packages/react/src/number-field/utils/parse.test.ts#L249",
+    "https://unicode.org/reports/tr35/tr35-numbers.html#Parsing_Numbers"
+  ],
+  "behavior": "In a text with two separators, the last one is the decimal separator when the one before it can be a group separator. The rule is the same in each locale, with and without `useGrouping`: `1.234.567,89` and `1,234,567.89` are 1234567.89 in `en-US` and in `de-DE`. A text that is not one number, such as `1.234,567.89`, `10 20`, `10, 20` or `12€50`, does not change the value. A Base UI 1.10.0 field reads `1.234.567,89` in `en-US` as 1234.56789.",
+  "dueWith": "packages/react/src/number-field/utils/parse.ts"
+}

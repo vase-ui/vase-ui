@@ -1,11 +1,9 @@
 import { clamp } from '../common/clamp';
 
-// A snap adds this part of the amount, so that binary noise does not move a value of the grid to
-// the cell before it (100.1 + 0.1 gives 100.19999999999999).
-const snapTolerance = 1e-10;
-// The largest move that the cleanup of binary noise makes, so that it keeps the digits of a large
-// number.
-const maxCleanup = 1e-10;
+// The start of a step can have the binary noise of a calculation: 0.1 * 3 is 0.30000000000000004.
+// A step removes less than this part of its amount, and less than this number, so that it keeps the
+// digits that a user typed.
+const noise = 1e-10;
 
 export interface Step {
   direction: 1 | -1;
@@ -30,11 +28,30 @@ export interface StepLimits {
  * a multiple of the amount is in reach.
  */
 export function stepValue(from: number, step: Step, limits: StepLimits) {
-  let next = from + step.direction * step.amount * step.count;
-  if (limits.snap && step.amount !== 0) {
-    next = snap(next, limits.min ?? 0, step.direction * step.amount, step.small);
-  }
-  return roundInRange(withoutNoise(next), limits);
+  return roundInRange(move(from, step, limits), limits);
+}
+
+/** Adds the numbers as decimals, because a binary sum can be a little below the next multiple. */
+function move(from: number, step: Step, limits: StepLimits) {
+  const amount = step.direction * step.amount;
+  const base = limits.min ?? 0;
+  if (![from, amount, base].every(Number.isFinite)) return from + amount * step.count;
+
+  const origin = withoutNoise(from, noise * Math.min(1, Math.abs(amount)));
+  const places = Math.max(...[origin, amount, base].map(placesOf)) + placesOf(noise);
+  const change = toUnits(amount, places);
+  const target = toUnits(origin, places) + change * BigInt(step.count);
+  if (!limits.snap || amount === 0) return fromUnits(target, places);
+
+  // The multiple in the cell where the target is, or the nearest one, in the direction of the step.
+  const direction = change < 0n ? -1n : 1n;
+  const size = change * direction;
+  const one = toUnits(1, places);
+  const tolerance = (size < one ? size : one) / toUnits(1, placesOf(noise));
+  const start = toUnits(base, places);
+  const distance = (target - start) * direction + tolerance + (step.small ? size / 2n : 0n);
+  const rest = ((distance % size) + size) % size;
+  return fromUnits(start + (distance - rest) * direction, places);
 }
 
 /**
@@ -54,26 +71,27 @@ export function intoRange(value: number, min: number | undefined, max: number | 
   return clamp(value, min ?? -Infinity, max ?? Infinity);
 }
 
-/**
- * The multiple of `step` from `base` that is nearest to `value`, or the one in the cell where
- * `value` is: the lower one for a step up, the upper one for a step down.
- */
-function snap(value: number, base: number, step: number, nearest: boolean) {
-  const size = Math.abs(step);
-  const direction = Math.sign(step);
-  const steps = value - base + size * snapTolerance * direction;
-  if (nearest) return base + Math.round(steps / step) * step;
-  return base + (direction > 0 ? Math.floor(steps / size) : Math.ceil(steps / size)) * size;
+/** The number with 15 significant digits, if that moves it by one unit of its last place or less. */
+function withoutNoise(value: number, limit: number) {
+  const clean = Number(value.toPrecision(15));
+  const lastPlace = Number.EPSILON * Math.max(1, Math.abs(value));
+  return Math.abs(clean - value) <= Math.min(lastPlace, limit) ? clean : value;
 }
 
-/**
- * Removes the binary noise of a sum, such as 0.7 + 0.1, at 15 significant digits. It leaves a
- * number that the cleanup would move by more than one unit of its last place or by more than
- * `maxCleanup`, because those digits can be real.
- */
-function withoutNoise(value: number) {
-  if (!Number.isFinite(value)) return value;
-  const clean = Number.parseFloat(value.toPrecision(15));
-  const tolerance = Math.min(Number.EPSILON * Math.max(1, Math.abs(value)), maxCleanup);
-  return Math.abs(clean - value) <= tolerance ? clean : value;
+/** The number of decimal places in the text of a number. */
+function placesOf(value: number) {
+  const [coefficient = '', exponent = '0'] = String(value).split('e');
+  const [, fraction = ''] = coefficient.split('.');
+  return Math.max(fraction.length - Number(exponent), 0);
+}
+
+/** The number as a count of the unit in the last of `places` decimal places. */
+function toUnits(value: number, places: number) {
+  const [coefficient = '', exponent = '0'] = String(value).split('e');
+  const [integer = '', fraction = ''] = coefficient.split('.');
+  return BigInt(integer + fraction) * 10n ** BigInt(places + Number(exponent) - fraction.length);
+}
+
+function fromUnits(units: bigint, places: number) {
+  return Number(`${units}e-${places}`);
 }
