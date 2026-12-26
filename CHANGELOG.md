@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026.12.9
+
+Same Base UI release and commit as 2026.12.8.
+
+### Fixed
+
+- A date that the user types in a `DateField`, `DatePicker` or `DateRangePicker` does not become another date. In 2026.12.8, the month in the field limited the typed day, and the first digit of a year made a date that dropped the typed day. So 31 10 2026 typed over 2026-11-10 gave 0026-02-11, and 29 02 2024 gave 2024-02-28. Now a typed day takes 1 to 31, and the field keeps the typed numbers until the date is whole. The entry also ends when the focus leaves the field or Enter submits the form. Before the end, the field can show a day above the length of the month, such as 31 in November. Its value is then the last day of that month, and the field shows this value at the end. In February, the first digit 3 of a day waits for a second digit. The arrow keys stay in the length of the month. ([#975](https://github.com/vase-ui/vase-ui/pull/975))
+- In `Resizable`, F6 in the last panel and Shift+F6 in the first panel go to the open toasts. In 2026.12.8, the focus went to the other end of the root, so F6 did not reach a toast. The same key in the toasts then moves the focus to the other end of the root, and the key in the other direction moves it back. With no toast, the focus goes to the other end as before. At the end of a root, a `keydown` listener of the page on the window now gets F6 before the focus moves. If the page prevents the event, or stops it before the window, the focus stays in the panel. ([#974](https://github.com/vase-ui/vase-ui/pull/974))
+
+### Size
+
+The first two rows give the package size. The unpacked package includes the Vapor sources. The last three rows sum the default public entries, each built with Vue as an external module. These sums exclude the Vapor build.
+
+| Measure                  | 2026.12.8 (B) | 2026.12.9 (B) |
+| ------------------------ | ------------: | ------------: |
+| Packed                   |     1,011,923 |     1,013,805 |
+| Unpacked                 |     4,829,623 |     4,835,615 |
+| Vapor sources (unpacked) |     2,376,513 |     2,379,753 |
+| Raw                      |     2,384,571 |     2,388,365 |
+| gzip                     |       788,016 |       789,333 |
+| Brotli                   |       687,338 |       688,635 |
+
 ## 2026.12.8
 
 Same Base UI release and commit as 2026.12.7.
