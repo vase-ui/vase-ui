@@ -7,7 +7,7 @@ import DrawerParts from '../../test/fixtures/DrawerParts.vue';
 import ElementOfScene from '../../test/fixtures/ElementOfScene.vue';
 import WrapperOfScene from '../../test/fixtures/WrapperOfScene.vue';
 import { finishAnimations } from '../../test/animation';
-import { touchDrag } from '../../test/pointer';
+import { firePointer, touchDrag } from '../../test/pointer';
 import { recordStyleProperty } from '../../test/recordStyleProperty';
 import { mount } from '../../test/render';
 import { readWhen, wait } from '../../test/wait';
@@ -91,11 +91,11 @@ async function hold(button: 'MouseLeft' | 'MouseMiddle') {
 
 /**
  * Presses the main button at `from` and moves it by `by` in `steps` moves of the same length. A
- * first move of 1 px starts the drag, as a mouse does, so the drag moves the popup by `by`.
+ * first move of `first` px starts the drag, as a mouse does, so the drag moves the popup by `by`.
  */
-async function press(from: Point, by: Point, steps = 6) {
+async function press(from: Point, by: Point, steps = 6, first = 1) {
   const length = Math.hypot(by.x, by.y) || 1;
-  const start = { x: from.x + by.x / length, y: from.y + by.y / length };
+  const start = { x: from.x + (by.x * first) / length, y: from.y + (by.y * first) / length };
   await userEvent.pointer({ coords: from });
   await hold('MouseLeft');
   await userEvent.pointer({ coords: start });
@@ -1008,12 +1008,15 @@ describe('the swipe area', () => {
     return { log, root };
   }
 
+  /** Presses the area and moves the button by `by`. The drag counts from the press. */
+  const pressArea = (by: Point, steps: number) => press(centerOf('swipe-area'), by, steps, 0);
+
   test('an opening drawer with no height gives the popup no --drawer-frontmost-height, and the backdrop and the indent no --drawer-height', async () => {
     await mountArea({
       root: { swipeDirection: 'right' },
       popup: { style: 'height: 0; overflow: hidden' },
     });
-    const release = await press(centerOf('swipe-area'), { x: -100, y: 0 }, 10);
+    const release = await pressArea({ x: -100, y: 0 }, 10);
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
     await waitFor(() =>
       expect(
@@ -1035,7 +1038,7 @@ describe('the swipe area', () => {
     expect(area.style.touchAction).toBe('pan-x');
     expect(area.dataset.swipeDirection).toBe('up');
     const start = centerOf('swipe-area');
-    const release = await press(start, { x: 0, y: -100 }, 10);
+    const release = await pressArea({ x: 0, y: -100 }, 10);
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
     await nextTick();
     expect(log).toEqual(['openChange true swipe swipe-area']);
@@ -1065,7 +1068,7 @@ describe('the swipe area', () => {
 
   test('closes the drawer at a short release, and the release closes nothing else', async () => {
     const { log } = await mountArea();
-    const release = await press(centerOf('swipe-area'), { x: 0, y: -30 }, 10);
+    const release = await pressArea({ x: 0, y: -30 }, 10);
     // A release after a rest has no speed.
     await wait(120);
     await release();
@@ -1104,7 +1107,7 @@ describe('the swipe area', () => {
   test('lets a press outside the popup close the drawer after a context menu ended the swipe that opened it', async () => {
     const { log } = await mountArea();
     get('swipe-area').addEventListener('contextmenu', (event) => event.preventDefault());
-    const release = await press(centerOf('swipe-area'), { x: 0, y: -250 }, 10);
+    const release = await pressArea({ x: 0, y: -250 }, 10);
     onTestFinished(release);
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
     // The menu of the context takes the release, so the page gets no `pointerup`.
@@ -1136,7 +1139,7 @@ describe('the swipe area', () => {
       },
       portal: { keepMounted: true },
     });
-    const release = await press(centerOf('swipe-area'), { x: 0, y: -120 }, 6);
+    const release = await pressArea({ x: 0, y: -120 }, 6);
     await nextTick();
     expect(get('popup').hidden).toBe(true);
     expect(get('popup').hasAttribute('data-swiping')).toBe(false);
@@ -1154,7 +1157,7 @@ describe('the swipe area', () => {
   test('ends a swipe when the area becomes disabled; the drawer stays open, and an outside press closes it', async () => {
     const area = reactive<Props>({ disabled: false });
     await mountArea({ swipeArea: area });
-    const release = await press(centerOf('swipe-area'), { x: 0, y: -60 }, 4);
+    const release = await pressArea({ x: 0, y: -60 }, 4);
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
     expect(get('popup').hasAttribute('data-swiping')).toBe(true);
     area.disabled = true;
@@ -1171,11 +1174,11 @@ describe('the swipe area', () => {
 
   test('goes on after the open makes the area inert', async () => {
     const { log } = await mountArea();
-    const release = await press(centerOf('swipe-area'), { x: 0, y: -60 }, 4);
+    const release = await pressArea({ x: 0, y: -60 }, 4);
     await waitFor(() => expect(get('swipe-area').closest('[inert]')).not.toBe(null));
     const { x, y } = centerOf('swipe-area');
     for (let step = 1; step <= 4; step += 1) {
-      await userEvent.pointer({ coords: { x, y: y - 1 - 60 - step * 30 } });
+      await userEvent.pointer({ coords: { x, y: y - 60 - step * 30 } });
     }
     await nextTick();
     expect(get('popup').style.getPropertyValue('--drawer-swipe-movement-y')).toBe('120px');
@@ -1219,7 +1222,7 @@ describe('the swipe area', () => {
       root: reactive({ defaultOpen: false, onOpenChange: (open: boolean) => log.push(`${open}`) }),
     });
     await nextTick();
-    await press(centerOf('swipe-area'), { x: 0, y: -100 }, 10);
+    await pressArea({ x: 0, y: -100 }, 10);
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
     await nextTick();
     expect(get('popup').hasAttribute('data-swiping')).toBe(true);
@@ -1236,21 +1239,107 @@ describe('the swipe area', () => {
     expect(log).toEqual(['true']);
   });
 
-  test('follows a first move of a mouse that leaves the area', async () => {
+  test('follows a mouse whose one move leaves the area', async () => {
     const { log } = await mountArea();
     const { x, y } = centerOf('swipe-area');
     await userEvent.pointer({ coords: { x, y } });
     await hold('MouseLeft');
-    // The drag from the first move is more than half of the popup, so the release keeps it open.
-    for (const step of [150, 250, 330]) await userEvent.pointer({ coords: { x, y: y - step } });
+    // The move is more than half of the popup, so the release keeps it open at any speed.
+    await userEvent.pointer({ coords: { x, y: y - 200 } });
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
+    await nextTick();
+    expect(get('popup').style.getPropertyValue('--drawer-swipe-movement-y')).toBe('100px');
     await userEvent.pointer({ keys: '[/MouseLeft]' });
     expect(log).toEqual(['openChange true swipe swipe-area']);
   });
 
+  test.each([
+    { name: 'the button down', buttons: 1 },
+    { name: 'the button up, as a fast flick on a trackpad gives it', buttons: 0 },
+  ])('opens at a flick with one move that has $name', async ({ buttons }) => {
+    const { log } = await mountArea();
+    const area = get('swipe-area');
+    const { x, y } = centerOf('swipe-area');
+    const pointer = { pointerId: 99, pointerType: 'mouse', clientX: x };
+    await firePointer.down(area, { ...pointer, clientY: y, buttons: 1, timeStamp: 1000 });
+    // The move is less than half of the popup, so only its speed keeps the drawer open.
+    const end = { ...pointer, clientY: y - 20 };
+    await firePointer.move(area, { ...end, buttons, timeStamp: 1016 });
+    await firePointer.up(area, { ...end, timeStamp: 1032 });
+    expect(area.hasAttribute('data-open')).toBe(true);
+    expect(area.hasAttribute('data-swiping')).toBe(false);
+    expect(log).toEqual(['openChange true swipe swipe-area']);
+  });
+
+  test.each([
+    {
+      name: 'a mouse that goes more across the axis',
+      type: 'mouse',
+      moves: [
+        [1, 1],
+        [60, 6],
+      ],
+    },
+    {
+      name: 'a touch that turns across the axis',
+      type: 'touch',
+      moves: [
+        [0, 2],
+        [5, 3],
+        [60, 4],
+      ],
+    },
+    {
+      name: 'a tap of a finger that moves by 5 px',
+      type: 'touch',
+      moves: [
+        [0, 2],
+        [0, 5],
+      ],
+    },
+  ])('opens nothing at $name', async ({ type, moves }) => {
+    const { log } = await mountArea();
+    const area = get('swipe-area');
+    const { x, y } = centerOf('swipe-area');
+    const pointer = { pointerId: 99, pointerType: type, clientX: x, clientY: y };
+    let timeStamp = 1000;
+    await firePointer.down(area, { ...pointer, buttons: 1, timeStamp });
+    for (const [across, up] of moves as [number, number][]) {
+      timeStamp += 16;
+      const at = { clientX: x + across, clientY: y - up };
+      await firePointer.move(area, { ...pointer, ...at, buttons: 1, timeStamp });
+    }
+    await firePointer.up(area, { ...pointer, timeStamp: timeStamp + 16 });
+    expect(log).toEqual([]);
+  });
+
+  test('VUE-241: opens the drawer in the middle of a scroller of the same axis', async () => {
+    const scroller = document.body.appendChild(document.createElement('div'));
+    scroller.style.cssText = 'width: 200px; overflow-x: auto';
+    onTestFinished(() => scroller.remove());
+    mount(
+      DrawerParts,
+      {
+        root: { swipeDirection: 'right' },
+        trigger: null,
+        swipeArea: { style: 'position: static; width: 1000px' },
+      },
+      scroller,
+    );
+    await nextTick();
+    scroller.scrollLeft = 400;
+    const area = get('swipe-area');
+    const pointer = { pointerId: 99, pointerType: 'touch', clientY: 10 };
+    await firePointer.down(area, { ...pointer, clientX: 100, buttons: 1, timeStamp: 1000 });
+    await firePointer.move(area, { ...pointer, clientX: 80, buttons: 1, timeStamp: 1016 });
+    await firePointer.up(area, { ...pointer, clientX: 80, timeStamp: 1032 });
+    expect(scroller.scrollLeft).toBe(400);
+    expect(area.hasAttribute('data-open')).toBe(true);
+  });
+
   test('moves the popup from the place of its enter class', async () => {
     await mountArea({ transition: true, enterFromClass: 'drawer-test-peek' });
-    const release = await press(centerOf('swipe-area'), { x: 0, y: -100 }, 10);
+    const release = await pressArea({ x: 0, y: -100 }, 10);
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
     await nextTick();
     expect(get('popup').style.getPropertyValue('--drawer-swipe-movement-y')).toBe('150px');
@@ -1268,7 +1357,7 @@ describe('the swipe area', () => {
   test('keeps the drag place and backdrop progress during the leave after a short release', async () => {
     holdTransition('leave');
     await mountArea({ transition: true });
-    const release = await press(centerOf('swipe-area'), { x: 0, y: -60 }, 6);
+    const release = await pressArea({ x: 0, y: -60 }, 6);
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
     await waitFor(() =>
       expect(get('popup').style.getPropertyValue('--drawer-swipe-movement-y')).toBe('240px'),
@@ -1312,7 +1401,7 @@ describe('the swipe area', () => {
     await entered(popup);
     root.open = false;
     await waitFor(() => expect(popup).toHaveClass('drawer-test-leave-active'));
-    const release = await press(centerOf('swipe-area'), { x: 0, y: -120 }, 6);
+    const release = await pressArea({ x: 0, y: -120 }, 6);
     await nextTick();
     expect(popup).toHaveClass('drawer-test-leave-active');
     expect(popup.style.display).not.toBe('none');
@@ -1333,7 +1422,7 @@ describe('the swipe area', () => {
       root: { open: false },
     });
     root['onUpdate:open'] = (open: boolean) => (root.open = open);
-    const release = await press(centerOf('swipe-area'), { x: 0, y: -100 }, 6);
+    const release = await pressArea({ x: 0, y: -100 }, 6);
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
     await waitFor(() =>
       expect(get('popup').style.getPropertyValue('--drawer-swipe-movement-y')).toBe('200px'),
@@ -1367,7 +1456,7 @@ describe('the swipe area', () => {
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(popup).toHaveClass('drawer-test-leave-active'));
     // Past half of the popup, so the release keeps it open at any speed and starts no held leave.
-    const release = await press(centerOf('swipe-area'), { x: 0, y: -200 }, 10);
+    const release = await pressArea({ x: 0, y: -200 }, 10);
     await waitFor(() => expect(popup).not.toHaveClass('drawer-test-leave-active'));
     expect([...document.querySelectorAll('[data-testid="popup"]')]).toEqual([popup]);
     expect(byTestId('backdrop')).toBe(backdrop);
@@ -1548,7 +1637,10 @@ describe.skipIf(!chromium)('a touch (Chromium)', () => {
     });
   });
 
-  test('opens the drawer from the swipe area', async () => {
+  test.each([
+    { name: 'a drag', y: -250, steps: 10 },
+    { name: 'a flick of one move', y: -20, steps: 1 },
+  ])('opens the drawer from the swipe area at $name', async ({ y, steps }) => {
     const log: string[] = [];
     await mountDrawer({
       root: reactive({
@@ -1559,7 +1651,7 @@ describe.skipIf(!chromium)('a touch (Chromium)', () => {
       swipeArea: {},
     });
     const from = centerOf('swipe-area');
-    await touchDrag(from, { x: from.x, y: from.y - 250 }, 10);
+    await touchDrag(from, { x: from.x, y: from.y + y }, steps);
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
     await wait(50);
     expect(byTestId('popup')).not.toBe(null);

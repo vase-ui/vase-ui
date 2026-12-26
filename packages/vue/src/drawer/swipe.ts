@@ -47,6 +47,11 @@ export function along(direction: DrawerSwipeDirection, x: number, y: number) {
   return direction === 'up' || direction === 'left' ? -value : value;
 }
 
+/** The movement is more on the axis than across it. */
+export function isOnAxis(axis: Axis, x: number, y: number) {
+  return axis === 'x' ? Math.abs(x) > Math.abs(y) : Math.abs(y) > Math.abs(x);
+}
+
 /** A movement of `distance` in a direction, as a movement on the two axes. */
 export function toward(direction: DrawerSwipeDirection, distance: number) {
   const value = direction === 'up' || direction === 'left' ? -distance : distance;
@@ -105,11 +110,20 @@ export function scrollsOn(element: Element, axis: Axis) {
 /** The scroller can go no further in the direction of the swipe that closes the drawer. */
 function atEdge(scroller: Element, direction: DrawerSwipeDirection) {
   const x = axisOf(direction) === 'x';
-  const offset = x ? scroller.scrollLeft : scroller.scrollTop;
+  const style = getComputedStyle(scroller);
+  const reversed =
+    style.display.endsWith('flex') &&
+    style.flexDirection === (x ? 'row-reverse' : 'column-reverse');
+  // The content starts at the right or at the bottom, so the offsets go from 0 to a negative number.
+  const fromEnd = (x && style.direction === 'rtl') !== reversed;
+  const position = x ? scroller.scrollLeft : scroller.scrollTop;
+  const offset = fromEnd ? -position : position;
+  if ((direction === 'down' || direction === 'right') !== fromEnd) return offset <= 0;
   const max = x
     ? scroller.scrollWidth - scroller.clientWidth
     : scroller.scrollHeight - scroller.clientHeight;
-  return direction === 'down' || direction === 'right' ? offset <= 0 : offset >= max - 1;
+  // The browser rounds the sizes, so the last offset of a zoomed scroller can be 1.6 px before `max`.
+  return offset > 0 && max - offset < 2;
 }
 
 /** The elements of an event path, from its target to `last`, with `last`. */
@@ -161,7 +175,7 @@ export function claimsTouch(
   y: number,
 ) {
   const axis = axisOf(direction);
-  if (Math.abs(axis === 'x' ? y : x) > Math.abs(axis === 'x' ? x : y)) return false;
+  if (isOnAxis(axis === 'x' ? 'y' : 'x', x, y)) return false;
   const scroller = path.find((element) => scrollsOn(element, axis));
   return !scroller || (along(direction, x, y) > 0 && atEdge(scroller, direction));
 }
@@ -169,7 +183,7 @@ export function claimsTouch(
 /** The end of a drag: its movement and its speed. */
 export interface SwipeRelease {
   readonly event: PointerEvent;
-  /** The movement from the start of the movement, in pixels. */
+  /** The movement of the drag, in pixels. */
   readonly x: number;
   readonly y: number;
   /** The speed of the drag from the press, in px/ms. */
@@ -186,12 +200,18 @@ export interface SwipeTrackerOptions {
   readonly axis: () => Axis;
   /** A press can start a swipe. A touch then waits for its claim. */
   press(event: PointerEvent): boolean;
-  /** At the first move of a touch 6 px from its start: the swipe takes the drag. */
+  /**
+   * At the first move of a touch 6 px from its start: the swipe takes the drag. Without it, the
+   * swipe takes each one.
+   */
   claim?(x: number, y: number): boolean;
   /** The movement starts at the first move for which this is true. */
   begins?(event: PointerEvent): boolean;
-  /** The tracker captures a mouse at its press, else at its first move. */
-  readonly captureAtPress?: boolean;
+  /**
+   * The drag counts from the press, and the tracker captures a mouse there. Else both are at the
+   * first move, so that a popup under the pointer does not jump.
+   */
+  readonly fromPress?: boolean;
   /** The swipe has the drag. */
   start(event: PointerEvent): void;
   move(x: number, y: number, event: PointerEvent): void;
@@ -210,7 +230,7 @@ interface Gesture {
   /** The touch decided who has the drag; `false`: the browser has it. */
   claimed: boolean | undefined;
   started: boolean;
-  /** The place where the movement starts. */
+  /** The place from which the movement counts. */
   originX: number;
   originY: number;
   moveTime: number | undefined;
@@ -308,8 +328,10 @@ export function useSwipeTracker(options: SwipeTrackerOptions) {
 
   function begin(current: Gesture, event: PointerEvent) {
     current.started = true;
-    current.originX = event.clientX;
-    current.originY = event.clientY;
+    if (!options.fromPress) {
+      current.originX = event.clientX;
+      current.originY = event.clientY;
+    }
     if (current.type !== 'touch' && !current.target.hasPointerCapture(current.id)) {
       capture(current.target, current.id);
     }
@@ -326,7 +348,7 @@ export function useSwipeTracker(options: SwipeTrackerOptions) {
       target,
       pressX: event.clientX,
       pressY: event.clientY,
-      claimed: event.pointerType === 'touch' && options.claim ? undefined : true,
+      claimed: event.pointerType === 'touch' ? undefined : true,
       started: false,
       originX: event.clientX,
       originY: event.clientY,
@@ -339,7 +361,9 @@ export function useSwipeTracker(options: SwipeTrackerOptions) {
       lastX: event.clientX,
       lastY: event.clientY,
     };
-    if (options.captureAtPress && event.pointerType !== 'touch') capture(target, event.pointerId);
+    if (!options.fromPress) return;
+    sample(gesture, event);
+    if (event.pointerType !== 'touch') capture(target, event.pointerId);
   }
 
   /** At 6 px from the start on one axis, a touch decides one time who has the drag. */
@@ -371,8 +395,7 @@ export function useSwipeTracker(options: SwipeTrackerOptions) {
     }
     const x = current.lastX - current.originX;
     const y = current.lastY - current.originY;
-    const axis = options.axis();
-    if (Math.abs(axis === 'x' ? x : y) > Math.abs(axis === 'x' ? y : x)) current.directed = true;
+    if (isOnAxis(options.axis(), x, y)) current.directed = true;
     sample(current, event);
     options.move(x, y, event);
     // A fast flick on a trackpad sends a move with no button before its `pointerup`.

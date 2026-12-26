@@ -205,6 +205,84 @@ describe('claimsTouch', () => {
     expect(claimsTouch(path, 'up', 0, 6)).toBe(false);
   });
 
+  // The container is 200 px wide and its content 1000 px, so the offsets have a range of 800 px. From
+  // right to left or in a reversed row, the content starts at the right edge, and the offsets go from
+  // 0 to -800. In a reversed row from right to left, it starts at the left edge.
+  const RTL = 'direction: rtl';
+  const REVERSED = 'display: flex';
+  it.each([
+    // Chromium gives a range of 800 px and stops at -799.
+    { name: 'a left edge with a fraction', css: RTL, width: 999.5, left: -800, x: 6, claims: true },
+    { name: 'the right edge', css: RTL, left: 0, x: -6, claims: true },
+    {
+      name: 'the right edge, 1 px from the left',
+      css: RTL,
+      width: 201,
+      left: 0,
+      x: 6,
+      claims: false,
+    },
+    { name: 'the middle', css: RTL, left: -400, x: 6, claims: false },
+    {
+      name: 'the left edge of a reversed row',
+      css: `${RTL}; ${REVERSED}`,
+      left: 0,
+      x: 6,
+      claims: true,
+    },
+    {
+      name: 'the right edge of a reversed row with a fraction',
+      // Chromium gives a range of 800 px and stops near 798.4.
+      css: `${RTL}; ${REVERSED}; width: 200.4px; zoom: 1.25`,
+      width: 999.5,
+      left: 800,
+      x: -6,
+      claims: true,
+    },
+    {
+      name: '2 px before the right edge of a reversed row',
+      css: `${RTL}; ${REVERSED}`,
+      left: 798,
+      x: -6,
+      claims: false,
+    },
+    {
+      name: 'the right edge of a reversed row, left to right',
+      css: REVERSED,
+      left: 0,
+      x: -6,
+      claims: true,
+    },
+    {
+      name: 'the middle of a reversed row, left to right',
+      css: REVERSED,
+      left: -400,
+      x: 6,
+      claims: false,
+    },
+  ])(
+    'takes a horizontal move only at the edge of a scroller: $name',
+    ({ css, width = 1000, left, x, claims }) => {
+      html(`<div id="viewport"><div id="scroller"
+        style="width: 200px; overflow-x: auto; flex-direction: row-reverse; ${css}">
+        <p id="target" style="width: ${width}px; flex-shrink: 0">Wide</p></div></div>`);
+      byId('scroller').scrollLeft = left;
+      expect(Math.abs(byId('scroller').scrollLeft - left)).toBeLessThan(2);
+      const path = pathOf(byId('target'), byId('viewport'));
+      expect(claimsTouch(path, x > 0 ? 'right' : 'left', x, 0)).toBe(claims);
+    },
+  );
+
+  it('takes a move down from a reversed column at its top only', () => {
+    html(`<div id="viewport"><div id="scroller"
+      style="${SCROLLER}; display: flex; flex-direction: column-reverse">
+      <p id="target" style="height: 200px; flex-shrink: 0">Long</p></div></div>`);
+    const path = pathOf(byId('target'), byId('viewport'));
+    expect(claimsTouch(path, 'down', 0, 6)).toBe(false);
+    byId('scroller').scrollTop = -1000;
+    expect(claimsTouch(path, 'down', 0, 6)).toBe(true);
+  });
+
   it('reads no scroller on the other axis', () => {
     html(`<div id="viewport"><div style="overflow-x: auto; width: 50px">
       <p id="target" style="width: 200px">Wide</p></div></div>`);
