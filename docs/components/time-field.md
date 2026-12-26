@@ -177,6 +177,12 @@ The reason of `valueChange`: `input-change` for typed text, `keyboard` for a key
 
 <ApiReference name="TimeField.Root.ChangeEventReason" />
 
+### TimeField.Root.CommitEventReason
+
+The reason of `valueCommitted`: `input-blur` when the focus leaves the field, `keyboard` for Enter, `clear-press` for a press on `TimeField.Clear`, and `input-change` for a fill of the form input.
+
+<ApiReference name="TimeField.Root.CommitEventReason" />
+
 ## Differences from Base UI
 
 <BaseUiDifferences />

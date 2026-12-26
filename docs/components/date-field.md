@@ -251,6 +251,12 @@ Outside a `Field`, `inputElement.validity.customError` is `true` for each of the
 
 </DemoSource>
 
+### Save the date when the entry ends
+
+`update:modelValue` comes at each digit that completes a date, so a typed 2027 gives the years 2, 20, 202 and 2027. Save the date at `valueCommitted`. It comes one time for each entry: when the focus leaves the field, at Enter, at a press on `DateField.Clear`, or after a fill of the browser. While only some segments are empty, the field commits nothing.
+
+<<< ./date-field/SaveAtCommit.vue{14}
+
 ### Render on the server
 
 Give the field a `locale`, or a `LocaleProvider` around it, with the locale of the page. The field does not read the locale of the visitor, so the server HTML and the first render of the browser agree. See [Dates and times](/handbook/dates-and-times#servers).
@@ -288,6 +294,12 @@ The units that the `granularity` prop takes.
 The reason of `valueChange`: `input-change` for typed text, `keyboard` for a key such as Up or Backspace, and `input-clear` for deletion by an input method.
 
 <ApiReference name="DateField.Root.ChangeEventReason" />
+
+### DateField.Root.CommitEventReason
+
+The reason of `valueCommitted`: `input-blur` when the focus leaves the field, `keyboard` for Enter, `clear-press` for a press on `DateField.Clear`, and `input-change` for a fill of the form input.
+
+<ApiReference name="DateField.Root.CommitEventReason" />
 
 ## Differences from Base UI
 

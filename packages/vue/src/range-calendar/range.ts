@@ -277,7 +277,7 @@ export function useRange(
     const details = createChangeEventDetails('drag', event);
     commitRange(range, details);
     // A drag completes a pick, also on the range that the value has.
-    if (!details.isCanceled) picker?.onPick(event);
+    if (!details.isCanceled) picker?.onPick(details);
   }
 
   return {

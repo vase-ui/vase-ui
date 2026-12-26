@@ -3,9 +3,13 @@ import { mergeProps, provide, useAttrs, watch } from 'vue';
 import { withTime } from '../common/date-time/temporal';
 import { useModel } from '../common/model';
 import { pickerControlKey } from '../common/picker/control';
+import { useFocusInPicker } from '../common/picker/focus';
 import { addPopupFocusTarget, usePickerPart, usePickerPopup } from '../common/picker/popup';
 import TimeClockRoot from '../time-clock/TimeClockRoot.vue';
-import type { TimeClockRootChangeEventDetails } from '../time-clock/types';
+import type {
+  TimeClockRootChangeEventDetails,
+  TimeClockRootCommitEventDetails,
+} from '../time-clock/types';
 import { nextView, type TimeClockView } from '../time-clock/views';
 import { injectTimePicker } from './root';
 import type {
@@ -32,6 +36,7 @@ const picker = injectTimePicker('Clock');
 const popup = usePickerPopup('Clock');
 const attrs = useAttrs();
 const part = usePickerPart();
+useFocusInPicker(picker, part.element);
 const shownView = useModel(() => props.view, props.defaultView);
 
 // An uncontrolled clock starts at its first view at each open, also in a popup that stays mounted.
@@ -65,9 +70,13 @@ function clockProps() {
     onValueChange: (value: TimePickerRootValue, details: TimeClockRootChangeEventDetails) =>
       picker.commit(value, details),
     // The view of the commit is the view before the commit shows the next one.
-    onValueCommitted: (_: TimePickerRootValue, details: { event: Event }) => {
+    onValueCommitted: (
+      _: TimePickerRootValue,
+      { reason, event }: TimeClockRootCommitEventDetails,
+    ) => {
+      picker.endEntry(reason, event);
       if (!nextView(shownView.value.value, root.granularity ?? 'minute') && picker.closeOnSelect) {
-        popup.closeAfterPick(details.event);
+        popup.closeAfterPick(event);
       }
     },
     'onUpdate:view': (next: TimeClockView) => {

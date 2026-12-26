@@ -11,6 +11,8 @@ export type {
   DateRangePickerPositionerState,
   DateRangePickerRootChangeEventDetails,
   DateRangePickerRootChangeEventReason,
+  DateRangePickerRootCommitEventDetails,
+  DateRangePickerRootCommitEventReason,
   DateRangePickerRootEmits,
   DateRangePickerRootGranularity,
   DateRangePickerRootOpenChangeEventDetails,

@@ -1,5 +1,8 @@
-import type { ChangeEventDetails } from '../common/changeEventDetails';
-import type { DateTimeFieldChangeEventReason } from '../common/date-time-field/field';
+import type { ChangeEventDetails, GenericEventDetails } from '../common/changeEventDetails';
+import type {
+  DateTimeFieldChangeEventReason,
+  DateTimeFieldCommitEventReason,
+} from '../common/date-time-field/field';
 import type { DateMatcher } from '../common/date-time/matchers';
 import type { DateValue } from '../common/date-time/temporal';
 import type { OwnedKeys } from '../common/picker/field';
@@ -33,6 +36,12 @@ export type DateRangePickerRootChangeEventReason =
 
 export type DateRangePickerRootChangeEventDetails =
   ChangeEventDetails<DateRangePickerRootChangeEventReason>;
+
+export type DateRangePickerRootCommitEventReason =
+  'day-press' | 'drag' | DateTimeFieldCommitEventReason;
+
+export type DateRangePickerRootCommitEventDetails =
+  GenericEventDetails<DateRangePickerRootCommitEventReason>;
 
 export type DateRangePickerRootOpenChangeEventReason = PopoverRootChangeEventReason;
 
@@ -153,6 +162,16 @@ export interface DateRangePickerRootEmits<Value extends DateValue = DateValue> {
    * the form and `clear()` of a field emit it with no `valueChange`.
    */
   'update:modelValue': [value: DateRangePickerRootValue<Value>];
+  /**
+   * The user ends an entry: the press or the drag that completes a range in the calendar, Enter, a
+   * press on `Clear` or a fill in a field, or the focus leaves the fields, the triggers and the
+   * popup. It comes only with a range that is not the last committed one, and not while a field
+   * has a part of its segments empty.
+   */
+  valueCommitted: [
+    value: DateRangePickerRootValue<Value>,
+    details: DateRangePickerRootCommitEventDetails,
+  ];
   /** The popup opens or closes. `details.cancel()` keeps it as it was. */
   openChange: [open: boolean, details: DateRangePickerRootOpenChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */

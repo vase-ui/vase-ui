@@ -22,6 +22,8 @@ export type {
   TimePickerPositionerState,
   TimePickerRootChangeEventDetails,
   TimePickerRootChangeEventReason,
+  TimePickerRootCommitEventDetails,
+  TimePickerRootCommitEventReason,
   TimePickerRootEmits,
   TimePickerRootGranularity,
   TimePickerRootOpenChangeEventDetails,

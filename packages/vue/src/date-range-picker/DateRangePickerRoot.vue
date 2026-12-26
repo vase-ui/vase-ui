@@ -8,6 +8,7 @@ import PopoverRoot from '../popover/PopoverRoot.vue';
 import { dateRangePickerKey, sameRange, useRangeControl } from './root';
 import type {
   DateRangePickerRootChangeEventDetails,
+  DateRangePickerRootCommitEventDetails,
   DateRangePickerRootEmits,
   DateRangePickerRootOpenChangeEventDetails,
   DateRangePickerRootProps,
@@ -43,6 +44,12 @@ const { picker, field, readClock } = usePicker<Range, DateValue>(props, {
     ),
   emitModel: (value) =>
     emit('update:modelValue', (value ?? EMPTY) as DateRangePickerRootValue<Value>),
+  emitCommit: (value, details) =>
+    emit(
+      'valueCommitted',
+      (value ?? EMPTY) as DateRangePickerRootValue<Value>,
+      details as DateRangePickerRootCommitEventDetails,
+    ),
   templateOf: ([start, end]) => start ?? end,
   same: sameRange,
   fallback: (today) =>

@@ -3,6 +3,8 @@ import type { AsProps } from '../common/element';
 import type {
   DateTimeFieldChangeEventDetails,
   DateTimeFieldChangeEventReason,
+  DateTimeFieldCommitEventDetails,
+  DateTimeFieldCommitEventReason,
   DateTimeFieldSegment,
   DateTimeFieldState,
 } from '../common/date-time-field/field';
@@ -17,6 +19,10 @@ export type TimeFieldRootGranularity = 'hour' | 'minute' | 'second';
 export type TimeFieldRootChangeEventReason = DateTimeFieldChangeEventReason;
 
 export type TimeFieldRootChangeEventDetails = DateTimeFieldChangeEventDetails;
+
+export type TimeFieldRootCommitEventReason = DateTimeFieldCommitEventReason;
+
+export type TimeFieldRootCommitEventDetails = DateTimeFieldCommitEventDetails;
 
 export interface TimeFieldRootState extends DateTimeFieldState {}
 
@@ -84,6 +90,12 @@ export interface TimeFieldRootEmits<Value extends TimeFieldRootValue = Temporal.
    * `v-model` uses it. A reset of the form and `clear()` emit it with no change event.
    */
   'update:modelValue': [value: Value | null];
+  /**
+   * The user ends an entry: the focus leaves the field, Enter, a press on `Clear` or a fill. It
+   * comes only with a value that is not the last committed one, and not while a part of the
+   * segments is empty.
+   */
+  valueCommitted: [value: Value | null, details: TimeFieldRootCommitEventDetails];
 }
 
 /**

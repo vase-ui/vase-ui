@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, HTMLAttributes } from 'vue';
-import type { ChangeEventDetails } from '../common/changeEventDetails';
+import type { ChangeEventDetails, GenericEventDetails } from '../common/changeEventDetails';
 import type { AsProps } from '../common/element';
 import type { TimeValue } from '../common/date-time/temporal';
 import type { OwnedKeys } from '../common/picker/field';
@@ -16,6 +16,7 @@ import type {
 import type {
   TimeClockRootCommitEventDetails,
   TimeClockRootChangeEventReason,
+  TimeClockRootCommitEventReason,
   TimeClockRootProps,
   TimeClockRootState,
   TimeClockRootViewChangeEventDetails,
@@ -23,6 +24,7 @@ import type {
 } from '../time-clock/types';
 import type {
   TimeFieldRootChangeEventReason,
+  TimeFieldRootCommitEventReason,
   TimeFieldRootGranularity,
   TimeFieldRootProps,
   TimeFieldRootState,
@@ -40,6 +42,11 @@ export type TimePickerRootChangeEventReason =
   TimeFieldRootChangeEventReason | TimeClockRootChangeEventReason;
 
 export type TimePickerRootChangeEventDetails = ChangeEventDetails<TimePickerRootChangeEventReason>;
+
+export type TimePickerRootCommitEventReason =
+  'item-press' | TimeFieldRootCommitEventReason | TimeClockRootCommitEventReason;
+
+export type TimePickerRootCommitEventDetails = GenericEventDetails<TimePickerRootCommitEventReason>;
 
 export type TimePickerRootOpenChangeEventReason = PopoverRootChangeEventReason;
 
@@ -144,6 +151,12 @@ export interface TimePickerRootEmits<Value extends TimePickerRootValue = Tempora
    * the form and `clear()` of a field emit it with no `valueChange`.
    */
   'update:modelValue': [value: Value | null];
+  /**
+   * The user ends an entry: a press on an item, a commit of the clock, Enter, a press on `Clear` or
+   * a fill in the field, or the focus leaves the field, the triggers and the popup. It comes only
+   * with a value that is not the last committed one, and not while a part of the segments is empty.
+   */
+  valueCommitted: [value: Value | null, details: TimePickerRootCommitEventDetails];
   /** The popup opens or closes. `details.cancel()` keeps it as it was. */
   openChange: [open: boolean, details: TimePickerRootOpenChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */

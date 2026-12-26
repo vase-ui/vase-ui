@@ -3,6 +3,8 @@
 import { expectType } from '#test-utils';
 import { DatePicker } from '@vase-ui/vue/date-picker';
 import { DateRangePicker } from '@vase-ui/vue/date-range-picker';
+import { DateField } from '@vase-ui/vue/date-field';
+import { TimeField } from '@vase-ui/vue/time-field';
 import { TimePicker } from '@vase-ui/vue/time-picker';
 
 const date = Temporal.PlainDate.from('2026-11-14');
@@ -21,6 +23,12 @@ type MaybeText = string | undefined;
         expectType<DatePicker.Root.ChangeEventDetails, typeof details>(details);
       }
     "
+    @value-committed="
+      (value, details) => {
+        expectType<Temporal.ZonedDateTime | null, typeof value>(value);
+        expectType<DatePicker.Root.CommitEventDetails, typeof details>(details);
+      }
+    "
     @open-change="
       (open, details) => expectType<DatePicker.Root.OpenChangeEventDetails, typeof details>(details)
     "
@@ -30,10 +38,40 @@ type MaybeText = string | undefined;
     @value-change="
       (value) => expectType<DateRangePicker.Root.Value<Temporal.PlainDate>, typeof value>(value)
     "
+    @value-committed="
+      (value, details) => {
+        expectType<DateRangePicker.Root.Value<Temporal.PlainDate>, typeof value>(value);
+        expectType<DateRangePicker.Root.CommitEventDetails, typeof details>(details);
+      }
+    "
   />
   <TimePicker.Root
     :default-value="time"
     @value-change="(value) => expectType<Temporal.PlainTime | null, typeof value>(value)"
+    @value-committed="
+      (value, details) => {
+        expectType<Temporal.PlainTime | null, typeof value>(value);
+        expectType<TimePicker.Root.CommitEventDetails, typeof details>(details);
+      }
+    "
+  />
+  <DateField.Root
+    :default-value="date"
+    @value-committed="
+      (value, details) => {
+        expectType<Temporal.PlainDate | null, typeof value>(value);
+        expectType<DateField.Root.CommitEventDetails, typeof details>(details);
+      }
+    "
+  />
+  <TimeField.Root
+    :default-value="time"
+    @value-committed="
+      (value, details) => {
+        expectType<Temporal.PlainTime | null, typeof value>(value);
+        expectType<TimeField.Root.CommitEventDetails, typeof details>(details);
+      }
+    "
   />
 
   <!-- @vue-expect-error The root owns the limits of the calendar. -->

@@ -1,5 +1,4 @@
-import { inject, mergeProps, provide, useAttrs, useId, watch } from 'vue';
-import { dateTimeFieldHostKey } from '../common/date-time-field/field';
+import { inject, mergeProps, useAttrs, useId, watch } from 'vue';
 import type { DateTimeFieldChangeEventDetails } from '../common/date-time-field/field';
 import { laterMinimum } from '../common/date-time-field/limits';
 import { useDeferredServerRender } from '../common/deferredServerRender';
@@ -12,10 +11,9 @@ import { injectDateRangePicker, type RangeEnd } from './root';
 export function useRangeField(end: RangeEnd, part: string) {
   const picker = injectDateRangePicker(part);
   const attrs = useAttrs();
-  const field = usePickerField(picker, part);
   // `aria-labelledby` of the group can name the group itself, and so its `aria-label`.
   const groupId = useId();
-  provide(dateTimeFieldHostKey, { groupId });
+  const field = usePickerField(picker, part, groupId);
   // The label of a `Field` can come after the picker.
   if (inject(fieldKey, null)) useDeferredServerRender();
 

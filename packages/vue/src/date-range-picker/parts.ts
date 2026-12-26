@@ -17,6 +17,8 @@ import type {
   DateRangePickerPositionerState,
   DateRangePickerRootChangeEventDetails,
   DateRangePickerRootChangeEventReason,
+  DateRangePickerRootCommitEventDetails,
+  DateRangePickerRootCommitEventReason,
   DateRangePickerRootEmits,
   DateRangePickerRootGranularity,
   DateRangePickerRootOpenChangeEventDetails,
@@ -44,6 +46,8 @@ export namespace Root {
   export type Granularity = DateRangePickerRootGranularity;
   export type ChangeEventReason = DateRangePickerRootChangeEventReason;
   export type ChangeEventDetails = DateRangePickerRootChangeEventDetails;
+  export type CommitEventReason = DateRangePickerRootCommitEventReason;
+  export type CommitEventDetails = DateRangePickerRootCommitEventDetails;
   export type OpenChangeEventReason = DateRangePickerRootOpenChangeEventReason;
   export type OpenChangeEventDetails = DateRangePickerRootOpenChangeEventDetails;
 }

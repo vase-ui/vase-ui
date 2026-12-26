@@ -3,6 +3,7 @@ import {
   inject,
   mergeProps,
   nextTick,
+  onScopeDispose,
   provide,
   shallowReactive,
   shallowRef,
@@ -38,12 +39,15 @@ import { byDocumentOrder } from '../element';
 import { getNumberFormat } from '../formatNumber';
 import { useFormReset } from '../formEvents';
 import { useModel } from '../model';
+import { useValueCommit } from '../valueCommit';
 import { visuallyHiddenInput } from '../visuallyHidden';
 import {
   dateTimeFieldHostKey,
   dateTimeFieldKey,
   stateAttributes,
   type DateTimeFieldChangeEventDetails,
+  type DateTimeFieldCommitEventDetails,
+  type DateTimeFieldCommitEventReason,
   type DateTimeFieldGranularity,
   type DateTimeFieldSegment,
   type DateTimeFieldState,
@@ -156,6 +160,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
   inputElement: Readonly<Ref<HTMLInputElement | null>>;
   emitChange(value: Value | null, details: DateTimeFieldChangeEventDetails): void;
   emitModel(value: Value | null): void;
+  emitCommit(value: Value | null, details: DateTimeFieldCommitEventDetails): void;
 }) {
   const { family, props, attrs, inputElement } = options;
   const field = inject(fieldKey, null);
@@ -273,6 +278,13 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
       value.value === null &&
       editableTypes.value.some((type) => entryNumbers.value?.[type] !== undefined),
   );
+  const commit = useValueCommit<Value | null, DateTimeFieldCommitEventReason>({
+    value,
+    same: sameTemporal,
+    partial: () => hasDraft.value,
+    emit: (next, details) => options.emitCommit(next, details),
+  });
+  if (host) onScopeDispose(host.addPartial(() => hasDraft.value));
 
   // The numbers of an empty segment at an arrow key, and the era of a typed year: those of
   // `referenceDate`, else of today at midnight. Only a key reads today.
@@ -385,6 +397,11 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     if (entry.value?.result) entry.value = null;
   }
 
+  function endEntry(reason: DateTimeFieldCommitEventReason, event: Event) {
+    commit.end(reason, event);
+    host?.endEntry(reason, event);
+  }
+
   // A parent can write the result in a later task. A partial entry needs an empty field.
   watch(
     [value, entry],
@@ -400,6 +417,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     if (sameTemporal(next, value.value)) return true;
     options.emitChange(next, details);
     if (details.isCanceled) return false;
+    commit.change(next);
     model.setOwn(next);
     options.emitModel(next);
     // A controlled parent answers in its next render.
@@ -660,6 +678,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
       model.setOwn(reset);
       options.emitModel(reset);
     }
+    commit.drop();
     field?.onReset();
   });
 
@@ -722,7 +741,10 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     },
     setDayPeriod: (dayPeriod, details) =>
       applyNumbers({ ...numbers.value, dayPeriod }, details, entry.value?.result != null),
-    onEnter: finishEntry,
+    onEnter(event) {
+      finishEntry();
+      endEntry('keyboard', event);
+    },
     spin,
     paste(text, event) {
       const parsed = parseText(text.trim(), true);
@@ -732,6 +754,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
       if (!value.value && !hasDraft.value) return;
       if (value.value && !change(null, createChangeEventDetails('clear-press', event))) return;
       entry.value = null;
+      endEntry('clear-press', event);
       focusSegment(orderedSegments()[0]);
     },
     addSegment(element, type) {
@@ -751,6 +774,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     // A move of the focus inside the group, such as to `Clear`, is no leave.
     if (!options.element.value?.contains(event.relatedTarget as Node | null)) {
       finishEntry();
+      commit.end('input-blur', event);
       field?.onLeave(event.target as Element);
     }
   }
@@ -811,9 +835,11 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     /** Empties each segment. `update:modelValue` follows when the field had a value. */
     clear() {
       entry.value = null;
-      if (value.value === null) return;
-      model.setOwn(null);
-      options.emitModel(null);
+      if (value.value !== null) {
+        model.setOwn(null);
+        options.emitModel(null);
+      }
+      commit.drop();
     },
   };
 
@@ -829,6 +855,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
         const parsed = parseText(text, false);
         if (parsed) applyNumbers(parsed, details);
       }
+      endEntry('input-change', event);
     }
     // The input shows the value of the field again, also after a value that the parent refused.
     void nextTick(() => {

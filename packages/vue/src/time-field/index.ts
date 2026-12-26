@@ -10,6 +10,8 @@ export type {
   TimeFieldLiteralState,
   TimeFieldRootChangeEventDetails,
   TimeFieldRootChangeEventReason,
+  TimeFieldRootCommitEventDetails,
+  TimeFieldRootCommitEventReason,
   TimeFieldRootEmits,
   TimeFieldRootGranularity,
   TimeFieldRootProps,
