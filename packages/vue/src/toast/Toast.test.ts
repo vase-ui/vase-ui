@@ -1012,7 +1012,7 @@ describe('enter and leave', () => {
         expect(document.activeElement).toHaveTextContent('Undo');
         const stopListening = listenForAnnouncements();
         await userEvent.keyboard('{Enter}');
-        expect(document.activeElement).toBe(f6 ? byId('toast-before') : viewport());
+        expect(document.activeElement).toBe(byId('toast-before'));
         await userEvent.keyboard('{Tab}');
         expect(leaving.isConnected).toBe(true);
         expect(document.activeElement).toBe(byId('toast-after'));
@@ -1805,6 +1805,25 @@ describe('the keys', () => {
       },
     );
 
+    // Firefox can scroll to a focus from Tab later than the next key, so the case presses no key.
+    test('leaves the focus on no element with no scroll', async () => {
+      // With the toast out of the flow, its removal does not move the page.
+      style('body { height: 5000px } [data-id] { position: absolute }');
+      const { manager } = await mountToasts({ inPlace: true });
+      await added(manager, { id: 'a', title: 'A' });
+      byId('toast-before').focus({ preventScroll: true });
+      toastRoot('a')!.focus({ preventScroll: true });
+      byId('toast-before').remove();
+      window.scrollTo(0, 3000);
+      const scrolled = window.scrollY;
+      expect(scrolled).toBeGreaterThan(0);
+      manager.close();
+      expect(document.activeElement).toBe(document.body);
+      // WebKit scrolls to a focus a few milliseconds after the call.
+      await wait(100);
+      expect(window.scrollY).toBe(scrolled);
+    });
+
     test('moves the focus to the other toast and then to the element that had it', async () => {
       const { manager } = await mountToasts({ inPlace: true });
       await addedWithAction(manager, { id: 'a' }, { id: 'b' });
@@ -1842,18 +1861,59 @@ describe('the keys', () => {
       expect(document.activeElement).toBe(byId('toast-after'));
     });
 
-    test('leaves the focus on no element when the focus came into the viewport from no element', async () => {
+    test.each([
+      {
+        name: 'a call of `focus()`',
+        enter: () => {
+          toastRoot('a')!.focus();
+          return Promise.resolve();
+        },
+      },
+      {
+        name: 'F6',
+        enter: async () => {
+          await pressF6();
+          await userEvent.keyboard('{Tab}');
+        },
+      },
+    ])(
+      'leaves the focus on no element when $name moved it into the viewport from no element, and Tab goes on after the viewport',
+      async ({ enter }) => {
+        const { manager } = await mountToasts({ inPlace: true });
+        firstControl();
+        await addedWithAction(manager, { id: 'a' });
+        byId('toast-before').focus();
+        await userEvent.keyboard('{Tab}');
+        (document.activeElement as HTMLElement).blur();
+        await enter();
+        await userEvent.keyboard('{Tab}');
+        expect(document.activeElement).toHaveTextContent('Undo');
+        await userEvent.keyboard('{Enter}');
+        expect(manager.toasts.value).toEqual([]);
+        expect(document.activeElement).toBe(document.body);
+        await waitFor(() => expect(toastRoot('a')).toBe(null));
+        await userEvent.keyboard('{Tab}');
+        expect(document.activeElement).toBe(byId('toast-after'));
+      },
+    );
+
+    test('after a close whose origin of F6 cannot take the focus, the next close gives the focus back to the element that had it before the next toast', async () => {
       const { manager } = await mountToasts({ inPlace: true });
+      const origin = byId('toast-before') as HTMLInputElement;
       await addedWithAction(manager, { id: 'a' });
-      byId('toast-before').focus();
-      await userEvent.keyboard('{Tab}');
-      (document.activeElement as HTMLElement).blur();
-      toastRoot('a')!.focus();
-      await userEvent.keyboard('{Tab}');
+      origin.focus();
+      await pressF6();
+      origin.disabled = true;
+      manager.close();
+      expect(document.activeElement).toBe(document.body);
+      origin.disabled = false;
+      await addedWithAction(manager, { id: 'b' });
+      byId('toast-after').focus();
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
       expect(document.activeElement).toHaveTextContent('Undo');
       await userEvent.keyboard('{Enter}');
       expect(manager.toasts.value).toEqual([]);
-      expect(document.activeElement).toBe(document.body);
+      expect(document.activeElement).toBe(byId('toast-after'));
     });
 
     test('gives the focus back to the element that had it, also after the window lost the focus and got it back', async () => {
@@ -1913,6 +1973,27 @@ describe('the keys', () => {
       await flushMicrotasks();
       expect(document.activeElement).toBe(document.body);
     });
+
+    test.each([
+      { name: 'that opens after the close of the last one', props: {}, opens: true },
+      { name: 'that was inert at the close', props: { provider: { limit: 1 } }, opens: false },
+    ])(
+      'the timer of a toast $name runs when the close leaves the focus on no element',
+      async ({ props, opens }) => {
+        const { manager } = await mountToasts({ ...props, inPlace: true });
+        if (!opens) await added(manager, { id: 'other', title: 'Other' });
+        await addedWithAction(manager, { id: 'a' });
+        byId('toast-before').focus();
+        await userEvent.keyboard('{Tab}{Tab}');
+        expect(document.activeElement).toHaveTextContent('Undo');
+        byId('toast-before').remove();
+        await userEvent.keyboard('{Enter}');
+        expect(document.activeElement).toBe(document.body);
+        if (opens) manager.add({ id: 'other', timeout: 100 });
+        else manager.update('other', { timeout: 100 });
+        await waitFor(() => expect(manager.toasts.value).toEqual([]));
+      },
+    );
 
     test('gives the focus back to the element that had it before Tab to a toast of high priority', async () => {
       const { manager } = await mountToasts({ inPlace: true });
@@ -2736,6 +2817,7 @@ describe('the names and the announcements', () => {
     expect(document.activeElement).toBe(toastRoot('first'));
     manager.close();
     await nextTick();
+    viewport().focus();
     expect(viewport().matches(':focus-visible')).toBe(true);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     manager.add({ id: 'next', title: 'Next', priority: 'high', timeout: 150 });
@@ -3651,7 +3733,7 @@ describe('the names and the announcements', () => {
     );
 
     test.each(['file', undefined])(
-      'the last close(%s) after F6 restores focus or keeps it on the viewport',
+      'the last close(%s) after F6 gives the focus back, or leaves it on no element when the origin is disabled',
       async (id) => {
         const { manager } = await mountToasts();
         const origin = byId('toast-before') as HTMLInputElement;
@@ -3663,7 +3745,7 @@ describe('the names and the announcements', () => {
           origin.disabled = disabled;
           manager.close(id);
           await nextTick();
-          expect(document.activeElement).toBe(disabled ? viewport() : origin);
+          expect(document.activeElement).toBe(disabled ? document.body : origin);
         }
       },
     );

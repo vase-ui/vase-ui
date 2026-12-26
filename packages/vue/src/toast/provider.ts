@@ -59,9 +59,10 @@ export interface ToastViewportOfProvider {
   portal(): ToastPortal | null;
   readonly element: HTMLElement | null;
   /**
-   * Restores the F6 origin. With toasts left, the point of entry can also take the focus.
+   * Moves the focus out of the viewport: to the origin of F6, else to the element that had it before
+   * it came in, else to no element.
    */
-  returnFocus(): boolean;
+  returnFocus(): void;
   restoreFocus(): void;
 }
 
@@ -316,7 +317,7 @@ export function useToastProvider(
     if (focusRecord(records)) return;
     const region = viewport.value?.element;
     if (!current.length && region && contains(region, activeElement(region.ownerDocument))) {
-      if (!viewport.value?.returnFocus()) region.focus({ preventScroll: true });
+      viewport.value?.returnFocus();
     } else {
       moveFocus(element, id === undefined ? null : before.slice(index + 1));
     }
@@ -339,9 +340,7 @@ export function useToastProvider(
           .find((element) => element && !element.inert)
       : null;
     if (next) next.focus();
-    // Firefox and WebKit send no `focusout` when the focused element leaves the document, so the
-    // viewport keeps its focus state (test/measurements/toast.test.ts).
-    else if (!viewport.value?.returnFocus()) (active as HTMLElement).blur();
+    else viewport.value?.returnFocus();
   }
 
   function takeFocus(id: string, target: HTMLElement) {
