@@ -88,4 +88,10 @@ defineProps({
 .menu-filter-fade-leave-to {
   opacity: 0;
 }
+/* A kept popup that leaves with CSS on `[hidden]`. */
+.menu-filter-kept[hidden] {
+  display: block;
+  opacity: 0;
+  transition: opacity 10s linear;
+}
 </style>

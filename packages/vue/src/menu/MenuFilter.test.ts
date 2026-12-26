@@ -3,7 +3,7 @@ import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { MenuFilterProviderChangeEventDetails } from '@vase-ui/vue/menu';
 import MenuFilterParts from '../../test/fixtures/MenuFilterParts.vue';
-import { mount } from '../../test/render';
+import { mount, submitsPrevented } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
 type Props = Record<string, unknown>;
@@ -20,8 +20,8 @@ const shown = () =>
 const highlighted = () =>
   document.querySelector('[data-highlighted][data-key]')?.getAttribute('data-key') ?? null;
 
-async function mountFilter(setup: Props = {}) {
-  const result = mount(MenuFilterParts, setup);
+async function mountFilter(setup: Props = {}, container?: HTMLElement) {
+  const result = mount(MenuFilterParts, setup, container);
   await nextTick();
   const trigger = result.root.querySelector<HTMLElement>('[data-testid="trigger"]')!;
   return { ...result, trigger };
@@ -637,6 +637,20 @@ describe('more of the filter', () => {
     );
     await nextTick();
     expect(log).toEqual(['true trigger-press']);
+    expect(popup()).not.toBe(null);
+  });
+
+  test('Enter with no highlighted item sends no form around a disabled portal', async () => {
+    const form = document.body.appendChild(document.createElement('form'));
+    onTestFinished(() => form.remove());
+    form.innerHTML = '<button>Save</button>';
+    const { trigger } = await mountFilter({ portal: { disabled: true } }, form);
+    await userEvent.click(trigger);
+    await waitFor(() => expect(active()).toBe(input()));
+    expect(form).toContainElement(input());
+    expect(highlighted()).toBe(null);
+    await userEvent.keyboard('{Enter}');
+    expect(submitsPrevented).toEqual([]);
     expect(popup()).not.toBe(null);
   });
 

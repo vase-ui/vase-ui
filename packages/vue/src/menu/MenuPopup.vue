@@ -6,6 +6,7 @@ import { layersAbove } from '../popup/layer';
 import { usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge } from '../popup/viewport';
+import PopupContent from '../popup/PopupContent.vue';
 import { groupItemsKey } from './filter';
 import { injectMenu, injectPositioner } from './root';
 import type { MenuPopupProps, MenuPopupState } from './types';
@@ -29,13 +30,22 @@ const { element, setElement } = useElement<HTMLElement>();
 
 const { entered, shown: popupShown } = usePopupPart(root, element);
 const shown = computed(() => popupShown.value || menu.childLeaving);
-const state = computed<MenuPopupState>(() => ({
-  open: root.open,
-  side: placement.side.value,
-  align: placement.align.value,
+// The content reads only the values that it uses, so a close does not render it.
+const state: MenuPopupState = {
+  get open() {
+    return root.open;
+  },
+  get side() {
+    return placement.side.value;
+  },
+  get align() {
+    return placement.align.value;
+  },
   nested: menu.kind === 'submenu',
-  instant: root.instant,
-}));
+  get instant() {
+    return root.instant;
+  },
+};
 
 const elementId = computed(() => givenId(props.id) ?? generatedId);
 
@@ -82,8 +92,9 @@ function elementProps() {
         role === 'presentation' || named ? undefined : root.activeTriggerId || undefined,
       'aria-orientation':
         role === 'menu' && menu.orientation === 'horizontal' ? 'horizontal' : undefined,
-      'data-side': state.value.side,
-      'data-align': state.value.align,
+      'data-side': state.side,
+      'data-align': state.align,
+      'data-nested': state.nested ? '' : undefined,
       'data-instant': root.instant,
       // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
       hidden: closed && root.keepMounted && !menu.childLeaving ? true : undefined,
@@ -114,9 +125,9 @@ submenu in it leaves. -->
     />
   </template>
   <component :is="as" v-else-if="as" v-show="shown" v-bind="elementProps()" :ref="setElement">
-    <slot v-if="entered" :state="state" />
+    <PopupContent v-if="entered"><slot :state="state" /></PopupContent>
   </component>
   <div v-else v-show="shown" v-bind="elementProps()" :ref="setElement">
-    <slot v-if="entered" :state="state" />
+    <PopupContent v-if="entered"><slot :state="state" /></PopupContent>
   </div>
 </template>

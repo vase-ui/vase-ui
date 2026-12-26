@@ -1,6 +1,7 @@
 import {
   computed,
   inject,
+  nextTick,
   onScopeDispose,
   provide,
   shallowReactive,
@@ -71,7 +72,8 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
   const textVersion = shallowRef(0);
   const keyFocus = shallowRef(false);
   const focused = shallowRef(false);
-  const pointerHighlight = shallowRef(false);
+  /** A key gave the highlight to its item. */
+  const keyHighlight = shallowRef(false);
   let pointerFocus = false;
   const query = computed(() => provider.query.trim());
   let menu: MenuContext | undefined;
@@ -96,7 +98,7 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
       return provider.query;
     },
     get inputHighlighted() {
-      return keyFocus.value && (!menu?.list.highlighted || pointerHighlight.value);
+      return keyFocus.value && !(menu?.list.highlighted && keyHighlight.value);
     },
     get inputFocused() {
       return focused.value;
@@ -114,7 +116,11 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
       items.add(shown);
       return () => items.delete(shown);
     },
-    setQuery: (value, reason, event) => provider.setQuery(value, reason, event),
+    setQuery(value, reason, event) {
+      // With `autoHighlight`, a typed text gives the highlight, as a key does.
+      keyHighlight.value = true;
+      return provider.setQuery(value, reason, event);
+    },
     onInputKeydown(event) {
       const element = input.value;
       if (!menu || !element || event.defaultPrevented || isComposing(event)) return;
@@ -123,11 +129,11 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
       const highlighted = list.highlighted;
       const horizontal = menu.orientation === 'horizontal';
       // Enter clicks the highlighted item with its modifiers, as on an item that has the focus, so
-      // Ctrl+Enter on a link item opens a new tab.
+      // Ctrl+Enter on a link item opens a new tab. With no highlighted item, it submits no form
+      // around the menu.
       if (event.key === 'Enter') {
-        if (!highlighted) return;
         event.preventDefault();
-        press(highlighted.element, event);
+        if (highlighted) press(highlighted.element, event);
         return;
       }
       // Shift with an arrow key, Home or End selects text.
@@ -229,7 +235,7 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
       return pointerFocus;
     },
     noteHighlight(reason) {
-      pointerHighlight.value = reason === 'pointer';
+      if (reason !== 'none') keyHighlight.value = reason === 'keyboard';
     },
     connect(context) {
       menu = context;
@@ -238,6 +244,7 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
       watch(
         query,
         () => {
+          if (!root.open) return;
           const auto = provider.autoHighlight;
           if (auto === 'always' || (auto && query.value !== '')) highlightFirst();
           else list.highlight(null, 'none');
@@ -262,15 +269,35 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
         },
         { flush: 'post' },
       );
-      // The query goes back when the popup left the DOM, at the close of a kept popup, and when
-      // the menu unmounts, as a submenu in the popup of its parent does.
+      // The query of an open goes back one time: when the leave of its popup ends, or before that at
+      // the next open, or when the menu unmounts, as a submenu in the popup of its parent does.
+      let used = false;
       const reset = () => {
-        if (provider.query !== '') provider.setQuery('', 'popup-close', new Event('vase-ui'));
+        if (used && provider.query !== '') {
+          provider.setQuery('', 'popup-close', new Event('vase-ui'));
+        }
+        used = false;
       };
       watch(
-        () => !root.open && (root.keepMounted || !root.popup),
-        (gone) => {
-          if (gone) reset();
+        () => root.open,
+        (open) => {
+          if (!open) return;
+          reset();
+          used = true;
+          keyHighlight.value = false;
+        },
+        { immediate: true },
+      );
+      // A popup with a `<Transition>` leaves the DOM at the end of its leave. A kept popup gets
+      // `hidden`, and CSS on `[hidden]` can animate its leave.
+      watch(
+        () => !root.open && (root.keepMounted ? !context.childLeaving : !root.popup),
+        async (gone) => {
+          if (!gone) return;
+          await nextTick();
+          const animations = root.popup?.getAnimations() ?? [];
+          await Promise.allSettled(animations.map((animation) => animation.finished));
+          if (!root.open) reset();
         },
       );
       onScopeDispose(reset);
