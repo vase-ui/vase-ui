@@ -3,6 +3,7 @@ import { computed, mergeProps, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { styleDisableScrollbar, useStyleDisableScrollbar } from '../common/styles';
+import PopupContent from '../popup/PopupContent.vue';
 import { injectSelectPositioner, injectSelectRoot } from './root';
 import type { SelectListProps, SelectListState } from './types';
 
@@ -85,9 +86,9 @@ defineExpose({ element });
     :state="state"
   />
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
-    <slot :state="state" />
+    <PopupContent><slot :state="state" /></PopupContent>
   </component>
   <div v-else v-bind="elementProps()" :ref="setElement">
-    <slot :state="state" />
+    <PopupContent><slot :state="state" /></PopupContent>
   </div>
 </template>

@@ -1,11 +1,11 @@
 import { describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
-import { nextTick, reactive } from 'vue';
+import { nextTick, reactive, watch } from 'vue';
 import type {
   SelectRootChangeEventDetails,
   SelectRootOpenChangeEventDetails,
 } from '@vase-ui/vue/select';
-import { nextEvent } from '../../test/animation';
+import { finishAnimations, nextEvent } from '../../test/animation';
 import SelectArrowsInTransition from '../../test/fixtures/SelectArrowsInTransition.vue';
 import SelectInField from '../../test/fixtures/SelectInField.vue';
 import SelectInPopover from '../../test/fixtures/SelectInPopover.vue';
@@ -702,6 +702,21 @@ describe('press, drag, release', () => {
     expect(log).toContain('openChange false cancel-open');
   });
 
+  test('a release outside after Escape and a new open with a key keeps the popup open', async () => {
+    await mountSelect();
+    const { release } = await holdPress(trigger());
+    await opened();
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    await userEvent.keyboard('{ArrowDown}');
+    await opened();
+    const outside = centerOf(document.getElementById('outside')!);
+    await userEvent.pointer({ coords: outside });
+    await release(outside);
+    await wait(50);
+    expect(shown(popup())).toBe(true);
+  });
+
   test('a release outside the view closes it with cancel-open', async () => {
     const log: string[] = [];
     await mountSelect({ root: rootEvents(log) });
@@ -908,6 +923,23 @@ describe('the open list', () => {
     expect(document.activeElement).toBe(trigger());
   });
 
+  test('Shift+Tab during the leave after Escape goes to the element before the trigger', async () => {
+    const before = document.body.appendChild(document.createElement('button'));
+    onTestFinished(() => before.remove());
+    mount(SelectInTransition, { popup: { style: 'transition-duration: 100s' } });
+    await nextTick();
+    trigger().focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await focused(() => popup().querySelector('[role="option"]'));
+    await finishAnimations(popup());
+    await userEvent.keyboard('{Escape}{Shift>}{Tab}{/Shift}');
+    expect(popup()).toHaveClass('pop-leave-active');
+    expect(document.activeElement).toBe(before);
+    await finishAnimations(popup());
+    await closed();
+    expect(document.activeElement).toBe(before);
+  });
+
   test('Escape closes the popup and the focus goes back to the trigger', async () => {
     await mountSelect();
     trigger().focus();
@@ -940,6 +972,57 @@ describe('the first focus', () => {
     await userEvent.click(trigger());
     await focused(() => item('banana'));
     expect(item('banana')).toHaveAttribute('data-highlighted', '');
+  });
+
+  test.each([
+    { name: 'a listener of openChange', watched: false },
+    { name: 'a post watcher of open', watched: true },
+  ])('the item of the value that $name sets, and Enter keeps that value', async ({ watched }) => {
+    const changes: unknown[] = [];
+    const root = reactive<Props>({
+      modelValue: 'apple',
+      open: false,
+      onValueChange: (value: unknown) => changes.push(value),
+      onOpenChange: (open: boolean) => {
+        if (!watched) setValue(open);
+      },
+      'onUpdate:open': (open: boolean) => (root.open = open),
+    });
+    function setValue(open: unknown) {
+      if (open) root.modelValue = 'cherry';
+    }
+    if (watched) onTestFinished(watch(() => root.open, setValue, { flush: 'post' }));
+    await mountSelect({ root });
+    trigger().focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await focused(() => item('cherry'));
+    expect(item('cherry')).toHaveAttribute('data-highlighted', '');
+    await userEvent.keyboard('{Enter}');
+    await closed();
+    expect(changes).toEqual([]);
+    expect(valueText()).toBe('cherry');
+  });
+
+  test('the item of the value that a listener of openChange sets at an open during the leave', async () => {
+    const option = (value: string) =>
+      popup().querySelectorAll<HTMLElement>('[role="option"]')[value === 'a' ? 0 : 1]!;
+    const root = reactive<Props>({
+      modelValue: 'a',
+      onOpenChange: (open: boolean) => {
+        if (open) root.modelValue = root.modelValue === 'b' ? 'a' : 'b';
+      },
+    });
+    mount(SelectInTransition, { root, popup: { style: 'transition-duration: 100s' } });
+    await nextTick();
+    trigger().focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await focused(() => option('b'));
+    await userEvent.keyboard('{Escape}');
+    expect(popup()).toHaveClass('pop-leave-active');
+    await userEvent.keyboard('{ArrowDown}');
+    await focused(() => option('a'));
+    expect(option('a')).toHaveAttribute('data-highlighted', '');
+    await finishAnimations(popup());
   });
 
   test('with multiple, the first selected item in the document', async () => {
@@ -1079,16 +1162,68 @@ describe('items that leave', () => {
     expect(item('leek')).toHaveAttribute('aria-selected', 'true');
   });
 
-  describe('in a list with the index as its key', () => {
-    const valueKinds = [
-      { name: 'a string', toValue: (id: string): unknown => id, props: {} },
-      {
-        name: 'an object with isItemEqualToValue',
-        toValue: (id: string): unknown => ({ id }),
-        props: { isItemEqualToValue: (a: { id: string }, b: { id: string }) => a.id === b.id },
-      },
-    ];
+  const valueKinds = [
+    { name: 'a string', toValue: (id: string): unknown => id, props: {} },
+    {
+      name: 'an object with isItemEqualToValue',
+      toValue: (id: string): unknown => ({ id }),
+      props: { isItemEqualToValue: (a: { id: string }, b: { id: string }) => a.id === b.id },
+    },
+  ];
 
+  describe('a refetch that gives each item a new element', () => {
+    let fetches = 0;
+
+    /** A select with the value `bob`. Each fetch gives the items other keys. */
+    async function mountFetched({
+      toValue,
+      props,
+      multiple,
+    }: Pick<(typeof valueKinds)[number], 'toValue' | 'props'> & { multiple: boolean }) {
+      const fetchItems = (names: string[]) => {
+        fetches += 1;
+        return names.map((name) => ({
+          value: toValue(name),
+          text: name,
+          key: `${fetches}-${name}`,
+          attrs: { id: name },
+        }));
+      };
+      const log: string[] = [];
+      const items = reactive(fetchItems(['alice', 'bob', 'carol']));
+      const defaultValue = multiple ? [toValue('bob')] : toValue('bob');
+      await mountSelect({ root: rootEvents(log, { ...props, multiple, defaultValue }), items });
+      trigger().focus();
+      await waitFor(() => expect(option('bob')).not.toBe(null));
+      const refetch = async (...names: string[]) => {
+        const last = option('alice');
+        items.splice(0, items.length, ...fetchItems(names));
+        await wait(10);
+        expect(option('alice')).not.toBe(last);
+      };
+      return { log, refetch };
+    }
+    const option = (name: string) => document.getElementById(name);
+
+    test.each(
+      valueKinds.flatMap((kind) => [
+        { ...kind, multiple: false, empty: 'null' },
+        { ...kind, multiple: true, empty: '[]' },
+      ]),
+    )(
+      'keeps $name that comes again, and empties the value when it does not: multiple $multiple',
+      async ({ empty, ...setup }) => {
+        const { log, refetch } = await mountFetched(setup);
+        await refetch('alice', 'bob', 'carol');
+        expect(log).toEqual([]);
+        expect(option('bob')).toHaveAttribute('aria-selected', 'true');
+        await refetch('alice', 'carol');
+        expect(log).toEqual([`valueChange ${empty} none`, `update ${empty}`]);
+      },
+    );
+  });
+
+  describe('in a list with the index as its key', () => {
     async function mountList(root: Props, toValue: (id: string) => unknown) {
       const toItem = (id: string) => ({ value: toValue(id), text: id });
       const items = reactive(['apple', 'banana', 'cherry'].map(toItem));
@@ -1225,6 +1360,14 @@ describe('items that leave', () => {
       expect(valueText()).toBe('');
     });
 
+    test('a parent that keeps a value whose item left gets one change', async () => {
+      const { log, refetch } = await mountPeople({ multiple: false, controlled: true });
+      await refetch('Alice', 'Carol');
+      await refetch('Alice', 'Carol', 'Dave');
+      expect(log).toEqual(['valueChange null none', 'update null']);
+      expect(valueText()).toBe('Bob');
+    });
+
     test('keeps the highlight of the user when the parent gives the new object as the value', async () => {
       const setup = { multiple: false, controlled: true, open: true };
       const { log, root, items, refetch } = await mountPeople(setup);
@@ -1283,20 +1426,38 @@ describe('an item that comes to the value of an open list', () => {
     expect(two).toHaveAttribute('data-highlighted', '');
   });
 
-  test('leaves the highlight of the user when it was in the list before', async () => {
+  test.each([
+    { name: 'a select', multiple: false, last: 'd', next: 'b' },
+    { name: 'a select with multiple', multiple: true, last: ['d'], next: ['b'] },
+  ])('leaves the highlight of the user when it was in the list of $name before', async (setup) => {
+    const log: string[] = [];
     const items = reactive(itemsOf('a', 'b', 'c', 'd'));
-    const root = reactive<Props>({ modelValue: 'd' });
+    const root = rootEvents(log, { modelValue: setup.last, multiple: setup.multiple });
     await mountSelect({ root, items });
     await userEvent.click(trigger());
     await focused(() => item('d'));
     await userEvent.keyboard('{Home}');
     await focused(() => item('a'));
-    root.modelValue = 'b';
+    log.length = 0;
+    root.modelValue = setup.next;
     items.splice(2, 2);
     await wait(10);
+    expect(log).toEqual([]);
     expect(item('b')).toHaveAttribute('aria-selected', 'true');
     expect(document.activeElement).toBe(item('a'));
     expect(item('a')).toHaveAttribute('data-highlighted', '');
+  });
+
+  test('leaves the highlight of the user when the parent gives the value of an item of the list', async () => {
+    const root = reactive<Props>({ modelValue: 'z' });
+    await mountSelect({ root, items: itemsOf('a', 'b') });
+    trigger().focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await focused(() => item('a'));
+    root.modelValue = 'b';
+    await wait(10);
+    expect(item('b')).toHaveAttribute('aria-selected', 'true');
+    expect(document.activeElement).toBe(item('a'));
   });
 
   test('leaves the focus on an element outside the popup', async () => {

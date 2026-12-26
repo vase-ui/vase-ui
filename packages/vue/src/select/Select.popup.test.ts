@@ -682,6 +682,49 @@ describe('the renders', () => {
     expect(renders.trigger ?? 0).toBe(0);
     expect(renders.value ?? 0).toBe(0);
   });
+
+  test.each([
+    { place: 'the popup', inList: false },
+    { place: 'Select.List', inList: true },
+  ])('of 300 items in $place, only the items that change render', async ({ inList }) => {
+    let rendered: string[] = [];
+    const count = (part: string) => {
+      if (part.startsWith('Item')) rendered.push(part);
+      return '';
+    };
+    mount(SelectRenders, { count, length: 300, inList, alignItemWithTrigger: true });
+    await nextTick();
+    trigger().focus();
+    await waitFor(() => expect(document.querySelectorAll('[role="option"]')).toHaveLength(300));
+    for (const { key, focus, items } of [
+      { key: '{ArrowDown}', focus: 'Item 0', items: ['Item 0'] },
+      { key: '{ArrowDown}', focus: 'Item 1', items: ['Item 0', 'Item 1'] },
+      { key: '{Escape}', focus: null, items: [] },
+      { key: '{ArrowDown}', focus: 'Item 0', items: ['Item 0', 'Item 1'] },
+      { key: '{Enter}', focus: null, items: ['Item 0'] },
+    ]) {
+      rendered = [];
+      await userEvent.keyboard(key);
+      if (focus) await waitFor(() => expect(document.activeElement).toHaveTextContent(focus));
+      else await closed();
+      await wait(50);
+      expect(rendered.sort()).toEqual(items);
+    }
+  });
+
+  test('the content of the popup gets its state at the open and at the close', async () => {
+    mount(SelectRenders, { count: () => '', withState: true });
+    await nextTick();
+    const state = () => JSON.parse(byTestId('state').textContent) as unknown;
+    trigger().focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await opened();
+    const place = { side: 'bottom', align: 'center' };
+    expect(state()).toEqual({ open: true, ...place, instant: 'click' });
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    expect(state()).toEqual({ open: false, ...place, instant: 'dismiss' });
+  });
 });
 
 describe('the work of an open', () => {

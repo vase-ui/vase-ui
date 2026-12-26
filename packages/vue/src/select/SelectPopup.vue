@@ -4,6 +4,7 @@ import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { styleDisableScrollbar, useStyleDisableScrollbar } from '../common/styles';
+import PopupContent from '../popup/PopupContent.vue';
 import { usePopupShow } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { scrollEdges } from './alignment';
@@ -34,12 +35,21 @@ const { element, setElement } = useElement<HTMLElement>();
 const { mounted, entered } = usePopupShow(!root.open);
 const shown = computed(() => root.open && mounted.value);
 
-const state = computed<SelectPopupState>(() => ({
-  open: root.open,
-  side: positioner.side.value,
-  align: positioner.align.value,
-  instant: root.instant as SelectPopupState['instant'],
-}));
+// The content reads only the values that it uses, so a close does not render it.
+const state: SelectPopupState = {
+  get open() {
+    return root.open;
+  },
+  get side() {
+    return positioner.side.value;
+  },
+  get align() {
+    return positioner.align.value;
+  },
+  get instant() {
+    return root.instant as SelectPopupState['instant'];
+  },
+};
 
 const elementId = computed(() => givenId(props.id) ?? generatedId);
 usePopupElement(root, element, props);
@@ -104,9 +114,9 @@ function elementProps(hidden = false) {
       id: elementId.value,
       tabindex: -1,
       ...listProps,
-      'data-side': state.value.side,
-      'data-align': state.value.align,
-      'data-instant': state.value.instant,
+      'data-side': state.side,
+      'data-align': state.align,
+      'data-instant': state.instant,
       inert: root.open ? undefined : true,
       class: hidesScrollbar.value ? styleDisableScrollbar.className : undefined,
       // The margin box of the popup fills the positioner that covers the trigger, and its list
@@ -143,9 +153,9 @@ and `inert` while closed. -->
     :state="state"
   />
   <component :is="as" v-else-if="as" v-show="shown" v-bind="elementProps()" :ref="setElement">
-    <slot v-if="entered" :state="state" />
+    <PopupContent v-if="entered"><slot :state="state" /></PopupContent>
   </component>
   <div v-else v-show="shown" v-bind="elementProps()" :ref="setElement">
-    <slot v-if="entered" :state="state" />
+    <PopupContent v-if="entered"><slot :state="state" /></PopupContent>
   </div>
 </template>

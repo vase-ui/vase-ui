@@ -3,7 +3,15 @@ import { useTemplateRef, type PropType } from 'vue';
 import { Select } from '../../src/select';
 
 type Props = Record<string, unknown>;
-type Item = { value: unknown; text: string; label?: string; disabled?: boolean; attrs?: Props };
+type Item = {
+  value: unknown;
+  text: string;
+  label?: string;
+  disabled?: boolean;
+  /** The key, when it is not the value or the text of an object. */
+  key?: string;
+  attrs?: Props;
+};
 
 // A select with a label, a trigger with its value and icon, and a popup with one item for each
 // entry of `items`, with the attributes of its `attrs`. Text inputs stand before and after the
@@ -95,7 +103,10 @@ defineExpose({ root: rootPart, popup: popupPart });
           >
             <Select.Item
               v-for="item in items"
-              :key="typeof item.value === 'object' && item.value ? item.text : String(item.value)"
+              :key="
+                item.key ??
+                (typeof item.value === 'object' && item.value ? item.text : String(item.value))
+              "
               v-bind="item.attrs"
               :value="item.value"
               :label="item.label"

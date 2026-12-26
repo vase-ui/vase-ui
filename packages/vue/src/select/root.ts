@@ -105,6 +105,7 @@ const selectKey: InjectionKey<SelectContext> = Symbol(
   process.env.NODE_ENV !== 'production' ? 'select root' : undefined,
 );
 const NO_VALUES: readonly unknown[] = Object.freeze([]);
+const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
 
 // A touch open locks the page only when the popup covers the view (as Popover).
 const FULL_WIDTH_TOLERANCE = 20;
@@ -321,49 +322,46 @@ export function useSelectRoot(
     if (!multiple.value) root.request(false, 'item-press', event);
   }
 
-  // An item that leaves changes the value, as an option of a native select that leaves. An item that
-  // stays and gets a value that differs left too, as in a list with the index as its key. Only for
-  // an object with no `isItemEqualToValue` does the element count: a refetch gives the item a new
-  // object, and `Object.is` cannot tell it from another item. The user did not edit the value, so
-  // the field keeps its errors.
-  let valueItems = new Map<unknown, HTMLElement>();
+  // An item that leaves changes the value, as an option of a native select that leaves. The user did
+  // not edit the value, so the field keeps its errors. This reads `itemValues` and not the list: a
+  // new element is in it at its render, and in the list only after this watcher.
+  const elementsOfObjects = new WeakMap<object, Element>();
   watch(
-    () =>
-      new Map(
-        list.items({ hidden: true }).map(({ element }) => [element, itemValues.get(element)]),
-      ),
+    () => new Map(itemValues),
     (present, previous) => {
-      const itemOf = (each: unknown, items: Map<HTMLElement, unknown>) =>
-        [...items.keys()].find((element) => equal(items.get(element), each));
-      const before = valueItems;
-      const known = new Set(before.values());
-      const came = new Set<HTMLElement>();
-      valueItems = new Map();
-      const stays = (each: unknown) => {
-        const last = itemOf(each, previous) ?? before.get(each);
-        const element = itemOf(each, present) ?? last;
-        if (!element) return true;
-        const comparable = !!props.isItemEqualToValue || typeof each !== 'object' || each === null;
-        const left = comparable ? !equal(present.get(element), each) : !present.has(element);
-        if (left) return false;
-        valueItems.set(each, element);
-        if (!last && !known.has(element)) came.add(element);
-        return true;
+      const hasItem = (items: Map<Element, unknown>, each: unknown) =>
+        [...items.values()].some((itemValue) => equal(itemValue, each));
+      for (const [element, itemValue] of present) {
+        if (isObject(itemValue)) elementsOfObjects.set(itemValue, element);
+      }
+      const left = (each: unknown) => {
+        if (hasItem(present, each)) return false;
+        // A refetch gives an item a new object. With no `isItemEqualToValue`, only the element tells
+        // that it is the same item.
+        const element =
+          isObject(each) && !props.isItemEqualToValue ? elementsOfObjects.get(each) : undefined;
+        return element ? previous.has(element) && !present.has(element) : hasItem(previous, each);
       };
       const event = new Event('vase-ui');
       if (multiple.value) {
-        const next = values.value.filter(stays);
+        const next = values.value.filter((each) => !left(each));
         if (next.length !== values.value.length) change(next, 'none', event, false);
-      } else if (!stays(value.value) && value.value != null) {
-        const first = firstValue != null && itemOf(firstValue, present) ? firstValue : null;
+      } else if (value.value != null && left(value.value)) {
+        const first = firstValue != null && hasItem(present, firstValue) ? firstValue : null;
         change(first, 'none', event, false);
       }
-      // The item that comes to the value gets the highlight, as at the open. A focus outside the
-      // popup stays there.
+    },
+    { flush: 'post' },
+  );
+
+  // In an open list, the item that comes to a value with no item gets the highlight, as at the open.
+  // A focus outside the popup stays there.
+  watch(
+    [selectedItem, value],
+    ([item, current], [earlier, before]) => {
+      if (!item || earlier || current !== before) return;
       const { popup } = root;
-      if (came.size === 0 || !popup?.contains(activeElement(ownerDocument(popup)))) return;
-      const target = selectedItem();
-      if (target && came.has(target.element)) list.highlight(target, 'none');
+      if (popup?.contains(activeElement(ownerDocument(popup)))) list.highlight(item, 'none');
     },
     { flush: 'post' },
   );
