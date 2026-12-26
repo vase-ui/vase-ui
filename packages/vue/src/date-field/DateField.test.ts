@@ -723,7 +723,7 @@ describe('paste and input methods', () => {
     const month = segments[0]!;
     month.focus();
     month.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
-    // An input method owns its keys: key code 229.
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- An input method owns its keys: key code 229.
     const key = new KeyboardEvent('keydown', { key: 'Process', keyCode: 229, cancelable: true });
     month.dispatchEvent(key);
     expect(key.defaultPrevented).toBe(false);
@@ -751,6 +751,7 @@ describe('paste and input methods', () => {
   // WebKit sends key code 229 with no `isComposing`, and before `compositionstart`.
   test('a key with the key code 229 belongs to the input method', async () => {
     const { segments } = await mountFields([{ defaultValue: day('2026-11-14') }]);
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- An input method sends the key code 229.
     const event = new KeyboardEvent('keydown', { key: 'ArrowUp', keyCode: 229, cancelable: true });
     segments[0]!.dispatchEvent(event);
     await nextTick();

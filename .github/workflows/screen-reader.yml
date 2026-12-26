@@ -33,15 +33,16 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      # The action installs portable NVDA in the registry path that Guidepup 0.28 reads.
+      # The manifest of the installed Guidepup names the NVDA build and its SHA-256.
       - name: Install NVDA
-        uses: guidepup/setup-action@acf1a64cc26292ebe0db6a28d1341bd1bae93c65 # 0.21.0
+        working-directory: packages/vue
+        run: pnpm dlx @guidepup/setup@0.30.0 install nvda
       - name: Install Firefox
         if: matrix.browser == 'firefox'
         run: pnpm --filter @vase-ui/vue exec playwright install firefox

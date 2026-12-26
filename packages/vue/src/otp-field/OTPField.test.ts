@@ -629,6 +629,7 @@ describe('Enter', () => {
     slot.dispatchEvent(new CompositionEvent('compositionstart'));
     slot.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     slot.dispatchEvent(new CompositionEvent('compositionend'));
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- An input method sends the key code 229.
     slot.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, bubbles: true }));
     await settle();
     expect(log).toEqual([]);

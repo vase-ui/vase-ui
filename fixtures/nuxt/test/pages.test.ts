@@ -1623,8 +1623,6 @@ interface PageCase {
   expectPage: (page: Page) => Promise<void>;
   // For a page that changes after the mount. `expectPage` then holds for the server HTML only.
   expectHydratedPage?: (page: Page) => Promise<void>;
-  // The messages of the hydration. The default is none.
-  hydrationMessages?: string[];
 }
 
 const PAGES: PageCase[] = [
@@ -1708,12 +1706,6 @@ const PAGES: PageCase[] = [
     path: '/date-layout',
     expectPage: (page) => expectDateLayoutPage(page, { hydrated: false }),
     expectHydratedPage: (page) => expectDateLayoutPage(page, { hydrated: true }),
-    // The virtual DOM parts run on Vue 3.5.46, which reports the 24 to 12 hour change although
-    // `data-allow-mismatch` allows it. Vue 3.5.48 does not (vuejs/core#16363).
-    hydrationMessages: {
-      vdom: ['console error: Hydration completed but contains mismatches.'],
-      vapor: [],
-    }[parts],
   },
   {
     path: '/date-field',
@@ -1847,15 +1839,15 @@ describe.each(MODES)('in $name', async ({ dev }) => {
   });
 
   it.each(PAGES)(
-    'hydrates $path with only the messages of its case',
-    async ({ path, expectPage, expectHydratedPage = expectPage, hydrationMessages = [] }) => {
+    'hydrates $path with no message',
+    async ({ path, expectPage, expectHydratedPage = expectPage }) => {
       const page = await createPage();
       const messages = collectMessages(page);
 
       await page.goto(url(path), { waitUntil: 'hydration' });
       await waitForTwoFrames(page);
 
-      expect(messages).toEqual(hydrationMessages);
+      expect(messages).toEqual([]);
       await expectHydratedPage(page);
     },
   );
