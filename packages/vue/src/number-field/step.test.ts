@@ -44,13 +44,73 @@ describe('the binary noise of a step', () => {
     expect(step(from, { direction, amount: Math.abs(amount) })).toBe(expected);
   });
 
-  it('leaves large-magnitude noise uncleaned once one ULP exceeds the absolute cap', () => {
-    expect(step(1000000.1, { amount: 0.2 })).toBe(1000000.1 + 0.2);
+  it.each([
+    ['1000000.1 + 0.2', 1000000.1, 0.2, 1, 1000000.3],
+    ['100000000000000.1 + 0.1', 100000000000000.1, 0.1, 1, 100000000000000.2],
+    ['100000000000000.02 - 100000000000000', 100000000000000.02, -1e14, 1, 0.02],
+    ['100000.00000000007 - 100000', 100000.00000000007, -10, 10000, 0.00000000007],
+    ['6.1 + 9000000000.00003', 6.1, 900000.000000003, 10000, 9000000006.10003],
+    ['10.1 - 10', 10.1, -10, 1, 0.1],
+    ['0.3 - 3 * 0.1', 0.3, -0.1, 3, 0],
+  ])('VUE-243: adds the digits of each number: %s', (_name, from, amount, count, expected) => {
+    const direction = amount < 0 ? -1 : 1;
+    expect(step(from, { direction, amount: Math.abs(amount), count })).toBe(expected);
   });
 
-  it('preserves large fractional values when stepping cleanup would be too coarse', () => {
-    expect(step(100000000000000.1, { amount: 0.1 })).toBe(100000000000000.1 + 0.1);
+  it.each([true, false])('keeps a step of 1e-16 with snap: %j', (snap) => {
+    const first = step(0.95, { amount: 1e-16 }, { snap });
+    expect(first).toBe(0.9500000000000001);
+    expect(step(first, { amount: 1e-16 }, { snap })).toBe(0.9500000000000002);
   });
+
+  it('removes the noise of the start before the format rounds down', () => {
+    const { round } = createNumberText('en-US', {
+      maximumFractionDigits: 2,
+      roundingMode: 'floor',
+    });
+    expect(step(10.1, { direction: -1, amount: 10 }, { round })).toBe(0.1);
+  });
+
+  const multiply = (tick: number, cents: number) => tick * (cents / 100);
+
+  it.each([
+    { name: 'multiplies a price', balance: multiply, snap: true },
+    { name: 'multiplies a price, with no snap', balance: multiply, snap: false },
+    {
+      name: 'adds prices',
+      balance: (tick: number, cents: number) => {
+        let sum = 0;
+        for (let i = 0; i < Math.abs(tick); i += 1) sum += Math.sign(tick) * (cents / 100);
+        return sum;
+      },
+      snap: true,
+    },
+    {
+      name: 'subtracts prices',
+      balance: (tick: number, cents: number) => (1995 + tick * cents) / 100 - 19.95,
+      snap: true,
+    },
+  ])(
+    'gives a whole number of cents from the result of a calculation that $name',
+    ({ balance, snap }) => {
+      const failures: string[] = [];
+      for (const cents of [1, 3, 10, 15, 25]) {
+        for (let tick = -60; tick <= 60; tick += 1) {
+          const from = balance(tick, cents);
+          for (const count of [-3, -1, 1, 3]) {
+            const direction = count < 0 ? -1 : 1;
+            const expected = ((tick + count) * cents) / 100;
+            const change = { direction, amount: cents / 100, count: Math.abs(count) } as const;
+            const actual = step(from, change, { snap });
+            // A sum of 0 can be -0 in the expected number
+            if (actual !== expected)
+              failures.push(`${from} + ${count} * ${cents} cents: ${actual}`);
+          }
+        }
+      }
+      expect(failures).toEqual([]);
+    },
+  );
 
   it('preserves high-significance step values', () => {
     expect(step(0, { amount: 0.1234567890123456 })).toBe(0.1234567890123456);
@@ -82,6 +142,18 @@ describe('snapOnStep', () => {
       {},
       -0.2,
     ],
+    ['a small step at a tie up', 0.25, { amount: 0.1, small: true }, {}, 0.4],
+    ['a small step at a tie down', 0.25, { direction: -1, amount: 0.1, small: true }, {}, 0.1],
+    ['16384 + 0.01 to 16384.01 from min 0', 16384, { amount: 0.01 }, { min: 0 }, 16384.01],
+    ['0.01 + 0.01 to 0.02 from min -40000', 0.01, { amount: 0.01 }, { min: -40000 }, 0.02],
+    ['0 + 0.01 to 0.01 from min -10000000', 0, { amount: 0.01 }, { min: -10_000_000 }, 0.01],
+    ['-0.1 + 0.1 to 0 from min -5.3', -0.1, { amount: 0.1 }, { min: -5.3 }, 0],
+    ['-0.1 + 0.1 to -0.05 from min -0.95', -0.1, { amount: 0.1 }, { min: -0.95 }, -0.05],
+    ['2 to 3 from a distant min', 2, {}, { min: Number.MIN_SAFE_INTEGER + 1 }, 3],
+    ['1700000000 + 0.000001', 1_700_000_000, { amount: 0.000001 }, {}, 1700000000.000001],
+    ['-1 up to 0 on a step of 1e12', -1, { amount: 1e12 }, {}, 0],
+    ['1 down to 0 on a step of 1e12', 1, { direction: -1, amount: 1e12 }, {}, 0],
+    ['a small step of 1e12 below its middle', 5e11 - 1, { amount: 1e12, small: true }, {}, 1e12],
     ['13 to a max of 10', 10, { amount: 3 }, { min: 0, max: 10 }, 10],
     ['-13 to a min of -10', -10, { direction: -1, amount: 3 }, { min: -10, max: 0 }, -10],
   ] as [string, number, Partial<Step>, Partial<StepLimits>, number][])(
