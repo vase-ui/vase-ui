@@ -45,9 +45,8 @@ const { element, setElement } = useElement<HTMLElement>();
 const isOpen = () => provider.toasts.some((toast) => toast.id === props.toast.id);
 const place = computed(() => provider.place(props.toast.id));
 /**
- * The focus is in the root, from the keyboard or from a press. At Tab, Firefox moves the focus
- * before Vue renders a change that a `keydown` listener makes (test/measurements/toast.test.ts).
- * So the press restores the tab stops of the parts before Tab.
+ * The focus is in the root, from the keyboard or from a press. `provider.focused` stays `false` at a
+ * press, so this state restores the tab stops of the parts for the next Tab.
  */
 const focusWithin = shallowRef(false);
 const skipTab = computed(
