@@ -188,8 +188,6 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  '@floating-ui/core@1.8.0': eeeb2279e490acac2832eb9237d6c7203dd244759a3fa41a26fc6baa6b85f8d5
-  '@floating-ui/dom@1.8.0': 62f78926c3884a3a90b3e70af3bf342471a5720bd0d004f6d7fbed6e6c633478
   '@vitest/browser-playwright@5.1.2': f28bdf36759c53cc19564289282c98ad2682879e3cbe0867afa2aed628fd0771
   vitepress@2.0.0-alpha.21: cfb315b88664e8bc4ad272516c25afe8aad9e61b8625b2f71988a6b837aae339
   vue-component-meta@3.4.1: bd0e33f045984d61a55ca71d28d763fc7d62b9d8af52876b8acdd2a3986c302d
@@ -266,7 +264,7 @@ importers:
         version: link:../packages/vue
       '@vuetify/v0':
         specifier: 1.4.0
-        version: 1.4.0(@floating-ui/dom@1.8.0(patch_hash=62f78926c3884a3a90b3e70af3bf342471a5720bd0d004f6d7fbed6e6c633478))(@vue/devtools-api@8.2.1)(vue@3.5.46(typescript@6.0.3))
+        version: 1.4.0(@floating-ui/dom@1.8.1)(@vue/devtools-api@8.2.1)(vue@3.5.46(typescript@6.0.3))
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -448,11 +446,11 @@ importers:
   packages/vue:
     dependencies:
       '@floating-ui/utils':
-        specifier: ^0.2.12
-        version: 0.2.12
+        specifier: ^0.2.13
+        version: 0.2.13
       '@floating-ui/vue':
-        specifier: ^2.0.1
-        version: 2.0.1(vue@3.5.46(typescript@6.0.3))
+        specifier: ^2.0.2
+        version: 2.0.2(vue@3.5.46(typescript@6.0.3))
     devDependencies:
       '@arethetypeswrong/cli':
         specifier: 0.18.5
@@ -976,11 +974,11 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@floating-ui/core@1.8.0':
-    resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
+  '@floating-ui/core@1.8.1':
+    resolution: {integrity: sha512-ICELHXRERaMRzWhB8/3NbOyS+2C/bCmb1xblaZnXoI8Uv5L1vRLtw7ZHKKWC3OXstsWfBxQQRYFWnJbE4pR1lA==}
 
-  '@floating-ui/dom@1.8.0':
-    resolution: {integrity: sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg==}
+  '@floating-ui/dom@1.8.1':
+    resolution: {integrity: sha512-KNnegGZCJPfvsRRI8EdkX2iV2VLeUgpRg2H7kN4a7YlYLHP1bT3KtN9PDMVdHRbKVSNiZTtyo+fLuVWFJ+RvxQ==}
 
   '@floating-ui/react-dom@2.1.9':
     resolution: {integrity: sha512-JDjEFGCpImxDCA7JJKviA0M9+RtmJdj0m/NVU5IMgBK+AmZouAQQ7/+2GLH0GXXY0YMw9oXPB8hKdbPYg5QLYg==}
@@ -988,11 +986,11 @@ packages:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
 
-  '@floating-ui/utils@0.2.12':
-    resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+  '@floating-ui/utils@0.2.13':
+    resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@floating-ui/vue@2.0.1':
-    resolution: {integrity: sha512-043dyEKD9TDSfz080YH2vobubgg+NIo/9Fw4RAl7sEMpD8Am1DNrrSTl/GpMBjyGHoD/FbJY2QLawY+HSQsEIA==}
+  '@floating-ui/vue@2.0.2':
+    resolution: {integrity: sha512-M/rz+q5wlYp4F/lb7fb6Z+BdHu8A7NDOU6EBX+JZx62VlvQkYs2l3kCM/AyyNd1pu8BEwWMgTfwC6K78FmTJGw==}
     peerDependencies:
       vue: '>=3.3.0'
 
@@ -5860,7 +5858,7 @@ snapshots:
       '@babel/runtime': 7.29.13
       '@base-ui/utils': 0.5.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@floating-ui/react-dom': 2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/utils': 0.2.13
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       use-sync-external-store: 1.7.0(react@19.3.1)
@@ -5870,7 +5868,7 @@ snapshots:
   '@base-ui/utils@0.5.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@babel/runtime': 7.29.13
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/utils': 0.2.13
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       reselect: 5.3.0
@@ -6078,27 +6076,27 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@floating-ui/core@1.8.0(patch_hash=eeeb2279e490acac2832eb9237d6c7203dd244759a3fa41a26fc6baa6b85f8d5)':
+  '@floating-ui/core@1.8.1':
     dependencies:
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/utils': 0.2.13
 
-  '@floating-ui/dom@1.8.0(patch_hash=62f78926c3884a3a90b3e70af3bf342471a5720bd0d004f6d7fbed6e6c633478)':
+  '@floating-ui/dom@1.8.1':
     dependencies:
-      '@floating-ui/core': 1.8.0(patch_hash=eeeb2279e490acac2832eb9237d6c7203dd244759a3fa41a26fc6baa6b85f8d5)
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/core': 1.8.1
+      '@floating-ui/utils': 0.2.13
 
   '@floating-ui/react-dom@2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@floating-ui/dom': 1.8.0(patch_hash=62f78926c3884a3a90b3e70af3bf342471a5720bd0d004f6d7fbed6e6c633478)
+      '@floating-ui/dom': 1.8.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@floating-ui/utils@0.2.12': {}
+  '@floating-ui/utils@0.2.13': {}
 
-  '@floating-ui/vue@2.0.1(vue@3.5.46(typescript@6.0.3))':
+  '@floating-ui/vue@2.0.2(vue@3.5.46(typescript@6.0.3))':
     dependencies:
-      '@floating-ui/dom': 1.8.0(patch_hash=62f78926c3884a3a90b3e70af3bf342471a5720bd0d004f6d7fbed6e6c633478)
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/dom': 1.8.1
+      '@floating-ui/utils': 0.2.13
       vue: 3.5.46(typescript@6.0.3)
 
   '@fontsource-variable/geist-mono@5.3.0': {}
@@ -7666,11 +7664,11 @@ snapshots:
 
   '@vue/shared@3.6.0-rc.19': {}
 
-  '@vuetify/v0@1.4.0(@floating-ui/dom@1.8.0(patch_hash=62f78926c3884a3a90b3e70af3bf342471a5720bd0d004f6d7fbed6e6c633478))(@vue/devtools-api@8.2.1)(vue@3.5.46(typescript@6.0.3))':
+  '@vuetify/v0@1.4.0(@floating-ui/dom@1.8.1)(@vue/devtools-api@8.2.1)(vue@3.5.46(typescript@6.0.3))':
     dependencies:
       vue: 3.5.46(typescript@6.0.3)
     optionalDependencies:
-      '@floating-ui/dom': 1.8.0(patch_hash=62f78926c3884a3a90b3e70af3bf342471a5720bd0d004f6d7fbed6e6c633478)
+      '@floating-ui/dom': 1.8.1
       '@vue/devtools-api': 8.2.1
 
   '@vueuse/core@14.4.0(vue@3.5.46(typescript@6.0.3))':
@@ -8075,7 +8073,7 @@ snapshots:
 
   '@zag-js/popper@1.49.2':
     dependencies:
-      '@floating-ui/dom': 1.8.0(patch_hash=62f78926c3884a3a90b3e70af3bf342471a5720bd0d004f6d7fbed6e6c633478)
+      '@floating-ui/dom': 1.8.1
       '@zag-js/dom-query': 1.49.2
       '@zag-js/utils': 1.49.2
 
@@ -10126,7 +10124,7 @@ snapshots:
 
   reka-ui@2.12.0(vue@3.5.46(typescript@6.0.3)):
     dependencies:
-      '@floating-ui/vue': 2.0.1(vue@3.5.46(typescript@6.0.3))
+      '@floating-ui/vue': 2.0.2(vue@3.5.46(typescript@6.0.3))
       '@internationalized/date': 3.12.4
       '@internationalized/number': 3.6.9
       '@tanstack/vue-virtual': 3.13.52(vue@3.5.46(typescript@6.0.3))
