@@ -61,7 +61,7 @@ function setup(name: string, app: AppKind): TestProjectInlineConfiguration {
       ...browserFiles,
       sequence: { hooks: 'list' },
       retry: 0,
-      setupFiles: ['./test/setup.ts', './test/vaporParts/expectFailures.ts'],
+      setupFiles: ['./test/setup.ts'],
       provide: { app, testApp: 'vdom', testParts: vaporParts ? 'vapor' : 'vdom' },
       browser: {
         ...browserOptions,

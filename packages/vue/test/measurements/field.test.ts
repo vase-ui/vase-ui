@@ -12,7 +12,6 @@ import { mount, settle } from '../render';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// A Vapor app reads a root prop that is a function as a getter, so a fixture logs to an object.
 const recorder = (log: string[]) => ({ add: (entry: string) => log.push(entry) });
 
 describe('a v-if that replaces one component with another', () => {

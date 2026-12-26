@@ -5,17 +5,10 @@ import { ScrollArea } from '../../src/scroll-area';
 defineProps({
   /** The scrollbar and the content render an element that has no `elementRef`. */
   unbound: Boolean,
-  /**
-   * Listeners of the developer that run before the listeners of the viewport and of the thumb. They
-   * are in an object, because a Vapor app reads a function as a root prop as a getter.
-   */
-  listeners: {
-    type: Object as PropType<{
-      scroll?: (event: Event) => void;
-      pointer?: (event: PointerEvent) => void;
-    }>,
-    default: () => ({}),
-  },
+  /** A listener of the developer that runs before the listener of the viewport. */
+  scrollListener: Function as PropType<(event: Event) => void>,
+  /** A listener of the developer that runs before the listeners of the thumb. */
+  pointerListener: Function as PropType<(event: PointerEvent) => void>,
 });
 </script>
 
@@ -28,7 +21,7 @@ defineProps({
             #element="{ props: viewportProps, elementRef: viewportRef, state: viewportState }"
           >
             <article
-              @scroll="listeners.scroll?.($event)"
+              @scroll="scrollListener?.($event)"
               v-bind="viewportProps"
               :ref="viewportRef"
               class="viewport"
@@ -63,8 +56,8 @@ defineProps({
               <ScrollArea.Thumb>
                 <template #element="{ props: thumbProps, elementRef: thumbRef, state: thumbState }">
                   <span
-                    @pointermove="listeners.pointer?.($event)"
-                    @pointerup="listeners.pointer?.($event)"
+                    @pointermove="pointerListener?.($event)"
+                    @pointerup="pointerListener?.($event)"
                     v-bind="thumbProps"
                     :ref="thumbRef"
                     class="thumb-y"

@@ -18,7 +18,7 @@ function vaporHost(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const floor = mode === 'floor';
-  const expected = floor ? '3.5.46' : '3.6.0-rc.19';
+  const expected = floor ? '3.5.46' : '3.6.0-rc.21';
   if (version !== expected) throw new Error(`Expected Vue ${expected}, got ${version}.`);
   const conditions = mode === 'vapor' ? ['vapor'] : [];
   return {

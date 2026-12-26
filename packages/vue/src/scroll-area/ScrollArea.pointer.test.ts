@@ -474,7 +474,7 @@ describe('a listener of the developer that unmounts the scroll area', () => {
     const pointerListener = vi.fn((event: PointerEvent) => {
       if (event.type === type) unmount();
     });
-    const mounted = mount(ScrollAreaInSlots, { listeners: { pointer: pointerListener } });
+    const mounted = mount(ScrollAreaInSlots, { pointerListener });
     unmount = mounted.unmount;
     await waitFor(() =>
       expect(mounted.root.querySelector<HTMLElement>('.thumb-y')!.offsetHeight).toBe(38),

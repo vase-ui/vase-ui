@@ -1708,7 +1708,8 @@ const PAGES: PageCase[] = [
     path: '/date-layout',
     expectPage: (page) => expectDateLayoutPage(page, { hydrated: false }),
     expectHydratedPage: (page) => expectDateLayoutPage(page, { hydrated: true }),
-    // The virtual DOM reports a mismatch for the 24 to 12 hour change (vuejs/core#16363).
+    // The virtual DOM parts run on Vue 3.5.46, which reports the 24 to 12 hour change although
+    // `data-allow-mismatch` allows it. Vue 3.5.48 does not (vuejs/core#16363).
     hydrationMessages: {
       vdom: ['console error: Hydration completed but contains mismatches.'],
       vapor: [],

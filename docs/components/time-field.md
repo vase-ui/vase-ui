@@ -143,7 +143,7 @@ Put the field in a `Field` to show these errors with `Field.Error` and its `matc
 
 Give the field a `locale`, or a `LocaleProvider` around it, with the locale of the page. The field does not read the locale of the visitor, so the server HTML and the first render of the browser agree. See [Dates and times](/handbook/dates-and-times#servers).
 
-A server and a browser can have other `Intl` data for one locale, such as another hour cycle. The browser then shows its own layout after the mount. When that layout has another number of parts, Vue can log `Hydration completed but contains mismatches` one time, and the DOM is correct. An element in the `element` slot of a part, or a component in `as`, keeps the attributes of the server.
+A server and a browser can have other `Intl` data for one locale, such as another hour cycle. The browser then shows its own layout after the mount. When that layout has another number of parts, a Vue version before 3.5.48 can log `Hydration completed but contains mismatches` one time, and the DOM is correct. An element in the `element` slot of a part, or a component in `as`, keeps the attributes of the server.
 
 ## Keyboard
 

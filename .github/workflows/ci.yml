@@ -229,7 +229,7 @@ jobs:
       - name: Use same Vue release candidate for Nuxt and app
         run: |
           echo "overrides:" >> pnpm-workspace.yaml
-          echo "  vue: '3.6.0-rc.19'" >> pnpm-workspace.yaml
+          echo "  vue: '3.6.0-rc.21'" >> pnpm-workspace.yaml
           pnpm install --no-frozen-lockfile
       - name: Test Vapor SSR and hydration in Nuxt
         run: pnpm --filter @vase-ui/nuxt-fixture test:published:vapor
@@ -308,9 +308,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-    env:
-      VUE_MODE: test
-    strategy: &vue-strategy
+    strategy:
       fail-fast: false
       matrix:
         # The four app and part pairs share the round-robin sequencer.
@@ -358,26 +356,7 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - if: ${{ env.VUE_MODE == 'test' }}
-        run: pnpm install:vue-3.6
-      - name: Install Vue from the pinned core commit
-        if: ${{ env.VUE_MODE == 'vue-minor' }}
-        shell: bash
-        env:
-          VUE_REVISION: ca578217b
-        run: |
-          # Local tarballs also pin the peers. pnpm rejects URLs in transitive dependencies.
-          tarballs="$RUNNER_TEMP/vue-core"
-          checksums="$GITHUB_WORKSPACE/.github/workflows/vue-$VUE_REVISION.sha256"
-          mkdir -p "$tarballs/@vue"
-          echo 'overrides:' >> pnpm-workspace.yaml
-          while read -r _ file; do
-            package=${file%.tgz}
-            curl -fsSL --retry 3 "https://pkg.pr.new/$package@$VUE_REVISION" -o "$tarballs/$file"
-            echo "  '$package': 'file:$tarballs/$file'" >> pnpm-workspace.yaml
-          done < "$checksums"
-          (cd "$tarballs" && sha256sum --check --strict "$checksums")
-          pnpm install --no-frozen-lockfile
+      - run: pnpm install:vue-3.6
       - if: ${{ matrix.project == 'chromium' }}
         uses: ./.github/actions/vitest
         with:
@@ -389,31 +368,12 @@ jobs:
       - if: ${{ matrix.project == 'vue-3.6' }}
         env:
           VITEST_SHARD: ${{ matrix.shard }}
-        run: >-
-          pnpm --filter @vase-ui/vue test:vue-3.6 --mode "$VUE_MODE" --shard="$VITEST_SHARD"
-          --reporter default --reporter ./test/vaporParts/reportCauses.ts
+        run: pnpm --filter @vase-ui/vue test:vue-3.6 --shard="$VITEST_SHARD"
       - if: ${{ matrix.project != 'vue-3.6' }}
         uses: ./.github/actions/vitest
         with:
-          command: >-
-            run --mode ${{ env.VUE_MODE }} --reporter default --reporter ./test/vaporParts/reportCauses.ts
           project: ${{ matrix.project }}
           shard: ${{ matrix.shard }}
-
-  test-vue-minor:
-    needs: select
-    if: ${{ !cancelled() && needs.select.result != 'failure' && needs.select.outputs.tests != 'none' }}
-    runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.0-noble
-      options: --user 1001 --ipc=host
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    env:
-      VUE_MODE: vue-minor
-    strategy: *vue-strategy
-    steps: *vue-steps
 
   # Vitest needs a separate run for the browser project with both Vapor transforms and interop.
   test-vapor-parts:
@@ -430,10 +390,7 @@ jobs:
       fail-fast: false
       matrix:
         project: ['vapor-parts*']
-        mode: [test, vue-minor]
         shard: [1/5, 2/5, 3/5, 4/5, 5/5]
-    env:
-      VUE_MODE: ${{ matrix.mode }}
     steps: *vue-steps
 
   required:
@@ -452,7 +409,6 @@ jobs:
         test-nuxt,
         test-published-heroes,
         test-vue-rc,
-        test-vue-minor,
         test-vapor-parts,
       ]
     runs-on: ubuntu-latest
@@ -473,7 +429,6 @@ jobs:
           || (needs.test-browser.result == 'skipped') != (needs.select.outputs.tests == 'none')
           || (needs.test-vue-floor.result == 'skipped') != (needs.select.outputs.tests == 'none')
           || (needs.test-vue-rc.result == 'skipped') != (needs.select.outputs.tests == 'none')
-          || (needs.test-vue-minor.result == 'skipped') != (needs.select.outputs.tests == 'none')
           || (needs.test-vapor-parts.result == 'skipped') != (needs.select.outputs.tests == 'none')
           || (needs.test-nuxt.result == 'skipped') != (needs.select.outputs.fixtures == 'false')
           || (needs.test-published-heroes.result == 'skipped') != (needs.select.outputs.fixtures == 'false')

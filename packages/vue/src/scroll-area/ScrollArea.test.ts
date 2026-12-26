@@ -1395,7 +1395,7 @@ describe('lifetime', () => {
     let unmount = () => {};
     // The listener of the developer runs before the listener of the viewport.
     const scrollListener = vi.fn(() => unmount());
-    const mounted = mount(ScrollAreaInSlots, { listeners: { scroll: scrollListener } });
+    const mounted = mount(ScrollAreaInSlots, { scrollListener });
     unmount = mounted.unmount;
     const viewport = mounted.root.querySelector<HTMLElement>('.viewport')!;
     await waitFor(() => expect(viewport.tabIndex).toBe(0));

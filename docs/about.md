@@ -41,7 +41,7 @@ The date and time components need the global `Temporal`. Where the JavaScript en
 
 Vase UI needs Vue 3.5.46 or later. `vue` is a peer dependency of the package.
 
-The [Vapor parts](/handbook/composition#vapor-mode) need Vue 3.6.0-rc.19 or later. Install `typescript` (version 5 or 6) as a dev dependency to compile them. The default parts use the virtual DOM and do not need TypeScript.
+The [Vapor parts](/handbook/composition#vapor-mode) need Vue 3.6.0-rc.21 or later. Install `typescript` (version 5 or 6) as a dev dependency to compile them. The default parts use the virtual DOM and do not need TypeScript.
 
 ## Benchmarks
 

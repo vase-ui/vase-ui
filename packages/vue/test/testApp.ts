@@ -37,9 +37,7 @@ export function createTestApp(root: Component, mode = inject('testApp')): App {
   if (!createVaporApp || !vaporInteropPlugin) {
     throw new Error(vaporVersionMessage);
   }
-  // Vapor calls a root prop that is a function to get its value. Without the getter, Vapor calls
-  // a function component in place of the value.
-  const app = createVaporApp(VaporRoot, { content: () => root });
+  const app = createVaporApp(VaporRoot, { content: root });
   app.use(vaporInteropPlugin);
   return app;
 }

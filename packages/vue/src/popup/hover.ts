@@ -227,8 +227,6 @@ export function usePopupHover(
   }
 
   // While the popup is open for this trigger, one listener of the document follows the pointer.
-  // Vapor sets the ref of the trigger before it inserts the element, so the watcher reads the
-  // document of the trigger after the render.
   let from: Point | null = null;
   let over: 'trigger' | 'popup' | 'outside' = 'trigger';
   let enteredPopup = false;
@@ -237,44 +235,40 @@ export function usePopupHover(
   // popup then stays open as after a press, until it closes.
   let pressedOpener = false;
   const inTriangle = shallowRef(false);
-  watch(
-    closedBy,
-    (by, _, onCleanup) => {
-      if (!by) return;
-      const doc = ownerDocument(options.trigger.value);
-      const byHover = by === 'hover';
-      // The pointer of a popup that no hover opened can be anywhere.
-      over = byHover ? 'trigger' : 'outside';
-      from = null;
-      enteredPopup = false;
-      pressedOpener = false;
-      following = true;
-      const current = root();
-      if (current) approaches.set(current, approach);
-      onCleanup(
-        mergeCleanups(
-          addEventListener(doc, 'pointermove', (event) => follow(event, byHover), true),
-          addEventListener(doc, 'pointerdown', onPress, true),
-          byHover &&
-            addEventListener(doc.documentElement, 'pointerleave', (event) => {
-              // A touch can leave the page while the mouse stays on the trigger
-              // (test/measurements/popup.test.ts).
-              if (hoverOpen && event.pointerId !== hoverOpen.pointerId) return;
-              if (!enteredPopup || !options.stayAfterEnter) close();
-            }),
-          closeTimer.clear,
-          restTimer.clear,
-          () => setCrossing(false),
-          () => (inTriangle.value = false),
-          () => (following = false),
-          () => {
-            if (current && approaches.get(current) === approach) approaches.delete(current);
-          },
-        ),
-      );
-    },
-    { flush: 'post' },
-  );
+  watch(closedBy, (by, _, onCleanup) => {
+    if (!by) return;
+    const doc = ownerDocument(options.trigger.value);
+    const byHover = by === 'hover';
+    // The pointer of a popup that no hover opened can be anywhere.
+    over = byHover ? 'trigger' : 'outside';
+    from = null;
+    enteredPopup = false;
+    pressedOpener = false;
+    following = true;
+    const current = root();
+    if (current) approaches.set(current, approach);
+    onCleanup(
+      mergeCleanups(
+        addEventListener(doc, 'pointermove', (event) => follow(event, byHover), true),
+        addEventListener(doc, 'pointerdown', onPress, true),
+        byHover &&
+          addEventListener(doc.documentElement, 'pointerleave', (event) => {
+            // A touch can leave the page while the mouse stays on the trigger
+            // (test/measurements/popup.test.ts).
+            if (hoverOpen && event.pointerId !== hoverOpen.pointerId) return;
+            if (!enteredPopup || !options.stayAfterEnter) close();
+          }),
+        closeTimer.clear,
+        restTimer.clear,
+        () => setCrossing(false),
+        () => (inTriangle.value = false),
+        () => (following = false),
+        () => {
+          if (current && approaches.get(current) === approach) approaches.delete(current);
+        },
+      ),
+    );
+  });
 
   // The point of another trigger is in the triangle from the last point on this trigger to the
   // popup. This trigger then follows a crossing, as at a `pointermove` in the triangle: the next move

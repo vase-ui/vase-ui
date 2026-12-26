@@ -2,7 +2,7 @@
 import { useTemplateRef, watch, type PropType } from 'vue';
 
 // Registers its element as a control registers with its field: after the render, until the
-// unmount. A Vapor app reads a root prop that is a function as a getter, so the log is an object.
+// unmount.
 const props = defineProps({
   name: { type: String, required: true },
   log: { type: Object as PropType<{ add(entry: string): void }>, required: true },
