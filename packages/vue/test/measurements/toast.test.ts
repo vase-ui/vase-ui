@@ -171,7 +171,7 @@ describe('<TransitionGroup>', () => {
   });
 
   // Vue's virtual DOM warns when renderSlot returns a fragment at the transition root.
-  // https://github.com/vuejs/core/blob/v3.6.0-rc.19/packages/runtime-core/src/componentRenderUtils.ts
+  // https://github.com/vuejs/core/blob/v3.5.46/packages/runtime-core/src/componentRenderUtils.ts
   test('virtual DOM control: Vue warns about the fragment that renderSlot returns at the item root', () => {
     const Item = defineComponent({
       setup(_, { slots }) {

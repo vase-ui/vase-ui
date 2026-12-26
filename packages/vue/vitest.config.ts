@@ -1,5 +1,3 @@
-import { existsSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import vueJsx from '@vitejs/plugin-vue-jsx';
@@ -8,17 +6,9 @@ import { postcssFollowSiteTheme } from '../../docs/.vitepress/postcssFollowSiteT
 import { compileFixturesAsVapor } from './test/server/compileFixturesAsVapor.ts';
 import { compilePartsAsVapor } from './test/server/compilePartsAsVapor.ts';
 import { browserFiles } from './test/server/browserFiles.ts';
-import { files } from './test/vaporParts/failures.ts';
 import { demoDependencies } from './test/server/demoDependencies.ts';
 import { browserOptions } from './test/server/browserOptions.ts';
 import { engineInstances } from './test/server/engineInstances.ts';
-
-for (const file of Object.keys(files)) {
-  const path = resolve(import.meta.dirname, file);
-  if (!existsSync(path) || !statSync(path).isFile()) {
-    throw new Error(`expectedFailures.json lists a path that is not a file: ${file}`);
-  }
-}
 
 export default defineConfig({
   plugins: [vue(), vueJsx(), tailwindcss()],
@@ -81,7 +71,6 @@ export default defineConfig({
               // `vitest.vue-3.6.config.ts` runs those tests in Vapor apps.
               ...engineInstances('vapor').map((instance) => ({
                 ...instance,
-                setupFiles: [resolve(import.meta.dirname, 'test/vaporParts/expectFailures.ts')],
                 provide: { testApp: 'vapor', app: 'vdom' },
               })),
             ],
@@ -95,7 +84,6 @@ export default defineConfig({
         plugins: [compileFixturesAsVapor(), compilePartsAsVapor()],
         test: {
           ...browserFiles,
-          setupFiles: ['./test/vaporParts/expectFailures.ts'],
           provide: { testApp: 'vapor', testParts: 'vapor', app: 'vapor-interop' },
           browser: {
             ...browserOptions,

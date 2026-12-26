@@ -1,12 +1,9 @@
-import { describe, expect, inject, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
 import TimeClockOnServer from '../../test/fixtures/TimeClockOnServer.vue';
-import { hydrateInFrame } from '../../test/hydrateInFrame';
+import { allowedMismatchMessages, hydrateInFrame } from '../../test/hydrateInFrame';
 import { hydrate, mount, renderOnServer, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
-
-// The virtual DOM reports a mismatch despite the children allowance (vuejs/core#16363).
-const isVaporParts = inject('testParts') === 'vapor';
 
 /** Each element of the clock, with its attributes in order of name, its text and its value. */
 const elementsOf = (root: Element) =>
@@ -72,9 +69,7 @@ describe('server render and hydration', () => {
     const { root: clientRoot } = mount(TimeClockOnServer, client);
     await settle();
     expect(elementsOf(hydrated)).toEqual(elementsOf(clientRoot));
-    expect(takeReportedMessages()).toEqual(
-      isVaporParts ? [] : ['console.error: Hydration completed but contains mismatches.'],
-    );
+    expect(takeReportedMessages()).toEqual(allowedMismatchMessages);
   });
 
   // A range input of a server with the hours 1 to 12 clamps the hour 13 that Vue writes while it

@@ -58,7 +58,7 @@ function testTargets(run: Pick<typeof test, 'each'>, targets: Is[]) {
       const values: unknown[] = [];
       const { root } = mount(fixture, {
         is,
-        probe: { record: (value: unknown) => values.push(value) },
+        record: (value: unknown) => values.push(value),
       });
       await nextTick();
       const value = values.at(-1);
@@ -77,11 +77,7 @@ function testTargets(run: Pick<typeof test, 'each'>, targets: Is[]) {
       const server = root.querySelector('[data-probe]')!;
       expect(server.localName).toBe(is === 'h2' ? 'h2' : is === 'router-link' ? 'a' : 'button');
       const values: unknown[] = [];
-      hydrate(
-        MeasureComponentIs,
-        { is, probe: { record: (value: unknown) => values.push(value) } },
-        root,
-      );
+      hydrate(MeasureComponentIs, { is, record: (value: unknown) => values.push(value) }, root);
       await nextTick();
       expect(read(values.at(-1))).toEqual(expected[is]);
       expect(root.querySelector('[data-probe]')).toBe(server);

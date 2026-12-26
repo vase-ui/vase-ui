@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
 import DateTimeFieldsOnServer from '../../test/fixtures/DateTimeFieldsOnServer.vue';
-import { extraItemMessages, hydrateInFrame } from '../../test/hydrateInFrame';
+import { allowedMismatchMessages, hydrateInFrame } from '../../test/hydrateInFrame';
 import { hydrate, renderOnServer } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 
@@ -55,6 +55,6 @@ describe('server render and hydration', () => {
       [' ', 'literal', 'true'],
       ['GMT-5', 'timeZoneName', null],
     ]);
-    expect(takeReportedMessages()).toEqual(extraItemMessages());
+    expect(takeReportedMessages()).toEqual(allowedMismatchMessages);
   });
 });

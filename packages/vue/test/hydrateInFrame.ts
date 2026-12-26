@@ -2,13 +2,13 @@ import { inject, onTestFinished } from 'vitest';
 import { version, type Component } from 'vue';
 import type { hydrateComponent } from './hydrateComponent';
 
-// Vue 3.6.0-rc.18 keeps the fragment end when the client adds items. Then
-// `data-allow-mismatch="children"` covers them (https://github.com/vuejs/core/pull/15987).
-export function extraItemMessages() {
-  const rcOf36 = /^3\.6\.0-rc\.(\d+)$/.exec(version);
-  const logsMismatch = version.startsWith('3.5.') || (rcOf36 !== null && Number(rcOf36[1]) < 18);
-  return logsMismatch ? ['console.error: Hydration completed but contains mismatches.'] : [];
-}
+/**
+ * The messages of a hydration that adds or removes children of an element with
+ * `data-allow-mismatch="children"`. Vue 3.5.46 reports the allowed mismatch, and Vue 3.5.48 does not
+ * (https://github.com/vuejs/core/pull/16363).
+ */
+export const allowedMismatchMessages =
+  version === '3.5.46' ? ['console.error: Hydration completed but contains mismatches.'] : [];
 
 /**
  * Hydrates the HTML of `serverRoot`, which `renderOnServer` made from the same fixture, in a new
@@ -17,8 +17,7 @@ export function extraItemMessages() {
  * for each copy of its module (`hasLoggedMismatchError`), so a case that expects that message
  * hydrates in a frame of its own in each run. The Vue of the frame writes to the console of this
  * page, so its messages reach `takeReportedMessages()`. The helper removes the frame when the test
- * ends. The props must hold no function, because a Vapor app reads a function in a root prop as a
- * getter of the value.
+ * ends.
  */
 export async function hydrateInFrame(
   fixture: string,

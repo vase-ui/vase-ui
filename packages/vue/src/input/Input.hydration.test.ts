@@ -1,4 +1,4 @@
-import { describe, expect, onTestFinished, test } from 'vitest';
+import { describe, expect, inject, onTestFinished, test } from 'vitest';
 import { nextTick } from 'vue';
 import Inputs from '../../test/fixtures/Inputs.vue';
 import TextareaInSlot from '../../test/fixtures/TextareaInSlot.vue';
@@ -43,19 +43,26 @@ describe('server render and hydration', () => {
     expect(root.querySelector('textarea')).toBe(textarea);
   });
 
-  test('hydrates server HTML in the document of an iframe, and the template ref has the element', async () => {
-    const props = { inputs: [{ defaultValue: 'Colm' }] };
-    const html = (await renderOnServer('Inputs', props)).innerHTML;
-    const frame = document.body.appendChild(document.createElement('iframe'));
-    onTestFinished(() => frame.remove());
-    const frameDocument = frame.contentDocument!;
-    const container = frameDocument.body.appendChild(frameDocument.createElement('div'));
-    container.innerHTML = html;
-    const input = container.querySelector('input')!;
-    // An element that the parser of the iframe made has the classes of that window.
-    expect(input).not.toBeInstanceOf(HTMLInputElement);
-    const exposed = hydrate(Inputs, props, container);
-    await nextTick();
-    expect(exposed.inputRefs[0].element).toBe(input);
-  });
+  // A virtual DOM app cannot hydrate a Vapor part in the document of another window, and Vue does
+  // not plan to support it: https://github.com/vuejs/core/pull/16377
+  const fails = inject('app') === 'vdom-interop';
+  test(
+    'hydrates server HTML in the document of an iframe, and the template ref has the element',
+    { fails },
+    async () => {
+      const props = { inputs: [{ defaultValue: 'Colm' }] };
+      const html = (await renderOnServer('Inputs', props)).innerHTML;
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      onTestFinished(() => frame.remove());
+      const frameDocument = frame.contentDocument!;
+      const container = frameDocument.body.appendChild(frameDocument.createElement('div'));
+      container.innerHTML = html;
+      const input = container.querySelector('input')!;
+      // An element that the parser of the iframe made has the classes of that window.
+      expect(input).not.toBeInstanceOf(HTMLInputElement);
+      const exposed = hydrate(Inputs, props, container);
+      await nextTick();
+      expect(exposed.inputRefs[0].element).toBe(input);
+    },
+  );
 });

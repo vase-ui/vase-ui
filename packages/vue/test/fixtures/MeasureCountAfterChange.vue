@@ -2,8 +2,7 @@
 import { nextTick, provide, shallowReactive, watch, type PropType } from 'vue';
 import MeasureCountedItem from './MeasureCountedItem.vue';
 
-// Each item adds itself to the list in a post-flush watcher, as a slot adds itself to its root. A
-// Vapor app reads a root prop that is a function as a getter, so the log is an object.
+// Each item adds itself to the list in a post-flush watcher, as a slot adds itself to its root.
 const props = defineProps({
   scene: { type: Object as PropType<{ count: number }>, required: true },
   log: { type: Object as PropType<{ add(entry: string): void }>, required: true },

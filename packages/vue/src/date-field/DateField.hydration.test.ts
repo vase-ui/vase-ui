@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
 import DateFieldInField from '../../test/fixtures/DateFieldInField.vue';
 import DateTimeFieldsOnServer from '../../test/fixtures/DateTimeFieldsOnServer.vue';
-import { extraItemMessages, hydrateInFrame } from '../../test/hydrateInFrame';
+import { allowedMismatchMessages, hydrateInFrame } from '../../test/hydrateInFrame';
 import { hydrate, renderOnServer } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 
@@ -110,6 +110,6 @@ describe('server render and hydration', () => {
       null,
     ]);
     expect(spans.at(-2)).toHaveAttribute('data-type', 'literal');
-    expect(takeReportedMessages()).toEqual(extraItemMessages());
+    expect(takeReportedMessages()).toEqual(allowedMismatchMessages);
   });
 });

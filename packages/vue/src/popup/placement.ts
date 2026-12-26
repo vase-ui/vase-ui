@@ -507,8 +507,6 @@ export function usePlacement(
     ];
   });
 
-  // Vapor sets a template ref before it inserts the element. Floating UI reads the ancestors of the
-  // positioner, so the positioner goes to Floating UI after the render.
   const positioner = shallowRef<HTMLElement | null>(null);
   const floating = useFloating(reference, positioner, {
     placement,

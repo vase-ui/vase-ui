@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { cdp, server, userEvent } from 'vitest/browser';
 import MeasureHydratedList, { type MeasuredItem } from '../fixtures/MeasureHydratedList.vue';
-import { extraItemMessages, hydrateInFrame } from '../hydrateInFrame';
+import { allowedMismatchMessages, hydrateInFrame } from '../hydrateInFrame';
 import { hydrate, renderOnServer, settle } from '../render';
 import { takeReportedMessages } from '../reportedMessages';
 
@@ -309,7 +309,7 @@ describe('Vue hydrates a list of inputs and spans that differs from the server H
       serverRoot,
     );
     expect(shownItems(container)).toEqual(rightItems(clientItems));
-    expect(takeReportedMessages()).toEqual(extraItemMessages());
+    expect(takeReportedMessages()).toEqual(allowedMismatchMessages);
   });
 
   test('without `data-allow-mismatch`, Vue warns for a text', async () => {

@@ -15,7 +15,7 @@ it.each(Object.entries({ chromium, firefox, webkit }))(
   'mounts and hydrates the hero demos in %s',
   { timeout: 120_000 },
   async (_name, engine) => {
-    expect(version).toBe('3.6.0-rc.19');
+    expect(version).toBe('3.6.0-rc.21');
     for (const variant of ['css-modules', 'tailwind']) {
       expect(heroes.filter(({ name }) => name.endsWith(`/${variant}/index.vue`))).toHaveLength(46);
     }

@@ -167,7 +167,7 @@ Put a `<Transition>` in the portal, around the part that it animates. See [Anima
 
 ## Vapor mode
 
-Use Vue 3.6.0-rc.19 or later. With the `vapor` export condition, your app compiles the parts from `<script setup vapor>` files with its own Vue. Keep the same imports and types.
+Use Vue 3.6.0-rc.21 or later. With the `vapor` export condition, your app compiles the parts from `<script setup vapor>` files with its own Vue. Keep the same imports and types.
 
 The package lists `typescript` as an optional peer dependency. For `vapor`, install version 5 or 6 as a dev dependency, even in a JavaScript app. The Vue compiler needs it to resolve the types that the parts import.
 
@@ -200,7 +200,7 @@ Use the same Vue version for Nuxt and your app. Otherwise, Nitro can ship a serv
 
 ```yaml
 overrides:
-  vue: '3.6.0-rc.19'
+  vue: '3.6.0-rc.21'
 ```
 
 In `nuxt.config.ts`, enable Vapor. Set `vapor` in `vite.resolve.conditions` for the client and in `nitro.exportConditions` for the server. Nuxt uses the interop plugin for its virtual DOM app. The [Nuxt module](/quick-start#nuxt) registers the parts from the package.

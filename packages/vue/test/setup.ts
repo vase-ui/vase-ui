@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, onTestFinished, vi 
 import { reset } from '../src/common/error';
 import { countEndedTest, endedTests } from './endedTests';
 import { failOnReportedMessages } from './reportedMessages';
-import { checkFragmentChildren } from './vaporParts/checkFragmentChildren';
+import { checkFragmentChildren } from './checkFragmentChildren';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
