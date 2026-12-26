@@ -63,12 +63,13 @@ export function usePopupPress(
           addEventListener(doc, 'pointerup', listener, true),
           addEventListener(doc, 'pointercancel', listener, true),
           // Firefox gives the page no `pointerup` for a release outside its view. It gives a move
-          // with no button down (test/measurements/popup.test.ts).
+          // with no button down (test/measurements/popup.test.ts). On macOS, a fast press can have
+          // no button down from its `pointerdown` on, and its `pointerup` comes after its moves.
           addEventListener(
             doc,
             'pointermove',
             (event) => {
-              if (event.buttons === 0) listener(event);
+              if (event.buttons === 0 && current.press.buttons !== 0) listener(event);
             },
             true,
           ),

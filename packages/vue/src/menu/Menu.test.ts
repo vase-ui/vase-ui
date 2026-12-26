@@ -17,10 +17,16 @@ import MenuHandleTrigger from '../../test/fixtures/MenuHandleTrigger.vue';
 import MenuPartAlone from '../../test/fixtures/MenuPartAlone.vue';
 import MenuViewportParts from '../../test/fixtures/MenuViewportParts.vue';
 import { isScrollLocked } from '../../test/fixtures/scrollDocument';
-import { holdPress, movePointerThrough, touchDrag } from '../../test/pointer';
+import {
+  holdPress,
+  movePointerThrough,
+  pressWithScreenReader,
+  startFastPress,
+  touchDrag,
+} from '../../test/pointer';
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
-import { readAfter, readWhen } from '../../test/wait';
+import { readAfter, readWhen, wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
 
 type Props = Record<string, unknown>;
@@ -2554,31 +2560,6 @@ describe('more of the submenus', () => {
   });
 
   test('a press of a screen reader toggles a submenu at once, also one with `openOnHover` false; the details name the trigger, also for a press on an element in it', async () => {
-    const press = (element: Element) => {
-      const init = { bubbles: true, cancelable: true, detail: 0 };
-      element.dispatchEvent(
-        new PointerEvent('pointerdown', {
-          ...init,
-          pointerType: 'mouse',
-          width: 1,
-          height: 1,
-          pressure: 0,
-          buttons: 0,
-        }),
-      );
-      element.dispatchEvent(new MouseEvent('mousedown', init));
-      element.dispatchEvent(
-        new PointerEvent('pointerup', {
-          ...init,
-          pointerType: 'mouse',
-          width: 1,
-          height: 1,
-          pressure: 0,
-        }),
-      );
-      element.dispatchEvent(new MouseEvent('mouseup', init));
-      element.dispatchEvent(new MouseEvent('click', init));
-    };
     for (const openOnHover of [true, false]) {
       const log: string[] = [];
       const { trigger, unmount } = await mountMenu({
@@ -2593,17 +2574,31 @@ describe('more of the submenus', () => {
       await userEvent.click(trigger);
       await placed();
       const icon = item('sub').appendChild(document.createElement('span'));
-      press(icon);
+      pressWithScreenReader(icon);
       await nextTick();
       expect(subPopup(), String(openOnHover)).not.toBe(null);
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(subPopup()).not.toBe(null);
-      press(item('sub'));
+      pressWithScreenReader(item('sub'));
       await closed(subPopup);
       expect(popup()).not.toBe(null);
       expect(log).toEqual(['true trigger-press true', 'false trigger-press true']);
       unmount();
     }
+  });
+
+  test('a fast press of a mouse opens a submenu with `openOnHover` false with no highlight; in Chromium its values are those of a screen reader, and the first item gets the focus', async () => {
+    const chromium = server.browser === 'chromium';
+    const { trigger } = await mountMenu({ submenu: { trigger: { openOnHover: false } } });
+    await userEvent.click(trigger);
+    await placed();
+    await userEvent.hover(item('sub'));
+    await waitFor(() => expect(active()).toBe(item('sub')));
+    startFastPress(item('sub')).release();
+    await opened(subPopup);
+    await wait(50);
+    expect(active()).toBe(item(chromium ? 's1' : 'sub'));
+    expect(subPopup()!.querySelectorAll('[data-highlighted]')).toHaveLength(chromium ? 1 : 0);
   });
 
   test('Enter and Space on a submenu trigger that a hover opened keep the submenu open', async () => {
@@ -2675,7 +2670,9 @@ describe('more of the trigger', () => {
 
   test.each([
     { name: 'with no size', init: { width: 0, height: 0 } },
-    { name: 'of 1 by 1 pixel with no pressure', init: { width: 1, height: 1, pressure: 0 } },
+    ...(server.browser === 'chromium'
+      ? [{ name: 'of 1 by 1 pixel with no pressure', init: { width: 1, height: 1, pressure: 0 } }]
+      : []),
     {
       name: 'of a touch of VoiceOver on iOS',
       init: { pointerType: 'touch', width: 0.333, height: 0.333, pressure: 0 },
@@ -2699,6 +2696,36 @@ describe('more of the trigger', () => {
       trigger.dispatchEvent(new MouseEvent('click', mouse));
       await opened();
       await waitFor(() => expect(active()).toBe(item('a')));
+    },
+  );
+
+  test('a fast press of a mouse opens the menu before its release, with the focus on the popup and no highlight; in Chromium its values are those of a screen reader, and its click opens the menu with the focus on the first item', async () => {
+    const chromium = server.browser === 'chromium';
+    const log: string[] = [];
+    const { trigger } = await mountMenu({ root: rootEvents(log) });
+    const press = startFastPress(trigger);
+    await nextTick();
+    expect(trigger).toHaveAttribute('aria-expanded', String(!chromium));
+    press.release();
+    await opened();
+    await waitFor(() => expect(active()).toBe(chromium ? item('a') : popup()));
+    expect(document.querySelectorAll('[data-highlighted]')).toHaveLength(chromium ? 1 : 0);
+    expect(log).toEqual(['openChange true trigger-press', 'update true']);
+  });
+
+  // In Chromium, the click of this press opens the menu, so the press has no drag.
+  test.skipIf(server.browser === 'chromium')(
+    'a move of a fast press between the trigger and the popup keeps the menu open for the release',
+    async () => {
+      const log: string[] = [];
+      const { trigger } = await mountMenu({ root: rootEvents(log) });
+      const press = startFastPress(trigger);
+      await opened();
+      await placed();
+      press.move(document.getElementById('outside')!);
+      press.release(item('b'));
+      await nextTick();
+      expect(log).toEqual(['openChange true trigger-press', 'update true']);
     },
   );
 
