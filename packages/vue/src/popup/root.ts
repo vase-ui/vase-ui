@@ -173,7 +173,7 @@ export interface PopupRoot<Payload = unknown> {
   /** Adds an element that can leave in a `<Transition>`: the popup, the backdrop. */
   addLeaving(element: () => Element | null): () => void;
   addPortalElement(element: () => Element | null): () => void;
-  addLabel(kind: 'title' | 'description', label: { readonly id: string }): () => void;
+  addLabel(kind: 'title' | 'description', label: { readonly id: string | undefined }): () => void;
   /** Ends `leaving` at once, so that the portal removes the popup that leaves. */
   endLeaving(): void;
 }
@@ -403,8 +403,8 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
   const portalElements = shallowReactive<(() => Element | null)[]>([]);
   // The popup names the last mounted title and description. When it unmounts, the one before it.
   const labels = {
-    title: shallowReactive<{ readonly id: string }[]>([]),
-    description: shallowReactive<{ readonly id: string }[]>([]),
+    title: shallowReactive<{ readonly id: string | undefined }[]>([]),
+    description: shallowReactive<{ readonly id: string | undefined }[]>([]),
   };
   const popup = shallowRef<{ element: HTMLElement; focus: PopupFocus | undefined }>();
   const portals = shallowReactive<(() => boolean)[]>([]);

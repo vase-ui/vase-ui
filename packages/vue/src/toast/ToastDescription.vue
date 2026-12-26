@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, onScopeDispose, toRaw, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { isRichLabel } from '../common/label';
 import { hasContent, useLabelContent, useHasSlot } from './label';
 import { injectToastRoot } from './root';
@@ -17,9 +17,8 @@ const slots = defineSlots<{
 
 const root = injectToastRoot('Description');
 const attrs = useAttrs();
-const generatedId = root.labelId('description');
 const { element, setElement } = useElement<HTMLElement>();
-const elementId = computed(() => givenId(props.id) ?? generatedId);
+const ids = useElementId(element, () => props.id, root.labelId('description'));
 const hasSlot = useHasSlot();
 const label = computed(() => root.toast.description);
 const shown = computed(() => hasSlot.value || hasContent(label.value));
@@ -29,7 +28,7 @@ const unregister = root.addLabel('description', {
   refresh,
   text,
   get id() {
-    return elementId.value;
+    return ids.id;
   },
   get shown() {
     return shown.value && (!slots.element || filled.value);
@@ -40,7 +39,7 @@ onScopeDispose(unregister);
 const state = computed<ToastDescriptionState>(() => ({ type: root.toast.type }));
 
 function elementProps() {
-  return mergeProps({ id: elementId.value, 'data-type': state.value.type }, attrs);
+  return mergeProps({ id: ids.ownId, 'data-type': state.value.type }, attrs);
 }
 
 defineExpose({ element });

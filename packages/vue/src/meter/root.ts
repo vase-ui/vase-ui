@@ -12,7 +12,7 @@ export interface MeterForParts {
   /** The id of a label that has no `id` of its own. */
   readonly labelId: string;
   /** Adds a label. Returns the function that removes it. */
-  addLabel(label: { readonly id: string }): () => void;
+  addLabel(label: { readonly id: string | undefined }): () => void;
 }
 
 export const meterKey: InjectionKey<MeterForParts> = Symbol(

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
+import { computed, inject, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { fieldKey, fieldStateAttributes } from '../field/control';
 import { injectComboboxRoot } from './root';
 import type { ComboboxLabelProps, ComboboxLabelState } from './types';
@@ -17,15 +17,9 @@ defineSlots<{
 const context = injectComboboxRoot('Label');
 const field = inject(fieldKey, null);
 const attrs = useAttrs();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
-const elementId = computed(() => givenId(props.id) ?? generatedId);
-const removeLabel = context.setLabel({
-  get id() {
-    return elementId.value;
-  },
-});
-onScopeDispose(removeLabel);
+const label = useElementId(element, () => props.id);
+onScopeDispose(context.setLabel(label));
 
 const state = computed<ComboboxLabelState>(() => ({
   disabled: context.disabled,
@@ -43,7 +37,7 @@ function onClick() {
 
 function elementProps() {
   return mergeProps(
-    { id: elementId.value, ...fieldStateAttributes(state.value, context.disabled), onClick },
+    { id: label.ownId, ...fieldStateAttributes(state.value, context.disabled), onClick },
     attrs,
   );
 }

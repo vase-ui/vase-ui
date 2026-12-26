@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
+import { mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { injectSlider, stateAttributes } from './root';
 import type { SliderLabelProps, SliderLabelState } from './types';
 
@@ -15,23 +15,16 @@ defineSlots<{
 
 const slider = injectSlider('Label');
 const attrs = useAttrs();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLLabelElement>();
-const elementId = computed(() => givenId(props.id) ?? generatedId);
-
-const unregister = slider.addLabel({
-  get id() {
-    return elementId.value;
-  },
-});
-onScopeDispose(unregister);
+const label = useElementId(element, () => props.id);
+onScopeDispose(slider.addLabel(label));
 
 defineExpose({ element });
 
 function elementProps() {
   return mergeProps(
     {
-      id: elementId.value,
+      id: label.ownId,
       // The label of the input of the first thumb. Before the thumbs, it is the id that the first
       // thumb gets with no `id` prop.
       for: slider.thumbs.find(Boolean)?.id ?? slider.controlId,

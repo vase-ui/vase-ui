@@ -31,7 +31,7 @@ const inDisabledFieldset = useInDisabledFieldset(element);
 // The element of the `element` slot is known after the mount. Until then, the parts take the
 // answer of the root.
 const isFieldset = computed(() => !element.value || element.value.localName === 'fieldset');
-const legends = shallowReactive<{ readonly id: string }[]>([]);
+const legends = shallowReactive<{ readonly id: string | undefined }[]>([]);
 const mounted = shallowRef(false);
 onMounted(() => (mounted.value = true));
 const state = computed<FieldsetRootState>(() => ({
