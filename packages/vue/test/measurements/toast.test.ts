@@ -346,6 +346,30 @@ describe('the focus of the window', () => {
     }
   });
 
+  test.each([
+    { key: 'Tab', reached: 'first' },
+    { key: 'Shift+Tab', reached: 'last' },
+  ])(
+    '$key into a page gives its window `focus`, then its $reached tab stop `focusin` with no related target; the page gets no `keydown`',
+    async ({ key, reached }) => {
+      html(
+        `<button id="before">Before</button><iframe id="frame" title="Frame" srcdoc="<button id='first'>First</button><button id='last'>Last</button>"></iframe><button id="after">After</button>`,
+      );
+      const frame = element<HTMLIFrameElement>('frame');
+      await new Promise((resolve) => frame.addEventListener('load', resolve));
+      const page = frame.contentWindow!;
+      const log: string[] = [];
+      page.addEventListener('keydown', () => log.push('keydown'));
+      page.addEventListener('focus', () => log.push('window focus'));
+      page.document.addEventListener('focusin', (event) =>
+        log.push(`${(event.target as Element).id} ${event.relatedTarget === null}`),
+      );
+      element(key === 'Tab' ? 'before' : 'after').focus();
+      await userEvent.keyboard(key === 'Tab' ? '{Tab}' : '{Shift>}{Tab}{/Shift}');
+      expect(log).toEqual(['window focus', `${reached} true`]);
+    },
+  );
+
   test('an element that loses the focus to a frame sends `focusout` before the window gets `blur`', async () => {
     html(
       `<button id="outer">Outer</button><iframe id="frame" title="Frame" srcdoc="<button>In</button>"></iframe>`,
