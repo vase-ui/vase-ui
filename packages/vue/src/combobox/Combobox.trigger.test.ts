@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import AutocompleteParts from '../../test/fixtures/AutocompleteParts.vue';
 import ComboboxInForm from '../../test/fixtures/ComboboxInForm.vue';
 import ComboboxParts from '../../test/fixtures/ComboboxParts.vue';
 import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
 import { fireEvent } from '../../test/fireEvent';
-import { clientCenter, holdPress } from '../../test/pointer';
+import { clientCenter, holdPress, pressWithScreenReader, startFastPress } from '../../test/pointer';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
@@ -39,16 +39,6 @@ async function closed() {
   await waitFor(() => expect(popup()).toBe(null));
 }
 
-/** The events of a press of a screen reader: a press with no `detail` and no buttons. */
-async function pressWithScreenReader(element: Element) {
-  const pointer = { pointerType: 'mouse', width: 1, height: 1, pressure: 0 };
-  await fireEvent.pointerDown(element, { ...pointer, detail: 0, buttons: 0 });
-  await fireEvent.mouseDown(element, { detail: 0 });
-  await fireEvent.pointerUp(element, pointer);
-  await fireEvent.mouseUp(element, { detail: 0 });
-  await fireEvent.click(element, { detail: 0 });
-}
-
 describe('a trigger beside the input', () => {
   test('has the tab index -1 before and after a press on the input and on itself', async () => {
     await mountParts({ trigger: true });
@@ -70,10 +60,24 @@ describe('a trigger beside the input', () => {
 
   test('a press of a screen reader opens the popup and keeps the focus on the input', async () => {
     await mountParts({ trigger: true });
-    await pressWithScreenReader(trigger());
+    pressWithScreenReader(trigger());
     await opened();
     await waitFor(() => expect(document.activeElement).toBe(input()));
   });
+
+  // Chromium gives the press of a screen reader these values, with a `click` of `detail` 0.
+  test.skipIf(server.browser === 'chromium')(
+    'a fast press of a mouse opens the popup before its release and moves the focus to the input',
+    async () => {
+      await mountParts({ trigger: true });
+      const press = startFastPress(trigger());
+      await opened();
+      press.release();
+      await settle();
+      expect(popup()).not.toBe(null);
+      await waitFor(() => expect(document.activeElement).toBe(input()));
+    },
+  );
 
   test('a release after the trigger left the DOM changes no open state', async () => {
     const opens: string[] = [];
@@ -241,7 +245,19 @@ describe('the trigger that is the control', () => {
 
   test('a press of a screen reader opens the popup, as a key does', async () => {
     await mountParts({ inputInPopup: true });
-    await pressWithScreenReader(trigger());
+    pressWithScreenReader(trigger());
+    await opened();
+    await settle();
+    expect(popup()).not.toBe(null);
+    await waitFor(() => expect(document.activeElement).toBe(input()));
+  });
+
+  test('a fast press of a mouse opens the popup before its release; in Chromium its values are those of a screen reader, and its click opens the popup', async () => {
+    await mountParts({ inputInPopup: true });
+    const press = startFastPress(trigger());
+    await settle();
+    expect(popup() !== null).toBe(server.browser !== 'chromium');
+    press.release();
     await opened();
     await settle();
     expect(popup()).not.toBe(null);
@@ -366,6 +382,27 @@ describe('the drag from the trigger', () => {
       await settle();
       expect(log).toEqual(['false trigger-press']);
       expect(popup()).not.toBe(null);
+    },
+  );
+
+  // In Chromium, the click of this press opens the popup, so the press has no drag.
+  test.skipIf(server.browser === 'chromium').each([
+    { name: 'the input in the popup', setup: { inputInPopup: true } },
+    { name: 'the input outside', setup: { trigger: true } },
+  ])(
+    'with $name, a fast press that moves across an item selects the item of its release',
+    async ({ setup }) => {
+      const changes: unknown[] = [];
+      await mountParts({
+        ...setup,
+        root: { onValueChange: (value: unknown) => changes.push(value) },
+      });
+      const press = startFastPress(trigger());
+      await opened();
+      press.move(item('Apple'));
+      press.release(item('Banana'));
+      await closed();
+      expect(changes).toEqual(['Banana']);
     },
   );
 

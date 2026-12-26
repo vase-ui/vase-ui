@@ -6,6 +6,7 @@ import MenuItemOpensDialog from '../../test/fixtures/MenuItemOpensDialog.vue';
 import MenuParts from '../../test/fixtures/MenuParts.vue';
 import type { MenuEntry } from '../../test/fixtures/menuEntries';
 import { inSubmenu, input, mountTree, opened as openedPopup } from '../../test/menuFilter';
+import { pressWithScreenReader } from '../../test/pointer';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
@@ -22,25 +23,6 @@ async function mountMenu(setup: Props = {}) {
   await nextTick();
   const trigger = result.root.querySelector<HTMLElement>('[data-testid="trigger"]')!;
   return { ...result, trigger };
-}
-
-/** The press of a screen reader in Chrome: a mouse press of 1 by 1 pixel with no pressure. */
-function pressWithScreenReader(element: Element) {
-  const pointer = {
-    bubbles: true,
-    cancelable: true,
-    pointerType: 'mouse',
-    width: 1,
-    height: 1,
-    pressure: 0,
-    buttons: 0,
-  };
-  const mouse = { bubbles: true, cancelable: true, detail: 0 };
-  element.dispatchEvent(new PointerEvent('pointerdown', pointer));
-  element.dispatchEvent(new MouseEvent('mousedown', mouse));
-  element.dispatchEvent(new PointerEvent('pointerup', pointer));
-  element.dispatchEvent(new MouseEvent('mouseup', mouse));
-  element.dispatchEvent(new MouseEvent('click', mouse));
 }
 
 describe('a press of a screen reader', () => {

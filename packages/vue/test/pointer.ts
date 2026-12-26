@@ -87,6 +87,53 @@ export async function holdPress(element: Element) {
 }
 
 /**
+ * Sends the events of a press of a screen reader. The mouse pointer is 1 by 1 pixel with no pressure
+ * in Chromium. In Firefox and WebKit, `startFastPress` has those values, so the pointer has no size.
+ */
+export function pressWithScreenReader(element: Element) {
+  const size = server.browser === 'chromium' ? 1 : 0;
+  const init = { bubbles: true, cancelable: true, detail: 0 };
+  const pointer = { ...init, pointerType: 'mouse', width: size, height: size, pressure: 0 };
+  element.dispatchEvent(new PointerEvent('pointerdown', pointer));
+  element.dispatchEvent(new MouseEvent('mousedown', init));
+  element.dispatchEvent(new PointerEvent('pointerup', pointer));
+  element.dispatchEvent(new MouseEvent('mouseup', init));
+  element.dispatchEvent(new MouseEvent('click', init));
+}
+
+/**
+ * Starts a press of a mouse whose button is up again before the browser handles the press. On
+ * macOS, WebKit and Firefox then give a `pointerdown` with no pressed button and no pressure.
+ * `move` sends a move over an element, and `release` the release on `element` with its `click`, or
+ * the release on another element.
+ */
+export function startFastPress(element: Element) {
+  const at = (target: Element) => {
+    const init = { ...clientCenter(target), bubbles: true, cancelable: true, composed: true };
+    return {
+      pointer: { ...init, pointerType: 'mouse', width: 1, height: 1, pressure: 0, buttons: 0 },
+      mouse: { ...init, detail: 1 },
+    };
+  };
+  const start = at(element);
+  element.dispatchEvent(new PointerEvent('pointerdown', { ...start.pointer, detail: 1 }));
+  element.dispatchEvent(new MouseEvent('mousedown', start.mouse));
+  return {
+    move(target: Element) {
+      target.dispatchEvent(new PointerEvent('pointermove', at(target).pointer));
+    },
+    release(target = element) {
+      const { pointer, mouse } = at(target);
+      target.dispatchEvent(new PointerEvent('pointerup', { ...pointer, detail: 1 }));
+      target.dispatchEvent(new MouseEvent('mouseup', mouse));
+      if (target === element) {
+        target.dispatchEvent(new PointerEvent('click', { ...pointer, detail: 1 }));
+      }
+    },
+  };
+}
+
+/**
  * Drags with the real pointer, as `userEvent.dragAndDrop`. Vitest runs later test files in the
  * same page, so the helper removes what the drag leaves when the case ends.
  *
