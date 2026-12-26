@@ -11,7 +11,10 @@
     "allowImportingTsExtensions": true,
     "noUncheckedSideEffectImports": true,
     "noPropertyAccessFromIndexSignature": false,
-    "types": ["node"]
+    "types": ["node"],
+    // The workspace package can resolve another version of `vue`, and a type of Vue is not equal to
+    // the type of another copy. The build has the same alias.
+    "paths": { "vue": ["./node_modules/vue"] }
   },
   "vueCompilerOptions": {
     "strictTemplates": true,
