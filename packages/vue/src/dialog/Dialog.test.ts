@@ -1780,18 +1780,18 @@ describe('a part outside its parent', () => {
       part: 'Popup',
       inRoot: false,
       message:
-        'Vase UI: <Dialog.Popup> must be inside <Dialog.Root>, <AlertDialog.Root> or <Drawer.Root>. Without a root the part has no dialog. Put the part inside one of these roots.',
+        'Vase UI error #24: <Dialog.Popup> must be inside <Dialog.Root>, <AlertDialog.Root> or <Drawer.Root>. Without a root the part has no dialog. Put the part inside one of these roots.',
     },
     {
       part: 'Trigger',
       inRoot: false,
       message:
-        'Vase UI: <Dialog.Trigger> must be inside <Dialog.Root>, or it must have a `handle`. Without a root the trigger has no dialog to open. Put the trigger inside <Dialog.Root>, or pass a `handle`.',
+        'Vase UI error #25: <Dialog.Trigger> must be inside <Dialog.Root>, or it must have a `handle`. Without a root the trigger has no dialog to open. Put the trigger inside <Dialog.Root>, or pass a `handle`.',
     },
     ...['Backdrop', 'Viewport', 'Popup'].map((part) => ({
       part,
       inRoot: true,
-      message: `Vase UI: <Dialog.${part}> must be inside <Dialog.Portal>. Without the portal the part is not above the page. Put the part inside <Dialog.Portal>.`,
+      message: `Vase UI error #26: <Dialog.${part}> must be inside <Dialog.Portal>. Without the portal the part is not above the page. Put the part inside <Dialog.Portal>.`,
     })),
   ])(
     '$part throws an error with no root, or with no portal: inRoot=$inRoot',

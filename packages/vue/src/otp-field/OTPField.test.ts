@@ -1507,7 +1507,7 @@ test('VUE-87: a toolbar item in the root stays an item of the toolbar, and the s
 test('a slot outside a root throws', () => {
   const error = mountError(OTPFieldInputAlone);
   expect((error as Error).message).toBe(
-    'Vase UI: A part of OTP Field must be inside <OTPField.Root>. Without a root the part has no value to show. Put the part inside <OTPField.Root>.',
+    'Vase UI error #41: A part of OTP Field must be inside <OTPField.Root>. Without a root the part has no value to show. Put the part inside <OTPField.Root>.',
   );
   // After the error, Vapor renders the part with no setup, and warns about each binding.
   takeReportedMessages();

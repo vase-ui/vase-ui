@@ -192,7 +192,7 @@ The package is `@vase-ui/vue`, in `packages/vue`. It is ESM only.
 - The vocabulary is that of the `GLOSSARY.md` of Base UI: Popup, Root, Trigger, Anchor, Positioner.
 - A state attribute and a CSS variable of a part have the name and the values of Base UI, such as `data-open`. [The public form](#the-public-form) says which state attributes a part writes.
 - A component of Vase UI's own names a state attribute `data-` and the state in kebab case: `data-dragging`. It names a CSS variable `--`, the family, the part and the value, in kebab case: `--resizable-panel-size`.
-- A marker of the library has `vase-ui` in the place of `base-ui`, such as `data-vase-ui-swipe-ignore`. A page can then hold the two libraries. A message starts with `Vase UI:`.
+- A marker of the library has `vase-ui` in the place of `base-ui`, such as `data-vase-ui-swipe-ignore`. A page can then hold the two libraries. A message of `console.warn` or `console.error` starts with `Vase UI:`. The message of an error starts with `Vase UI error #N:`, where N is its code.
 
 The entry points:
 
@@ -407,14 +407,15 @@ Each error message of the package says three things:
 Example:
 
 ```text
-Vase UI: <Dialog.Trigger> must be inside <Dialog.Root>, or it must have a `handle`. Without a root the trigger has no dialog to open. Put the trigger inside <Dialog.Root>, or pass a `handle`.
+Vase UI error #25: <Dialog.Trigger> must be inside <Dialog.Root>, or it must have a `handle`. Without a root the trigger has no dialog to open. Put the trigger inside <Dialog.Root>, or pass a `handle`.
 ```
 
 A production build has no error texts:
 
 - `errorMessages` in `src/common/createError.ts` holds the text of each error, by its code. Throw `createError(code, ...values)`. ESLint refuses `new Error` in the source.
 - A text writes each value as `{0}`, `{1}` and so on, in order. `createError` takes one value for each.
-- In a production build, the error gives the code, the values and the address of the text: `Vase UI error #3 ["Image"]: https://vase-ui.com/errors#3`. The page `docs/errors.md` shows `errorMessages`.
+- A text has no prefix. In a development build, `createError` writes `Vase UI error #N: ` before it.
+- In a production build, the error gives the code, the values and the address of the text: `Vase UI error #3 ["Image"]: https://vase-ui.com/errors#3`. The page `docs/errors.md` shows each text as a development build gives it.
 - Give a new text the next code. Do not give a code to another text, because an error of an earlier release links to it.
 
 ## Comments

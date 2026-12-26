@@ -106,7 +106,7 @@ describe('the time picker with no Temporal', () => {
     const { TimePicker: TimePickerWithoutTemporal } = await import('@vase-ui/vue/time-picker');
     await expect(renderToString(<TimePickerWithoutTemporal.Root />)).rejects.toThrow(
       new Error(
-        'Vase UI: <TimePicker.Root> needs the global `Temporal`, and this JavaScript engine does not have it. ' +
+        'Vase UI error #19: <TimePicker.Root> needs the global `Temporal`, and this JavaScript engine does not have it. ' +
           'The part cannot make or compare a date without it. ' +
           'Load a Temporal polyfill, such as `temporal-polyfill/global`, before the app mounts.',
       ),

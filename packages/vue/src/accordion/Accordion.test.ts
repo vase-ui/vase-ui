@@ -600,12 +600,12 @@ describe('the errors', () => {
     {
       part: 'item',
       message:
-        'Vase UI: <Accordion.Item> must be inside <Accordion.Root>. Without a root the item has no value to read. Put the item inside <Accordion.Root>.',
+        'Vase UI error #1: <Accordion.Item> must be inside <Accordion.Root>. Without a root the item has no value to read. Put the item inside <Accordion.Root>.',
     },
     ...['header', 'trigger', 'panel'].map((part) => ({
       part,
       message:
-        'Vase UI: A part of Accordion must be inside <Accordion.Item>. Without an item the part has no open state to read. Put the part inside <Accordion.Item>.',
+        'Vase UI error #2: A part of Accordion must be inside <Accordion.Item>. Without an item the part has no open state to read. Put the part inside <Accordion.Item>.',
     })),
   ])('a $part outside its parent throws an error that says so', ({ part, message }) => {
     expect((mountError(AccordionPartOutside, { part }) as Error).message).toBe(message);
