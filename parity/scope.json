@@ -60,6 +60,34 @@
         "packages/react/src/context-menu/root/ContextMenuRoot.tsx:88-92"
       ],
       "reason": "Deprecated upstream; \"This prop has no effect on Context Menu.\""
+    },
+    {
+      "what": "`Listbox`",
+      "upstream": [
+        "packages/react/src/listbox/**",
+        "docs/src/app/(docs)/react/components/listbox/**"
+      ],
+      "reason": "Base UI marks it as a preview. A preview can change or go at each release, so Vase UI adds it when Base UI takes the mark away."
+    },
+    {
+      "what": "`Password Field`",
+      "upstream": [
+        "packages/react/src/password-field/**",
+        "docs/src/app/(docs)/react/components/password-field/**"
+      ],
+      "reason": "Base UI marks it as a preview. A preview can change or go at each release, so Vase UI adds it when Base UI takes the mark away."
+    },
+    {
+      "what": "the filter of Select: `Select.FilterProvider`, `Select.Input`, `Select.Clear`, `Select.Empty` and `Select.useFilter`",
+      "upstream": [
+        "packages/react/src/select/filter-provider/**",
+        "packages/react/src/select/filter-root/**",
+        "packages/react/src/select/input/**",
+        "packages/react/src/select/clear/**",
+        "packages/react/src/select/empty/**",
+        "docs/src/app/(docs)/react/components/select/demos/filter/**"
+      ],
+      "reason": "Base UI marks it as a preview. A preview can change or go at each release, so Vase UI adds it when Base UI takes the mark away."
     }
   ],
   "outOfScope": [

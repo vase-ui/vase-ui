@@ -11,9 +11,9 @@
 
 Base UI, arranged for Vue.
 
-Unstyled Vue components from [Base UI](https://base-ui.com). Actively maintained. All 37 Base UI components, plus date, time and resizable panels. It ships no styles. A vase should not pick your flowers.
+Unstyled Vue components from [Base UI](https://base-ui.com). Actively maintained. All 37 Base UI components that are not previews, plus date, time and resizable panels. It ships no styles. A vase should not pick your flowers.
 
-Vase UI is maintained independently: every Base UI release is ported within two weeks, and more than 6,500 tests run in each of Chromium, Firefox and WebKit before each merge.
+Vase UI is maintained independently: every Base UI release is ported within two weeks, and more than 6,500 tests run in each of Chromium, Firefox and WebKit before each merge. The two weeks do not apply to a preview of Base UI. A preview can change or go at each release, so Vase UI adds it when Base UI takes the preview mark away.
 
 Vase UI also has some components that Base UI does not have, such as Resizable. [The parity report](https://vase-ui.com/releases#components-of-vase-ui-s-own) lists them.
 
@@ -21,7 +21,7 @@ Vase UI is an independent project. It is not affiliated with MUI.
 
 ## Our guarantee
 
-Every Base UI feature has a Vase UI form. The parity report names each feature that Vue or the browser gives in a better way.
+Every Base UI feature that is not a preview has a Vase UI form. The parity report names each feature that Vue or the browser gives in a better way.
 
 - [The parity report](https://vase-ui.com/releases#parity-with-base-ui) shows, for every component, the Base UI commit it matches, and every Base UI change with its state: mirrored, queued, or not applicable to Vue, with the reason.
 - Where Vue or the browser lets us handle an edge case better than the original, we do, and we list each one with its test.
