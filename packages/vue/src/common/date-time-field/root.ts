@@ -181,8 +181,12 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
       : props.modelValue) as Value | null,
   );
   const value = model.value;
-  // The numbers of a partial entry. The field has no value until each segment has a number.
-  const draft = shallowRef<SegmentNumbers | null>(null);
+  // The numbers as typed and the value that they made. A typed day can be above the length
+  // of the month until the date is whole.
+  const entry = shallowRef<{ numbers: SegmentNumbers; result: Value | null } | null>(null);
+  const entryNumbers = computed(() =>
+    entry.value && sameTemporal(entry.value.result, value.value) ? entry.value.numbers : undefined,
+  );
 
   // The value that gives the kind, the time and the zone of a new value.
   const templateSource = computed<TemporalValue | undefined>(
@@ -225,7 +229,9 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
   // A field shows the era of its date when it is not the era of the reference date. A Gregorian
   // date before the year 1 then has an era segment.
   const referenceEra = computed(() => eraOf(props.referenceDate ?? fixedDay()));
-  const shownEra = computed(() => (value.value === null ? draft.value?.era : eraOf(value.value)));
+  const shownEra = computed(
+    () => entryNumbers.value?.era ?? (value.value === null ? undefined : eraOf(value.value)),
+  );
 
   const layoutOptions = computed<SegmentLayoutOptions>(() => {
     const unit = granularity.value;
@@ -252,14 +258,20 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     hasDate: layoutOptions.value.date !== undefined,
     hasTime: layoutOptions.value.time !== undefined,
   }));
-  const numbers = computed<SegmentNumbers>(() =>
+  const valueNumbers = computed<SegmentNumbers>(() =>
     value.value === null
-      ? (draft.value ?? {})
+      ? (entryNumbers.value ?? {})
       : toNumbers(value.value, calendar.value, hourCycle.value),
+  );
+  const numbers = computed(() =>
+    value.value !== null && entryNumbers.value
+      ? { ...valueNumbers.value, ...entryNumbers.value }
+      : valueNumbers.value,
   );
   const hasDraft = computed(
     () =>
-      value.value === null && editableTypes.value.some((type) => draft.value?.[type] !== undefined),
+      value.value === null &&
+      editableTypes.value.some((type) => entryNumbers.value?.[type] !== undefined),
   );
 
   // The numbers of an empty segment at an arrow key, and the era of a typed year: those of
@@ -299,6 +311,10 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     return format.format(epoch);
   }
 
+  const typingLimits = computed(() => getLimits({}, calendar.value));
+  const rangeForDigits = (type: NumericSegmentType) =>
+    getRange(type, typingLimits.value, hourCycle.value);
+
   const views = computed(() => {
     const current = numbers.value;
     const limits = getLimits(current, calendar.value);
@@ -333,7 +349,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
         text: number === undefined ? '' : (padding > 1 ? padded : plain).format(number),
         placeholder,
         min: range.min,
-        max: range.max,
+        max: number !== undefined && number > range.max ? rangeForDigits(type).max : range.max,
         valueText: number !== undefined && type === 'month' ? monthName(number) : undefined,
         label,
         size: Math.max(String(range.max).length, placeholder.length),
@@ -364,16 +380,21 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     });
   });
 
-  // The value wins over the numbers of a partial entry, so a draft that a value hides goes. The
-  // numbers of a draft belong to a calendar and an hour cycle.
+  // A field with no value must keep its partial entry when the focus leaves.
+  function finishEntry() {
+    if (entry.value?.result) entry.value = null;
+  }
+
+  // A parent can write the result in a later task. A partial entry needs an empty field.
   watch(
-    [value, draft],
-    ([current]) => {
-      if (current !== null) draft.value = null;
+    [value, entry],
+    ([current, typed], [previous]) => {
+      if (!typed || entryNumbers.value) return;
+      if (typed.result === null || !sameTemporal(current, previous)) entry.value = null;
     },
     { flush: 'post' },
   );
-  watch([calendar, hourCycle], () => (draft.value = null));
+  watch([calendar, hourCycle], () => (entry.value = null));
 
   function change(next: Value | null, details: DateTimeFieldChangeEventDetails): boolean {
     if (sameTemporal(next, value.value)) return true;
@@ -386,29 +407,38 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     return true;
   }
 
-  function applyNumbers(next: SegmentNumbers, details: DateTimeFieldChangeEventDetails) {
+  function applyNumbers(
+    next: SegmentNumbers,
+    details: DateTimeFieldChangeEventDetails,
+    keepDate = false,
+  ) {
     const types = editableTypes.value;
-    if (types.every((type) => next[type] !== undefined)) {
-      const accepted = change(
-        fromNumbers(next, template(), numbersContext.value) as Value,
-        details,
-      );
-      if (accepted) draft.value = null;
-      return accepted;
+    const result = types.every((type) => next[type] !== undefined)
+      ? (fromNumbers(next, template(), numbersContext.value) as Value)
+      : null;
+    if (!change(result, details)) return false;
+    if (result === null) {
+      entry.value = types.some((type) => next[type] !== undefined)
+        ? { numbers: next, result }
+        : null;
+    } else if (keepDate) {
+      // A change of date can move the time through a gap in the time zone.
+      const { era, year, month, day } = next;
+      entry.value = { numbers: { era, year, month, day }, result };
+    } else {
+      entry.value = null;
     }
-    const accepted = change(null, details);
-    if (accepted) draft.value = types.some((type) => next[type] !== undefined) ? next : null;
-    return accepted;
+    return true;
   }
 
-  function setNumber(
+  function withNumber(
+    current: SegmentNumbers,
     type: NumericSegmentType,
     number: number | undefined,
-    details: DateTimeFieldChangeEventDetails,
   ) {
-    const next = { ...numbers.value, [type]: number };
+    const next = { ...current, [type]: number };
     if (type === 'year' && number !== undefined) next.era ??= referenceNumbers().era;
-    return applyNumbers(next, details);
+    return next;
   }
 
   function spin(
@@ -416,7 +446,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     action: SegmentSpin,
     details: DateTimeFieldChangeEventDetails,
   ) {
-    const current = numbers.value;
+    const current = valueNumbers.value;
     if (!isNumericType(type)) {
       let period: DayPeriod | undefined;
       if (action === 'min' || action === 'max') period = action === 'min' ? 'am' : 'pm';
@@ -437,7 +467,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     else if (shown === undefined) {
       next = Math.min(Math.max(referenceNumbers()[type] ?? range.min, range.min), range.max);
     } else next = wrapNumber(shown + action, range);
-    setNumber(type, next, details);
+    applyNumbers(withNumber(current, type, next), details);
   }
 
   // A number outside the range of its segment means a text of another layout, such as
@@ -625,7 +655,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
 
   useFormReset(inputElement, () => {
     const reset = model.resetValue((props.defaultValue ?? null) as Value | null);
-    draft.value = null;
+    entry.value = null;
     if (!sameTemporal(value.value, reset)) {
       model.setOwn(reset);
       options.emitModel(reset);
@@ -682,8 +712,17 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
         label: '',
         size: 1,
       },
-    setNumber,
-    setDayPeriod: (dayPeriod, details) => applyNumbers({ ...numbers.value, dayPeriod }, details),
+    rangeForDigits,
+    setNumber(type, number, full, details) {
+      const lastDate = editableTypes.value.findLast((unit) => DATE_UNITS.includes(unit));
+      const keepDate = DATE_UNITS.includes(type)
+        ? !full || type !== lastDate
+        : entry.value?.result != null;
+      return applyNumbers(withNumber(numbers.value, type, number), details, keepDate);
+    },
+    setDayPeriod: (dayPeriod, details) =>
+      applyNumbers({ ...numbers.value, dayPeriod }, details, entry.value?.result != null),
+    onEnter: finishEntry,
     spin,
     paste(text, event) {
       const parsed = parseText(text.trim(), true);
@@ -692,7 +731,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     clear(event) {
       if (!value.value && !hasDraft.value) return;
       if (value.value && !change(null, createChangeEventDetails('clear-press', event))) return;
-      draft.value = null;
+      entry.value = null;
       focusSegment(orderedSegments()[0]);
     },
     addSegment(element, type) {
@@ -711,6 +750,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
   function onFocusout(event: FocusEvent) {
     // A move of the focus inside the group, such as to `Clear`, is no leave.
     if (!options.element.value?.contains(event.relatedTarget as Node | null)) {
+      finishEntry();
       field?.onLeave(event.target as Element);
     }
   }
@@ -770,7 +810,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     },
     /** Empties each segment. `update:modelValue` follows when the field had a value. */
     clear() {
-      draft.value = null;
+      entry.value = null;
       if (value.value === null) return;
       model.setOwn(null);
       options.emitModel(null);
@@ -784,7 +824,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     if (!disabled.value && !props.readonly) {
       const details = createChangeEventDetails('input-change', event);
       if (text === '') {
-        if (change(null, details)) draft.value = null;
+        if (change(null, details)) entry.value = null;
       } else {
         const parsed = parseText(text, false);
         if (parsed) applyNumbers(parsed, details);

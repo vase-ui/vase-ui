@@ -2,12 +2,14 @@ import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { DateFieldRootChangeEventDetails } from '@vase-ui/vue/date-field';
+import { pasteText } from '../../test/clipboard';
 import { dataAttributes } from '../../test/field';
 import DateFields from '../../test/fixtures/DateFields.vue';
 import DateTimeFieldParts from '../../test/fixtures/DateTimeFieldParts.vue';
 import DateFieldSlots from '../../test/fixtures/DateFieldSlots.vue';
 import { mockToday } from '../../test/mockBrowserToday';
 import { mount, settle } from '../../test/render';
+import { wait } from '../../test/wait';
 
 const day = (text: string) => Temporal.PlainDate.from(text);
 
@@ -311,6 +313,270 @@ describe('the value', () => {
     expect(log).toEqual(['update null']);
     exposed.roots[0].clear();
     expect(log).toEqual(['update null']);
+  });
+});
+
+describe('a typed date', () => {
+  test.each([
+    { locale: 'en-GB', dates: ['31102026', '31032025', '29022024', '31102026', '30022026'] },
+    { locale: 'en-US', dates: ['10312026', '03312025', '02292024', '10312026', '02302026'] },
+    { locale: 'sv-SE', dates: ['20261031', '20250331', '20240229', '20261031', '20260230'] },
+  ])('uses the final month and year in $locale', async ({ locale, dates }) => {
+    const before = ['2026-11-10', '2025-02-15', null, '2026-10-10', null];
+    const { root, segmentsOf } = await mountFields(
+      before.map((date) => ({ locale, defaultValue: date && day(date) })),
+    );
+    for (const [index, digits] of dates.entries()) {
+      segmentsOf(index)[0]!.focus();
+      await userEvent.keyboard(digits);
+    }
+    const inputs = root.querySelectorAll<HTMLInputElement>('input[aria-hidden]');
+    expect(Array.from(inputs, (input) => input.value)).toEqual([
+      '2026-10-31',
+      '2025-03-31',
+      '2024-02-29',
+      '2026-10-31',
+      '2026-02-28',
+    ]);
+    expect(segmentsOf(4).find((input) => input.dataset.type === 'day')!.value).toBe('28');
+  });
+
+  test.each([
+    { year: '2028', last: '29' },
+    { year: '2027', last: '28' },
+  ])('keeps February 29 until the last digit of $year', async ({ year, last }) => {
+    const { segment, formInput } = await mountFields([{ defaultValue: day('2024-02-29') }]);
+    segment('year').focus();
+    await userEvent.keyboard('2');
+    expect(formInput.value).toBe('0002-02-28');
+    expect(segment('day').value).toBe('29');
+    expect(segment('day')).toHaveAttribute('aria-valuemax', '31');
+    await userEvent.keyboard(year.slice(1));
+    expect(formInput.value).toBe(`${year}-02-${last}`);
+    expect(segment('day').value).toBe(last);
+    expect(segment('day')).toHaveAttribute('aria-valuemax', last);
+  });
+
+  const november = { locale: 'en-GB', defaultValue: day('2026-11-10') };
+
+  test('shows 31 until the focus leaves the group and emits only the dates of November', async () => {
+    const log: string[] = [];
+    const { segment, formInput } = await mountFields([record(log, november)]);
+    segment('day').focus();
+    await userEvent.keyboard('31');
+    expect(segment('month')).toHaveFocus();
+    expect(segment('day').value).toBe('31');
+    expect(segment('day')).toHaveAttribute('aria-valuenow', '31');
+    expect(segment('day')).toHaveAttribute('aria-valuemax', '31');
+    expect(formInput.value).toBe('2026-11-30');
+    segment('month').blur();
+    await nextTick();
+    expect(segment('day').value).toBe('30');
+    expect(segment('day')).toHaveAttribute('aria-valuemax', '30');
+    expect(log).toEqual([
+      'valueChange 2026-11-03 input-change',
+      'update 2026-11-03',
+      'valueChange 2026-11-30 input-change',
+      'update 2026-11-30',
+    ]);
+  });
+
+  test('ArrowUp steps from November 30 after a typed 31', async () => {
+    const { segment, formInput } = await mountFields([november]);
+    segment('day').focus();
+    await userEvent.keyboard('31{ArrowLeft}{ArrowUp}');
+    expect(formInput.value).toBe('2026-11-01');
+    expect(segment('day').value).toBe('1');
+  });
+
+  test('Backspace in the month keeps the typed day for the next month', async () => {
+    const { segment, formInput } = await mountFields([november]);
+    segment('day').focus();
+    await userEvent.keyboard('31{Backspace}');
+    expect(segment('month').value).toBe('');
+    expect(segment('day').value).toBe('31');
+    expect(formInput.value).toBe('');
+    await userEvent.keyboard('10');
+    expect(formInput.value).toBe('2026-10-31');
+  });
+
+  test.each(['paste', 'fill', 'reset'])('a %s of the same value ends the entry', async (action) => {
+    const { segment, formInput, form } = await mountFields([
+      { locale: 'en-GB', defaultValue: day('2026-11-30') },
+    ]);
+    segment('day').focus();
+    await userEvent.keyboard('31');
+    expect(segment('day').value).toBe('31');
+    if (action === 'paste') {
+      await pasteText(segment('month'), 'soon');
+      expect(segment('day').value).toBe('31');
+      await pasteText(segment('month'), '2026-11-30');
+    } else if (action === 'fill') {
+      formInput.dispatchEvent(new Event('input', { bubbles: true }));
+    } else {
+      form.reset();
+    }
+    await settle();
+    expect(segment('day').value).toBe('30');
+  });
+
+  test.each([
+    { start: 'year', digits: '2027', expected: '2027-11-10' },
+    { start: 'day', digits: '31102026', expected: '2026-10-31' },
+  ])(
+    'keeps $digits when the parent writes each value in a later task',
+    async ({ start, digits, expected }) => {
+      let answer = Promise.resolve();
+      const field = reactive({
+        locale: 'en-GB',
+        modelValue: november.defaultValue,
+        'onUpdate:modelValue': (value: Temporal.PlainDate) => {
+          answer = wait(0).then(() => {
+            field.modelValue = value;
+          });
+        },
+      });
+      const { segment, formInput } = await mountFields([field]);
+      segment(start).focus();
+      for (const digit of digits) {
+        await userEvent.keyboard(digit);
+        await answer;
+      }
+      expect(formInput.value).toBe(expected);
+    },
+  );
+
+  test('after a refusal the field shows the date of the parent and keeps the first digit of the month', async () => {
+    const field = model([], november.defaultValue, { locale: 'en-GB' });
+    const { segment, formInput } = await mountFields([field]);
+    segment('day').focus();
+    await userEvent.keyboard('31');
+    field.write = false;
+    await userEvent.keyboard('1');
+    expect(formInput.value).toBe('2026-11-30');
+    expect(segment('day').value).toBe('30');
+    expect(segment('month').value).toBe('11');
+    field.write = true;
+    await userEvent.keyboard('2');
+    expect(formInput.value).toBe('2026-12-30');
+  });
+
+  test.each(['2027-03-14', null])('a parent that sets %s discards the typed day', async (date) => {
+    const field = model([], november.defaultValue, { locale: 'en-GB' });
+    const { segment, segments } = await mountFields([field]);
+    segment('day').focus();
+    await userEvent.keyboard('31');
+    expect(segment('day').value).toBe('31');
+    field.modelValue = day('2026-11-30');
+    await nextTick();
+    expect(segment('day').value).toBe('31');
+    field.modelValue = date && day(date);
+    await nextTick();
+    expect(values(segments)).toEqual(date ? ['14', '3', '2027'] : ['', '', '']);
+    field.modelValue = day('2026-11-30');
+    await nextTick();
+    expect(segment('day').value).toBe('30');
+  });
+
+  test('a cancelled change keeps the typed day and the month', async () => {
+    const { segment, formInput } = await mountFields([
+      {
+        ...november,
+        onValueChange: (value: Temporal.PlainDate, details: DateFieldRootChangeEventDetails) => {
+          if (value.month === 1) details.cancel();
+        },
+      },
+    ]);
+    segment('day').focus();
+    await userEvent.keyboard('311');
+    expect(formInput.value).toBe('2026-11-30');
+    expect(segment('day').value).toBe('31');
+    expect(segment('month').value).toBe('11');
+    expect(segment('month')).toHaveFocus();
+    await userEvent.keyboard('0');
+    expect(formInput.value).toBe('2026-10-31');
+  });
+
+  test('accepts the date and then the hour of a date and time', async () => {
+    const { segment, formInput } = await mountFields([
+      {
+        locale: 'en-GB',
+        defaultValue: Temporal.PlainDateTime.from('2026-11-10T09:42'),
+      },
+    ]);
+    segment('day').focus();
+    await userEvent.keyboard('3110202615');
+    expect(formInput.value).toBe('2026-10-31T15:42');
+    expect(segment('minute')).toHaveFocus();
+  });
+
+  test('digits in the hour and a letter in the day period keep the typed day', async () => {
+    const { segment, formInput } = await mountFields([
+      {
+        locale: 'en-GB',
+        hourCycle: 12,
+        defaultValue: Temporal.PlainDateTime.from('2026-11-10T09:42'),
+      },
+    ]);
+    segment('day').focus();
+    await userEvent.keyboard('31');
+    segment('hour').focus();
+    await userEvent.keyboard('03');
+    expect(formInput.value).toBe('2026-11-30T03:42');
+    expect(segment('day').value).toBe('31');
+    segment('dayPeriod').focus();
+    await userEvent.keyboard('p');
+    expect(formInput.value).toBe('2026-11-30T15:42');
+    expect(segment('day').value).toBe('31');
+    segment('month').focus();
+    await userEvent.keyboard('102026');
+    expect(formInput.value).toBe('2026-10-31T15:42');
+  });
+
+  test('keeps month 13 between two Hebrew leap years', async () => {
+    const date = (year: number) =>
+      Temporal.PlainDate.from({ calendar: 'hebrew', year, month: 13, day: 10 });
+    const { segment, formInput } = await mountFields([
+      { defaultValue: date(5784), locale: 'en-GB' },
+    ]);
+    segment('year').focus();
+    await userEvent.keyboard('5');
+    expect(segment('month')).toHaveAttribute('aria-valuenow', '13');
+    expect(segment('month')).toHaveAttribute('aria-valuemax', '13');
+    await userEvent.keyboard('787');
+    expect(formInput.value).toBe(date(5787).withCalendar('iso8601').toString());
+    expect(segment('month').value).toBe('13');
+  });
+
+  test('takes month 13 in a Hebrew year that has 12 months', async () => {
+    const defaultValue = Temporal.PlainDate.from({
+      calendar: 'hebrew',
+      year: 5785,
+      month: 1,
+      day: 10,
+    });
+    const { segment } = await mountFields([{ defaultValue, locale: 'en-GB' }]);
+    segment('month').focus();
+    await userEvent.keyboard('13');
+    expect(segment('month').value).toBe('13');
+    expect(segment('month')).toHaveAttribute('aria-valuemax', '13');
+    await userEvent.keyboard('5787');
+    expect(segment('year').value).toBe('5787');
+    expect(segment('month').value).toBe('13');
+  });
+
+  test('takes a day from an input method before the month and year', async () => {
+    const { segment, formInput } = await mountFields([november]);
+    const input = segment('day');
+    input.focus();
+    input.dispatchEvent(new CompositionEvent('compositionstart'));
+    input.value = '３１';
+    input.dispatchEvent(
+      new InputEvent('input', { inputType: 'insertCompositionText', isComposing: true }),
+    );
+    input.dispatchEvent(new CompositionEvent('compositionend', { data: '３１' }));
+    await userEvent.keyboard('102026');
+    expect(formInput.value).toBe('2026-10-31');
   });
 });
 

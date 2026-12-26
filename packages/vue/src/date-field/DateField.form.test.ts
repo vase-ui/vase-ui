@@ -164,6 +164,21 @@ describe('the form input', () => {
 });
 
 describe('Enter in a segment', () => {
+  test('Enter shows and submits November 30 after a typed 31', async () => {
+    const { segment, form } = await mountFields([
+      { name: 'when', locale: 'en-GB', defaultValue: day('2026-11-10') },
+    ]);
+    const submitted: unknown[] = [];
+    form.addEventListener('submit', () => submitted.push(new FormData(form).get('when')));
+    segment('day').focus();
+    await userEvent.keyboard('31');
+    expect(segment('day').value).toBe('31');
+    await userEvent.keyboard('{Enter}');
+    expect(submitted).toEqual(['2026-11-30']);
+    await nextTick();
+    expect(segment('day').value).toBe('30');
+  });
+
   test('submits the form one time, through its submit button', async () => {
     const { segment, form } = await mountFields([{ defaultValue: day('2026-11-14') }]);
     const submitters: unknown[] = [];

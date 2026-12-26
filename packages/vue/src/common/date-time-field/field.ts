@@ -2,7 +2,7 @@ import { inject, type InjectionKey } from 'vue';
 import { fieldStateAttributes, type FieldState } from '../../field/control';
 import type { ChangeEventDetails } from '../changeEventDetails';
 import { createError } from '../createError';
-import type { DayPeriod, EditableSegmentType, NumericSegmentType } from './layout';
+import type { DayPeriod, EditableSegmentType, NumericSegmentType, SegmentRange } from './layout';
 
 export type DateTimeFieldGranularity = 'month' | 'day' | 'hour' | 'minute' | 'second';
 
@@ -61,8 +61,8 @@ export interface SegmentView {
 export type SegmentSpin = number | 'min' | 'max';
 
 /**
- * What the root of a field gives to its parts. The properties are reactive. Each action returns
- * `false` when a listener cancels its change.
+ * What the root of a field gives to its parts. The properties are reactive.
+ * `setNumber` and `setDayPeriod` return `false` when a listener cancels the change.
  */
 export interface DateTimeFieldForPart {
   readonly state: DateTimeFieldState;
@@ -78,12 +78,15 @@ export interface DateTimeFieldForPart {
   readonly digits: readonly string[];
   readonly dayPeriodTexts: Readonly<Record<DayPeriod, string>>;
   view(type: EditableSegmentType): SegmentView;
+  rangeForDigits(type: NumericSegmentType): SegmentRange;
   setNumber(
     type: NumericSegmentType,
     number: number | undefined,
+    full: boolean,
     details: DateTimeFieldChangeEventDetails,
   ): boolean;
   setDayPeriod(dayPeriod: DayPeriod | undefined, details: DateTimeFieldChangeEventDetails): boolean;
+  onEnter(): void;
   spin(
     type: EditableSegmentType,
     spin: SegmentSpin,
