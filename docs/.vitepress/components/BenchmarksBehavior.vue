@@ -104,8 +104,7 @@ const rows =
               <template v-if="typeof text === 'string'">{{ text }}</template>
               <template v-else>
                 <div v-for="(result, index) in text.results" :key="index">
-                  <strong v-if="result.first">{{ result.first }}</strong
-                  ><BenchmarksNoteLink
+                  <strong v-if="result.first">{{ result.first }}</strong><BenchmarksNoteLink
                     v-if="text.loss && index === 0"
                     :note="text.loss"
                     :title="row.title"

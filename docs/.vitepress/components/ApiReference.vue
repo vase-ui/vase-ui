@@ -176,8 +176,8 @@ function signatureOf({ name, parameters }: ApiClass['methods'][number]): string 
                 <TextWithCode :text="method.description" />
                 <template v-for="parameter in method.parameters" :key="parameter.name">
                   <div v-if="parameter.description">
-                    <code>{{ parameter.name }}</code
-                    >: <TextWithCode :text="parameter.description" />
+                    <code>{{ parameter.name }}</code>:
+                    <TextWithCode :text="parameter.description" />
                   </div>
                 </template>
               </td>

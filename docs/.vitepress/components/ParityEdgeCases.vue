@@ -35,8 +35,7 @@ import TextWithCode from './TextWithCode.vue';
             <template v-if="!edgeCase.due">Not due</template>
             <ul v-else>
               <li v-for="test in edgeCase.tests" :key="`${test.file} ${test.title}`">
-                <a :href="vaseUiFileUrl(test.file)">{{ test.file }}</a
-                >: {{ test.title }}
+                <a :href="vaseUiFileUrl(test.file)">{{ test.file }}</a>: {{ test.title }}
               </li>
             </ul>
           </td>
