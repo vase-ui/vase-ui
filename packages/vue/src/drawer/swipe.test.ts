@@ -220,7 +220,16 @@ describe('claimsTouch', () => {
       width: 201,
       left: 0,
       x: 6,
-      claims: false,
+      claims: true,
+    },
+    {
+      name: 'a zoomed scroller that cannot scroll',
+      // Chromium gives a range of 1 px and stays at 0.
+      css: 'width: 200.4px; zoom: 1.25',
+      width: 200.7,
+      left: 1,
+      x: -6,
+      claims: true,
     },
     { name: 'the middle', css: RTL, left: -400, x: 6, claims: false },
     {

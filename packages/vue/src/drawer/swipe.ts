@@ -123,7 +123,7 @@ function atEdge(scroller: Element, direction: DrawerSwipeDirection) {
     ? scroller.scrollWidth - scroller.clientWidth
     : scroller.scrollHeight - scroller.clientHeight;
   // The browser rounds the sizes, so the last offset of a zoomed scroller can be 1.6 px before `max`.
-  return offset > 0 && max - offset < 2;
+  return max - offset < 2;
 }
 
 /** The elements of an event path, from its target to `last`, with `last`. */
