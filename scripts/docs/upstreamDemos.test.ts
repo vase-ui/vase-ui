@@ -10,6 +10,7 @@ import {
   checkDemos,
   demoFamilyNames,
   expectedFiles,
+  filesToWrite,
   loadDemoFamilies,
   loadEntryPoints,
   readUpstreamDemos,
@@ -79,7 +80,6 @@ test('the record has the files of each demo, the Tailwind files too, and leaves 
   assert.equal(record.commit, COMMIT);
   assert.equal(record.upstream, DEMOS);
   assert.deepEqual([...styles.keys()], ['_index.module.css', STYLE_PATH]);
-  assert.equal(Object.hasOwn(record, 'classes'), false);
 });
 
 test('the record leaves out a demo that Vase UI does not have', () => {
@@ -89,28 +89,6 @@ test('the record leaves out a demo that Vase UI does not have', () => {
   const { record, styles } = readUpstreamDemos('select', select, paths, (path) => path);
   assert.deepEqual(Object.keys(record.files), [STYLE_PATH]);
   assert.deepEqual([...styles.keys()], [STYLE_PATH]);
-});
-
-test('the record has the class strings of each folder by element name', () => {
-  const { record } = readTexts(
-    new Map([
-      [`${DEMOS}/hero/index.ts`, "const noClass = 'index';"],
-      [`${DEMOS}/hero/css-modules/index.tsx`, '<Button className={styles.Button} />'],
-      [`${DEMOS}/hero/tailwind/index.tsx`, '<Button className="flex  h-8" />'],
-      [
-        `${DEMOS}/loading/tailwind/index.tsx`,
-        '<Button className={rowClass} />;\n<Button className="a" />;\n<span className="b" />',
-      ],
-      [`${DEMOS}/loading/tailwind/helper.ts`, "export const rowClass = 'b';"],
-      [`${DEMOS}/_utils.ts`, "const x = { rootClass: 'no' }, itemClass = 'root';"],
-    ]),
-  );
-  assert.deepEqual(record.classes, {
-    '.': { itemClass: ['root'] },
-    'hero/tailwind': { Button: ['flex h-8'] },
-    'loading/tailwind': { Button: ['a', 'b'], span: ['b'] },
-  });
-  assert.deepEqual(Object.keys(record), ['commit', 'upstream', 'files', 'classes']);
 });
 
 const VARIANT_FILES = (demo: string, cssModules: string, tailwind: string): [string, string][] => [
@@ -132,13 +110,7 @@ test('the record lists, sorted, the demos whose two variants differ in more than
     ]),
   );
   assert.deepEqual(record.differentVariants, ['another-element', 'other-element', 'other-file']);
-  assert.deepEqual(Object.keys(record), [
-    'commit',
-    'upstream',
-    'files',
-    'classes',
-    'differentVariants',
-  ]);
+  assert.deepEqual(Object.keys(record), ['commit', 'upstream', 'files', 'differentVariants']);
 });
 
 test('a record with no demo whose variants differ has no key for them', () => {
@@ -203,18 +175,13 @@ test('a record whose demos import only their own entry point has no key for entr
 });
 
 test('the record file has a short array on one line, a long array on lines of its own and the files on lines of their own, as Prettier writes them', async () => {
-  const classes =
-    'flex h-8 items-center justify-center gap-2 rounded-none border border-neutral-950';
+  const demos = ['hero', 'loading', 'async-multiple', 'async-single', 'create-items', 'grouped'];
   const record: DemoRecord = {
     commit: COMMIT,
     upstream: DEMOS,
     files: { [TSX_PATH]: sha256('tsx') },
     entryPoints: { hero: ['slider', 'toggle'] },
-    classes: {
-      'hero/tailwind': { 'Switch.Root': [classes], div: ['a', 'b'] },
-      loading: { p: ['c'] },
-    },
-    differentVariants: ['hero', 'loading'],
+    differentVariants: demos,
   };
   const files = await expectedFiles('button', { record, styles: new Map() });
   assert.equal(
@@ -229,18 +196,10 @@ test('the record file has a short array on one line, a long array on lines of it
       '  "entryPoints": {',
       '    "hero": ["slider", "toggle"]',
       '  },',
-      '  "classes": {',
-      '    "hero/tailwind": {',
-      '      "Switch.Root": [',
-      `        "${classes}"`,
-      '      ],',
-      '      "div": ["a", "b"]',
-      '    },',
-      '    "loading": {',
-      '      "p": ["c"]',
-      '    }',
-      '  },',
-      '  "differentVariants": ["hero", "loading"]',
+      '  "differentVariants": [',
+      ...demos.slice(0, -1).map((demo) => `    "${demo}",`),
+      `    "${demos.at(-1)}"`,
+      '  ]',
       '}',
       '',
     ].join('\n'),
@@ -261,77 +220,38 @@ function makeDemoFamily(overrides: Partial<DemoFamily> = {}): DemoFamily {
     own: false,
     matchedCommit: COMMIT,
     record: makeRecord(),
-    files: new Map([
-      ['upstream.json', sha256('record')],
-      [STYLE_PATH, sha256(STYLE)],
-      [VUE_PATH, sha256('vue')],
-    ]),
-    vueClasses: new Map(),
+    files: new Set(['upstream.json', STYLE_PATH, VUE_PATH]),
     vueVariants: new Map(),
     ...overrides,
   };
 }
 
-const CLASS_A = 'flex h-8 px-3';
-const CLASS_B = 'data-disabled:border-neutral-500';
 const CSS_MODULES_FILES = makeDemoFamily().files;
 
-/** The record of a family that has the Tailwind demo of `hero`. Base UI repeats the class string B. */
+/** The record of a family that has the Tailwind demo of `hero`. */
 const TAILWIND_RECORD: DemoRecord = {
   ...makeRecord(),
   files: { ...makeRecord().files, [TAILWIND_TSX_PATH]: sha256('tailwind') },
-  classes: { 'hero/tailwind': { Button: [CLASS_A, CLASS_B, CLASS_B] } },
 };
 
 /** The state of the family before its Vue file of the Tailwind demo exists. */
-const NO_TAILWIND_VUE: Partial<DemoFamily> = { files: CSS_MODULES_FILES, vueClasses: new Map() };
+const NO_TAILWIND_VUE: Partial<DemoFamily> = { files: CSS_MODULES_FILES };
 
 function makeTailwindFamily(overrides: Partial<DemoFamily> = {}): DemoFamily {
   return makeDemoFamily({
     record: TAILWIND_RECORD,
-    files: new Map([...CSS_MODULES_FILES, [TAILWIND_VUE_PATH, sha256('tailwind vue')]]),
-    vueClasses: new Map([['hero/tailwind', { Button: [CLASS_B, CLASS_A, CLASS_B] }]]),
+    files: new Set([...CSS_MODULES_FILES, TAILWIND_VUE_PATH]),
     ...overrides,
   });
 }
-
-test('a demo of a family of native form parts can have a style sheet and classes of its own', () => {
-  const family = makeTailwindFamily({
-    name: 'checkbox',
-    files: new Map([
-      ...CSS_MODULES_FILES,
-      [STYLE_PATH, sha256('.Checkbox:checked {}')],
-      [TAILWIND_VUE_PATH, sha256('tailwind vue')],
-    ]),
-    vueClasses: new Map([['hero/tailwind', { input: ['appearance-none checked:bg-black'] }]]),
-  });
-  assert.deepEqual(checkDemos([family], ENTRY_POINTS), []);
-});
-
-test('a demo that imports a family of native form parts can have a style sheet and classes of its own', () => {
-  const family = makeTailwindFamily({
-    record: { ...TAILWIND_RECORD, entryPoints: { hero: ['button'] } },
-    files: new Map([
-      ...CSS_MODULES_FILES,
-      [STYLE_PATH, sha256('.Button:disabled {}')],
-      [TAILWIND_VUE_PATH, sha256('tailwind vue')],
-    ]),
-    vueClasses: new Map([['hero/tailwind', { Button: ['flex disabled:text-neutral-500'] }]]),
-  });
-  assert.deepEqual(checkDemos([family], ENTRY_POINTS), []);
-});
 
 test('a family with a record, the copies and the Vue file of each demo has no problem', () => {
   assert.deepEqual(checkDemos([makeDemoFamily()], ENTRY_POINTS), []);
 });
 
-test('a family whose Tailwind demos have the class strings of Base UI on the same elements, in any sequence, has no problem', () => {
-  assert.deepEqual(checkDemos([makeTailwindFamily()], ENTRY_POINTS), []);
-});
-
 const WAITING = makeDemoFamily({
   record: { ...makeRecord(), entryPoints: { hero: ['button', 'menu'] } },
-  files: new Map([[STYLE_PATH, sha256(STYLE)]]),
+  files: new Set([STYLE_PATH]),
 });
 
 test('the check has no problem for a demo with no Vue file while an entry point that it imports is absent', () => {
@@ -371,13 +291,8 @@ function makeFormsFamily(overrides: Partial<DemoFamily> = {}): DemoFamily {
       commit: COMMIT,
       upstream: FORMS_DEMOS,
       files: { 'react-hook-form/tailwind/index.tsx': sha256('tailwind') },
-      classes: { 'react-hook-form/tailwind': { Field: [CLASS_A] } },
     },
-    files: new Map([
-      ['upstream.json', sha256('record')],
-      ['vee-validate/tailwind/index.vue', sha256('vue')],
-    ]),
-    vueClasses: new Map([['vee-validate/tailwind', { Field: [CLASS_A] }]]),
+    files: new Set(['upstream.json', 'vee-validate/tailwind/index.vue']),
     vueVariants: new Map(),
     ...overrides,
   };
@@ -398,16 +313,13 @@ test('a demo named constructor keeps its folder when another demo has an entry p
       },
       entryPoints: { other: ['toggle'] },
     },
-    files: new Map([['constructor/tailwind/index.vue', sha256('vue')]]),
+    files: new Set(['constructor/tailwind/index.vue']),
   });
   assert.deepEqual(checkDemos([family], ENTRY_POINTS), []);
 });
 
 test('the check names the Vue folder of a demo that has another name in Base UI', () => {
-  const family = makeFormsFamily({
-    files: new Map([['upstream.json', sha256('record')]]),
-    vueClasses: new Map(),
-  });
+  const family = makeFormsFamily({ files: new Set(['upstream.json']) });
   assert.deepEqual(checkDemos([family], ENTRY_POINTS), [
     'docs/demos/handbook-forms/vee-validate/tailwind/index.vue does not exist. Base UI has the Tailwind demo react-hook-form. Port it.',
   ]);
@@ -460,35 +372,21 @@ const failures: { name: string; family: DemoFamily; problem: string }[] = [
     problem: `docs/demos/sample/upstream.json: the record was read at commit ${OTHER_COMMIT}, but matchedCommit of sample is ${COMMIT}. ${RERUN}`,
   },
   {
-    name: 'a copied style sheet that differs from the record',
-    family: makeDemoFamily({
-      files: new Map([
-        [STYLE_PATH, sha256(`${STYLE}\n`)],
-        [VUE_PATH, sha256('vue')],
-      ]),
-    }),
-    problem: `docs/demos/sample/${STYLE_PATH} differs from the style sheet of Base UI. Do not edit a copied style sheet. ${RERUN}`,
-  },
-  {
     name: 'a recorded style sheet that has no copy',
-    family: makeDemoFamily({ files: new Map([[VUE_PATH, sha256('vue')]]) }),
+    family: makeDemoFamily({ files: new Set([VUE_PATH]) }),
     problem: `docs/demos/sample/${STYLE_PATH} does not exist. ${RERUN}`,
   },
   {
     name: 'a style sheet that the record does not have',
     family: makeDemoFamily({
-      files: new Map([
-        [STYLE_PATH, sha256(STYLE)],
-        [VUE_PATH, sha256('vue')],
-        ['hero/css-modules/own.module.css', sha256('own')],
-      ]),
+      files: new Set([STYLE_PATH, VUE_PATH, 'hero/css-modules/own.module.css']),
     }),
     problem:
       'docs/demos/sample/hero/css-modules/own.module.css is not in docs/demos/sample/upstream.json. Base UI has no such style sheet. Delete the file.',
   },
   {
     name: 'a demo of Base UI that has no Vue file',
-    family: makeDemoFamily({ files: new Map([[STYLE_PATH, sha256(STYLE)]]) }),
+    family: makeDemoFamily({ files: new Set([STYLE_PATH]) }),
     problem:
       'docs/demos/sample/hero/css-modules/index.vue does not exist. Base UI has the demo hero. Port it.',
   },
@@ -497,42 +395,6 @@ const failures: { name: string; family: DemoFamily; problem: string }[] = [
     family: makeTailwindFamily(NO_TAILWIND_VUE),
     problem:
       'docs/demos/sample/hero/tailwind/index.vue does not exist. Base UI has the Tailwind demo hero. Port it.',
-  },
-  {
-    name: 'a class string that the demo lacks and a class string that Base UI lacks',
-    family: makeTailwindFamily({
-      vueClasses: new Map([['hero/tailwind', { Button: [CLASS_A, CLASS_B, 'flex h-9'] }]]),
-    }),
-    problem: `docs/demos/sample/hero/tailwind has classes that differ from Base UI. Button: absent "${CLASS_B}", extra "flex h-9". Copy each class string from the Base UI file to the same element. Do not change it.`,
-  },
-  {
-    name: 'a class string that Base UI repeats and the demo does not',
-    family: makeTailwindFamily({
-      vueClasses: new Map([['hero/tailwind', { Button: [CLASS_A, CLASS_B] }]]),
-    }),
-    problem: `docs/demos/sample/hero/tailwind has classes that differ from Base UI. Button: absent "${CLASS_B}". Copy each class string from the Base UI file to the same element. Do not change it.`,
-  },
-  {
-    name: 'a class string on an element that Base UI gives no class',
-    family: makeTailwindFamily({
-      vueClasses: new Map([
-        ['hero/tailwind', { Button: [CLASS_A, CLASS_B, CLASS_B], div: [CLASS_A] }],
-      ]),
-    }),
-    problem: `docs/demos/sample/hero/tailwind has classes that differ from Base UI. div: extra "${CLASS_A}". Copy each class string from the Base UI file to the same element. Do not change it.`,
-  },
-  {
-    name: 'the class strings of two elements that change places',
-    family: makeTailwindFamily({
-      record: {
-        ...TAILWIND_RECORD,
-        classes: { 'hero/tailwind': { 'Switch.Root': [CLASS_A], 'Switch.Thumb': [CLASS_B] } },
-      },
-      vueClasses: new Map([
-        ['hero/tailwind', { 'Switch.Root': [CLASS_B], 'Switch.Thumb': [CLASS_A] }],
-      ]),
-    }),
-    problem: `docs/demos/sample/hero/tailwind has classes that differ from Base UI. Switch.Root: absent "${CLASS_A}", extra "${CLASS_B}". Switch.Thumb: absent "${CLASS_B}", extra "${CLASS_A}". Copy each class string from the Base UI file to the same element. Do not change it.`,
   },
   {
     name: 'two Vue variants that differ in more than their classes while the two Base UI variants do not',
@@ -552,14 +414,14 @@ const failures: { name: string; family: DemoFamily; problem: string }[] = [
   {
     name: 'a Tailwind folder of a demo for which the record has no Tailwind file',
     family: makeDemoFamily({
-      files: new Map([...CSS_MODULES_FILES, [TAILWIND_VUE_PATH, sha256('tailwind vue')]]),
+      files: new Set([...CSS_MODULES_FILES, TAILWIND_VUE_PATH]),
     }),
     problem: `docs/demos/sample/hero/tailwind is not in docs/demos/sample/upstream.json. ${RERUN} When the record still lacks the folder, Base UI has no such Tailwind demo. Delete the folder.`,
   },
   {
     name: 'a CSS-module folder of a demo that the record lacks',
     family: makeDemoFamily({
-      files: new Map([...CSS_MODULES_FILES, ['extra/css-modules/index.vue', sha256('extra vue')]]),
+      files: new Set([...CSS_MODULES_FILES, 'extra/css-modules/index.vue']),
     }),
     problem: `docs/demos/sample/extra/css-modules is not in docs/demos/sample/upstream.json. ${RERUN} When the record still lacks the folder, Base UI has no such demo. Delete the folder.`,
   },
@@ -664,11 +526,7 @@ test('the demo record keeps upstream paths and both Vue variants use the Vase UI
     [`${folder}/css-modules/index.vue`]: '<template><div>Save</div></template>',
     [`${folder}/tailwind/index.vue`]: '<template><span class="px-2">Save</span></template>',
   });
-  const families = loadDemoFamilies(root);
-  assert.deepEqual(families[0].vueClasses.get('prevent-vase-ui-handler/tailwind'), {
-    span: ['px-2'],
-  });
-  assert.deepEqual(checkDemos(families, ENTRY_POINTS), []);
+  assert.deepEqual(checkDemos(loadDemoFamilies(root), ENTRY_POINTS), []);
 });
 
 test('an own component with a page and a demo folder is a demo family with no record, and the command leaves it out', () => {
@@ -698,23 +556,6 @@ test('an own demo whose two variants differ only in their classes has no problem
   assert.deepEqual(checkDemos(families, ENTRY_POINTS), []);
 });
 
-test('the class strings of an own demo come with the family, by its Tailwind folders', () => {
-  const root = makeOwnRoot({
-    [OWN_CSS_MODULES]: '<template><p class="plain">Open</p></template>\n',
-    [OWN_TAILWIND]: '<template><p :class="textClass">Open</p></template>\n',
-    'docs/demos/sample/hero/tailwind/classes.ts': "export const textClass = 'text-sm';\n",
-    'docs/demos/sample/loading/tailwind/index.vue': '<template><p class="a  b" /></template>\n',
-  });
-  const [family] = loadDemoFamilies(root);
-  assert.deepEqual(
-    family?.vueClasses,
-    new Map([
-      ['hero/tailwind', { p: ['text-sm'] }],
-      ['loading/tailwind', { p: ['a b'] }],
-    ]),
-  );
-});
-
 test('an own demo with one variant is a problem that names the absent file', () => {
   const root = makeOwnRoot({
     'docs/demos/sample/loading/tailwind/index.vue': '<template></template>\n',
@@ -739,11 +580,11 @@ test('an own demo in a family of Base UI needs no record, and its two variants d
   const folder = 'input-inside-popup';
   const family = makeDemoFamily({
     name: 'combobox',
-    files: new Map([
+    files: new Set([
       ...makeDemoFamily().files,
-      [`${folder}/css-modules/index.module.css`, sha256(STYLE)],
-      [`${folder}/css-modules/index.vue`, sha256('css modules')],
-      [`${folder}/tailwind/index.vue`, sha256('tailwind')],
+      `${folder}/css-modules/index.module.css`,
+      `${folder}/css-modules/index.vue`,
+      `${folder}/tailwind/index.vue`,
     ]),
   });
   assert.deepEqual(checkDemos([family], ENTRY_POINTS), []);
@@ -763,50 +604,6 @@ test('a page with neither a family file nor an own record is a demo family, so t
   assert.deepEqual(checkDemos(families, ENTRY_POINTS), [
     'parity/families/sample.json does not exist, but sample has a page or a demo folder. Add the family file. For a component that Base UI does not have, add parity/own/sample.json.',
   ]);
-});
-
-test('the class strings of a Vue demo come with the family, by the folder of each row of the record and by element name', () => {
-  const record = {
-    commit: COMMIT,
-    upstream: DEMOS,
-    files: {},
-    classes: {
-      '.': { li: ['d'] },
-      'hero/tailwind': { div: ['a b'], rowClass: ['c'] },
-      'loading/tailwind': { p: ['e'] },
-    },
-  };
-  const root = makeRoot({
-    'docs/demos/sample/upstream.json': JSON.stringify(record),
-    'docs/demos/sample/hero/tailwind/index.vue': '<template><div class="a  b" /></template>\n',
-    'docs/demos/sample/hero/tailwind/utils.ts': "export const rowClass = 'c';\n",
-    'docs/demos/sample/hero/tailwind/index.module.css': '.a {}\n',
-    'docs/demos/sample/utils.ts': "export const itemClass = 'd';\n",
-  });
-  const [family] = loadDemoFamilies(root);
-  assert.deepEqual(
-    family?.vueClasses,
-    new Map([
-      ['.', { itemClass: ['d'] }],
-      ['hero/tailwind', { div: ['a b'], rowClass: ['c'] }],
-    ]),
-  );
-});
-
-test('the class strings of a demo with another name in Base UI come from the Vue folder that the map gives', () => {
-  const record = {
-    commit: COMMIT,
-    upstream: FORMS_DEMOS,
-    files: {},
-    classes: { 'react-hook-form/tailwind': { div: ['a b'] } },
-  };
-  const root = makeRoot({
-    'docs/demos/handbook-forms/upstream.json': JSON.stringify(record),
-    'docs/demos/handbook-forms/vee-validate/tailwind/index.vue':
-      '<template><div class="a b" /></template>\n',
-  });
-  const family = loadDemoFamilies(root).find(({ name }) => name === 'handbook-forms');
-  assert.deepEqual(family?.vueClasses, new Map([['vee-validate/tailwind', { div: ['a b'] }]]));
 });
 
 test('the first difference between the Vue variants of a demo comes with the family, for each demo that has both', () => {
@@ -834,8 +631,38 @@ test('the first difference between the Vue variants of a demo comes with the fam
   );
 });
 
-test('each demo and each copied style sheet of the repository match the record', () => {
+test('each demo and each style sheet of the repository match the record', () => {
   const families = loadDemoFamilies(REPOSITORY_ROOT);
   assert.notEqual(families.length, 0);
   assert.deepEqual(checkDemos(families, loadEntryPoints(REPOSITORY_ROOT)), []);
+});
+
+test('the check reports each new Base UI demo file in the record of a family of the repository', () => {
+  const button = loadDemoFamilies(REPOSITORY_ROOT).find(({ name }) => name === 'button')!;
+  const record = button.record!;
+  const changed: DemoRecord = {
+    ...record,
+    files: {
+      ...record.files,
+      'added/css-modules/index.module.css': sha256(STYLE),
+      'added/tailwind/index.tsx': sha256('tailwind'),
+    },
+  };
+  assert.deepEqual(checkDemos([{ ...button, record: changed }], loadEntryPoints(REPOSITORY_ROOT)), [
+    'docs/demos/button/added/css-modules/index.module.css does not exist. Run `pnpm docs:demos --upstream <path> button`.',
+    'docs/demos/button/added/tailwind/index.vue does not exist. Base UI has the Tailwind demo added. Port it.',
+  ]);
+});
+
+test('the command writes the record, and a style sheet only when the file does not exist', async () => {
+  const sheets = ['hero', 'loading'].map((demo): [string, string] => [
+    `${demo}/css-modules/index.module.css`,
+    STYLE,
+  ]);
+  const root = makeRoot({ 'docs/demos/sample/hero/css-modules/index.module.css': '.Own {}\n' });
+  const files = await expectedFiles('sample', { record: makeRecord(), styles: new Map(sheets) });
+  assert.deepEqual(
+    filesToWrite(root, files).map(([path]) => path),
+    ['docs/demos/sample/upstream.json', 'docs/demos/sample/loading/css-modules/index.module.css'],
+  );
 });
