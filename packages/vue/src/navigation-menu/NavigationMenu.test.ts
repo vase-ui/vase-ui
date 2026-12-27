@@ -529,14 +529,21 @@ describe('the hover', () => {
     'a pointer that crosses another trigger in the triangle to the %s changes no item; one that rests there opens it',
     async (place) => {
       await mountMenu({
-        root: { delay: 0, closeDelay: 200 },
+        root: { delay: 0, closeDelay: 200, style: 'position: absolute; top: 40.2px' },
         inline: place === 'viewport',
         list: { style: 'display: flex; gap: 0; margin: 0 0 40px 0; padding: 0; list-style: none' },
+        triggers: { one: { style: 'display: block; height: 24px' } },
         contents: { one: { style: 'width: 400px; height: 100px' } },
       });
       await userEvent.hover(get('trigger-one'));
       const content = await shows('one');
-      if (place === 'popup') await placed();
+      if (place === 'popup') {
+        await placed();
+        // On a whole device pixel, the popup covers the edge of the trigger at 64.2 px.
+        expect(get('popup').getBoundingClientRect().top).toBeLessThan(
+          get('trigger-one').getBoundingClientRect().bottom,
+        );
+      }
       const start = centerOf(get('trigger-one'));
       const box = content.getBoundingClientRect();
       const to = { x: box.right - 10, y: box.top + 10 };
