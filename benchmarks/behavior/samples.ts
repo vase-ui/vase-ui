@@ -27,6 +27,12 @@ export const DRAWER_TOLERANCE = 10;
 export const HANDLE_TOLERANCE = 4;
 /** The largest move of a drawer between two frames after the release, in pixels. */
 export const SETTLE_JUMP_LIMIT = 100;
+/**
+ * A move above `SETTLE_JUMP_LIMIT` over a gap between two frames above this, in milliseconds, makes
+ * the run not valid. It is two frames at 60 Hz. The fastest smooth drawer moves about 50 pixels in
+ * one frame.
+ */
+export const SETTLE_GAP_LIMIT = 34;
 
 /** The opacity of a marker in a frame: the largest opacity of its visible elements, else 0. */
 export function shownOpacity(frame: Frame, marker: string): number {

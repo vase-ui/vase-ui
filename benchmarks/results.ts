@@ -28,7 +28,7 @@ export interface BehaviorCase {
   case: string | null;
   /** The runs that passed. */
   passes: number;
-  /** The runs whose frames have no gap above the limit of `behavior/samples.ts`. */
+  /** The runs whose frames have no gap above a limit of `behavior/samples.ts`. */
   valid: number;
   /** The measures of the runs, each one once. */
   measure: string;
