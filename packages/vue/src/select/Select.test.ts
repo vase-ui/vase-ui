@@ -1,4 +1,4 @@
-import { describe, expect, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive, shallowReactive, watch, watchPostEffect } from 'vue';
 import type {
@@ -1197,6 +1197,55 @@ describe('itemHighlighted', () => {
     }
     const open = ['banana 2 none undefined', 'undefined -1 none undefined'];
     expect(log).toEqual([...open, ...open]);
+  });
+
+  test('counts an option that does not show in the index', async () => {
+    const log: string[] = [];
+    const items = [
+      { value: 'apple', text: 'Apple' },
+      { value: 'apricot', text: 'Apricot', attrs: { style: 'display: none' } },
+      { value: 'banana', text: 'Banana' },
+    ];
+    await mountSelect({ root: highlights(log), items });
+    trigger().focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await focused(() => item('apple'));
+    await userEvent.keyboard('{ArrowDown}');
+    await focused(() => item('banana'));
+    expect(log.at(-1)).toBe('banana 2 keyboard keydown');
+  });
+
+  test('an ArrowDown over 300 items reads no option after the highlight for its index', async () => {
+    const log: string[] = [];
+    const items = Array.from({ length: 300 }, (_, index) => ({
+      value: `i${index}`,
+      text: `Item ${index}`,
+    }));
+    await mountSelect({ root: highlights(log), items });
+    trigger().focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await focused(() => item('i0'));
+    await userEvent.keyboard('{ArrowDown}');
+    await focused(() => item('i1'));
+    await nextTick();
+    const read = vi.spyOn(Element.prototype, 'matches');
+    const walk = vi.spyOn(Element.prototype, 'getElementsByTagName');
+    try {
+      await userEvent.keyboard('{ArrowDown}');
+      await focused(() => item('i2'));
+      await nextTick();
+      expect(log.at(-1)).toBe('i2 2 keyboard keydown');
+      const options = read.mock.contexts.filter(
+        (context, call) =>
+          read.mock.calls[call]![0] === ':disabled' &&
+          (context as Element).getAttribute('role') === 'option',
+      );
+      expect(new Set(options)).toEqual(new Set([item('i0'), item('i1'), item('i2')]));
+      expect(walk).not.toHaveBeenCalled();
+    } finally {
+      walk.mockRestore();
+      read.mockRestore();
+    }
   });
 });
 
