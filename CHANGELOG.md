@@ -61,7 +61,7 @@ Read these first. Each one can need a change in your app or in its tests.
 
 **Number Field**
 
-- The field reads the whole text of a number or refuses it. In 2026.12.9, a pasted `1 234,56` in `de-DE` gave 1, and so did `1,234` in `en-US` with `useGrouping: false`. They now give 1234.56 and 1234. `0.5` in `de-DE` gives 0.5, not 5. A space between groups of three digits is a group sign in each locale. `12€50` and `10 20` are not one number, so they do not change the value. In 2026.12.9, they gave 12 and 10. ([#993](https://github.com/vase-ui/vase-ui/pull/993))
+- The field reads the whole text of a number or refuses it. In 2026.12.9, a pasted `1 234,56` in `de-DE` gave 1, and so did `1,234` in `en-US` with `useGrouping: false`. They now give 1234.56 and 1234. `0.5` in `de-DE` gives 0.5, not 5. A space between groups of three digits is a group sign in each locale. Text that is not one number does not change the value. Examples are `12€50`, which a field with a EUR format read as 1250 in 2026.12.9, and `10 20` in `en-US`, which gave 10. A locale that groups with a space, such as `fr-FR`, still reads `10 20` as 1020. ([#993](https://github.com/vase-ui/vase-ui/pull/993))
 - A step adds decimal numbers. With `min` 0, `step` 0.01 and `snapOnStep`, a step up from 16384 gives 16384.01. In 2026.12.9, it did nothing. A step also keeps small digits: 0.1000000000000001 and a step of 0.1 give 0.2000000000000001, not 0.2. ([#993](https://github.com/vase-ui/vase-ui/pull/993), [#1005](https://github.com/vase-ui/vase-ui/pull/1005))
 
 **Drawer**
@@ -84,7 +84,7 @@ Read these first. Each one can need a change in your app or in its tests.
 
 **Tests of your app**
 
-- The components work in jsdom and in happy-dom. In 2026.12.9, most popups, the tabs, the toasts, the scroll area and other parts gave an exception in jsdom. ([#1004](https://github.com/vase-ui/vase-ui/pull/1004))
+- The first example of each component mounts and takes input with no exception and no Vue warning in jsdom 31.3 and in happy-dom 21.0. In 2026.12.9, most popups, the tabs, the toasts, the scroll area and other parts gave an exception in jsdom. `Resizable` needs a real layout: its handle moves nothing in jsdom, and some layouts give a warning about a size of `NaN` in happy-dom. ([#1004](https://github.com/vase-ui/vase-ui/pull/1004))
 
 ### Performance
 
