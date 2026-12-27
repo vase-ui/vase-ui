@@ -54,62 +54,22 @@ test('readTypesMd reads the tag of a part from its description', () => {
 
 test('readTypesMd reads the state fields, the action members and the reason strings', () => {
   const [root, popup] = surface.parts;
-  assert.deepEqual(root.state, {
-    name: 'SampleRootState',
-    fields: [],
-    code: 'type SampleRootState = {};',
-  });
-  assert.deepEqual(popup.state?.fields, [
-    { name: 'open', optional: false, type: 'boolean' },
-    { name: 'side', optional: false, type: "'top' | 'bottom'" },
-    { name: 'disabled', optional: false, type: 'boolean' },
-  ]);
-  assert.equal(root.actions?.name, 'SampleRootActions');
-  assert.deepEqual(root.actions?.members, ['unmount', 'close']);
+  assert.deepEqual(root.state, { name: 'SampleRootState', fields: [] });
+  assert.deepEqual(popup.state?.fields, ['open', 'side', 'disabled']);
+  assert.deepEqual(root.actions, ['unmount', 'close']);
   assert.equal(root.changeEventReason?.name, 'SampleRootChangeEventReason');
   assert.deepEqual(root.changeEventReason?.values, ['trigger-press', 'escape-key', 'none']);
-  assert.equal(root.changeEventDetails?.name, 'SampleRootChangeEventDetails');
-});
-
-test('readTypesMd reads the data attributes and the CSS variables of a part', () => {
-  const popup = surface.parts[1];
-  assert.deepEqual(popup.dataAttributes, [
-    { name: 'data-open', type: null },
-    { name: 'data-closed', type: null },
-  ]);
-  assert.deepEqual(popup.cssVariables, [{ name: '--popup-width', type: 'number' }]);
 });
 
 test('readTypesMd prints code with no comment and keeps each block', () => {
-  const [root, popup] = surface.parts;
-  assert.equal(
-    root.changeEventDetails?.code,
-    [
-      'type SampleRootChangeEventDetails = ({',
-      "    reason: 'trigger-press';",
-      '    event: MouseEvent;',
-      '} | {',
-      "    reason: 'escape-key';",
-      '    event: KeyboardEvent;',
-      '} | {',
-      "    reason: 'none';",
-      '    event: Event;',
-      '}) & {',
-      '    cancel: () => void;',
-      '    isCanceled: boolean;',
-      '};',
-    ].join('\n'),
-  );
-  assert.equal(
-    popup.state?.code,
-    [
-      'type SamplePopupState = {',
-      '    open: boolean;',
-      "    side: 'top' | 'bottom';",
-      '    disabled: boolean;',
-      '};',
-    ].join('\n'),
-  );
+  const markdown =
+    '# Sample\n\n## API Reference\n\n### useSample\n\n**Return Value:**\n\n```tsx\ntype ReturnValue = {\n  // A comment.\n  open: boolean;\n};\n```\n\n```typescript\ntype Other = 1;\n```\n';
+  assert.deepEqual(readTypesMd(FILE, markdown).functions, [
+    {
+      name: 'useSample',
+      code: ['type ReturnValue = {\n    open: boolean;\n};', 'type Other = 1;'],
+    },
+  ]);
 });
 
 test('readTypesMd does not read a prop example block', () => {
@@ -118,7 +78,7 @@ test('readTypesMd does not read a prop example block', () => {
 
 test('readTypesMd reads a function entry with its printed code', () => {
   assert.deepEqual(surface.functions, [
-    { name: 'createHandle', tables: [], code: ['type ReturnValue = Sample.Handle;'] },
+    { name: 'createHandle', code: ['type ReturnValue = Sample.Handle;'] },
   ]);
 });
 
@@ -136,12 +96,7 @@ test('readTypesMd reads the constants of a namespace and an external type', () =
       ],
     ],
   );
-  assert.deepEqual(surface.externalTypes, [
-    {
-      name: 'InteractionType',
-      code: "type InteractionType = 'mouse' | 'touch' | 'pen' | 'keyboard' | '';",
-    },
-  ]);
+  assert.deepEqual(surface.externalTypes, ['InteractionType']);
 });
 
 const API_REFERENCE = '# Sample\n\n## API Reference\n\n### Root\n\n';

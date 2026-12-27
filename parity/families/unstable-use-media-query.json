@@ -9,29 +9,6 @@
     },
     {
       "upstream": "packages/react/src/unstable-use-media-query/index.test.tsx",
-      "describe": ["useMediaQuery"],
-      "title": "returns defaultMatches when matchMedia is unavailable",
-      "kind": "not-applicable",
-      "reason": "`useMediaQuery` is cut. The cut has a better way: `@media` in CSS, and in script `window.matchMedia()` with its `change` event in `onMounted`, the form of a composable in the Vue documentation."
-    },
-    {
-      "upstream": "packages/react/src/unstable-use-media-query/index.test.tsx",
-      "describe": ["useMediaQuery"],
-      "title": "subscribes to the provided matchMedia and updates on change",
-      "kind": "not-applicable",
-      "reason": "`useMediaQuery` is cut. The cut has a better way: `@media` in CSS, and in script `window.matchMedia()` with its `change` event in `onMounted`, the form of a composable in the Vue documentation."
-    },
-    {
-      "upstream": "packages/react/src/unstable-use-media-query/index.test.tsx",
-      "describe": ["useMediaQuery"],
-      "title": "uses ssrMatchMedia for the server snapshot",
-      "kind": "not-applicable",
-      "reason": "`useMediaQuery` is cut. The cut has a better way: `@media` in CSS, and in script `window.matchMedia()` with its `change` event in `onMounted`, the form of a composable in the Vue documentation."
-    },
-    {
-      "upstream": "packages/react/src/unstable-use-media-query/index.test.tsx",
-      "describe": ["useMediaQuery"],
-      "title": "uses the client matchMedia result as the server snapshot when noSsr is set",
       "kind": "not-applicable",
       "reason": "`useMediaQuery` is cut. The cut has a better way: `@media` in CSS, and in script `window.matchMedia()` with its `change` event in `onMounted`, the form of a composable in the Vue documentation."
     }

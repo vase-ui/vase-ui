@@ -49,19 +49,7 @@
       "upstream": "packages/react/src/checkbox/root/CheckboxRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/checkbox/Checkbox.test.ts",
-      "reason": "`Checkbox` is one native `<input type=\"checkbox\">`. `Checkbox.test.ts` tests the value, the indeterminate state, the read-only and disabled states, the form, the field and the label, in the forms of the native input."
-    },
-    {
-      "upstream": "packages/react/src/checkbox/root/CheckboxRoot.test.tsx",
-      "describe": ["<Checkbox.Root />", "ARIA attributes"],
-      "kind": "not-applicable",
-      "reason": "The part is the native input. The browser gives the role, the checked state, the disabled state and the required state."
-    },
-    {
-      "upstream": "packages/react/src/checkbox/root/CheckboxRoot.test.tsx",
-      "describe": ["<Checkbox.Root />", "dynamic %s label"],
-      "kind": "not-applicable",
-      "reason": "The part writes no `id` on a label of the developer. A native label names its input, and a `Field.Label` names the input with `for`."
+      "reason": "`Checkbox` is one native `<input type=\"checkbox\">`. `Checkbox.test.ts` tests the value, the indeterminate state, the read-only and disabled states, the form, the field and the label, in the forms of the native input. The browser gives the role and the states of ARIA. The part writes no `id` on a label of the developer: a native label names its input, and a `Field.Label` names the input with `for`."
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/checkbox/types.md",

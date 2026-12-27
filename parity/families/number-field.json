@@ -59,7 +59,7 @@
       "upstream": "packages/react/src/number-field/root/NumberFieldRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/number-field/NumberField.test.ts",
-      "reason": "`NumberField.test.ts` tests the parts, the value and the text, `v-model`, the cancel, the commit, the steps, the keys, the wheel, the locale and the characters. `NumberField.field.test.ts` tests the hidden input, the fill, the reset, the `form` prop, Enter, the constraints, `Field`, `Form` and the fieldset. `NumberField.hydration.test.ts` tests the server HTML."
+      "reason": "`NumberField.test.ts` tests the parts, the value and the text, `v-model`, the cancel, the commit, the steps, the keys, the wheel, the locale and the characters. `NumberField.field.test.ts` tests the hidden input, the fill, the reset, the `form` prop, Enter, the constraints, `Field`, `Form` and the fieldset. `NumberField.hydration.test.ts` tests the server HTML. The family has no `focused` state and no `data-focused`: CSS selects `:focus` on the input and `:focus-within` on the root. A cancelled fill changes nothing and tells the field nothing. With no `step`, the hidden input has `step=\"any\"`, so the form accepts each number, and `:step=\"1\"` gives the constraint of Base UI (`VUE-202`). With no `locale`, the text has the locale of the nearest `LocaleProvider`, else `en-US`, on the server and in the browser. The hidden input is 1 px for each name: the browser focuses it at an invalid submit and shows its message there (`test/measurements/number-field.test.ts`). A step adds the digits of each number, so the result has no binary rest (`VUE-243`), and `step.test.ts` tests it."
     },
     {
       "upstream": "packages/react/src/number-field/root/NumberFieldRoot.iOS.test.tsx",
@@ -77,7 +77,7 @@
       "upstream": "packages/react/src/number-field/increment/NumberFieldIncrement.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/number-field/NumberField.test.ts",
-      "reason": "`NumberField.test.ts` tests the increment button, its hold, `snapOnStep` and its element slot."
+      "reason": "`NumberField.test.ts` tests the increment button, its hold, `snapOnStep` and its element slot. A held touch steps first at the first repeat, 460 ms after the press, and a tap steps at its click, whatever its moves. A touch that becomes a scroll gets `pointercancel` before then (`test/measurements/number-field.test.ts`), so no timer and no count of moves tell a hold from a scroll."
     },
     {
       "upstream": "packages/react/src/number-field/decrement/NumberFieldDecrement.test.tsx",
@@ -95,13 +95,13 @@
       "upstream": "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/number-field/NumberField.test.ts",
-      "reason": "`NumberField.test.ts` tests the input: its role and attributes, the characters, paste, composition, the blur, the rounding of the format and the keys."
+      "reason": "`NumberField.test.ts` tests the input: its role and attributes, the characters, paste, composition, the blur, the rounding of the format and the keys. A focus and a blur with no typed edit change no value, as for a native input: a form is not dirty because the user moved through it. The blur rounds a typed number, and each step rounds its result. The browser cannot cancel `focus`, `blur` and `input`, so `preventDefault()` has no native meaning there. `details.cancel()` cancels a change. A controlled field that the parent does not write shows the value of its prop again, as `Input` does, so no typed text stays to step from. The paste is the native one: the input reads no clipboard, and `beforeinput` refuses a paste that does not give a number."
     },
     {
       "upstream": "packages/react/src/number-field/scrub-area/NumberFieldScrubArea.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/number-field/NumberField.test.ts",
-      "reason": "`NumberField.test.ts` tests the scrub area: the steps for each `pixelSensitivity` px, `orientation`, the text direction, the commit, the end with no commit, a label in the area and a touch."
+      "reason": "`NumberField.test.ts` tests the scrub area: the steps for each `pixelSensitivity` px, `orientation`, the text direction, the commit, the end with no commit, a label in the area and a touch. The scrub area asks for no pointer lock: MDN marks `requestPointerLock()` \"Limited availability\", and a behavior of a part rests only on Baseline Widely Available features. `teleportDistance` wraps a locked pointer, so its cases have no counterpart. The native cursor stays at the pointer, and CSS `cursor` on the area and on `html:has([data-scrubbing])` styles it in each browser. A part keeps no state about a hold of `KeepAlive`, and an unmount of the area ends the scrub with no commit."
     },
     {
       "upstream": "packages/react/src/number-field/scrub-area/NumberFieldScrubArea.gecko.test.tsx",
@@ -129,190 +129,6 @@
       "kind": "replaced",
       "test": "packages/vue/src/number-field/step.test.ts",
       "reason": "`step.test.ts` has the cases of one step, the snap and the binary noise. `text.test.ts` has the cases of the rounding of the format. The case \"adds the digits of each number\" has the numbers of VUE-243."
-    },
-    {
-      "upstream": "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
-      "describe": ["<NumberField.Input />"],
-      "title": "should round to explicit maximumFractionDigits on blur",
-      "kind": "replaced",
-      "test": "packages/vue/src/number-field/NumberField.test.ts",
-      "reason": "A focus and a blur with no typed edit change no value, as for a native input: a form is not dirty because the user moved through it. The blur rounds a typed number, and each step rounds its result. The case \"a focus and a blur with no typed edit change nothing and emit nothing, also when the format rounds the value\" tests it."
-    },
-    {
-      "upstream": "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
-      "describe": ["<NumberField.Input />"],
-      "title": "rounds the stored value, not the compact text, on blur ($name)",
-      "kind": "replaced",
-      "test": "packages/vue/src/number-field/NumberField.test.ts",
-      "reason": "With no typed edit, the blur rounds no value (see \"should round to explicit maximumFractionDigits on blur\"). The case \"a rounding option of the format rounds the typed number at the blur, before the commit\" tests a typed number."
-    },
-    {
-      "upstream": "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
-      "describe": ["<NumberField.Input />", "consumer-prevented defaults"],
-      "title": "does not mark the field focused when the focus default is prevented",
-      "kind": "not-applicable",
-      "reason": "The browser cannot cancel `focus`, so `preventDefault()` has no native meaning there. The family has no `focused` state."
-    },
-    {
-      "upstream": "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
-      "describe": ["<NumberField.Input />", "consumer-prevented defaults"],
-      "title": "does not reformat, touch, or commit on blur when the blur default is prevented",
-      "kind": "not-applicable",
-      "reason": "The browser cannot cancel `blur`, so `preventDefault()` has no native meaning there. `details.cancel()` cancels a change."
-    },
-    {
-      "upstream": "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
-      "describe": ["<NumberField.Input />", "consumer-prevented defaults"],
-      "title": "ignores a change whose native default was already prevented",
-      "kind": "not-applicable",
-      "reason": "The browser cannot cancel `input`, so `preventDefault()` has no native meaning there. `details.cancel()` cancels a change."
-    },
-    {
-      "upstream": "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
-      "describe": ["<NumberField.Input />"],
-      "title": "steps keyboard from dirty input text when the controlled value lags onValueChange",
-      "kind": "not-applicable",
-      "reason": "A controlled field that the parent does not write shows the value of its prop again, as `Input` does, so no typed text stays to step from. A typed number is the value at once, so a step after an edit starts from it: the case \"a step after a typed edit starts from the typed number\" tests it."
-    },
-    {
-      "upstream": "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
-      "describe": ["<NumberField.Input />"],
-      "title": "keeps dirty-input authority after a non-mutating key so the next keyboard step uses dirty text",
-      "kind": "not-applicable",
-      "reason": "A controlled field that the parent does not write shows the value of its prop again, as `Input` does, so no typed text stays to step from. A typed number is the value at once, so a step after an edit starts from it: the case \"a step after a typed edit starts from the typed number\" tests it."
-    },
-    {
-      "upstream": "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
-      "describe": ["<NumberField.Input />"],
-      "title": "keeps dirty-input authority after a non-mutating key so a button step uses dirty text",
-      "kind": "not-applicable",
-      "reason": "A controlled field that the parent does not write shows the value of its prop again, as `Input` does, so no typed text stays to step from. A typed number is the value at once, so a step after an edit starts from it: the case \"a step after a typed edit starts from the typed number\" tests it."
-    },
-    {
-      "upstream": "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
-      "describe": ["<NumberField.Input />"],
-      "title": "commits dirty text on blur after a cursor key when the controlled value does not mirror it",
-      "kind": "not-applicable",
-      "reason": "A controlled field that the parent does not write shows the value of its prop again, as `Input` does, so no typed text stays to step from. A typed number is the value at once, so a step after an edit starts from it: the case \"a step after a typed edit starts from the typed number\" tests it."
-    },
-    {
-      "upstream": "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
-      "describe": ["<NumberField.Input />"],
-      "title": "warns in development when clipboard text cannot be read during paste handling",
-      "kind": "not-applicable",
-      "reason": "The paste is the native one: the browser puts the text at the selection, and the input reads no clipboard. `beforeinput` refuses a paste that does not give a number."
-    },
-    {
-      "upstream": "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
-      "describe": ["<NumberField.Input />"],
-      "title": "reports an unchanged value once when a paste event carries no clipboard data",
-      "kind": "not-applicable",
-      "reason": "The paste is the native one, and the input reads no clipboard. A paste with no text gives no `input` event."
-    },
-    {
-      "upstream": "packages/react/src/number-field/increment/NumberFieldIncrement.test.tsx",
-      "describe": ["<NumberField.Increment />", "press and hold"],
-      "title": "starts the hold once a touch press settles and ignores the compatibility click",
-      "kind": "replaced",
-      "test": "packages/vue/src/number-field/NumberField.test.ts",
-      "reason": "A held touch steps first at the first repeat, 460 ms after the press, and a tap steps at its click. A touch that becomes a scroll gets `pointercancel` before then (`test/measurements/number-field.test.ts`, \"a touch that scrolls the page from a button sends pointercancel before 460 ms\"), so no timer and no count of moves tell a hold from a scroll. The case \"a touch press steps at the click of a tap, repeats after 460 ms when held, and does not step after a pointercancel\" tests it."
-    },
-    {
-      "upstream": "packages/react/src/number-field/increment/NumberFieldIncrement.test.tsx",
-      "describe": ["<NumberField.Increment />", "press and hold"],
-      "title": "does not start the hold when the touch moves like a scroll",
-      "kind": "replaced",
-      "test": "packages/vue/src/number-field/NumberField.test.ts",
-      "reason": "A touch that moves like a scroll gets `pointercancel`, and the hold ends with no step. The case \"a touch press steps at the click of a tap, repeats after 460 ms when held, and does not step after a pointercancel\" tests it."
-    },
-    {
-      "upstream": "packages/react/src/number-field/increment/NumberFieldIncrement.test.tsx",
-      "describe": ["<NumberField.Increment />", "press and hold"],
-      "title": "treats a touch press with several small moves as a tap",
-      "kind": "replaced",
-      "test": "packages/vue/src/number-field/NumberField.test.ts",
-      "reason": "A touch steps at its click, whatever its moves. The case \"a touch press steps at the click of a tap, repeats after 460 ms when held, and does not step after a pointercancel\" tests it."
-    },
-    {
-      "upstream": "packages/react/src/number-field/root/NumberFieldRoot.test.tsx",
-      "describe": ["<NumberField />", "Field"],
-      "title": "adds [data-focused] attribute on every focus",
-      "kind": "not-applicable",
-      "reason": "The family has no `focused` state and no `data-focused`: `:focus` on the input and `:focus-within` on the root."
-    },
-    {
-      "upstream": "packages/react/src/number-field/root/NumberFieldRoot.test.tsx",
-      "describe": ["<NumberField />", "Field", "[data-focused] without a blur event"],
-      "title": "is removed when the focused input becomes disabled",
-      "kind": "not-applicable",
-      "reason": "The family has no `data-focused`: `:focus` and `:focus-within` follow the focus."
-    },
-    {
-      "upstream": "packages/react/src/number-field/root/NumberFieldRoot.test.tsx",
-      "describe": ["<NumberField />", "Field", "[data-focused] without a blur event"],
-      "title": "is removed when the focused input unmounts",
-      "kind": "not-applicable",
-      "reason": "The family has no `data-focused`: `:focus` and `:focus-within` follow the focus."
-    },
-    {
-      "upstream": "packages/react/src/number-field/root/NumberFieldRoot.test.tsx",
-      "describe": ["<NumberField />", "hidden input"],
-      "title": "validates the autofilled value even when the change is canceled",
-      "kind": "replaced",
-      "test": "packages/vue/src/number-field/NumberField.field.test.ts",
-      "reason": "A cancelled fill changes nothing and tells the field nothing. The case \"a fill of a disabled or read-only field, and a cancelled fill, change nothing\" tests it."
-    },
-    {
-      "upstream": "packages/react/src/number-field/root/NumberFieldRoot.test.tsx",
-      "describe": ["<NumberField />"],
-      "title": "blocks submission when step mismatch occurs with default step",
-      "kind": "replaced",
-      "test": "packages/vue/src/number-field/NumberField.field.test.ts",
-      "reason": "With no `step`, the hidden input has `step=\"any\"`, so the form accepts each number. `:step=\"1\"` gives the constraint of Base UI. The case \"VUE-202: with min and step, the form refuses a number off the grid; with no step it accepts each number\" tests it."
-    },
-    {
-      "upstream": "packages/react/src/number-field/root/NumberFieldRoot.test.tsx",
-      "describe": ["<NumberField />", "prop: locale"],
-      "title": "should use the default locale if no locale is provided",
-      "kind": "replaced",
-      "test": "packages/vue/src/number-field/NumberField.test.ts",
-      "reason": "With no `locale` prop, the text has the locale of the nearest `LocaleProvider`, else `en-US`, on the server and in the browser. The case \"the text has the locale prop, else the locale of the nearest LocaleProvider, and never the locale of the visitor\" tests it."
-    },
-    {
-      "upstream": "packages/react/src/number-field/root/NumberFieldRoot.test.tsx",
-      "describe": ["<NumberField />"],
-      "suite": "hiddenInputSizeTests",
-      "kind": "not-applicable",
-      "reason": "The hidden input is 1 px with `visuallyHiddenInput` for each name. The browser focuses it at an invalid submit and shows its message there (`test/measurements/number-field.test.ts`)."
-    },
-    {
-      "upstream": "packages/react/src/number-field/root/NumberFieldRoot.test.tsx",
-      "describe": ["<NumberField />", "prop: step"],
-      "title": "keeps a small difference when the previous value has more than 15 significant digits",
-      "kind": "replaced",
-      "test": "packages/vue/src/number-field/step.test.ts",
-      "reason": "The step adds the digits of each number, so the result has no binary rest (`VUE-243`). The case \"adds the digits of each number\" tests it."
-    },
-    {
-      "upstream": "packages/react/src/number-field/scrub-area/NumberFieldScrubArea.test.tsx",
-      "describe": ["<NumberField.ScrubArea />"],
-      "title": "tracks visual viewport scale and removes scrub listeners after pointer lock exits",
-      "kind": "not-applicable",
-      "reason": "The case tests the end of the pointer lock. The scrub area asks for no pointer lock: MDN marks `requestPointerLock()` \"Limited availability\", and a behavior of a part rests only on Baseline Widely Available features. The native cursor stays at the pointer, and CSS `cursor` on the area and on `html:has([data-scrubbing])` styles it in each browser."
-    },
-    {
-      "upstream": "packages/react/src/number-field/scrub-area/NumberFieldScrubArea.test.tsx",
-      "describe": ["<NumberField.ScrubArea />", "prop: teleportDistance"],
-      "title": "wraps the virtual cursor around the allowed bounds",
-      "kind": "not-applicable",
-      "reason": "The case tests `teleportDistance`, which wraps a locked pointer. The scrub area asks for no pointer lock: MDN marks `requestPointerLock()` \"Limited availability\", and a behavior of a part rests only on Baseline Widely Available features. The native cursor stays at the pointer, and CSS `cursor` on the area and on `html:has([data-scrubbing])` styles it in each browser."
-    },
-    {
-      "upstream": "packages/react/src/number-field/scrub-area/NumberFieldScrubArea.test.tsx",
-      "describe": ["<NumberField.ScrubArea />", "React.Activity"],
-      "title": "does not resume scrubbing when a hidden scrub area is revealed again",
-      "kind": "not-applicable",
-      "reason": "Vue has no `<Activity>`. A part keeps no state about a hold of `KeepAlive`, and an unmount of the area ends the scrub with no commit."
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/number-field/types.md",

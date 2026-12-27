@@ -32,47 +32,9 @@
     },
     {
       "upstream": "packages/react/src/utils/popups/focus/tabbable.test.ts",
-      "describe": [],
-      "title": "excludes display: contents candidates when checkVisibility is unavailable",
-      "kind": "not-applicable",
-      "reason": "Each browser of the floor has `checkVisibility()` (Baseline Widely available), so `tabbable` has no path for a browser without it."
-    },
-    {
-      "upstream": "packages/react/src/utils/popups/focus/tabbable.test.ts",
-      "describe": [],
-      "title": "finds adjacent controls around a non-tabbable anchor in a %s tree",
       "kind": "replaced",
       "test": "packages/vue/src/resizable/tabbable.test.ts",
-      "reason": "Vase UI has no `getTabbableNearElement`: no part moves the focus to the tab stop beside an element. The case \"leaves out an element with a negative tabindex in a %s tree\" keeps the half that `tabbable` covers."
-    },
-    {
-      "upstream": "packages/react/src/utils/popups/focus/tabbable.test.ts",
-      "describe": [],
-      "title": "finds adjacent controls around a disabled anchor",
-      "kind": "not-applicable",
-      "reason": "Vase UI has no `getTabbableNearElement`: no part moves the focus to the tab stop beside an element."
-    },
-    {
-      "upstream": "packages/react/src/utils/popups/focus/tabbable.test.ts",
-      "describe": [],
-      "title": "does not choose a destination when the anchor is absent from the composed tree",
-      "kind": "not-applicable",
-      "reason": "Vase UI has no `getTabbableNearElement`: no part moves the focus to the tab stop beside an element."
-    },
-    {
-      "upstream": "packages/react/src/utils/popups/focus/tabbable.test.ts",
-      "describe": [],
-      "title": "does not let a disabled radio anchor suppress its peer when checked=%s and direction=%s",
-      "kind": "replaced",
-      "test": "packages/vue/src/resizable/tabbable.test.ts",
-      "reason": "Vase UI has no `getTabbableNearElement`: no part moves the focus to the tab stop beside an element. The case \"does not let a disabled radio suppress its peer when checked=%s and direction=%s\" keeps the half that `tabbable` covers."
-    },
-    {
-      "upstream": "packages/react/src/utils/popups/focus/tabbable.ts",
-      "describe": [],
-      "title": "child",
-      "kind": "not-applicable",
-      "reason": "The row is the call of a function with the name `test` in a source file. It declares no test case."
+      "reason": "Vase UI has no `getTabbableNearElement`: no part moves the focus to the tab stop beside an element. The cases of a negative tabindex and of a disabled radio keep the half that `tabbable` covers. Each browser of the floor has `checkVisibility()` (Baseline Widely available), so `tabbable` has no path for a browser without it."
     },
     {
       "upstream": "packages/react/test/popupFocusConformanceTests.tsx",

@@ -54,9 +54,8 @@ export function matchesAny(path: string, globs: readonly string[]): boolean {
   return globs.some((glob) => matchesGlob(path, glob));
 }
 
-export function toVaseName(text: string, kind: 'path' | 'title' = 'path'): string {
-  const name = text.replaceAll(/BaseU([Ii])/g, 'VaseU$1').replaceAll(/base(U[Ii]|-ui)/g, 'vase$1');
-  return kind === 'title' ? name.replaceAll('Base UI', 'Vase UI') : name;
+export function toVaseName(text: string): string {
+  return text.replaceAll(/BaseU([Ii])/g, 'VaseU$1').replaceAll(/base(U[Ii]|-ui)/g, 'vase$1');
 }
 
 function mappedPath(upstreamPath: string): string | undefined {

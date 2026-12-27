@@ -12,50 +12,10 @@
     "packages/react/src/internals/csp-context/CSPContext.tsx",
     "packages/react/src/internals/csp-context/index.ts"
   ],
-  "typeTests": [],
-  "cases": [
-    {
-      "file": "packages/react/src/csp-provider/CSPProvider.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<CSPProvider />"
-          ],
-          "title": "does not render inline style tags when disableStyleElements is true"
-        },
-        {
-          "describe": [
-            "<CSPProvider />"
-          ],
-          "title": "does not render Select inline style tags when disableStyleElements is true"
-        },
-        {
-          "describe": [
-            "<CSPProvider />"
-          ],
-          "title": "does not render PasswordField inline style tags when disableStyleElements is true"
-        },
-        {
-          "describe": [
-            "<CSPProvider />"
-          ],
-          "title": "applies nonce to inline style tags"
-        },
-        {
-          "describe": [
-            "<CSPProvider />"
-          ],
-          "title": "applies nonce to the PasswordField inline style tag"
-        },
-        {
-          "describe": [
-            "<CSPProvider />"
-          ],
-          "title": "renders inline style tags by default"
-        }
-      ]
-    }
+  "testFiles": [
+    "packages/react/src/csp-provider/CSPProvider.test.tsx"
   ],
+  "typeTests": [],
   "surface": [
     {
       "file": "docs/src/app/(docs)/react/utils/csp-provider/types.md",
@@ -85,14 +45,10 @@
           ],
           "state": {
             "name": "CSPProviderState",
-            "fields": [],
-            "code": "type CSPProviderState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         }
       ],
       "functions": [],

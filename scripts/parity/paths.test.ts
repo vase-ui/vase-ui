@@ -105,15 +105,11 @@ test('a relocation resolves only the exact file and gives each destination of a 
   assert.deepEqual(counterparts('packages/utils/src/point.test.ts', files), [port]);
 });
 
-test('the name map preserves case and maps the words Base UI only in titles', () => {
+test('the name map preserves case and keeps the words Base UI', () => {
   const text = 'BaseUI BaseUi baseUI baseUi base-ui Base UI BASE_UI Baseui data-base-ui-open';
   assert.equal(
     toVaseName(text),
     'VaseUI VaseUi vaseUI vaseUi vase-ui Base UI BASE_UI Baseui data-vase-ui-open',
-  );
-  assert.equal(
-    toVaseName(text, 'title'),
-    'VaseUI VaseUi vaseUI vaseUi vase-ui Vase UI BASE_UI Baseui data-vase-ui-open',
   );
 });
 

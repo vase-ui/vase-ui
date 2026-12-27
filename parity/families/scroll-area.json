@@ -49,15 +49,7 @@
       "upstream": "packages/react/src/scroll-area/content/ScrollAreaContent.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/scroll-area/ScrollArea.test.ts",
-      "reason": "`ScrollArea.test.ts` tests the attributes and the `element` slot of the content, the measurement when it resizes, its error outside a viewport, and the overflow variables in the content (VUE-244)."
-    },
-    {
-      "upstream": "packages/react/src/scroll-area/content/ScrollAreaContent.test.tsx",
-      "describe": ["<ScrollArea.Content />"],
-      "title": "renders the overflow CSS variable reset that WebKit applies to the content",
-      "kind": "replaced",
-      "test": "packages/vue/src/scroll-area/StyleDisableScrollbar.node.test.tsx",
-      "reason": "The rule applies in each browser, so it has no `@supports` query (VUE-244)."
+      "reason": "`ScrollArea.test.ts` tests the attributes and the `element` slot of the content, the measurement when it resizes, its error outside a viewport, and the overflow variables in the content (VUE-244). `StyleDisableScrollbar.node.test.tsx` tests the rule that resets the variables. The rule applies in each browser, so it has no `@supports` query."
     },
     {
       "upstream": "packages/react/src/scroll-area/corner/ScrollAreaCorner.test.tsx",
@@ -69,73 +61,25 @@
       "upstream": "packages/react/src/scroll-area/root/ScrollAreaRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/scroll-area/ScrollArea.test.ts",
-      "reason": "`ScrollArea.test.ts` tests the measurement, the overflow attributes, the thresholds, the variables, the thumb length, `scrolling` and right-to-left."
-    },
-    {
-      "upstream": "packages/react/src/scroll-area/root/ScrollAreaRoot.test.tsx",
-      "describe": ["<ScrollArea.Root />", "overflow data attributes"],
-      "title": "recomputes horizontal overflow edges when direction changes",
-      "kind": "not-applicable",
-      "reason": "The direction changes with no event. A part handles the events that the browser sends, and reads the direction at the next measurement."
+      "reason": "`ScrollArea.test.ts` tests the measurement, the overflow attributes, the thresholds, the variables, the thumb length, `scrolling` and right-to-left. The direction changes with no event. A part handles the events that the browser sends, and reads the direction at the next measurement."
     },
     {
       "upstream": "packages/react/src/scroll-area/scrollbar/ScrollAreaScrollbar.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/scroll-area/ScrollArea.pointer.test.ts",
-      "reason": "`ScrollArea.pointer.test.ts` tests the press on the track, `mousedown`, the wheel and the thumb that fills its track. `ScrollArea.test.ts` tests `aria-hidden`, the orientation and the `element` slot."
-    },
-    {
-      "upstream": "packages/react/src/scroll-area/scrollbar/ScrollAreaScrollbar.test.tsx",
-      "describe": ["<ScrollArea.Scrollbar />", "data-hovering attribute"],
-      "kind": "not-applicable",
-      "reason": "`hovering` is cut. CSS `:hover` of the root gives the same hook: `.ScrollArea:hover .Scrollbar`, in `@media (hover: hover)`. The browser owns this state, also for a pointer that is over the root at the mount, for a touch, and during a drag with the pointer outside the root."
-    },
-    {
-      "upstream": "packages/react/src/scroll-area/scrollbar/ScrollAreaScrollbar.test.tsx",
-      "describe": ["<ScrollArea.Scrollbar />", "track pointer down"],
-      "title": "ignores thumb clicks when the native path differs from the synthetic target",
-      "kind": "not-applicable",
-      "reason": "The case tests the target of a React synthetic event. A press on the thumb reaches the listener of the thumb first, and the press is then in progress when the track gets the event."
+      "reason": "`ScrollArea.pointer.test.ts` tests the press on the track, `mousedown`, the wheel and the thumb that fills its track. `ScrollArea.test.ts` tests `aria-hidden`, the orientation and the `element` slot. `hovering` is cut. CSS `:hover` of the root gives the same hook: `.ScrollArea:hover .Scrollbar`, in `@media (hover: hover)`. The browser owns this state, also for a pointer that is over the root at the mount, for a touch, and during a drag with the pointer outside the root. A press on the thumb reaches the listener of the thumb first, and the press is then in progress when the track gets the event."
     },
     {
       "upstream": "packages/react/src/scroll-area/thumb/ScrollAreaThumb.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/scroll-area/ScrollArea.pointer.test.ts",
-      "reason": "`ScrollArea.pointer.test.ts` tests the drag in each direction, the end of a press, a second pointer, another button, scroll snap and an unmount during a press."
-    },
-    {
-      "upstream": "packages/react/src/scroll-area/thumb/ScrollAreaThumb.test.tsx",
-      "describe": ["<ScrollArea.Thumb />"],
-      "title": "ends a drag whose release was missed instead of scrolling on hover",
-      "kind": "not-applicable",
-      "reason": "The case stubs the capture functions to make a release that never comes. Chromium, Firefox and WebKit send the release and `lostpointercapture` to the thumb, also with `display: none` (`test/measurements/scroll-area.test.ts`)."
-    },
-    {
-      "upstream": "packages/react/src/scroll-area/thumb/ScrollAreaThumb.test.tsx",
-      "describe": ["<ScrollArea.Thumb />", "scroll snap"],
-      "title": "lets a new pointer take over when capture was silently dropped",
-      "kind": "not-applicable",
-      "reason": "The case stubs the capture functions to drop the capture with no event. The browsers send `lostpointercapture` when the thumb loses the capture (`test/measurements/scroll-area.test.ts`)."
+      "reason": "`ScrollArea.pointer.test.ts` tests the drag in each direction, the end of a press, a second pointer, another button, scroll snap and an unmount during a press. The cases that stub the capture functions have no counterpart: Chromium, Firefox and WebKit send the release and `lostpointercapture` to the thumb, also with `display: none` (`test/measurements/scroll-area.test.ts`)."
     },
     {
       "upstream": "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/scroll-area/ScrollArea.test.ts",
-      "reason": "`ScrollArea.test.ts` tests the tab stop, the overflow attributes, the rubber band of WebKit, the animations, `scrolling`, the errors of the viewport, the `::-webkit-scrollbar` rule, and a mount under `content-visibility: hidden`. `test/jsdom.test.ts` tests a DOM with no `getAnimations`."
-    },
-    {
-      "upstream": "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",
-      "describe": ["<ScrollArea.Viewport />"],
-      "title": "registers its CSS properties before layout effects in the same commit run",
-      "kind": "not-applicable",
-      "reason": "Vase UI registers no CSS property: `ScrollArea.Content` sets the overflow variables to `initial` in each browser (VUE-244)."
-    },
-    {
-      "upstream": "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",
-      "describe": ["<ScrollArea.Viewport />", "subtree animations"],
-      "title": "releases a completed animation target while another animation is paused",
-      "kind": "not-applicable",
-      "reason": "The viewport keeps no list of animations. Each animation that runs one task after the mount measures when it ends."
+      "reason": "`ScrollArea.test.ts` tests the tab stop, the overflow attributes, the rubber band of WebKit, the animations, `scrolling`, the errors of the viewport, the `::-webkit-scrollbar` rule, and a mount under `content-visibility: hidden`. `test/jsdom.test.ts` tests a DOM with no `getAnimations`. Vase UI registers no CSS property: `ScrollArea.Content` sets the overflow variables to `initial` in each browser (VUE-244). The viewport keeps no list of animations. Each animation that runs one task after the mount measures when it ends."
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/scroll-area/types.md",

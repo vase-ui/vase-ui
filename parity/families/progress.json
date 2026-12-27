@@ -46,7 +46,7 @@
       "upstream": "packages/react/src/progress/root/ProgressRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/progress/Progress.test.ts",
-      "reason": "`Progress.test.ts` tests the element of `Progress.Root`, its ARIA attributes, the status of each part, the range, `format`, `locale` and `getAriaValueText`."
+      "reason": "`Progress.test.ts` tests the element of `Progress.Root`, its ARIA attributes, the status of each part, the range, `format`, `locale` and `getAriaValueText`. While the progress is indeterminate, the root has no `aria-valuetext`, because the part ships no fixed English text. WAI-ARIA 1.2 says the state by the absence of `aria-valuenow`, and a screen reader says it in the language of the user. `getAriaValueText` or `aria-valuetext` gives a text of the developer. With no `locale`, the text has the locale of the nearest `LocaleProvider`, else `en-US`, on the server and in the browser (`VUE-170`). `LocaleProvider.test.ts` tests it."
     },
     {
       "upstream": "packages/react/src/progress/track/ProgressTrack.test.tsx",
@@ -58,47 +58,7 @@
       "upstream": "packages/react/src/progress/value/ProgressValue.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/progress/Progress.test.ts",
-      "reason": "`Progress.test.ts` tests the element of `Progress.Value`, its text, and the scope of its default slot and of its `element` slot."
-    },
-    {
-      "upstream": "packages/react/src/progress/root/ProgressRoot.test.tsx",
-      "describe": ["<Progress.Root />", "data attributes"],
-      "title": "keeps every composed part synchronized through the status cycle",
-      "kind": "replaced",
-      "test": "packages/vue/src/progress/Progress.test.ts",
-      "reason": "While the progress is indeterminate, the root has no `aria-valuetext`, because the part ships no fixed English text. WAI-ARIA 1.2 says the state by the absence of `aria-valuenow`, and a screen reader says it in the language of the user. `getAriaValueText` or `aria-valuetext` gives a text of the developer."
-    },
-    {
-      "upstream": "packages/react/src/progress/root/ProgressRoot.test.tsx",
-      "describe": ["<Progress.Root />", "range"],
-      "title": "keeps non-finite value %s indeterminate",
-      "kind": "replaced",
-      "test": "packages/vue/src/progress/Progress.test.ts",
-      "reason": "While the progress is indeterminate, the root has no `aria-valuetext`, because the part ships no fixed English text. WAI-ARIA 1.2 says the state by the absence of `aria-valuenow`, and a screen reader says it in the language of the user. `getAriaValueText` or `aria-valuetext` gives a text of the developer."
-    },
-    {
-      "upstream": "packages/react/src/progress/root/ProgressRoot.test.tsx",
-      "describe": ["<Progress.Root />", "server-side rendering"],
-      "title": "formats with en-US until hydrated, then with the runtime locale",
-      "kind": "replaced",
-      "test": "packages/vue/src/locale-provider/LocaleProvider.test.ts",
-      "reason": "With no `locale`, the text has the locale of the nearest `LocaleProvider`, else `en-US`, on the server and in the browser, so it does not change after the hydration (VUE-170)."
-    },
-    {
-      "upstream": "packages/react/src/progress/value/ProgressValue.test.tsx",
-      "describe": ["<Progress.Value />", "prop: children", "it accepts a render function"],
-      "title": "indeterminate value %s",
-      "kind": "replaced",
-      "test": "packages/vue/src/progress/Progress.test.ts",
-      "reason": "While the progress is indeterminate, `formattedValue` is `null`, as its type says. `state.status` in the same slot says the status, and the developer gives the text."
-    },
-    {
-      "upstream": "packages/react/src/progress/value/ProgressValue.test.tsx",
-      "describe": ["<Progress.Value />", "server-side rendering"],
-      "title": "hydrates $name without a mismatch, then uses the runtime locale",
-      "kind": "replaced",
-      "test": "packages/vue/src/locale-provider/LocaleProvider.test.ts",
-      "reason": "With no `locale`, the text has the locale of the nearest `LocaleProvider`, else `en-US`, on the server and in the browser, so it does not change after the hydration (VUE-170). The case of VUE-170 hydrates `Progress.Value` with no message."
+      "reason": "`Progress.test.ts` tests the element of `Progress.Value`, its text, and the scope of its default slot and of its `element` slot. While the progress is indeterminate, `formattedValue` is `null`, as its type says. `state.status` in the same slot says the status, and the developer gives the text. With no `locale`, the text has the locale of the nearest `LocaleProvider`, else `en-US`, on the server and in the browser (`VUE-170`). `LocaleProvider.test.ts` hydrates `Progress.Value` with no message."
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/progress/types.md",

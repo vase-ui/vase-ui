@@ -7,109 +7,11 @@
     "packages/react/src/utils/popups/tree/PopupTree.tsx",
     "packages/react/src/utils/popups/tree/PopupTreeRegistry.ts"
   ],
-  "typeTests": [],
-  "cases": [
-    {
-      "file": "packages/react/src/utils/popups/tree/PopupTree.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "PopupTree"
-          ],
-          "title": "provides its own tree and keeps it across renders"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/utils/popups/tree/PopupTreeRegistry.test.ts",
-      "rows": [
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "leaves a removed node out of its queries"
-        },
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "descendants returns the descendants and $name"
-        },
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "descendants in a deep tree $name"
-        },
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "descendants includes open descendants behind contextless intermediary nodes"
-        },
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "ancestors returns an array of ancestors"
-        },
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "getNode returns the node with the given id"
-        },
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "hasBlockingChild is true for an open descendant that does not let the dismissal bubble"
-        },
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "hasBlockingChild ignores closed descendants and treats an unset flag as blocking"
-        },
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "hasBlockingChild finds an open blocking descendant below a closed child"
-        },
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "hasBlockingChild ignores a blocking node in a sibling subtree"
-        },
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "descendantContains checks open descendants, or all of them with includeClosed"
-        },
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "descendantContains checks a descendant's trigger with includeTriggers"
-        },
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "descendantContains checks a closed descendant's trigger only with includeClosed"
-        },
-        {
-          "describe": [
-            "PopupTreeRegistry"
-          ],
-          "title": "lists every node, including one whose parent is in another tree"
-        }
-      ]
-    }
+  "testFiles": [
+    "packages/react/src/utils/popups/tree/PopupTree.test.tsx",
+    "packages/react/src/utils/popups/tree/PopupTreeRegistry.test.ts"
   ],
+  "typeTests": [],
   "surface": [],
   "pages": []
 }

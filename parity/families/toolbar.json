@@ -37,68 +37,15 @@
     },
     {
       "upstream": "packages/react/src/toolbar/button/ToolbarButton.test.tsx",
-      "describe": ["<Toolbar.Button />"],
-      "suite": "describeConformance",
       "kind": "replaced",
       "test": "packages/vue/src/toolbar/Toolbar.test.ts",
-      "reason": "`Toolbar.test.ts` tests the element, `as`, the `element` slot with the state, the attributes of the developer and the template ref of each part."
-    },
-    {
-      "upstream": "packages/react/src/toolbar/button/ToolbarButton.test.tsx",
-      "describe": ["<Toolbar.Button />", "prop: nativeButton"],
-      "kind": "replaced",
-      "test": "packages/vue/src/toolbar/Toolbar.test.ts",
-      "reason": "The part reads the element that it renders, so it has no `nativeButton`. A case of `Toolbar.test.ts` renders a `<span>` in the `element` slot, and Enter and Space each give one click."
-    },
-    {
-      "upstream": "packages/react/src/toolbar/button/ToolbarButton.test.tsx",
-      "describe": ["<Toolbar.Button />", "prop: disabled"],
-      "kind": "replaced",
-      "test": "packages/vue/src/toolbar/Toolbar.test.ts",
-      "reason": "`Toolbar.test.ts` tests a disabled item: `aria-disabled` and no `disabled` while it keeps the focus, `disabled` with `focusableWhenDisabled` false, no press and no key for a listener of the item, and the hover events that pass."
-    },
-    {
-      "upstream": "packages/react/src/toolbar/button/ToolbarButton.test.tsx",
-      "describe": ["<Toolbar.Button />", "rendering other Base UI components"],
-      "kind": "replaced",
-      "test": "packages/vue/src/toolbar/Toolbar.compose.test.ts",
-      "reason": "`Toolbar.compose.test.ts` renders each part in the `element` slot of a toolbar part: the triggers of Menu, Select, Dialog, AlertDialog and Popover, Toggle, and a toggle of a ToggleGroup. A `Toolbar.Button` is in the `element` slot of `Tooltip.Trigger`. A Switch is an `<input>`, so it is in the slot of `Toolbar.Input`. `ToggleGroup.test.ts` tests the toggles of a group in a `Toolbar.Group`."
+      "reason": "`Toolbar.test.ts` tests the element, `as`, the `element` slot with the state, the attributes of the developer and the template ref of each part. It tests a disabled item: `aria-disabled` and no `disabled` while it keeps the focus, `disabled` with `focusableWhenDisabled` false, no press and no key for a listener of the item, and the hover events that pass. The part reads the element that it renders, so it has no `nativeButton`: a `<span>` in the `element` slot gives one click for Enter and one for Space. `Toolbar.compose.test.ts` renders the triggers of the popups, Toggle and a toggle of a ToggleGroup in the `element` slot of a toolbar part. A Switch is an `<input>`, so it is in the slot of `Toolbar.Input`. `ToggleGroup.test.ts` tests the toggles of a group in a `Toolbar.Group`."
     },
     {
       "upstream": "packages/react/src/toolbar/input/ToolbarInput.test.tsx",
-      "describe": ["<Toolbar.Input />"],
-      "suite": "describeConformance",
       "kind": "replaced",
       "test": "packages/vue/src/toolbar/Toolbar.test.ts",
-      "reason": "`Toolbar.test.ts` tests the element, the `element` slot with the state, the attributes of the developer and the template ref of each part."
-    },
-    {
-      "upstream": "packages/react/src/toolbar/input/ToolbarInput.test.tsx",
-      "describe": ["<Toolbar.Input />", "pointer interactions"],
-      "kind": "replaced",
-      "test": "packages/vue/src/toolbar/Toolbar.test.ts",
-      "reason": "`Toolbar.test.ts` tests that a press on a disabled input keeps the focus where it was, and that a click does not check a disabled checkbox in the `element` slot."
-    },
-    {
-      "upstream": "packages/react/src/toolbar/input/ToolbarInput.test.tsx",
-      "describe": ["<Toolbar.Input />", "keyboard navigation"],
-      "kind": "replaced",
-      "test": "packages/vue/src/toolbar/Toolbar.test.ts",
-      "reason": "`Toolbar.test.ts` tests the caret and the selection of a text input in each direction, the vertical keys of an input and a textarea, and the keys of each orientation."
-    },
-    {
-      "upstream": "packages/react/src/toolbar/input/ToolbarInput.test.tsx",
-      "describe": ["<Toolbar.Input />", "disabled"],
-      "kind": "replaced",
-      "test": "packages/vue/src/toolbar/Toolbar.test.ts",
-      "reason": "`Toolbar.test.ts` tests that the keys move the focus over a disabled input, which keeps no key, in each orientation."
-    },
-    {
-      "upstream": "packages/react/src/toolbar/input/ToolbarInput.test.tsx",
-      "describe": ["<Toolbar.Input />", "rendering NumberField"],
-      "kind": "replaced",
-      "test": "packages/vue/src/toolbar/Toolbar.compose.test.ts",
-      "reason": "`Toolbar.compose.test.ts` renders `NumberField.Input` in the `element` slot of `Toolbar.Input`: the keys of the axis move the focus, the other keys step it, and a disabled input keeps the focus and does not step."
+      "reason": "`Toolbar.test.ts` tests the element, the `element` slot with the state, the attributes of the developer and the template ref of each part, the caret and the selection of a text input in each direction, the vertical keys of an input and a textarea, and the keys of each orientation. A press on a disabled input keeps the focus where it was, and a click does not check a disabled checkbox in the `element` slot. The keys move the focus over a disabled input, which keeps no key. `Toolbar.compose.test.ts` renders `NumberField.Input` in the slot of `Toolbar.Input`: the keys of the axis move the focus, the other keys step it, and a disabled input keeps the focus and does not step."
     },
     {
       "upstream": "packages/react/src/toolbar/group/ToolbarGroup.test.tsx",

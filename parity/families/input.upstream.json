@@ -9,27 +9,11 @@
     "packages/react/src/input/InputDataAttributes.ts",
     "packages/react/src/input/index.ts"
   ],
+  "testFiles": [
+    "packages/react/src/input/Input.test.tsx"
+  ],
   "typeTests": [
     "packages/react/src/input/Input.spec.tsx"
-  ],
-  "cases": [
-    {
-      "file": "packages/react/src/input/Input.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Input />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Input />"
-          ],
-          "suite": "fieldControlConformanceTests"
-        }
-      ]
-    }
   ],
   "surface": [
     {
@@ -79,82 +63,21 @@
           "state": {
             "name": "InputState",
             "fields": [
-              {
-                "name": "disabled",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "touched",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "dirty",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "valid",
-                "optional": false,
-                "type": "boolean | null"
-              },
-              {
-                "name": "filled",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "focused",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type InputState = {\n    disabled: boolean;\n    touched: boolean;\n    dirty: boolean;\n    valid: boolean | null;\n    filled: boolean;\n    focused: boolean;\n};"
+              "disabled",
+              "touched",
+              "dirty",
+              "valid",
+              "filled",
+              "focused"
+            ]
           },
           "actions": null,
           "changeEventReason": {
             "name": "InputChangeEventReason",
             "values": [
               "none"
-            ],
-            "code": "type InputChangeEventReason = 'none';"
-          },
-          "changeEventDetails": {
-            "name": "InputChangeEventDetails",
-            "code": "type InputChangeEventDetails = {\n    reason: 'none';\n    event: Event;\n    cancel: () => void;\n    allowPropagation: () => void;\n    isCanceled: boolean;\n    isPropagationAllowed: boolean;\n    trigger: Element | undefined;\n};"
-          },
-          "dataAttributes": [
-            {
-              "name": "data-disabled",
-              "type": null
-            },
-            {
-              "name": "data-valid",
-              "type": null
-            },
-            {
-              "name": "data-invalid",
-              "type": null
-            },
-            {
-              "name": "data-dirty",
-              "type": null
-            },
-            {
-              "name": "data-touched",
-              "type": null
-            },
-            {
-              "name": "data-filled",
-              "type": null
-            },
-            {
-              "name": "data-focused",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+            ]
+          }
         }
       ],
       "functions": [],
@@ -162,7 +85,6 @@
       "additionalTypes": [
         {
           "name": "InputDataAttributes",
-          "code": "declare namespace InputDataAttributes {\n    const disabled: 'data-disabled';\n    const valid: 'data-valid';\n    const invalid: 'data-invalid';\n    const touched: 'data-touched';\n    const dirty: 'data-dirty';\n    const filled: 'data-filled';\n    const focused: 'data-focused';\n}",
           "constants": [
             {
               "name": "disabled",

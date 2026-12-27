@@ -1,5 +1,4 @@
 import { basename } from 'node:path';
-import type { TestRow } from './cases.ts';
 import { HEADING_BADGES } from './headingBadge.ts';
 import type { HeadingBadge } from './headingBadge.ts';
 import { isTestFile, isTypeTestFile, UPSTREAM_ROOTS } from './paths.ts';
@@ -19,23 +18,16 @@ import {
 } from './validate.ts';
 import type { Check, Report } from './validate.ts';
 
-export type ExceptionKind = 'replaced' | 'not-applicable' | 'engine' | 'waits-on';
-export type Engine = 'chromium' | 'firefox' | 'webkit';
+export type ExceptionKind = 'replaced' | 'not-applicable';
 export type ComponentMemberKind = 'prop' | 'emit' | 'slot' | 'exposed';
 export type MemberKind = ComponentMemberKind | 'changeEventReason' | 'stateField' | 'constant';
 
 export interface ExceptionRow {
   upstream: string;
-  describe?: string[];
-  title?: string;
-  suite?: string;
   entry?: string;
   prop?: string;
   kind: ExceptionKind;
   test?: string;
-  engine?: Engine;
-  link?: string;
-  waitsOn?: string;
   reason: string;
 }
 
@@ -120,8 +112,8 @@ export interface FamilyExtract {
   commit: string;
   upstreamPaths: string[];
   sources: string[];
+  testFiles: string[];
   typeTests: string[];
-  cases: { file: string; rows: TestRow[] }[];
   surface: SurfaceFile[];
   /**
    * The `<Types…>` tags of each `page.mdx`, as upstream writes them, in the sequence of the page.
@@ -149,14 +141,10 @@ export interface BetterRow {
 
 export type Target =
   | { type: 'file'; upstream: string }
-  | { type: 'block'; upstream: string; describe: string[] }
-  | { type: 'case'; upstream: string; describe: string[]; title: string }
-  | { type: 'suite'; upstream: string; describe: string[]; suite: string }
   | { type: 'entry'; upstream: string; entry: string }
   | { type: 'prop'; upstream: string; entry: string; prop: string };
 
-const KINDS: ExceptionKind[] = ['replaced', 'not-applicable', 'engine', 'waits-on'];
-const ENGINES: Engine[] = ['chromium', 'firefox', 'webkit'];
+const KINDS: ExceptionKind[] = ['replaced', 'not-applicable'];
 export const COMPONENT_MEMBER_KINDS: ComponentMemberKind[] = ['prop', 'emit', 'slot', 'exposed'];
 export const MEMBER_KINDS: MemberKind[] = [
   ...COMPONENT_MEMBER_KINDS,
@@ -168,33 +156,16 @@ export const MEMBER_KINDS: MemberKind[] = [
 export const FAMILY_NAME = /^[a-z][a-z0-9-]*$/;
 
 /** The thing that an exception row names, or `undefined` when its keys do not fit together. */
-export function targetOf(row: ExceptionRow): Target | undefined {
-  const { upstream, describe, title, suite, entry, prop } = row;
-  if (entry !== undefined) {
-    if (describe || title !== undefined || suite !== undefined) {
-      return undefined;
-    }
-    return prop === undefined
-      ? { type: 'entry', upstream, entry }
-      : { type: 'prop', upstream, entry, prop };
+export function targetOf({ upstream, entry, prop }: ExceptionRow): Target | undefined {
+  if (entry === undefined) {
+    return prop === undefined ? { type: 'file', upstream } : undefined;
   }
-  if (prop !== undefined) {
-    return undefined;
-  }
-  if (describe === undefined) {
-    return title === undefined && suite === undefined ? { type: 'file', upstream } : undefined;
-  }
-  if (title !== undefined) {
-    return suite === undefined ? { type: 'case', upstream, describe, title } : undefined;
-  }
-  if (suite !== undefined) {
-    return { type: 'suite', upstream, describe, suite };
-  }
-  return describe.length > 0 ? { type: 'block', upstream, describe } : undefined;
+  return prop === undefined
+    ? { type: 'entry', upstream, entry }
+    : { type: 'prop', upstream, entry, prop };
 }
 
-/** A file row on a file that is not a test names a source file, and it also covers the cases of the file. */
-export function isSourceFileTarget(target: Target): boolean {
+function isSourceFileTarget(target: Target): boolean {
   return target.type === 'file' && !isTestFile(target.upstream) && !isTypeTestFile(target.upstream);
 }
 
@@ -205,12 +176,6 @@ function nounOf(target: Target): string {
         return 'a test';
       }
       return isTypeTestFile(target.upstream) ? 'a type test' : 'a source file';
-    case 'block':
-      return 'a describe block';
-    case 'case':
-      return 'a case';
-    case 'suite':
-      return 'a suite call';
     case 'entry':
       return 'an entry';
     case 'prop':
@@ -219,28 +184,13 @@ function nounOf(target: Target): string {
 }
 
 function allowedKinds(target: Target): ExceptionKind[] {
-  if (target.type === 'block' || target.type === 'case') {
-    return KINDS;
-  }
-  if (target.type === 'file' && isTestFile(target.upstream)) {
-    return KINDS;
-  }
-  if (target.type === 'suite' || (target.type === 'file' && isTypeTestFile(target.upstream))) {
-    return ['replaced', 'not-applicable', 'waits-on'];
-  }
-  return ['not-applicable', 'waits-on'];
+  return target.type === 'file' && !isSourceFileTarget(target) ? KINDS : ['not-applicable'];
 }
 
 export function labelOf(target: Target): string {
   switch (target.type) {
     case 'file':
       return target.upstream;
-    case 'block':
-      return `${target.upstream}, block "${target.describe.join(' > ')}"`;
-    case 'case':
-      return `${target.upstream}, case "${[...target.describe, target.title].join(' > ')}"`;
-    case 'suite':
-      return `${target.upstream}, suite call "${[...target.describe, target.suite].join(' > ')}"`;
     case 'entry':
       return `${target.upstream}, entry "${target.entry}"`;
     case 'prop':
@@ -249,8 +199,7 @@ export function labelOf(target: Target): string {
 }
 
 export function targetKey(row: ExceptionRow): string {
-  const { upstream, describe, title, suite, entry, prop, kind } = row;
-  return JSON.stringify([kind === 'engine', upstream, describe, title, suite, entry, prop]);
+  return JSON.stringify([row.upstream, row.entry, row.prop]);
 }
 
 function memberKeysOf(row: SurfaceAddition): MemberKind[] {
@@ -276,7 +225,7 @@ function checkExceptionRow(row: ExceptionRow, place: string, report: Report): vo
   if (!target) {
     report(
       place,
-      'has keys that do not name one thing. Give "upstream" with one of these: nothing, "describe" with at least one title, "describe" and "title", "describe" and "suite", "entry", or "entry" and "prop".',
+      'has keys that do not name one thing. Give "upstream" with one of these: nothing, "entry", or "entry" and "prop".',
     );
     return;
   }
@@ -294,27 +243,6 @@ function checkExceptionRow(row: ExceptionRow, place: string, report: Report): vo
     }
   } else if (row.test !== undefined) {
     report(place, 'only a "replaced" row has "test".');
-  }
-  if (row.kind === 'engine') {
-    if (row.engine === undefined || row.link === undefined) {
-      report(place, 'an "engine" row needs "engine" and "link".');
-    }
-  } else if (row.engine !== undefined || row.link !== undefined) {
-    report(place, 'only an "engine" row has "engine" and "link".');
-  }
-  if (row.kind !== 'waits-on') {
-    if (row.waitsOn !== undefined) {
-      report(place, 'only a "waits-on" row has "waitsOn".');
-    }
-  } else if (isSourceFileTarget(target)) {
-    if (row.waitsOn !== undefined) {
-      report(
-        place,
-        'a "waits-on" row that names a source file has no "waitsOn". The row waits for the file itself.',
-      );
-    }
-  } else if (row.waitsOn === undefined) {
-    report(place, `a "waits-on" row that names ${noun} needs "waitsOn".`);
   }
 }
 
@@ -340,19 +268,13 @@ const exceptionRow = withRule<ExceptionRow>(
   object(
     {
       upstream: nonEmptyString,
-      describe: strings,
-      title: string,
-      suite: nonEmptyString,
       entry: nonEmptyString,
       prop: nonEmptyString,
       kind: oneOf(...KINDS),
       test: nonEmptyString,
-      engine: oneOf(...ENGINES),
-      link,
-      waitsOn: upstreamRootPath,
       reason: nonEmptyString,
     },
-    ['describe', 'title', 'suite', 'entry', 'prop', 'test', 'engine', 'link', 'waitsOn'],
+    ['entry', 'prop', 'test'],
   ),
   checkExceptionRow,
 );
@@ -511,16 +433,6 @@ const ownComponent = withRule<OwnComponent>(
   },
 );
 
-const conditions = array(nonEmptyString, { nonEmpty: true });
-const caseRow = object({ describe: strings, title: string, conditions }, ['conditions']);
-const suiteRow = object({ describe: strings, suite: nonEmptyString, conditions }, ['conditions']);
-const testRow: Check = (value, place, report) => {
-  const isSuite = typeof value === 'object' && value !== null && 'suite' in value;
-  (isSuite ? suiteRow : caseRow)(value, place, report);
-};
-
-const tableRows = object({ label: string, rows: array(record(nullable(string))) });
-const namedCode = object({ name: string, code: string });
 const surfaceFile = object({
   file: nonEmptyString,
   parts: array(
@@ -533,41 +445,30 @@ const surfaceFile = object({
             object({ name: string, required: boolean, type: string, default: nullable(string) }),
           ),
         ),
-        state: nullable(
-          object({
-            name: string,
-            fields: array(object({ name: string, optional: boolean, type: string })),
-            code: string,
-          }),
-        ),
-        actions: nullable(object({ name: string, members: strings, code: string })),
-        changeEventReason: nullable(object({ name: string, values: strings, code: string })),
-        changeEventDetails: nullable(namedCode),
-        dataAttributes: array(object({ name: string, type: nullable(string) })),
-        cssVariables: array(object({ name: string, type: nullable(string) })),
-        tables: array(tableRows),
+        state: nullable(object({ name: string, fields: strings })),
+        actions: nullable(strings),
+        changeEventReason: nullable(object({ name: string, values: strings })),
         code: strings,
       },
-      ['tables', 'code'],
+      ['code'],
     ),
   ),
-  functions: array(object({ name: string, tables: array(tableRows), code: strings })),
-  types: array(namedCode),
+  functions: array(object({ name: string, code: strings })),
+  types: strings,
   additionalTypes: array(
-    object(
-      { name: string, code: string, constants: array(object({ name: string, value: string })) },
-      ['constants'],
-    ),
+    object({ name: string, constants: array(object({ name: string, value: string })) }, [
+      'constants',
+    ]),
   ),
-  externalTypes: array(namedCode),
+  externalTypes: strings,
 });
 
 const extract = object({
   commit: sha,
   upstreamPaths: array(nonEmptyString, { nonEmpty: true }),
   sources: strings,
+  testFiles: strings,
   typeTests: strings,
-  cases: array(object({ file: nonEmptyString, rows: array(testRow) })),
   surface: array(surfaceFile),
   pages: array(
     object(

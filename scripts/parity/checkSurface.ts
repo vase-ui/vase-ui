@@ -10,7 +10,7 @@ import type {
   MemberKind,
   Target,
 } from './parityFiles.ts';
-import { hasCounterpart, VASE_SOURCE_ROOT } from './paths.ts';
+import { VASE_SOURCE_ROOT } from './paths.ts';
 import type { VaseFiles } from './paths.ts';
 import { extractCommand } from './repository.ts';
 import { documentedReturnType, squash } from './typesMd.ts';
@@ -99,11 +99,13 @@ export function docsFolderOf(file: SurfaceFile): string {
 }
 
 function titlesOf(file: SurfaceFile): Set<string> {
-  return new Set(
-    [file.parts, file.functions, file.types, file.additionalTypes, file.externalTypes].flatMap(
-      (entries) => entries.map(({ name }) => name),
+  return new Set([
+    ...[file.parts, file.functions, file.additionalTypes].flatMap((entries) =>
+      entries.map(({ name }) => name),
     ),
-  );
+    ...file.types,
+    ...file.externalTypes,
+  ]);
 }
 
 function compareProps(expected: ExpectedSurface, actual: ComponentSurface, add: Add): void {
@@ -353,7 +355,7 @@ function comparePart(
           `missing export ${inlineCode(part.state.name)} (the type of ${part.name}.State) in ${entry.file}. Add it.`,
         );
       } else {
-        const expectedFields = part.state.fields.map(({ name }) => name);
+        const expectedFields = part.state.fields;
         compareSets(
           'state field',
           part.state.name,
@@ -566,14 +568,6 @@ export function checkSurface(options: {
   for (const item of rows) {
     if (!usedRows.has(item.index) && !staleRows.has(item.index)) {
       problem('stale row', where(item), 'it covers no difference. Remove the row.');
-    }
-    const { waitsOn } = item.row;
-    if (item.row.kind === 'waits-on' && waitsOn !== undefined && hasCounterpart(waitsOn, files)) {
-      problem(
-        'stale row',
-        where(item),
-        `Vase UI has the counterpart of ${waitsOn}. Port the entry, then remove the row.`,
-      );
     }
   }
 

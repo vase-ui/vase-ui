@@ -6,15 +6,7 @@
       "upstream": "packages/react/src/meter/root/MeterRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/meter/Meter.test.ts",
-      "reason": "`Meter.test.ts` tests the ARIA attributes of the root, the value in the range, the text with `format`, `locale` and `getAriaValueText`, the element slot and the name."
-    },
-    {
-      "upstream": "packages/react/src/meter/root/MeterRoot.test.tsx",
-      "describe": ["<Meter.Root />", "server-side rendering"],
-      "title": "formats with en-US until hydrated, then with the runtime locale",
-      "kind": "replaced",
-      "test": "packages/vue/src/locale-provider/LocaleProvider.test.ts",
-      "reason": "With no `locale`, the text has the locale of the nearest `LocaleProvider`, else `en-US`, on the server and in the browser (VUE-170). The server HTML and the first render of the browser then agree."
+      "reason": "`Meter.test.ts` tests the ARIA attributes of the root, the value in the range, the text with `format`, `locale` and `getAriaValueText`, the element slot and the name. With no `locale`, the text has the locale of the nearest `LocaleProvider`, else `en-US`, on the server and in the browser (`VUE-170`). `LocaleProvider.test.ts` tests it."
     },
     {
       "upstream": "packages/react/src/meter/label/MeterLabel.test.tsx",
@@ -26,23 +18,7 @@
       "upstream": "packages/react/src/meter/value/MeterValue.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/meter/Meter.test.ts",
-      "reason": "`Meter.test.ts` tests the text of the value, the default slot with `formattedValue` and `value`, and the element slot."
-    },
-    {
-      "upstream": "packages/react/src/meter/value/MeterValue.test.tsx",
-      "describe": ["<Meter.Value />", "prop: children"],
-      "title": "accepts a render function",
-      "kind": "replaced",
-      "test": "packages/vue/src/meter/Meter.test.ts",
-      "reason": "The default slot of `Meter.Value` takes the place of the `children` function, and the `element` slot gets the same `formattedValue` and `value`. The case \"the default slot of Meter.Value gets the text and the value prop, and follows a change\" tests it."
-    },
-    {
-      "upstream": "packages/react/src/meter/value/MeterValue.test.tsx",
-      "describe": ["<Meter.Value />", "server-side rendering"],
-      "title": "hydrates $name without a mismatch, then uses the runtime locale",
-      "kind": "replaced",
-      "test": "packages/vue/src/locale-provider/LocaleProvider.test.ts",
-      "reason": "With no `locale`, the text has the locale of the nearest `LocaleProvider`, else `en-US`, on the server and in the browser, so it does not change after the hydration (VUE-170). The case of VUE-170 hydrates `Meter.Value` with no message. The value reads its text from the root, so a value in `<Suspense>` needs no case of its own."
+      "reason": "`Meter.test.ts` tests the text of the value, the default slot with `formattedValue` and `value`, and the element slot. The default slot takes the place of the `children` function. With no `locale`, the text has the locale of the nearest `LocaleProvider`, else `en-US`, on the server and in the browser (`VUE-170`). `LocaleProvider.test.ts` hydrates `Meter.Value` with no message."
     },
     {
       "upstream": "packages/react/src/meter/track/MeterTrack.test.tsx",

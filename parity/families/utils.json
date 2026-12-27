@@ -17,14 +17,6 @@
       "reason": "The file resolves the React `style` prop, which is an object or a function of the state. Vase UI accepts the native `style` attribute. A render slot can bind it from state."
     },
     {
-      "upstream": "packages/react/src/utils/useIsHydrating.test.tsx",
-      "describe": ["useIsHydrating"],
-      "title": "returns true before hydration for server-rendered markup",
-      "kind": "replaced",
-      "test": "packages/vue/src/common/hydration.node.test.tsx",
-      "reason": "A server render runs in Node with no DOM. `common/hydration.node.test.tsx` renders `useIsHydrating` on a server."
-    },
-    {
       "upstream": "packages/react/src/utils/resolveClassName.ts",
       "kind": "not-applicable",
       "reason": "The file resolves the React `className` prop, which is a string or a function of the state. Vase UI accepts the native `class` attribute. A render slot can bind it from state."
@@ -33,7 +25,7 @@
       "upstream": "packages/react/src/utils/useIsHydrating.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/common/hydration.test.ts",
-      "reason": "`common/hydration.test.ts` tests `useIsHydrating` in a client-only mount."
+      "reason": "`common/hydration.test.ts` tests `useIsHydrating` in a client-only mount. A server render runs in Node with no DOM: `common/hydration.node.test.tsx` renders `useIsHydrating` on a server."
     },
     {
       "upstream": "packages/react/src/utils/collapsibleOpenStateMapping.ts",
@@ -47,27 +39,9 @@
     },
     {
       "upstream": "packages/react/src/utils/useRegisteredLabelId.test.tsx",
-      "describe": ["useRegisteredLabelId"],
-      "title": "does not let an older label cleanup clear a newer label",
-      "kind": "replaced",
-      "test": "packages/vue/src/fieldset/Fieldset.test.ts",
-      "reason": "A label removes only its own entry, and the root names the next label (`VUE-131`). The case of `Fieldset.test.ts` with that id tests it."
-    },
-    {
-      "upstream": "packages/react/src/utils/useRegisteredLabelId.test.tsx",
-      "describe": ["useRegisteredLabelId"],
-      "title": "releases its id when the render element removes the id",
       "kind": "replaced",
       "test": "packages/vue/test/elementIds.test.ts",
-      "reason": "`elementIds.test.ts` takes the id away in the `element` slot of each label. The root then has no `aria-labelledby`."
-    },
-    {
-      "upstream": "packages/react/src/utils/useRegisteredLabelId.test.tsx",
-      "describe": ["useRegisteredLabelId"],
-      "title": "does not let an older label without an id clear a newer label",
-      "kind": "replaced",
-      "test": "packages/vue/test/elementIds.test.ts",
-      "reason": "`elementIds.test.ts` takes the id away from the first of two labels, and the root then names the second one."
+      "reason": "`elementIds.test.ts` takes the id away in the `element` slot of each label, and the root then has no `aria-labelledby`. It takes the id away from the first of two labels, and the root then names the second one. A label removes only its own entry (`VUE-131`): `Fieldset.test.ts` tests it."
     },
     {
       "upstream": "packages/react/src/utils/listbox-separator/ListboxSeparator.tsx",

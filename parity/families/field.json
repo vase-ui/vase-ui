@@ -41,13 +41,7 @@
       "upstream": "packages/react/src/field/control/FieldControl.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/input/Input.field.test.ts",
-      "reason": "`Input` is the control of a field. `Input.field.test.ts` tests the value, the state and the validation of a field with an `Input`."
-    },
-    {
-      "upstream": "packages/react/src/field/control/FieldControl.test.tsx",
-      "describe": ["<Field.Control />", "[data-focused]"],
-      "kind": "not-applicable",
-      "reason": "CSS selects `:focus`, `:focus-visible` and `:focus-within`, so the part has no state field `focused` and no `data-focused`."
+      "reason": "`Input` is the control of a field. `Input.field.test.ts` tests the value, the state and the validation of a field with an `Input`. CSS selects `:focus`, `:focus-visible` and `:focus-within`, so the part has no state field `focused` and no `data-focused`."
     },
     {
       "upstream": "packages/react/src/field/description/FieldDescription.test.tsx",
@@ -62,13 +56,6 @@
       "reason": "`Field.test.ts` tests when the error shows, `match`, the messages and the error in `<Transition>`. `packages/vue/test/elementIds.test.ts` tests that the control names the `id` that the element has, also after a change, and nothing when it has none."
     },
     {
-      "upstream": "packages/react/src/field/error/FieldError.test.tsx",
-      "describe": ["<Field.Error />", "prop: render"],
-      "title": "does not unwrap a pending lazy render element while hidden",
-      "kind": "not-applicable",
-      "reason": "React Server Components wrap an element in a lazy one. Vue has no such element."
-    },
-    {
       "upstream": "packages/react/src/field/item/FieldItem.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/checkbox-group/CheckboxGroup.test.ts",
@@ -78,13 +65,7 @@
       "upstream": "packages/react/src/field/label/FieldLabel.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/field/Field.test.ts",
-      "reason": "`Field.test.ts` tests the id of the label, `for`, a label that is not a `<label>`, and a label around the control. `packages/vue/test/elementIds.test.ts` tests that the control names the `id` that the element has, also after a change, and nothing when it has none. The first of two labels that have an `id` gives the name."
-    },
-    {
-      "upstream": "packages/react/src/field/label/FieldLabel.test.tsx",
-      "describe": ["<Field.Label />", "control selection"],
-      "kind": "not-applicable",
-      "reason": "A field has one control, as a native label has one labeled control. The control that mounted last is the control. The better way is one `Field.Root` for each control."
+      "reason": "`Field.test.ts` tests the id of the label, `for`, a label that is not a `<label>`, and a label around the control. `packages/vue/test/elementIds.test.ts` tests that the control names the `id` that the element has, also after a change, and nothing when it has none. The first of two labels that have an `id` gives the name. A field has one control, as a native label has one labeled control. The control that mounted last is the control. The better way is one `Field.Root` for each control."
     },
     {
       "upstream": "packages/react/src/field/root/FieldRoot.react17.test.tsx",
@@ -95,13 +76,7 @@
       "upstream": "packages/react/src/field/root/FieldRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/field/Field.test.ts",
-      "reason": "`Field.test.ts` tests the validation, the modes, the debounce, the states, the template ref and the form of the field."
-    },
-    {
-      "upstream": "packages/react/src/field/root/FieldRoot.test.tsx",
-      "describe": ["<Field.Root />", "custom validity ownership"],
-      "kind": "not-applicable",
-      "reason": "The field owns the custom validity of its control. The better way is `validate`, `invalid` or the `errors` of the form, which also show the message in `Field.Error`."
+      "reason": "`Field.test.ts` tests the validation, the modes, the debounce, the states, the template ref and the form of the field. The field owns the custom validity of its control. The better way is `validate`, `invalid` or the `errors` of the form, which also show the message in `Field.Error`."
     },
     {
       "upstream": "packages/react/src/field/validity/FieldValidity.test.tsx",

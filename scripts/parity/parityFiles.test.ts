@@ -21,19 +21,15 @@ function makeFamily(): Json {
       { upstream: 'packages/utils/src/a.ts', kind: 'not-applicable', reason: 'A reason.' },
       {
         upstream: 'packages/utils/src/a.test.ts',
-        describe: ['a'],
-        title: 'b',
-        kind: 'engine',
-        engine: 'webkit',
-        link: 'https://example.com/bug',
+        kind: 'replaced',
+        test: 'packages/vue/src/common/a.test.ts',
         reason: 'A reason.',
       },
       {
         upstream: 'docs/src/app/(docs)/react/components/sample/types.md',
         entry: 'Root',
         prop: 'open',
-        kind: 'waits-on',
-        waitsOn: 'packages/react/src/sample',
+        kind: 'not-applicable',
         reason: 'A reason.',
       },
     ],
@@ -128,44 +124,6 @@ const wrongFamilies: { name: string; change: (family: Json) => void; message: Re
     message: /^parity\/families\/sample\.json: exceptions\[0\]: needs the key "reason"\.$/,
   },
   {
-    name: 'a waits-on row of a test with no waitsOn',
-    change: (family) => {
-      family.exceptions[1] = {
-        upstream: 'packages/utils/src/a.test.ts',
-        kind: 'waits-on',
-        reason: 'A reason.',
-      };
-    },
-    message:
-      /^parity\/families\/sample\.json: exceptions\[1\]: a "waits-on" row that names a test needs "waitsOn"\.$/,
-  },
-  {
-    name: 'a waits-on row of a source file with waitsOn',
-    change: (family) => {
-      family.exceptions[0] = {
-        upstream: 'packages/utils/src/a.ts',
-        kind: 'waits-on',
-        waitsOn: 'packages/utils/src/b.ts',
-        reason: 'A reason.',
-      };
-    },
-    message: /exceptions\[0\]: a "waits-on" row that names a source file has no "waitsOn"\./,
-  },
-  {
-    name: 'an engine row with no link',
-    change: (family) => {
-      delete family.exceptions[1].link;
-    },
-    message: /exceptions\[1\]: an "engine" row needs "engine" and "link"\./,
-  },
-  {
-    name: 'a row with engine that is not an engine row',
-    change: (family) => {
-      family.exceptions[0].engine = 'webkit';
-    },
-    message: /exceptions\[0\]: only an "engine" row has "engine" and "link"\./,
-  },
-  {
     name: 'a replaced row with no test',
     change: (family) => {
       family.exceptions[1] = {
@@ -183,7 +141,7 @@ const wrongFamilies: { name: string; change: (family: Json) => void; message: Re
       family.exceptions[0].test = 'packages/vue/src/common/a.test.ts';
     },
     message:
-      /exceptions\[0\]: a row that names a source file cannot have the kind "replaced"\. Use "not-applicable", "waits-on"\./,
+      /exceptions\[0\]: a row that names a source file cannot have the kind "replaced"\. Use "not-applicable"\./,
   },
   {
     name: 'a prop row without an entry',
@@ -191,47 +149,6 @@ const wrongFamilies: { name: string; change: (family: Json) => void; message: Re
       delete family.exceptions[2].entry;
     },
     message: /exceptions\[2\]: has keys that do not name one thing\./,
-  },
-  {
-    name: 'a block with no describe title',
-    change: (family) => {
-      family.exceptions[1] = {
-        upstream: 'packages/utils/src/a.test.ts',
-        describe: [],
-        kind: 'not-applicable',
-        reason: 'A reason.',
-      };
-    },
-    message: /exceptions\[1\]: has keys that do not name one thing\./,
-  },
-  {
-    name: 'a waitsOn path outside the mapped roots',
-    change: (family) => {
-      family.exceptions[2].waitsOn = 'docs/page.mdx';
-    },
-    message: /exceptions\[2\]\.waitsOn: must be a path that starts with packages\/react\/src\//,
-  },
-  {
-    name: 'a waitsOn path with "/" at its end',
-    change: (family) => {
-      family.exceptions[2].waitsOn = 'packages/react/src/select/';
-    },
-    message:
-      /exceptions\[2\]\.waitsOn: must be a path that starts with .* and has no "\/" at its end\./,
-  },
-  {
-    name: 'an engine that is not known',
-    change: (family) => {
-      family.exceptions[1].engine = 'blink';
-    },
-    message: /exceptions\[1\]\.engine: must be one of "chromium", "firefox", "webkit"\./,
-  },
-  {
-    name: 'a link that is not https',
-    change: (family) => {
-      family.exceptions[1].link = 'http://example.com';
-    },
-    message: /exceptions\[1\]\.link: must be a link that starts with https:\/\//,
   },
   {
     name: 'a surfaceAdditions row with two member keys',
@@ -316,13 +233,6 @@ const wrongFamilies: { name: string; change: (family: Json) => void; message: Re
       family.upstreamPaths = [];
     },
     message: /upstreamPaths: must have at least one item\./,
-  },
-  {
-    name: 'a describe that is not a list',
-    change: (family) => {
-      family.exceptions[1].describe = 'a';
-    },
-    message: /exceptions\[1\]\.describe: must be a list\./,
   },
 ];
 
@@ -606,37 +516,24 @@ test('validateUpstreamFile needs the commit to be the sha of the last row', () =
   assert.deepEqual(validateUpstreamFile('parity/upstream.json', { ...file, commit: COMMIT }), []);
 });
 
-test('validateExtract needs each key and a row of each kind to have its fields', () => {
+test('validateExtract needs each key', () => {
   const extract: Json = {
     commit: COMMIT,
     upstreamPaths: ['a/**'],
     sources: ['a/b.ts'],
+    testFiles: ['a/b.test.ts'],
     typeTests: [],
-    cases: [
-      {
-        file: 'a/b.test.ts',
-        rows: [
-          { describe: [], title: 'a' },
-          { describe: [], suite: 'x', conditions: ['skip'] },
-        ],
-      },
-    ],
     surface: [],
     pages: [{ file: 'a/page.mdx', referenceTags: ['TypesA.Root', 'TypesA'] }],
   };
   assert.deepEqual(validateExtract('x.upstream.json', extract), []);
-  const withoutPages = { ...extract };
-  delete withoutPages.pages;
-  assert.deepEqual(validateExtract('x.upstream.json', withoutPages), [
-    'x.upstream.json: needs the key "pages".',
-  ]);
-  assert.match(
-    validateExtract('x.upstream.json', {
-      ...extract,
-      cases: [{ file: 'a', rows: [{ describe: [] }] }],
-    })[0],
-    /cases\[0\]\.rows\[0\]: needs the key "title"\./,
-  );
+  for (const key of ['testFiles', 'pages']) {
+    const withoutKey = { ...extract };
+    delete withoutKey[key];
+    assert.deepEqual(validateExtract('x.upstream.json', withoutKey), [
+      `x.upstream.json: needs the key "${key}".`,
+    ]);
+  }
 });
 
 test('validateExtract accepts a badge of a Base UI heading for a tag of a page, and refuses another word', () => {
@@ -644,8 +541,8 @@ test('validateExtract accepts a badge of a Base UI heading for a tag of a page, 
     commit: COMMIT,
     upstreamPaths: ['a/**'],
     sources: [],
+    testFiles: [],
     typeTests: [],
-    cases: [],
     surface: [],
     pages: [
       {

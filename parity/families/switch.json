@@ -39,13 +39,7 @@
       "upstream": "packages/react/src/switch/root/SwitchRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/switch/Switch.test.ts",
-      "reason": "`Switch` is one native `<input type=\"checkbox\" role=\"switch\">`. `Switch.test.ts` tests the value, the read-only and disabled states, the required state, the form, the field and the label."
-    },
-    {
-      "upstream": "packages/react/src/switch/root/SwitchRoot.test.tsx",
-      "describe": ["<Switch.Root />", "prop: inputRef"],
-      "kind": "not-applicable",
-      "reason": "The `element` of the template ref is the input, so the part has no `inputRef`."
+      "reason": "`Switch` is one native `<input type=\"checkbox\" role=\"switch\">`. `Switch.test.ts` tests the value, the read-only and disabled states, the required state, the form, the field and the label. The `element` of the template ref is the input, so the part has no `inputRef`."
     },
     {
       "upstream": "packages/react/src/switch/thumb/SwitchThumb.test.tsx",

@@ -53,7 +53,7 @@ This section compares Vase UI with other unstyled component libraries: the featu
 
 Vase UI is a port of Base UI to Vue. It gives the users and the developers of an app these behaviors:
 
-- Vase UI has each component of Base UI except Listbox and Password Field, which the Base UI docs call previews, and a Vase UI test runs each Base UI test case that applies to Vue ([Components of Base UI](#feature-components-of-base-ui), [Parity](/releases#parity-with-base-ui)).
+- Vase UI has each component of Base UI except Listbox and Password Field, which the Base UI docs call previews, and each Base UI test file that applies to Vue has tests in Vase UI ([Components of Base UI](#feature-components-of-base-ui), [Parity](/releases#parity-with-base-ui)).
 - A dialog or a drawer can open from another one, and the one below gets a style hook while the one on top is open ([dialogs](#feature-a-style-hook-on-a-dialog-while-a-dialog-on-top-of-it-is-open), [drawers](#feature-a-style-hook-on-a-drawer-while-a-drawer-on-top-of-it-is-open)).
 - A touch outside an open popup closes it only at a tap, so a touch that scrolls the page closes no popup ([Popover](/components/popover#differences-behavior)).
 - Toasts have a manager that a script calls, a stack, a limit, a swipe to close, and an announcement at once of an important toast ([Toast](#feature-a-toast-manager-that-a-script-calls), [swipe](#behavior-toasts-swipe-closes), [announcement](#behavior-toasts-important-is-assertive)).

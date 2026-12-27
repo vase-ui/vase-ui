@@ -299,16 +299,11 @@ test('the classes are the functions of the types.md that are a class export, wit
 test('the types are the types and then the additional types of the types.md that have one property or more or are a union of strings, with the path of the export as name, the properties in the sequence of their names and the values in the sequence of the declaration', () => {
   const file = {
     ...types,
-    types: [
-      { name: 'SampleRootState', code: '' },
-      { name: 'Ghost', code: '' },
-      { name: 'Ghost.Handle', code: '' },
-      { name: 'Sample.Handle', code: '' },
-    ],
+    types: ['SampleRootState', 'Ghost', 'Ghost.Handle', 'Sample.Handle'],
     additionalTypes: [
-      { name: 'SampleRootChangeEventReason', code: '' },
-      { name: 'SamplePopupDataAttributes', code: '' },
-      { name: 'SampleRootChangeEventDetails', code: '' },
+      { name: 'SampleRootChangeEventReason' },
+      { name: 'SamplePopupDataAttributes' },
+      { name: 'SampleRootChangeEventDetails' },
     ],
   };
   assert.deepEqual(
@@ -330,7 +325,7 @@ test('a type can be in a namespace of a namespace, and a union of strings in a n
     [[PARTS, CREATE_HANDLE, `export type Reason = 'open' | 'close';\n\n${CREATE_HANDLE}`]],
     () =>
       buildApiTypes(project, ENTRY, {
-        types: [{ name: 'Sample.Root.Props' }, { name: 'Sample.Reason' }],
+        types: ['Sample.Root.Props', 'Sample.Reason'],
         additionalTypes: [],
       }),
   );

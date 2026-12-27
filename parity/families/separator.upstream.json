@@ -9,33 +9,10 @@
     "packages/react/src/separator/SeparatorDataAttributes.ts",
     "packages/react/src/separator/index.ts"
   ],
-  "typeTests": [],
-  "cases": [
-    {
-      "file": "packages/react/src/separator/Separator.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Separator />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Separator />"
-          ],
-          "title": "renders a div with the `separator` role"
-        },
-        {
-          "describe": [
-            "<Separator />",
-            "prop: orientation"
-          ],
-          "title": "sets aria-orientation=\"$orientation\""
-        }
-      ]
-    }
+  "testFiles": [
+    "packages/react/src/separator/Separator.test.tsx"
   ],
+  "typeTests": [],
   "surface": [
     {
       "file": "docs/src/app/(docs)/react/components/separator/types.md",
@@ -72,24 +49,11 @@
           "state": {
             "name": "SeparatorState",
             "fields": [
-              {
-                "name": "orientation",
-                "optional": false,
-                "type": "Orientation"
-              }
-            ],
-            "code": "type SeparatorState = {\n    orientation: Orientation;\n};"
+              "orientation"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-orientation",
-              "type": "'horizontal' | 'vertical'"
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         }
       ],
       "functions": [],
@@ -97,7 +61,6 @@
       "additionalTypes": [
         {
           "name": "SeparatorDataAttributes",
-          "code": "declare namespace SeparatorDataAttributes {\n    const orientation: 'data-orientation';\n}",
           "constants": [
             {
               "name": "orientation",
@@ -107,10 +70,7 @@
         }
       ],
       "externalTypes": [
-        {
-          "name": "Orientation",
-          "code": "type Orientation = 'horizontal' | 'vertical';"
-        }
+        "Orientation"
       ]
     }
   ],
