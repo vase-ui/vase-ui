@@ -36,6 +36,8 @@ defineProps({
   noField: Boolean,
   noTrigger: Boolean,
   months: Boolean,
+  /** Renders `Popover.Close` at the end of the popup, so that `modal` keeps the focus. */
+  close: Boolean,
   fieldsetDisabled: Boolean,
 });
 const rootPart = useTemplateRef('rootPart');
@@ -83,6 +85,7 @@ defineExpose({
                 >
                   <TimeField.Input />
                 </DatePicker.TimeField>
+                <Popover.Close v-if="close" data-testid="close">Close</Popover.Close>
               </DatePicker.Popup>
             </DatePicker.Positioner>
           </Popover.Portal>
