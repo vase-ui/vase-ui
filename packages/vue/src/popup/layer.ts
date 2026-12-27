@@ -5,7 +5,7 @@ import { ownerDocument, ownerWindow } from '../common/owner';
 import { isShadowRoot } from '@floating-ui/utils/dom';
 import { isElement } from '../common/element';
 import { activeElement, contains } from '../common/shadowDom';
-import { followRootNode } from '../common/observeRootNode';
+import { followRootNode } from '../common/followRootNode';
 import type { PopupRoot } from './root';
 
 /** What an open root gives to the stack. The properties are reactive. */
