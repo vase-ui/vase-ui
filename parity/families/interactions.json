@@ -240,54 +240,7 @@
     {
       "upstream": "packages/react/test/popupDismissConformanceTests.tsx",
       "kind": "not-applicable",
-      "reason": "The file is a suite that the popup families share. `Popover.test.ts` tests the dismissal: Escape with its default action and its event, an Escape of a text composition, two popovers that opened one after the other, an outside press that starts or ends in the popup, a press that started before the open, an element that mounts while the popup is open, a press on a scrollbar, and a popup in a shadow root. `layer.test.ts` tests the touch: a tap, a touch that moves, a touch that the browser cancels, a touch that started before the popup opened again, and a tap in one of two popups. A touch closes a popup at the `pointerup` of a tap (`VUE-172`). Each other popup family tests the dismissal in its own test file."
-    },
-    {
-      "upstream": "packages/react/test/popupDismissConformanceTests.tsx",
-      "describe": ["Popup dismiss conformance", "outside press"],
-      "title": "stays open on a click inside after an outside click is stopped before its target",
-      "kind": "replaced",
-      "test": "packages/vue/src/popover/Popover.test.ts",
-      "reason": "The layer reads the press and its `click` in the capture phase of the document. So an outside click that a capture listener of the document stops closes the popup (`VUE-221`)."
-    },
-    {
-      "upstream": "packages/react/test/popupDismissConformanceTests.tsx",
-      "describe": ["Popup dismiss conformance", "outside press"],
-      "title": "closes on an outside click whose press had only a pointerdown",
-      "kind": "not-applicable",
-      "reason": "A browser sends a `pointerup` or a `pointercancel` after each `pointerdown`. The layer needs the two ends of a press."
-    },
-    {
-      "upstream": "packages/react/test/popupDismissConformanceTests.tsx",
-      "describe": ["Popup dismiss conformance", "outside press"],
-      "title": "closes on the click after an outside tap, not on its touch or compatibility mouse events",
-      "kind": "replaced",
-      "test": "packages/vue/src/popover/Popover.test.ts",
-      "reason": "A touch outside closes a popup at the `pointerup` of a tap, which moves 8 px or less in less than 1 s. A touch that moves more closes nothing (`VUE-172`)."
-    },
-    {
-      "upstream": "packages/react/test/popupDismissConformanceTests.tsx",
-      "describe": ["Popup dismiss conformance", "outside press"],
-      "title": "closes as soon as an outside touch moves more than 10px",
-      "kind": "replaced",
-      "test": "packages/vue/src/popover/Popover.test.ts",
-      "reason": "A touch outside closes a popup at the `pointerup` of a tap, which moves 8 px or less in less than 1 s. A touch that moves more closes nothing (`VUE-172`)."
-    },
-    {
-      "upstream": "packages/react/test/popupDismissConformanceTests.tsx",
-      "describe": ["Popup dismiss conformance", "outside press"],
-      "title": "$name when an outside touch that moved $distance px ends",
-      "kind": "replaced",
-      "test": "packages/vue/src/popover/Popover.test.ts",
-      "reason": "A touch outside closes a popup at the `pointerup` of a tap, which moves 8 px or less in less than 1 s. A touch that moves more closes nothing (`VUE-172`)."
-    },
-    {
-      "upstream": "packages/react/test/popupDismissConformanceTests.tsx",
-      "describe": ["Popup dismiss conformance", "outside press"],
-      "title": "closes on the mouse event that follows an outside tap, not on its pointerdown",
-      "kind": "replaced",
-      "test": "packages/vue/src/popover/Popover.test.ts",
-      "reason": "A touch outside closes a popup at the `pointerup` of a tap, which moves 8 px or less in less than 1 s. A touch that moves more closes nothing (`VUE-172`)."
+      "reason": "The file is a suite that the popup families share. `Popover.test.ts` tests the dismissal: Escape with its default action and its event, an Escape of a text composition, two popovers that opened one after the other, an outside press that starts or ends in the popup, a press that started before the open, an element that mounts while the popup is open, a press on a scrollbar, and a popup in a shadow root. `layer.test.ts` tests the touch: a tap, a touch that moves, a touch that the browser cancels, a touch that started before the popup opened again, and a tap in one of two popups. A touch closes a popup at the `pointerup` of a tap, which moves 8 px or less in less than 1 s. A touch that moves more closes nothing (`VUE-172`). Each other popup family tests the dismissal in its own test file. An outside click that a capture listener of the document stops closes the popup, because the layer reads the press and its `click` in the capture phase of the document (`VUE-221`). A browser sends a `pointerup` or a `pointercancel` after each `pointerdown`, so the layer needs the two ends of a press."
     }
   ],
   "surfaceAdditions": [],

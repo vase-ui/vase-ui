@@ -26,8 +26,8 @@ const extract: FamilyExtract = {
   commit: COMMIT,
   upstreamPaths: ['docs/**'],
   sources: [],
+  testFiles: [],
   typeTests: [],
-  cases: [],
   surface: [surface],
   pages: [],
 };
@@ -591,7 +591,7 @@ test('an entry row makes a returnTypeDifferences row stale, unless the row state
         ...surface,
         functions: [
           ...surface.functions,
-          { name: 'useGhost', tables: [], code: ['type ReturnValue = string;'] },
+          { name: 'useGhost', code: ['type ReturnValue = string;'] },
         ],
       },
     ],
@@ -881,14 +881,6 @@ test('an entry row for an entry that the extract does not have is stale', () => 
     problems[1],
     /stale row exceptions\[1\] .*prop "ghost"\): the extract has nothing that the row names/,
   );
-});
-
-test('a waits-on entry row is stale when its target has a counterpart', () => {
-  const row = entryRow('Popup', { kind: 'waits-on', waitsOn: 'packages/react/src/sample' });
-  const result = withEdits(POPUP, missingKeepMounted, () => check(makeFamily([row])));
-  assert.deepEqual(result.problems, [
-    `sample: stale row exceptions[0] (${TYPES_MD}, entry "Popup"): Vase UI has the counterpart of packages/react/src/sample. Port the entry, then remove the row.`,
-  ]);
 });
 
 test('a family with no part in the Vase UI source has a missing export for each entry', () => {

@@ -1,8 +1,8 @@
-import TimeFieldClear from './TimeFieldClear.vue';
-import TimeFieldInput from './TimeFieldInput.vue';
-import TimeFieldLiteral from './TimeFieldLiteral.vue';
+import DateFieldClear from '../date-field/DateFieldClear.vue';
+import DateFieldInput from '../date-field/DateFieldInput.vue';
+import DateFieldLiteral from '../date-field/DateFieldLiteral.vue';
+import DateFieldSegment from '../date-field/DateFieldSegment.vue';
 import TimeFieldRoot from './TimeFieldRoot.vue';
-import TimeFieldSegment from './TimeFieldSegment.vue';
 import type {
   TimeFieldClearProps,
   TimeFieldClearState,
@@ -67,7 +67,7 @@ export namespace Root {
  * @selector `[data-dirty]` The field is in a `Field` that is dirty.
  * @selector `[data-filled]` The field is in a `Field` that has a value.
  */
-export const Input: typeof TimeFieldInput = TimeFieldInput;
+export const Input: typeof DateFieldInput = DateFieldInput;
 export namespace Input {
   export type Props = TimeFieldInputProps;
   export type State = TimeFieldInputState;
@@ -91,7 +91,7 @@ export namespace Input {
  * @selector `[data-dirty]` The field is in a `Field` that is dirty.
  * @selector `[data-filled]` The field is in a `Field` that has a value.
  */
-export const Segment: typeof TimeFieldSegment = TimeFieldSegment;
+export const Segment: typeof DateFieldSegment = DateFieldSegment;
 export namespace Segment {
   export type Props = TimeFieldSegmentProps;
   export type State = TimeFieldSegmentState;
@@ -112,7 +112,7 @@ export namespace Segment {
  * @selector `[data-dirty]` The field is in a `Field` that is dirty.
  * @selector `[data-filled]` The field is in a `Field` that has a value.
  */
-export const Literal: typeof TimeFieldLiteral = TimeFieldLiteral;
+export const Literal: typeof DateFieldLiteral = DateFieldLiteral;
 export namespace Literal {
   export type Props = TimeFieldLiteralProps;
   export type State = TimeFieldLiteralState;
@@ -133,7 +133,7 @@ export namespace Literal {
  * @selector `[data-dirty]` The field is in a `Field` that is dirty.
  * @selector `[data-filled]` The field is in a `Field` that has a value.
  */
-export const Clear: typeof TimeFieldClear = TimeFieldClear;
+export const Clear: typeof DateFieldClear = DateFieldClear;
 export namespace Clear {
   export type Props = TimeFieldClearProps;
   export type State = TimeFieldClearState;

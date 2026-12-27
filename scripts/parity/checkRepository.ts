@@ -3,8 +3,8 @@ import ts from 'typescript';
 import { parse } from 'vue/compiler-sfc';
 import { checkTitleNames, isSuiteRow } from './cases.ts';
 import type { TestRow } from './cases.ts';
-import { checkFamily, matchCases } from './checkFamily.ts';
-import type { FamilySummary, FileTally, RowTally, VaseTree } from './checkFamily.ts';
+import { checkFamily } from './checkFamily.ts';
+import type { FamilySummary, FileTally } from './checkFamily.ts';
 import { checkOwnComponent } from './checkOwn.ts';
 import { checkSurface } from './checkSurface.ts';
 import type { SurfaceSummary, Tally } from './checkSurface.ts';
@@ -209,7 +209,7 @@ function retainedMembers(path: string, source: string): Set<string> {
 function resolveRelocations(
   families: CurrentFamily[],
   input: CheckInput,
-  rowsOf: VaseTree['rowsOf'],
+  rowsOf: CheckInput['rowsOf'],
   problems: string[],
 ): VaseFiles {
   const { files, root } = input;
@@ -239,11 +239,7 @@ function resolveRelocations(
     return typeTests.has(join(root, path));
   }
   for (const { name, family, extract } of families) {
-    const paths = new Set([
-      ...extract.sources,
-      ...extract.typeTests,
-      ...extract.cases.map(({ file }) => file),
-    ]);
+    const paths = new Set([...extract.sources, ...extract.testFiles, ...extract.typeTests]);
     for (const path of paths) {
       const owner = owners.get(path);
       if (owner) {
@@ -320,7 +316,6 @@ export function checkRepository(input: CheckInput): CheckResult & { files: VaseF
 
   // One refused file must not hide the other problems. It gives one problem and has no rows.
   const refused = new Set<string>();
-  const readTests = new Set<string>();
   const rowsOf = (path: string): TestRow[] => {
     if (refused.has(path)) {
       return [];
@@ -359,18 +354,10 @@ export function checkRepository(input: CheckInput): CheckResult & { files: VaseF
     }
   }
   const files = resolveRelocations(current, input, rowsOf, problems);
-  const vase: VaseTree = {
-    files,
-    rowsOf(path) {
-      readTests.add(path);
-      return rowsOf(path);
-    },
-  };
-  const matches = matchCases(current, vase);
   for (const { name, family, extract } of current) {
-    const cases = checkFamily(name, family, extract, vase, matches);
-    problems.push(...cases.problems);
-    const report: FamilyReport = { name, summary: cases.summary };
+    const result = checkFamily(name, family, extract, files);
+    problems.push(...result.problems);
+    const report: FamilyReport = { name, summary: result.summary };
     if (
       extract.surface.length > 0 ||
       family.surfaceAdditions.length > 0 ||
@@ -397,18 +384,13 @@ export function checkRepository(input: CheckInput): CheckResult & { files: VaseF
 
   const tests = [...files.paths].filter(isTestFile).sort();
   for (const path of tests) {
-    if (!readTests.has(path)) {
-      problems.push(...checkTitleNames(path, rowsOf(path)));
-    }
+    problems.push(...checkTitleNames(path, rowsOf(path)));
   }
   const better = checkBetter(parity.better, files, () => tests.flatMap(rowsOf));
   problems.push(...better.problems);
   problems.push(...checkHiddenProps(files, root));
   return { problems, families, better: better.summary, files };
 }
-
-const EXCEPTION_KINDS = ['replaced', 'not-applicable', 'waits-on'] as const;
-const ENGINES = ['chromium', 'firefox', 'webkit'] as const;
 
 function describeCounts(total: number, parts: [string, number][]): string {
   const shown = parts.filter(([, count]) => count > 0).map(([label, count]) => `${count} ${label}`);
@@ -418,15 +400,8 @@ function describeCounts(total: number, parts: [string, number][]): string {
 function fileCounts(tally: FileTally): string {
   return describeCounts(tally.total, [
     ['ported', tally.ported],
-    ...EXCEPTION_KINDS.map((kind): [string, number] => [kind, tally[kind]]),
-  ]);
-}
-
-function rowCounts(tally: RowTally): string {
-  return describeCounts(tally.total, [
-    ['matched', tally.matched],
-    ...EXCEPTION_KINDS.map((kind): [string, number] => [kind, tally[kind]]),
-    ...ENGINES.map((engine): [string, number] => [`engine ${engine}`, tally.engine[engine]]),
+    ['replaced', tally.replaced],
+    ['not-applicable', tally['not-applicable']],
   ]);
 }
 
@@ -441,10 +416,8 @@ export function formatSummary(result: CheckResult): string[] {
   const lines = result.families.map(({ name, summary, surface }) => {
     const segments = [
       `sources ${fileCounts(summary.sources)}`,
+      `test files ${fileCounts(summary.testFiles)}`,
       `type tests ${fileCounts(summary.typeTests)}`,
-      `cases ${rowCounts(summary.cases)}`,
-      `suite calls ${rowCounts(summary.suiteCalls)}`,
-      `${summary.rowsWithoutUpstream} Vase UI rows with no upstream row`,
       ...(surface
         ? [
             `entries ${surfaceCounts(surface.entries)}`,

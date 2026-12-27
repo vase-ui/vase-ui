@@ -12,6 +12,7 @@ import {
 } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { createError } from '../common/createError';
+import type { EmitOf } from '../common/emit';
 import { firstId } from '../common/id';
 import { useModel } from '../common/model';
 import type { FieldForControl } from '../field/control';
@@ -30,9 +31,8 @@ import { pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import { useScrollLock } from '../popup/useScrollLock';
 import type {
   SelectItems,
-  SelectRootChangeEventDetails,
   SelectRootChangeEventReason,
-  SelectRootHighlightEventDetails,
+  SelectRootEmits,
   SelectRootOpenChangeEventDetails,
   SelectRootProps,
 } from './types';
@@ -125,13 +125,7 @@ export function useSelectRoot(
     triggerId: () => string;
     disabled: () => boolean;
   },
-  emit: {
-    (event: 'valueChange', value: any, details: SelectRootChangeEventDetails): void;
-    (event: 'update:modelValue', value: any): void;
-    (event: 'openChange', open: boolean, details: SelectRootOpenChangeEventDetails): void;
-    (event: 'update:open', open: boolean): void;
-    (event: 'itemHighlighted', value: any, details: SelectRootHighlightEventDetails): void;
-  },
+  emit: EmitOf<SelectRootEmits>,
 ) {
   const { field } = options;
   const multiple = computed(() => !!props.multiple);
@@ -155,7 +149,6 @@ export function useSelectRoot(
   );
 
   const root = usePopupRoot({
-    name: 'Select',
     open: () => props.open,
     defaultOpen: props.defaultOpen,
     triggerId: () => undefined,
@@ -496,10 +489,7 @@ export function useSelectRoot(
     setOwn: (next: unknown) => valueModel.setOwn(next),
     /** The value that a native reset gives. */
     resetValue: () => valueModel.resetValue(props.defaultValue ?? noValue()),
-    /** Asks for a close with the reason `'imperative-action'`. */
-    close() {
-      root.request(false, 'imperative-action', new Event('vase-ui'));
-    },
+    close: root.close,
   };
 }
 

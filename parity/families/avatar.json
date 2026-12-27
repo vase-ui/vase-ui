@@ -25,59 +25,7 @@
       "upstream": "packages/react/src/avatar/image/AvatarImage.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/avatar/Avatar.test.ts",
-      "reason": "`Avatar.test.ts` tests the element of the image, the status and its event in the two modes, a new source, the `element` slot and `<Transition>` with real pictures."
-    },
-    {
-      "upstream": "packages/react/src/avatar/image/AvatarImage.test.tsx",
-      "describe": ["<Avatar.Image />", "prop: keepMounted"],
-      "title": "renders the image in the server HTML and resolves cached images on hydration",
-      "kind": "replaced",
-      "test": "packages/vue/src/avatar/Avatar.hydration.test.ts",
-      "reason": "`Avatar.hydration.test.ts` tests the server HTML of a kept image and the hydration over a picture that the browser has."
-    },
-    {
-      "upstream": "packages/react/src/avatar/image/AvatarImage.test.tsx",
-      "describe": ["<Avatar.Image />", "animations"],
-      "title": "does not replay the enter animation for a cached image on hydration",
-      "kind": "replaced",
-      "test": "packages/vue/src/avatar/Avatar.hydration.test.ts",
-      "reason": "`Avatar.hydration.test.ts` tests that the image never has `data-loading` at the hydration over a picture that the browser has."
-    },
-    {
-      "upstream": "packages/react/src/avatar/image/AvatarImage.test.tsx",
-      "describe": ["<Avatar.Image />", "cached images"],
-      "title": "does not flash fallback for a cached image during SSR hydration",
-      "kind": "replaced",
-      "test": "packages/vue/src/avatar/Avatar.hydration.test.ts",
-      "reason": "`Avatar.hydration.test.ts` tests that the fallback leaves in the first update after the hydration."
-    },
-    {
-      "upstream": "packages/react/src/avatar/image/AvatarImage.test.tsx",
-      "describe": ["<Avatar.Image />", "prop: keepMounted"],
-      "title": "lets a user handler prevent the status update",
-      "kind": "not-applicable",
-      "reason": "The status is not a change that a listener cancels, and Vase UI has no `preventBaseUIHandler`. A developer who wants no picture renders no `Avatar.Image`."
-    },
-    {
-      "upstream": "packages/react/src/avatar/image/AvatarImage.test.tsx",
-      "describe": ["<Avatar.Image />", "animations"],
-      "title": "triggers enter animation via data-starting-style when mounting",
-      "kind": "not-applicable",
-      "reason": "A `<Transition>` around `Avatar.Image` gives the enter classes. `Avatar.test.ts` tests them."
-    },
-    {
-      "upstream": "packages/react/src/avatar/image/AvatarImage.test.tsx",
-      "describe": ["<Avatar.Image />", "animations"],
-      "title": "applies data-ending-style before unmount",
-      "kind": "not-applicable",
-      "reason": "A `<Transition>` around `Avatar.Image` gives the leave classes."
-    },
-    {
-      "upstream": "packages/react/src/avatar/image/AvatarImage.test.tsx",
-      "describe": ["<Avatar.Image />", "animations"],
-      "title": "does not apply data-ending-style with keepMounted",
-      "kind": "not-applicable",
-      "reason": "The part has no `data-ending-style`. With `keepMounted`, a CSS transition on `[data-loading]` animates the image."
+      "reason": "`Avatar.test.ts` tests the element of the image, the status and its event in the two modes, a new source, the `element` slot and `<Transition>` with real pictures. `Avatar.hydration.test.ts` tests the server HTML of a kept image, and the hydration over a picture that the browser has: the image never has `data-loading`, and the fallback leaves in the first update. The status is not a change that a listener cancels: a developer who wants no picture renders no `Avatar.Image`. The part has no `data-ending-style`. With `keepMounted`, a CSS transition on `[data-loading]` animates the image."
     },
     {
       "upstream": "packages/react/src/avatar/root/AvatarRoot.test.tsx",

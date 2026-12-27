@@ -12,27 +12,11 @@
     "packages/react/src/internals/direction-context/DirectionContext.tsx",
     "packages/react/src/internals/direction-context/index.ts"
   ],
+  "testFiles": [
+    "packages/react/src/direction-provider/DirectionProvider.test.tsx"
+  ],
   "typeTests": [
     "packages/react/src/direction-provider/DirectionProvider.spec.tsx"
-  ],
-  "cases": [
-    {
-      "file": "packages/react/src/direction-provider/DirectionProvider.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<DirectionProvider />"
-          ],
-          "title": "defaults useDirection to ltr outside a provider"
-        },
-        {
-          "describe": [
-            "<DirectionProvider />"
-          ],
-          "title": "provides the configured direction to descendants"
-        }
-      ]
-    }
   ],
   "surface": [
     {
@@ -57,20 +41,15 @@
           ],
           "state": {
             "name": "DirectionProviderState",
-            "fields": [],
-            "code": "type DirectionProviderState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         }
       ],
       "functions": [
         {
           "name": "useDirection",
-          "tables": [],
           "code": [
             "type ReturnValue = TextDirection;"
           ]
@@ -79,8 +58,7 @@
       "types": [],
       "additionalTypes": [
         {
-          "name": "TextDirection",
-          "code": "type TextDirection = 'ltr' | 'rtl';"
+          "name": "TextDirection"
         }
       ],
       "externalTypes": []

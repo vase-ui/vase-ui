@@ -33,7 +33,7 @@ pnpm --filter @vase-ui/vue exec playwright install chromium firefox webkit
 | Command | Function |
 | --- | --- |
 | `pnpm parity:check` | Checks each family against its extract of Base UI, each row of `parity/better` and each record of `parity/own`. It reads only the repository. |
-| `pnpm parity:extract --upstream <path> [family]` | Writes `parity/families/<family>.upstream.json` from a local clone of Base UI. With no family, it writes each extract. With `--check`, it writes nothing and fails when an extract is absent or differs. With `--counts` alone, it prints the counts of Base UI at the tracked commit. |
+| `pnpm parity:extract --upstream <path> [family]` | Writes `parity/families/<family>.upstream.json` from a local clone of Base UI. With no family, it writes each extract. With `--check`, it writes nothing and fails when an extract is absent or differs. |
 | `pnpm parity:track <sha> --upstream <path>` | Writes `parity/upstream.json` for a Base UI commit. The commit is the tracked commit or a descendant of it. |
 | `pnpm docs:demos --upstream <path> [family]` | Writes the demo style sheets and the record `docs/demos/<family>/upstream.json` of a family from a local clone of Base UI. With no family, it does this for each family with a page or a demo folder. With `--check`, it writes nothing and fails when a file is absent or differs. |
 | `pnpm thanks:render` | Writes `THANKS.md` from the contributor lists of Base UI, Floating UI and aria-hidden on GitHub. It uses your `gh` login. |
@@ -120,7 +120,7 @@ Vase UI adds a Base UI preview only when it becomes stable, because its API can 
 
 ### Family files
 
-Each family has a file `parity/families/<family>.json` and an extract, `parity/families/<family>.upstream.json`. The extract holds the facts of Base UI at `matchedCommit`: the source files, the type tests, the test cases and the rows of each `types.md`. `pnpm parity:extract` writes it. Do not edit it.
+Each family has a file `parity/families/<family>.json` and an extract, `parity/families/<family>.upstream.json`. The extract holds the facts of Base UI at `matchedCommit`: the source files, the test files, the type tests and the rows of each `types.md`. `pnpm parity:extract` writes it. Do not edit it.
 
 | Key | Content |
 | --- | --- |
@@ -140,19 +140,16 @@ Each family has a file `parity/families/<family>.json` and an extract, `parity/f
 
 ### Exception rows
 
-`pnpm parity:check` compares each family with its extract. Each Base UI thing of the extract needs its counterpart or an exception row in `exceptions`. These things are the source files, the type tests, the test cases, the calls of a shared suite, and the entries and prop rows of each `types.md`.
+`pnpm parity:check` compares each family with its extract. Each Base UI thing of the extract needs its counterpart or an exception row in `exceptions`. These things are the source files, the test files, the type tests, and the entries and prop rows of each `types.md`. The check does not read the cases of a Base UI test file. Compare them when you port the file.
 
 | Kind | Meaning | The row gives |
 | --- | --- | --- |
-| `replaced` | A Vase UI test covers the thing. | `test`: the path of that test. |
+| `replaced` | Vase UI tests cover the test file or the type test in another form. | `test`: the path of one of these tests. |
 | `not-applicable` | The thing is for something that only React has, or the form of Vue makes it unnecessary. | Only the reason. |
-| `engine` | The case does not run in one engine because of the browser. | `engine`: `chromium`, `firefox` or `webkit`. `link`: an `https://` link to a browser bug or an issue. |
-| `waits-on` | The thing waits for a Base UI file or folder that has no counterpart on `main`. | `waitsOn`: that path. |
 
-- A row names one Base UI thing with `upstream`, and `describe`, `title`, `suite`, `entry` or `prop` where the thing is inside the file.
-- A row that names a source file also covers the cases in that file.
+- A row names one Base UI thing with `upstream`, and `entry` or `prop` where the thing is inside a `types.md`.
+- A test file with a counterpart can have a `replaced` row too. Its reason says which cases of the file Vase UI covers in another form, and which do not apply.
 - A `types.md` can repeat an entry of another family, as Radio Group repeats Radio. Give that entry a `not-applicable` row whose reason names the family that ports it.
-- A `waits-on` row is valid only while its target is absent. The pull request that adds the target removes the rows.
 
 ### Rows of `parity/better`
 
@@ -166,7 +163,7 @@ Each behavior where Vase UI does more than Base UI has a file `parity/better/<ID
 | `dueWith` | One Base UI path. The row is due when the path has a counterpart. |
 | `families` | The families whose page shows the row, beside the family of `dueWith`. `[]` names no page. A row whose `dueWith` is in no family with a page needs the key. |
 
-- A Base UI case can assert the behavior that a row corrects. Give that case a `replaced` exception row whose reason names the id of the row.
+- A Base UI test file can assert the behavior that a row corrects. Name the id of the row in the reason of the `replaced` exception row of that file.
 
 ### Components that Base UI does not have
 
@@ -308,8 +305,9 @@ A part handles the events that the browser sends. It detects no value that an el
 
 ### Popups
 
-`src/popup` holds what each popup family shares. A popup family writes its parts, its root contract and the rules of its layer. `popover/root.ts` is the model of a root contract.
+`src/popup` holds what each popup family shares. A popup family writes its parts, its root contract and the rules of its layer. `popover/root.ts` is the model of a root contract, and `popupFamily` of `family.ts` connects it to the parts.
 
+- `popupFamily` of `family.ts` makes what a root gives to its parts: the context of the root, the mark of the portal and the placement of the positioner. Popover, Tooltip, Preview Card and Menu call it once in their `root.ts`, with their error codes, and export its functions to their parts. A new family does the same. `useTriggerRoot` gives a trigger the root of its `handle` after the mount of the trigger, or the root around it.
 - `usePopupRoot` of `root.ts` holds the open state of a root: its models, its triggers, the active trigger, the payload, the popup element and the change events. A root calls it in `setup` and gives the result to its parts.
 - `useLayer` of `layer.ts` puts an open root in the stack of open popups. Its rules give what the root does, such as the close on Escape and the trap of the Tab key.
 - A root that can hide the rest of the page calls `useModalLayer` of `modal.ts` in place of `useLayer`. It writes `inert` or `aria-hidden` on the rest of the page and applies the `lockScroll` rule. Another root that can lock the scroll gives its `lockScroll` rule to `useScrollLock`. A family that never hides the page does not import `modal.ts`, so its bundle does not have that code.
@@ -623,7 +621,7 @@ The workspace project `benchmarks` measures the size, the render time and the be
 | `pnpm benchmarks:time --engine <engine> --setup <setups> [--rounds <count>]` | Times the apps of `benchmarks/dist` in a Playwright browser: `chromium`, `firefox` or `webkit`. `<setups>` is a list of `vdom`, `vdom-3.6`, `vapor-interop` and `vapor` with commas, such as `vdom,vdom-3.6,vapor`. `vdom` also times Base UI. In each round, each visit opens the page of each library in each setup once, in a new browser context. The sequence of the pages is random in each visit. The default is 30 rounds. After each round, it writes the samples to the part `time.<engine>.<setup>` of `benchmarks/results.json` for each setup. Run `pnpm benchmarks:build` first. |
 | `pnpm benchmarks:behavior --engine <engine> [--runs <count>] [--group <group>]` | Runs the behavior checks on the behavior apps of `benchmarks/dist` in a Playwright browser: `chromium`, `firefox` or `webkit`. Each case of each check runs `--runs` times, 3 by default, each time in a new browser context. `--group` runs one group, such as `nested-dialogs`. After each group, it writes the part `behavior.<engine>` of `benchmarks/results.json`. Run `pnpm benchmarks:build` first. |
 | `pnpm test:benchmarks` | Tests the statistics, the rounds of a page load that runs out, the behavior samples and both smoke checks. `pnpm lint` runs it. |
-| `pnpm test:benchmarks:browser` | Tests in Chromium that a visit fails when its instances hold no control. The job `smoke` of the workflow `Benchmarks` runs it. |
+| `pnpm test:benchmarks:browser` | Tests in Chromium that a visit fails when its instances hold no control, and that the behavior recorder marks the end of an animation. The job `smoke` of the workflow `Benchmarks` runs it. |
 | `pnpm benchmarks:typecheck` | Runs vue-tsc on the Vue files and tsc on the React files. The job `check` of CI runs it, so a pull request that changes the API of Vase UI also corrects the fixtures. Run `pnpm build` first. |
 
 `pnpm benchmarks:time` gives each library the same input:

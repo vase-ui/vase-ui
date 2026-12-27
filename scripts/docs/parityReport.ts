@@ -1,14 +1,13 @@
 import { isSuiteRow } from '../parity/cases.ts';
 import type { TestRow } from '../parity/cases.ts';
 import { runParityCheck } from '../parity/check.ts';
-import type { FileTally, RowTally } from '../parity/checkFamily.ts';
+import type { FileTally } from '../parity/checkFamily.ts';
 import { checkBetter } from '../parity/checkRepository.ts';
 import type { CheckResult, FamilyReport } from '../parity/checkRepository.ts';
 import type { SurfaceSummary } from '../parity/checkSurface.ts';
 import { labelOf, memberOf, targetOf } from '../parity/parityFiles.ts';
 import type {
   BetterRow,
-  Engine,
   ExceptionKind,
   ExceptionRow,
   FamilyExtract,
@@ -42,23 +41,12 @@ export interface FamilyEntry {
   isComponent: boolean;
   matchedCommit: { sha: string; date: string };
   sources: FileTally;
+  testFiles: FileTally;
   typeTests: FileTally;
-  cases: RowTally;
-  coveredCases: number;
-  /** The cases of the Vase UI test files that hold the ported cases or that a `replaced` row of a case names. */
+  /** The cases of the counterparts of the Base UI test files and of the test files that their `replaced` rows name. */
   vaseTests: number;
-  suiteCalls: RowTally;
-  rowsWithoutUpstream: number;
   surface?: SurfaceSummary;
-  exceptions: {
-    thing: string;
-    kind: ExceptionKind;
-    reason: string;
-    test?: string;
-    engine?: Engine;
-    link?: string;
-    waitsOn?: string;
-  }[];
+  exceptions: { thing: string; kind: ExceptionKind; reason: string; test?: string }[];
   surfaceAdditions: { entry: string; kind: MemberKind; name: string; reason: string }[];
   returnTypeDifferences: ReturnTypeDifference[];
   queued: { count: number; oldest?: string };
@@ -200,32 +188,21 @@ function exceptionsOf(rows: ExceptionRow[]): FamilyEntry['exceptions'] {
   return rows.flatMap((row) => {
     const target = targetOf(row);
     return target
-      ? [
-          {
-            thing: labelOf(target),
-            kind: row.kind,
-            reason: row.reason,
-            test: row.test,
-            engine: row.engine,
-            link: row.link,
-            waitsOn: row.waitsOn,
-          },
-        ]
+      ? [{ thing: labelOf(target), kind: row.kind, reason: row.reason, test: row.test }]
       : [];
   });
 }
 
-/** A test file that covers the cases of more than one family counts in each family. */
+/** A test file that covers the test files of more than one family counts in each family. */
 function vaseTestsOf(
   { family, extract }: FamilyInput,
   files: VaseFiles,
   rowsOf: (path: string) => TestRow[],
 ): number {
-  const caseFiles = new Set(extract?.cases.map(({ file }) => file));
   const testFiles = new Set([
-    ...[...caseFiles].flatMap((file) => counterparts(file, files)),
-    ...family.exceptions.flatMap(({ kind, upstream, test }) =>
-      kind === 'replaced' && test !== undefined && caseFiles.has(upstream) ? [test] : [],
+    ...(extract?.testFiles ?? []).flatMap((file) => counterparts(file, files)),
+    ...family.exceptions.flatMap(({ upstream, test }) =>
+      test !== undefined && isTestFile(upstream) ? [test] : [],
     ),
   ]);
   return [...testFiles].reduce(
@@ -251,12 +228,9 @@ function familyEntryOf(
     isComponent: isComponentFamily(family, upstream.components),
     matchedCommit: { sha: matched.sha, date: utcDay(matched.date) },
     sources: summary.sources,
+    testFiles: summary.testFiles,
     typeTests: summary.typeTests,
-    cases: summary.cases,
-    coveredCases: summary.cases.matched + summary.cases.replaced,
     vaseTests: vaseTestsOf(input, files, rowsOf),
-    suiteCalls: summary.suiteCalls,
-    rowsWithoutUpstream: summary.rowsWithoutUpstream,
     surface,
     exceptions: exceptionsOf(family.exceptions),
     surfaceAdditions: family.surfaceAdditions.map((row) => ({

@@ -1,17 +1,14 @@
-import { computed, inject, provide, shallowRef, type InjectionKey, type ShallowRef } from 'vue';
+import { computed, shallowRef, type ShallowRef } from 'vue';
 import { createError } from '../common/createError';
+import type { EmitOf } from '../common/emit';
+import { popupFamily } from '../popup/family';
 import { usePopupFocus } from '../popup/focus';
 import { isInPopup, type Layer } from '../popup/layer';
 import { useModalLayer } from '../popup/modal';
 import { PopupHandle, pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
-import { useHandleRoot } from '../popup/trigger';
-import { useFullWidth, type usePlacement } from '../popup/placement';
+import { useFullWidth } from '../popup/placement';
 import type { ViewportSizes } from '../popup/viewport';
-import type {
-  PopoverRootChangeEventDetails,
-  PopoverRootChangeEventReason,
-  PopoverRootProps,
-} from './types';
+import type { PopoverRootChangeEventDetails, PopoverRootEmits, PopoverRootProps } from './types';
 
 /** Opens and closes a popover from code, and connects triggers outside the root to it. */
 export class PopoverHandle<Payload = unknown> extends PopupHandle<Payload> {}
@@ -43,29 +40,21 @@ export interface PopoverRootContext<Payload = unknown> {
   viewport: ShallowRef<ViewportSizes | null>;
 }
 
-const popoverRootKey: InjectionKey<PopoverRootContext> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'popover root' : undefined,
-);
-/** The placement that `Popover.Positioner` gives to the popup and the arrow. */
-export const positionerKey: InjectionKey<ReturnType<typeof usePlacement>> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'popover positioner' : undefined,
-);
-const portalKey: InjectionKey<true> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'popover portal' : undefined,
-);
-const contexts = new WeakMap<PopupRoot, PopoverRootContext>();
+const family = /* @__PURE__ */ popupFamily<PopoverRootContext>('Popover', {
+  root: (part) => createError(42, part),
+  trigger: () => createError(43),
+  portal: (part) => createError(45, part),
+  positioner: (part) => createError(44, part),
+});
+export const { providePortal, injectPortal, providePositioner, injectPositioner } = family;
+export const { injectRoot: injectPopoverRoot, useTriggerRoot } = family;
 
 export function usePopoverRoot<Payload>(
   props: Required<Pick<PopoverRootProps<Payload>, 'defaultOpen' | 'defaultTriggerId' | 'modal'>> &
     PopoverRootProps<Payload>,
-  emit: {
-    (event: 'openChange', open: boolean, details: PopoverRootChangeEventDetails): void;
-    (event: 'update:open', open: boolean): void;
-    (event: 'update:triggerId', id: string | null): void;
-  },
+  emit: EmitOf<PopoverRootEmits>,
 ) {
   const root = usePopupRoot<Payload>({
-    name: 'Popover',
     open: () => props.open,
     defaultOpen: props.defaultOpen,
     triggerId: () => props.triggerId,
@@ -130,65 +119,10 @@ export function usePopoverRoot<Payload>(
     placed,
     viewport: shallowRef(null),
   };
-  contexts.set(root, context);
-  provide(popoverRootKey, context as PopoverRootContext);
+  family.provideRoot(context);
 
   return {
     root,
-    /** Asks for a close with the reason `'imperative-action'`. */
-    close() {
-      root.request(
-        false,
-        'imperative-action' satisfies PopoverRootChangeEventReason,
-        new Event('vase-ui'),
-      );
-    },
+    close: root.close,
   };
-}
-
-function missingRoot(part: string): never {
-  throw createError(42, part);
-}
-
-/** The root of the part. A part with no root throws an error that names it. */
-export function injectPopoverRoot(part: string) {
-  return inject(popoverRootKey, null) ?? missingRoot(part);
-}
-
-/**
- * The root of a trigger: the root of its `handle`, else the root around it. A trigger with a
- * `handle` and no mounted root is closed.
- */
-export function useTriggerRoot(handle: () => PopoverHandle | undefined) {
-  const injected = inject(popoverRootKey, null);
-  if (!injected && !handle()) {
-    throw createError(43);
-  }
-  const handleRoot = useHandleRoot(handle);
-  return computed(() => {
-    if (!handle()) return injected;
-    const root = handleRoot.value;
-    return root ? (contexts.get(root) ?? null) : null;
-  });
-}
-
-/** Marks the parts in a `Popover.Portal`. */
-export function providePortal() {
-  provide(portalKey, true);
-}
-
-/** The placement of the positioner around the part. A part with no positioner throws an error. */
-export function injectPositioner(part: string) {
-  const placement = inject(positionerKey, null);
-  if (!placement) {
-    throw createError(44, part);
-  }
-  return placement;
-}
-
-/** `Popover.Positioner` and `Popover.Backdrop` need a portal of their root. */
-export function injectPortal(part: string) {
-  if (!inject(portalKey, false)) {
-    throw createError(45, part);
-  }
 }

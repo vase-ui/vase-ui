@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
+import { PreviewCard } from '@vase-ui/vue/preview-card';
+import PreviewCardLateTrigger from '../../test/fixtures/PreviewCardLateTrigger.vue';
 import PreviewCardParts from '../../test/fixtures/PreviewCardParts.vue';
-import { hydrate, renderOnServer } from '../../test/render';
+import { hydrate, renderOnServer, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
 const popupOf = (root: ParentNode) => root.querySelector('[data-testid="popup"]');
@@ -68,4 +70,24 @@ describe('server render and hydration', () => {
     expect(element.style.display).toBe('');
     expect(backdrop.style.display).toBe('');
   });
+
+  test.each([true, false])(
+    'a trigger with a handle that hydrates after its root, open=%s at that time, hydrates with no message and shows the state of the root',
+    async (open) => {
+      const handle = PreviewCard.createHandle();
+      const gate = Promise.withResolvers<void>();
+      const root = await renderOnServer('PreviewCardLateTrigger');
+      const trigger = root.querySelector('#trigger')!;
+      expect(trigger).not.toHaveAttribute('data-popup-open');
+      const exposed = hydrate(PreviewCardLateTrigger, { handle, gate: gate.promise }, root);
+      await settle();
+      expect(handle.isOpen).toBe(true);
+      expect(exposed.trigger).toBe(null);
+      if (!open) handle.close();
+      gate.resolve();
+      await waitFor(() => expect(exposed.trigger?.element).toBe(trigger));
+      await waitFor(() => expect(trigger.hasAttribute('data-popup-open')).toBe(open));
+      expect(root.querySelector('#trigger')).toBe(trigger);
+    },
+  );
 });

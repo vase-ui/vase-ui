@@ -12,11 +12,9 @@
     },
     {
       "upstream": "packages/react/src/separator/Separator.test.tsx",
-      "describe": ["<Separator />"],
-      "suite": "describeConformance",
       "kind": "replaced",
       "test": "packages/vue/src/separator/Separator.test.ts",
-      "reason": "`Separator.test.ts` tests the attributes of the developer, the template ref, the `element` slot, `<Transition>` and a scoped style on the one root element."
+      "reason": "`Separator.test.ts` tests the attributes of the developer, the template ref, the `element` slot, `<Transition>` and a scoped style on the one root element, with no shared suite."
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/separator/types.md",

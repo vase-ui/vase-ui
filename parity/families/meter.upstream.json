@@ -14,257 +14,14 @@
     "packages/react/src/meter/track/MeterTrack.tsx",
     "packages/react/src/meter/value/MeterValue.tsx"
   ],
-  "typeTests": [],
-  "cases": [
-    {
-      "file": "packages/react/src/meter/indicator/MeterIndicator.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Meter.Indicator />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Meter.Indicator />",
-            "value bounds"
-          ],
-          "title": "clamps the width to 100% when the value exceeds max"
-        },
-        {
-          "describe": [
-            "<Meter.Indicator />",
-            "value bounds"
-          ],
-          "title": "clamps the width to 0% when the value is below min"
-        },
-        {
-          "describe": [
-            "<Meter.Indicator />",
-            "value bounds"
-          ],
-          "title": "produces a finite width when min equals max"
-        },
-        {
-          "describe": [
-            "<Meter.Indicator />",
-            "internal styles"
-          ],
-          "title": "sets positioning styles",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<Meter.Indicator />",
-            "internal styles"
-          ],
-          "title": "sets zero width when value is 0",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/meter/label/MeterLabel.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Meter.Label />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Meter.Label />"
-          ],
-          "title": "updates and clears the meter label association"
-        },
-        {
-          "describe": [
-            "<Meter.Label />"
-          ],
-          "title": "throws a descriptive error when rendered outside <Meter.Root>"
-        },
-        {
-          "describe": [
-            "<Meter.Label />",
-            "prop: render"
-          ],
-          "title": "labels the meter with the id of the render element"
-        },
-        {
-          "describe": [
-            "<Meter.Label />",
-            "prop: render"
-          ],
-          "title": "does not reference a missing id when the render element removes it"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/meter/root/MeterRoot.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Meter.Root />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Meter.Root />",
-            "ARIA attributes"
-          ],
-          "title": "sets the correct aria attributes"
-        },
-        {
-          "describe": [
-            "<Meter.Root />",
-            "ARIA attributes"
-          ],
-          "title": "defaults aria-valuetext to the localized formatted value, matching Meter.Value"
-        },
-        {
-          "describe": [
-            "<Meter.Root />",
-            "ARIA attributes"
-          ],
-          "title": "rounds the default aria-valuetext like the displayed value"
-        },
-        {
-          "describe": [
-            "<Meter.Root />",
-            "ARIA attributes"
-          ],
-          "title": "refreshes aria-valuenow, aria-valuetext, the value text, and the indicator when value changes"
-        },
-        {
-          "describe": [
-            "<Meter.Root />",
-            "prop: getAriaValueText"
-          ],
-          "title": "uses the returned text and receives the formatted and raw value"
-        },
-        {
-          "describe": [
-            "<Meter.Root />",
-            "range"
-          ],
-          "title": "formats the value as its position within a custom range and keeps the indicator in sync"
-        },
-        {
-          "describe": [
-            "<Meter.Root />",
-            "range"
-          ],
-          "title": "formats the value relative to a non-zero min"
-        },
-        {
-          "describe": [
-            "<Meter.Root />",
-            "range"
-          ],
-          "title": "keeps range attributes, formatted text, and the indicator synchronized on rerender"
-        },
-        {
-          "describe": [
-            "<Meter.Root />",
-            "range"
-          ],
-          "title": "normalizes aria attributes when $label"
-        },
-        {
-          "describe": [
-            "<Meter.Root />",
-            "prop: format"
-          ],
-          "title": "formats the value"
-        },
-        {
-          "describe": [
-            "<Meter.Root />",
-            "prop: format"
-          ],
-          "title": "formats the clamped value while clamping range attributes and indicator width"
-        },
-        {
-          "describe": [
-            "<Meter.Root />",
-            "prop: locale"
-          ],
-          "title": "sets the locale when formatting the value"
-        },
-        {
-          "describe": [
-            "<Meter.Root />",
-            "server-side rendering"
-          ],
-          "title": "formats with en-US until hydrated, then with the runtime locale"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/meter/track/MeterTrack.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Meter.Track />"
-          ],
-          "suite": "describeConformance"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/meter/value/MeterValue.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Meter.Value />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Meter.Value />",
-            "prop: children"
-          ],
-          "title": "renders the value when children is not provided"
-        },
-        {
-          "describe": [
-            "<Meter.Value />",
-            "prop: children"
-          ],
-          "title": "renders a formatted value when a format is provided"
-        },
-        {
-          "describe": [
-            "<Meter.Value />",
-            "prop: children"
-          ],
-          "title": "accepts a render function"
-        },
-        {
-          "describe": [
-            "<Meter.Value />",
-            "prop: children"
-          ],
-          "title": "passes updated arguments to the render function when value changes"
-        },
-        {
-          "describe": [
-            "<Meter.Value />",
-            "server-side rendering"
-          ],
-          "title": "hydrates $name without a mismatch, then uses the runtime locale"
-        }
-      ]
-    }
+  "testFiles": [
+    "packages/react/src/meter/indicator/MeterIndicator.test.tsx",
+    "packages/react/src/meter/label/MeterLabel.test.tsx",
+    "packages/react/src/meter/root/MeterRoot.test.tsx",
+    "packages/react/src/meter/track/MeterTrack.test.tsx",
+    "packages/react/src/meter/value/MeterValue.test.tsx"
   ],
+  "typeTests": [],
   "surface": [
     {
       "file": "docs/src/app/(docs)/react/components/meter/types.md",
@@ -336,14 +93,10 @@
           ],
           "state": {
             "name": "MeterRootState",
-            "fields": [],
-            "code": "type MeterRootState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Value",
@@ -376,14 +129,10 @@
           ],
           "state": {
             "name": "MeterValueState",
-            "fields": [],
-            "code": "type MeterValueState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Indicator",
@@ -410,14 +159,10 @@
           ],
           "state": {
             "name": "MeterIndicatorState",
-            "fields": [],
-            "code": "type MeterIndicatorState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Track",
@@ -444,14 +189,10 @@
           ],
           "state": {
             "name": "MeterTrackState",
-            "fields": [],
-            "code": "type MeterTrackState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Label",
@@ -478,14 +219,10 @@
           ],
           "state": {
             "name": "MeterLabelState",
-            "fields": [],
-            "code": "type MeterLabelState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         }
       ],
       "functions": [],

@@ -20,9 +20,6 @@ function makePart(rows: PropRow[], overrides: Partial<SurfacePart> = {}): Surfac
     state: null,
     actions: null,
     changeEventReason: null,
-    changeEventDetails: null,
-    dataAttributes: [],
-    cssVariables: [],
     ...overrides,
   };
 }
@@ -193,7 +190,7 @@ const rules: {
   {
     name: 'actionsRef needs the exposed members of the Actions block of the part',
     part: makePart([row('actionsRef')], {
-      actions: { name: 'PartActions', members: ['close', 'unmount'], code: '' },
+      actions: ['close', 'unmount'],
     }),
     expected: { exposed: ['close', 'unmount'] },
   },
@@ -224,7 +221,7 @@ for (const { name, part, expected } of rules) {
 test('expectedSurface reads the actions of the Root of the file when the part has none', () => {
   const root = makePart([], {
     name: 'Root',
-    actions: { name: 'RootActions', members: ['close'], code: '' },
+    actions: ['close'],
   });
   const submenu = makePart([row('actionsRef')], { name: 'SubmenuRoot' });
   assert.deepEqual(summarize(submenu, makeFile(root, submenu)).exposed, ['close']);

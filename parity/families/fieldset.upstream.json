@@ -12,117 +12,11 @@
     "packages/react/src/fieldset/root/FieldsetRoot.tsx",
     "packages/react/src/fieldset/root/FieldsetRootContext.ts"
   ],
-  "typeTests": [],
-  "cases": [
-    {
-      "file": "packages/react/src/fieldset/legend/FieldsetLegend.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Fieldset.Legend />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Fieldset.Legend />"
-          ],
-          "title": "should set aria-labelledby on the fieldset automatically"
-        },
-        {
-          "describe": [
-            "<Fieldset.Legend />"
-          ],
-          "title": "should set aria-labelledby on the fieldset with custom id"
-        },
-        {
-          "describe": [
-            "<Fieldset.Legend />"
-          ],
-          "title": "reflects the disabled state"
-        },
-        {
-          "describe": [
-            "<Fieldset.Legend />"
-          ],
-          "title": "updates and clears the legend association"
-        },
-        {
-          "describe": [
-            "<Fieldset.Legend />"
-          ],
-          "title": "throws a descriptive error when rendered outside <Fieldset.Root>"
-        },
-        {
-          "describe": [
-            "<Fieldset.Legend />"
-          ],
-          "title": "does not set `aria-labelledby` during SSR when legend is absent",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<Fieldset.Legend />"
-          ],
-          "title": "sets `aria-labelledby` after hydration without a custom legend id",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<Fieldset.Legend />",
-            "prop: render"
-          ],
-          "title": "labels the fieldset with the id of the render element"
-        },
-        {
-          "describe": [
-            "<Fieldset.Legend />",
-            "prop: render"
-          ],
-          "title": "does not reference a missing id when the render element removes it"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/fieldset/root/FieldsetRoot.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Fieldset.Root />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Fieldset.Root />"
-          ],
-          "title": "sets the native disabled attribute"
-        },
-        {
-          "describe": [
-            "<Fieldset.Root />"
-          ],
-          "title": "keeps nested fieldsets disabled when an ancestor fieldset is disabled"
-        },
-        {
-          "describe": [
-            "<Fieldset.Root />"
-          ],
-          "title": "updates nested disabled precedence in both directions"
-        },
-        {
-          "describe": [
-            "<Fieldset.Root />"
-          ],
-          "title": "passes disabled to rendered Base UI roots"
-        }
-      ]
-    }
+  "testFiles": [
+    "packages/react/src/fieldset/legend/FieldsetLegend.test.tsx",
+    "packages/react/src/fieldset/root/FieldsetRoot.test.tsx"
   ],
+  "typeTests": [],
   "surface": [
     {
       "file": "docs/src/app/(docs)/react/components/fieldset/types.md",
@@ -153,19 +47,11 @@
           "state": {
             "name": "FieldsetRootState",
             "fields": [
-              {
-                "name": "disabled",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type FieldsetRootState = {\n    disabled: boolean;\n};"
+              "disabled"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Legend",
@@ -193,24 +79,11 @@
           "state": {
             "name": "FieldsetLegendState",
             "fields": [
-              {
-                "name": "disabled",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type FieldsetLegendState = {\n    disabled: boolean;\n};"
+              "disabled"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-disabled",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         }
       ],
       "functions": [],
@@ -218,7 +91,6 @@
       "additionalTypes": [
         {
           "name": "FieldsetLegendDataAttributes",
-          "code": "declare namespace FieldsetLegendDataAttributes {\n    const disabled: 'data-disabled';\n}",
           "constants": [
             {
               "name": "disabled",

@@ -30,653 +30,21 @@
     "packages/react/src/preview-card/viewport/PreviewCardViewportCssVars.ts",
     "packages/react/src/preview-card/viewport/PreviewCardViewportDataAttributes.ts"
   ],
+  "testFiles": [
+    "packages/react/src/preview-card/arrow/PreviewCardArrow.test.tsx",
+    "packages/react/src/preview-card/backdrop/PreviewCardBackdrop.test.tsx",
+    "packages/react/src/preview-card/popup/PreviewCardPopup.test.tsx",
+    "packages/react/src/preview-card/portal/PreviewCardPortal.test.tsx",
+    "packages/react/src/preview-card/positioner/PreviewCardPositioner.test.tsx",
+    "packages/react/src/preview-card/root/PreviewCardRoot.detached-triggers.test.tsx",
+    "packages/react/src/preview-card/root/PreviewCardRoot.test.tsx",
+    "packages/react/src/preview-card/trigger/PreviewCardTrigger.test.tsx",
+    "packages/react/src/preview-card/viewport/PreviewCardViewport.test.tsx"
+  ],
   "typeTests": [
     "packages/react/src/preview-card/positioner/PreviewCardPositioner.spec.tsx",
     "packages/react/src/preview-card/root/PreviewCardRoot.spec.tsx",
     "packages/react/src/preview-card/trigger/PreviewCardTrigger.spec.tsx"
-  ],
-  "cases": [
-    {
-      "file": "packages/react/src/preview-card/arrow/PreviewCardArrow.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<PreviewCard.Arrow />"
-          ],
-          "suite": "describeConformance"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/preview-card/backdrop/PreviewCardBackdrop.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<PreviewCard.Backdrop />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Backdrop />"
-          ],
-          "title": "sets `pointer-events: none` style"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/preview-card/popup/PreviewCardPopup.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<PreviewCard.Popup />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Popup />"
-          ],
-          "title": "throws a descriptive error when rendered outside <PreviewCard.Root>"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Popup />"
-          ],
-          "title": "throws a descriptive error when rendered outside <PreviewCard.Positioner>"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Popup />"
-          ],
-          "title": "should render the children"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/preview-card/portal/PreviewCardPortal.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<PreviewCard.Portal />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Portal />"
-          ],
-          "suite": "portalConformanceTests"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/preview-card/positioner/PreviewCardPositioner.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<PreviewCard.Positioner />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Positioner />"
-          ],
-          "title": "throws a descriptive error when rendered outside <PreviewCard.Portal>"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Positioner />"
-          ],
-          "suite": "positionerConformanceTests"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Positioner />",
-            "multiline inline trigger"
-          ],
-          "title": "positions the popup relative to the hovered line of a multiline trigger",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Positioner />",
-            "multiline inline trigger",
-            "with delayed opening"
-          ],
-          "title": "uses the latest hovered line",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Positioner />",
-            "multiline inline trigger"
-          ],
-          "title": "keeps the popup aligned after page scroll",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Positioner />",
-            "multiline inline trigger"
-          ],
-          "title": "stays anchored to the opened line while already open",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Positioner />",
-            "multiline inline trigger"
-          ],
-          "title": "re-anchors to a newly entered line while reopening during close transition",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Positioner />",
-            "multiline inline trigger"
-          ],
-          "title": "positions the popup relative to the side-aligned rect when open is controlled",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Positioner />",
-            "multiline inline trigger"
-          ],
-          "title": "clears hovered-line coords after close before controlled reopen of the same trigger",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Positioner />",
-            "multiline inline trigger"
-          ],
-          "title": "ignores stale hovered coords when a controlled trigger switch reuses the popup",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Positioner />",
-            "multiline inline trigger"
-          ],
-          "title": "uses the hovered line with a custom anchor in a clipped keepMounted portal",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Positioner />",
-            "multiline inline trigger"
-          ],
-          "title": "positions the popup relative to the side-aligned rect when opened via focus",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Positioner />",
-            "multiline inline trigger"
-          ],
-          "title": "clears hovered-line coords when opened via focus",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/preview-card/root/PreviewCardRoot.detached-triggers.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<PreviewCard.Root />"
-          ],
-          "suite": "detachedTriggersConformanceTests"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "does not re-render inactive triggers"
-          ],
-          "title": "when opened and closed imperatively"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "does not re-render inactive triggers"
-          ],
-          "title": "when the popup moves to another trigger"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "does not re-render inactive triggers"
-          ],
-          "title": "when focus opens and closes the popup"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "does not re-render inactive triggers"
-          ],
-          "title": "when hover opens and closes the popup"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "handle-backed root ownership"
-          ],
-          "title": "keeps a default-open root open while a detached trigger migrates after the initial commit",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "multiple triggers within Root"
-          ],
-          "title": "should open the preview card immediately when hovering another trigger",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "multiple triggers within Root"
-          ],
-          "title": "should open again after escape when focusing another trigger",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "multiple triggers within Root"
-          ],
-          "title": "should switch immediately when focusing another trigger while open",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "multiple triggers within Root"
-          ],
-          "title": "should close when the active trigger unmounts",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "multiple triggers within Root"
-          ],
-          "title": "should remain open when the active trigger unmount close is canceled",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "multiple detached triggers"
-          ],
-          "title": "should reposition to a different trigger when reopened with keepMounted=true",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "multiple detached triggers"
-          ],
-          "title": "should close when the active detached trigger unmounts",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "multiple detached triggers"
-          ],
-          "title": "opens immediately when entering trigger B during trigger A close transition",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "multiple detached triggers"
-          ],
-          "title": "still respects trigger B open delay after trigger A close transition finishes",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "multiple detached triggers"
-          ],
-          "title": "reopens immediately when re-hovering trigger A during its close transition",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "multiple detached triggers"
-          ],
-          "title": "respects open delay on later same-trigger hovers after close lifecycle finishes",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/preview-card/root/PreviewCardRoot.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<PreviewCard.Root />"
-          ],
-          "title": "keeps the payload while a controlled reopen moves to another trigger"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />"
-          ],
-          "suite": "popupConformanceTests"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />"
-          ],
-          "suite": "popupDismissConformanceTests"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "data-instant"
-          ],
-          "title": "is focus when the card opens from trigger focus"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "data-instant"
-          ],
-          "title": "is dismiss when Escape closes the card"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "uncontrolled open"
-          ],
-          "title": "should open when the trigger is hovered"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "uncontrolled open"
-          ],
-          "title": "should close when the trigger is unhovered"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "uncontrolled open"
-          ],
-          "title": "should open when the trigger is focused"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "uncontrolled open"
-          ],
-          "title": "should close when the trigger is blurred"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "prop: onOpenChange"
-          ],
-          "title": "should call onOpenChange when the open state changes"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "prop: onOpenChange"
-          ],
-          "title": "does not close after hovering out of a popup opened externally"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "prop: onOpenChange"
-          ],
-          "title": "closes after hovering out of a popup opened by its trigger"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "prop: onOpenChange"
-          ],
-          "title": "does not call onOpenChange again when the trigger is re-hovered while open"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "prop: defaultOpen"
-          ],
-          "title": "closes when the trigger is unhovered after opening by default"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "prop: defaultOpen"
-          ],
-          "title": "does not close after hovering out of a popup opened without trigger hover"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "prop: delay"
-          ],
-          "title": "should open after delay with rest type by default"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "prop: closeDelay"
-          ],
-          "title": "should close after delay"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "dismissal"
-          ],
-          "title": "reopens on hover after Escape closes it"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "prop: actionsRef"
-          ],
-          "title": "unmounts the preview card when the `unmount` method is called",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "when using $name",
-            "prop: actionsRef"
-          ],
-          "title": "closes the preview card when the `close` method is called",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "nested preview card interactions"
-          ],
-          "title": "keeps the parent preview card open when clicking nested trigger"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "nested preview card interactions"
-          ],
-          "title": "keeps the parent preview card open when press starts in nested popup and ends outside"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "nested preview card interactions"
-          ],
-          "title": "keeps the parent preview card open when hovering nested trigger"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "nested preview card interactions",
-            "race condition between close timers and hover-open logic"
-          ],
-          "title": "keeps the parent open and re-opens the child when re-entering after partial close"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "nested preview card interactions",
-            "synchronized closing"
-          ],
-          "title": "parent popup closes as soon as the child popup closes"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "close requests"
-          ],
-          "title": "reports the active trigger for an Escape close"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "popup tree membership"
-          ],
-          "title": "closes a nested preview card and its parent when the pointer leaves both"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "popup tree membership"
-          ],
-          "title": "closes on leave after a nested preview card closes once its portal unmounted while open"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Root />",
-            "popup tree membership"
-          ],
-          "title": "closes on leave while a kept-mounted preview card nested in it is closed"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/preview-card/trigger/PreviewCardTrigger.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<PreviewCard.Trigger />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Trigger />"
-          ],
-          "title": "throws without PreviewCard.Root or a handle"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Trigger />"
-          ],
-          "title": "stays closed when focus returns to the trigger after leaving the window, once the card has unmounted"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/preview-card/viewport/PreviewCardViewport.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<PreviewCard.Viewport />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Viewport />"
-          ],
-          "suite": "viewportConformanceTests"
-        },
-        {
-          "describe": [
-            "<PreviewCard.Viewport />"
-          ],
-          "title": "throws a descriptive error when rendered outside <PreviewCard.Positioner>"
-        }
-      ]
-    }
   ],
   "surface": [
     {
@@ -743,17 +111,12 @@
           ],
           "state": {
             "name": "PreviewCardRootState",
-            "fields": [],
-            "code": "type PreviewCardRootState = {};"
+            "fields": []
           },
-          "actions": {
-            "name": "PreviewCardRootActions",
-            "members": [
-              "unmount",
-              "close"
-            ],
-            "code": "type PreviewCardRootActions = {\n    unmount: () => void;\n    close: () => void;\n};"
-          },
+          "actions": [
+            "unmount",
+            "close"
+          ],
           "changeEventReason": {
             "name": "PreviewCardRootChangeEventReason",
             "values": [
@@ -764,15 +127,8 @@
               "escape-key",
               "imperative-action",
               "none"
-            ],
-            "code": "type PreviewCardRootChangeEventReason = 'trigger-hover' | 'trigger-focus' | 'trigger-press' | 'outside-press' | 'escape-key' | 'imperative-action' | 'none';"
-          },
-          "changeEventDetails": {
-            "name": "PreviewCardRootChangeEventDetails",
-            "code": "type PreviewCardRootChangeEventDetails = ({\n    reason: 'trigger-hover';\n    event: MouseEvent;\n} | {\n    reason: 'trigger-focus';\n    event: FocusEvent;\n} | {\n    reason: 'trigger-press';\n    event: MouseEvent | PointerEvent | TouchEvent | KeyboardEvent;\n} | {\n    reason: 'outside-press';\n    event: MouseEvent | PointerEvent | TouchEvent;\n} | {\n    reason: 'escape-key';\n    event: KeyboardEvent;\n} | {\n    reason: 'imperative-action';\n    event: Event;\n} | {\n    reason: 'none';\n    event: Event;\n}) & {\n    cancel: () => void;\n    allowPropagation: () => void;\n    isCanceled: boolean;\n    isPropagationAllowed: boolean;\n    trigger: Element | undefined;\n    preventUnmountOnClose: () => void;\n};"
-          },
-          "dataAttributes": [],
-          "cssVariables": []
+            ]
+          }
         },
         {
           "name": "Trigger",
@@ -824,24 +180,11 @@
           "state": {
             "name": "PreviewCardTriggerState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type PreviewCardTriggerState = {\n    open: boolean;\n};"
+              "open"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-popup-open",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Portal",
@@ -880,14 +223,10 @@
           ],
           "state": {
             "name": "PreviewCardPortalState",
-            "fields": [],
-            "code": "type PreviewCardPortalState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Backdrop",
@@ -915,41 +254,12 @@
           "state": {
             "name": "PreviewCardBackdropState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "transitionStatus",
-                "optional": false,
-                "type": "TransitionStatus"
-              }
-            ],
-            "code": "type PreviewCardBackdropState = {\n    open: boolean;\n    transitionStatus: TransitionStatus;\n};"
+              "open",
+              "transitionStatus"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-open",
-              "type": null
-            },
-            {
-              "name": "data-closed",
-              "type": null
-            },
-            {
-              "name": "data-starting-style",
-              "type": null
-            },
-            {
-              "name": "data-ending-style",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Positioner",
@@ -1049,89 +359,15 @@
           "state": {
             "name": "PreviewCardPositionerState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "side",
-                "optional": false,
-                "type": "Side"
-              },
-              {
-                "name": "align",
-                "optional": false,
-                "type": "Align"
-              },
-              {
-                "name": "anchorHidden",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "instant",
-                "optional": false,
-                "type": "'dismiss' | 'focus' | undefined"
-              }
-            ],
-            "code": "type PreviewCardPositionerState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    anchorHidden: boolean;\n    instant: 'dismiss' | 'focus' | undefined;\n};"
+              "open",
+              "side",
+              "align",
+              "anchorHidden",
+              "instant"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-open",
-              "type": null
-            },
-            {
-              "name": "data-closed",
-              "type": null
-            },
-            {
-              "name": "data-anchor-hidden",
-              "type": null
-            },
-            {
-              "name": "data-align",
-              "type": "'start' | 'center' | 'end'"
-            },
-            {
-              "name": "data-side",
-              "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start'"
-            }
-          ],
-          "cssVariables": [
-            {
-              "name": "--anchor-height",
-              "type": "number"
-            },
-            {
-              "name": "--anchor-width",
-              "type": "number"
-            },
-            {
-              "name": "--available-height",
-              "type": "number"
-            },
-            {
-              "name": "--available-width",
-              "type": "number"
-            },
-            {
-              "name": "--positioner-height",
-              "type": "number"
-            },
-            {
-              "name": "--positioner-width",
-              "type": "number"
-            },
-            {
-              "name": "--transform-origin",
-              "type": "string"
-            }
-          ]
+          "changeEventReason": null
         },
         {
           "name": "Popup",
@@ -1159,64 +395,15 @@
           "state": {
             "name": "PreviewCardPopupState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "side",
-                "optional": false,
-                "type": "Side"
-              },
-              {
-                "name": "align",
-                "optional": false,
-                "type": "Align"
-              },
-              {
-                "name": "instant",
-                "optional": false,
-                "type": "'dismiss' | 'focus' | undefined"
-              },
-              {
-                "name": "transitionStatus",
-                "optional": false,
-                "type": "TransitionStatus"
-              }
-            ],
-            "code": "type PreviewCardPopupState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    instant: 'dismiss' | 'focus' | undefined;\n    transitionStatus: TransitionStatus;\n};"
+              "open",
+              "side",
+              "align",
+              "instant",
+              "transitionStatus"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-open",
-              "type": null
-            },
-            {
-              "name": "data-closed",
-              "type": null
-            },
-            {
-              "name": "data-align",
-              "type": "'start' | 'center' | 'end'"
-            },
-            {
-              "name": "data-side",
-              "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start'"
-            },
-            {
-              "name": "data-starting-style",
-              "type": null
-            },
-            {
-              "name": "data-ending-style",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Arrow",
@@ -1244,55 +431,14 @@
           "state": {
             "name": "PreviewCardArrowState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "side",
-                "optional": false,
-                "type": "Side"
-              },
-              {
-                "name": "align",
-                "optional": false,
-                "type": "Align"
-              },
-              {
-                "name": "uncentered",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type PreviewCardArrowState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    uncentered: boolean;\n};"
+              "open",
+              "side",
+              "align",
+              "uncentered"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-open",
-              "type": null
-            },
-            {
-              "name": "data-closed",
-              "type": null
-            },
-            {
-              "name": "data-uncentered",
-              "type": null
-            },
-            {
-              "name": "data-align",
-              "type": "'start' | 'center' | 'end'"
-            },
-            {
-              "name": "data-side",
-              "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start'"
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Viewport",
@@ -1326,83 +472,24 @@
           "state": {
             "name": "PreviewCardViewportState",
             "fields": [
-              {
-                "name": "activationDirection",
-                "optional": false,
-                "type": "string | undefined"
-              },
-              {
-                "name": "transitioning",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "instant",
-                "optional": false,
-                "type": "'dismiss' | 'focus' | undefined"
-              }
-            ],
-            "code": "type PreviewCardViewportState = {\n    activationDirection: string | undefined;\n    transitioning: boolean;\n    instant: 'dismiss' | 'focus' | undefined;\n};"
+              "activationDirection",
+              "transitioning",
+              "instant"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-activation-direction",
-              "type": "`${'left' | 'right' | ''} ${'down' | 'up' | ''}`"
-            },
-            {
-              "name": "data-current",
-              "type": null
-            },
-            {
-              "name": "data-instant",
-              "type": "'dismiss' | 'focus'"
-            },
-            {
-              "name": "data-previous",
-              "type": null
-            },
-            {
-              "name": "data-transitioning",
-              "type": null
-            }
-          ],
-          "cssVariables": [
-            {
-              "name": "--popup-height",
-              "type": "``"
-            },
-            {
-              "name": "--popup-width",
-              "type": "``"
-            }
-          ]
+          "changeEventReason": null
         }
       ],
       "functions": [
         {
           "name": "createHandle",
-          "tables": [],
           "code": [
             "type ReturnValue = PreviewCard.Handle<Payload>;"
           ]
         },
         {
           "name": "Handle",
-          "tables": [
-            {
-              "label": "Properties",
-              "rows": [
-                {
-                  "name": "isOpen",
-                  "type": "boolean",
-                  "modifiers": "readonly"
-                }
-              ]
-            }
-          ],
           "code": [
             "function open(triggerId: string): void;",
             "function close(): void;"
@@ -1413,7 +500,6 @@
       "additionalTypes": [
         {
           "name": "PreviewCardArrowDataAttributes",
-          "code": "declare namespace PreviewCardArrowDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const side: 'data-side';\n    const align: 'data-align';\n    const uncentered: 'data-uncentered';\n}",
           "constants": [
             {
               "name": "open",
@@ -1439,7 +525,6 @@
         },
         {
           "name": "PreviewCardBackdropDataAttributes",
-          "code": "declare namespace PreviewCardBackdropDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
           "constants": [
             {
               "name": "open",
@@ -1461,7 +546,6 @@
         },
         {
           "name": "PreviewCardPopupDataAttributes",
-          "code": "declare namespace PreviewCardPopupDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const side: 'data-side';\n    const align: 'data-align';\n}",
           "constants": [
             {
               "name": "open",
@@ -1491,7 +575,6 @@
         },
         {
           "name": "PreviewCardPositionerCssVariables",
-          "code": "declare namespace PreviewCardPositionerCssVariables {\n    const availableWidth: '--available-width';\n    const availableHeight: '--available-height';\n    const anchorWidth: '--anchor-width';\n    const anchorHeight: '--anchor-height';\n    const transformOrigin: '--transform-origin';\n    const positionerWidth: '--positioner-width';\n    const positionerHeight: '--positioner-height';\n}",
           "constants": [
             {
               "name": "availableWidth",
@@ -1525,7 +608,6 @@
         },
         {
           "name": "PreviewCardPositionerDataAttributes",
-          "code": "declare namespace PreviewCardPositionerDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n}",
           "constants": [
             {
               "name": "open",
@@ -1551,7 +633,6 @@
         },
         {
           "name": "PreviewCardTriggerDataAttributes",
-          "code": "declare namespace PreviewCardTriggerDataAttributes {\n    const popupOpen: 'data-popup-open';\n}",
           "constants": [
             {
               "name": "popupOpen",
@@ -1561,7 +642,6 @@
         },
         {
           "name": "PreviewCardViewportCssVariables",
-          "code": "declare namespace PreviewCardViewportCssVariables {\n    const popupWidth: '--popup-width';\n    const popupHeight: '--popup-height';\n}",
           "constants": [
             {
               "name": "popupWidth",
@@ -1575,7 +655,6 @@
         },
         {
           "name": "PreviewCardViewportDataAttributes",
-          "code": "declare namespace PreviewCardViewportDataAttributes {\n    const current: 'data-current';\n    const previous: 'data-previous';\n    const activationDirection: 'data-activation-direction';\n    const transitioning: 'data-transitioning';\n    const instant: 'data-instant';\n}",
           "constants": [
             {
               "name": "current",
@@ -1601,22 +680,10 @@
         }
       ],
       "externalTypes": [
-        {
-          "name": "PayloadChildRenderFunction",
-          "code": "type PayloadChildRenderFunction = (arg: {\n    payload: unknown | undefined;\n}) => ReactNode;"
-        },
-        {
-          "name": "Side",
-          "code": "type Side = 'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start';"
-        },
-        {
-          "name": "Align",
-          "code": "type Align = 'start' | 'center' | 'end';"
-        },
-        {
-          "name": "OffsetFunction",
-          "code": "type OffsetFunction = (data: {\n    side: 'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start';\n    align: 'start' | 'center' | 'end';\n    anchor: {\n        width: number;\n        height: number;\n    };\n    positioner: {\n        width: number;\n        height: number;\n    };\n}) => number;"
-        }
+        "PayloadChildRenderFunction",
+        "Side",
+        "Align",
+        "OffsetFunction"
       ]
     }
   ],

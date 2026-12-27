@@ -22,7 +22,6 @@ import CalendarWeekNumberHeader from './CalendarWeekNumberHeader.vue';
 import CalendarWeekday from './CalendarWeekday.vue';
 import CalendarYearCell from './CalendarYearCell.vue';
 import CalendarYearGrid from './CalendarYearGrid.vue';
-import CalendarYearGridRow from './CalendarYearGridRow.vue';
 import CalendarYearSelect from './CalendarYearSelect.vue';
 import type {
   CalendarCaptionProps,
@@ -444,7 +443,7 @@ export namespace YearGrid {
  * @selector `[data-invalid]` The value of the calendar is not valid.
  * @selector `[data-empty]` No day and no month is selected.
  */
-export const YearGridRow: typeof CalendarYearGridRow = CalendarYearGridRow;
+export const YearGridRow: typeof CalendarMonthGridRow = CalendarMonthGridRow;
 export namespace YearGridRow {
   export type Props = CalendarYearGridRowProps;
   export type State = CalendarYearGridRowState;

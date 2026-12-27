@@ -224,44 +224,21 @@
     },
     {
       "upstream": "packages/utils/src/formatErrorMessage.test.ts",
-      "kind": "not-applicable",
-      "reason": "The cases in production test the short message of Base UI, which has an address with the values, and a factory for another prefix and address. A Vase UI error has one prefix and one address, and its message gives the values."
-    },
-    {
-      "upstream": "packages/utils/src/formatErrorMessage.test.ts",
-      "describe": ["formatErrorMessage", "in development"],
       "kind": "replaced",
       "test": "packages/vue/src/common/createError.node.test.ts",
-      "reason": "`createError` fills the message of a code with its values, and the prefix `Vase UI error #` stands before it. `createError.node.test.ts` tests a message with its value and the text of a code with no value."
+      "reason": "`createError` fills the message of a code with its values, and the prefix `Vase UI error #` stands before it. `createError.node.test.ts` tests a message with its value and the text of a code with no value. The cases in production test the short message of Base UI, which has an address with the values, and a factory for another prefix and address. A Vase UI error has one prefix and one address, and its message gives the values."
     },
     {
       "upstream": "packages/utils/src/formatNumber.test.ts",
-      "describe": ["formatNumber", "getFormatter"],
       "kind": "replaced",
-      "test": "packages/vue/src/common/intlCache.node.test.ts",
-      "reason": "`getNumberFormat` gets its formatters from `createIntlCache`, as the other getters of `Intl` objects do. The test of `createIntlCache` covers the cases."
+      "test": "packages/vue/src/common/formatNumber.test.ts",
+      "reason": "`getNumberFormat` gets its formatters from `createIntlCache`, as the other getters of `Intl` objects do. `intlCache.node.test.ts` covers the cases of `getFormatter`."
     },
     {
       "upstream": "packages/utils/src/hydration.test.tsx",
-      "describe": ["hydration", "React 17 paths"],
-      "kind": "not-applicable",
-      "reason": "The cases test the code path for React 17."
-    },
-    {
-      "upstream": "packages/utils/src/hydration.test.tsx",
-      "describe": ["hydration", "useIsHydrated"],
-      "title": "does not report hydrated while rendering on the server",
       "kind": "replaced",
-      "test": "packages/vue/src/common/hydration.node.test.tsx",
-      "reason": "A server render runs in Node with no DOM. The case is in the test file that the Node project runs, with the same title."
-    },
-    {
-      "upstream": "packages/utils/src/hydration.test.tsx",
-      "describe": ["hydration", "useIsHydrating"],
-      "title": "reports hydrating while rendering on the server",
-      "kind": "replaced",
-      "test": "packages/vue/src/common/hydration.node.test.tsx",
-      "reason": "A server render runs in Node with no DOM. The case is in the test file that the Node project runs, with the same title."
+      "test": "packages/vue/src/common/hydration.test.ts",
+      "reason": "A server render runs in Node with no DOM, so `hydration.node.test.tsx` has the server cases of `useIsHydrated` and `useIsHydrating`. The cases of the code path for React 17 have no counterpart."
     },
     {
       "upstream": "packages/utils/src/getDefaultFormSubmitter.ts",
@@ -320,31 +297,15 @@
     },
     {
       "upstream": "packages/utils/src/empty.test.ts",
-      "describe": ["empty"],
-      "title": "keeps the shared EMPTY_OBJECT frozen",
-      "kind": "not-applicable",
+      "kind": "replaced",
+      "test": "packages/vue/src/common/empty.test.ts",
       "reason": "No part of Vase UI uses a shared empty object, so `common/empty.ts` has none."
     },
     {
       "upstream": "packages/utils/src/shadowDom.test.ts",
-      "describe": ["shadow DOM utilities", "getTarget"],
-      "kind": "not-applicable",
-      "reason": "No part of Vase UI uses `getTarget`, so `common/shadowDom.ts` has none. A part reads `event.composedPath()` where it needs the target in a shadow root."
-    },
-    {
-      "upstream": "packages/utils/src/shadowDom.test.ts",
-      "describe": ["shadow DOM utilities", "activeElement"],
-      "title": "follows open shadow roots from a document or an element in it",
       "kind": "replaced",
       "test": "packages/vue/src/common/shadowDom.test.ts",
-      "reason": "`activeElement` of `common/shadowDom.ts` takes a document only, because each caller has one. The case \"follows open shadow roots from a document\" tests it."
-    },
-    {
-      "upstream": "packages/utils/src/shadowDom.test.ts",
-      "describe": ["shadow DOM utilities", "activeElement"],
-      "title": "starts inside a closed shadow root and follows nested open shadow roots",
-      "kind": "not-applicable",
-      "reason": "`activeElement` of `common/shadowDom.ts` takes a document only, because each caller has one. A document shows only the host of a closed shadow root. Base UI tests the focus in such a root for `Listbox` and `Password Field`, two previews."
+      "reason": "No part of Vase UI uses `getTarget`, so `common/shadowDom.ts` has none. A part reads `event.composedPath()` where it needs the target in a shadow root. `activeElement` takes a document only, because each caller has one, and a document shows only the host of a closed shadow root. Base UI tests the focus in such a root for `Listbox` and `Password Field`, two previews."
     },
     {
       "upstream": "packages/utils/src/platform/screen-reader.ts",

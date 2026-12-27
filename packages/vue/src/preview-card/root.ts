@@ -1,18 +1,11 @@
-import {
-  computed,
-  inject,
-  provide,
-  shallowRef,
-  watch,
-  type InjectionKey,
-  type ShallowRef,
-} from 'vue';
+import { shallowRef, watch, type ShallowRef } from 'vue';
 import { createError } from '../common/createError';
+import type { EmitOf } from '../common/emit';
+import { popupFamily } from '../popup/family';
 import { isInPopup, useLayer, type Layer } from '../popup/layer';
-import type { usePlacement } from '../popup/placement';
 import {
+  hoverPopupInstant,
   PopupHandle,
-  rootOfHandle,
   useCloseWhenTriggerLeaves,
   usePopupRoot,
   type PopupRoot,
@@ -21,7 +14,7 @@ import type { ViewportSizes } from '../popup/viewport';
 import { hoveredLineOf, type Line } from './line';
 import type {
   PreviewCardRootChangeEventDetails,
-  PreviewCardRootChangeEventReason,
+  PreviewCardRootEmits,
   PreviewCardRootProps,
 } from './types';
 
@@ -44,42 +37,22 @@ export interface PreviewCardRootContext<Payload = unknown> {
   viewport: ShallowRef<ViewportSizes | null>;
 }
 
-const previewCardRootKey: InjectionKey<PreviewCardRootContext> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'preview card root' : undefined,
-);
-/** The placement that `PreviewCard.Positioner` gives to the popup and the arrow. */
-export const positionerKey: InjectionKey<ReturnType<typeof usePlacement>> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'preview card positioner' : undefined,
-);
-const portalKey: InjectionKey<true> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'preview card portal' : undefined,
-);
-const contexts = new WeakMap<PopupRoot, PreviewCardRootContext>();
-
-/**
- * The `instant` state of a popup that opens on hover: `'focus'` after an open by the focus,
- * `'dismiss'` after a close by Escape, none after a hover or a change by code. Each other reason
- * keeps the value.
- */
-export function hoverPopupInstant(open: boolean, reason: string, instant: string | undefined) {
-  if (open && reason === 'trigger-focus') return 'focus';
-  if (!open && reason === 'escape-key') return 'dismiss';
-  if (reason === 'trigger-hover' || reason === 'imperative-action') return undefined;
-  return instant;
-}
+const family = /* @__PURE__ */ popupFamily<PreviewCardRootContext>('PreviewCard', {
+  root: (part) => createError(47, part),
+  trigger: () => createError(48),
+  portal: (part) => createError(50, part),
+  positioner: (part) => createError(49, part),
+});
+export const { providePortal, injectPortal, providePositioner, injectPositioner } = family;
+export const { injectRoot: injectPreviewCardRoot, useTriggerRoot } = family;
 
 export function usePreviewCardRoot<Payload>(
   props: Required<Pick<PreviewCardRootProps<Payload>, 'defaultOpen' | 'defaultTriggerId'>> &
     PreviewCardRootProps<Payload>,
-  emit: {
-    (event: 'openChange', open: boolean, details: PreviewCardRootChangeEventDetails): void;
-    (event: 'update:open', open: boolean): void;
-    (event: 'update:triggerId', id: string | null): void;
-  },
+  emit: EmitOf<PreviewCardRootEmits>,
 ) {
   const line = shallowRef<Line | null>(null);
   const root: PopupRoot<Payload> = usePopupRoot<Payload>({
-    name: 'PreviewCard',
     open: () => props.open,
     defaultOpen: props.defaultOpen,
     triggerId: () => props.triggerId,
@@ -127,65 +100,10 @@ export function usePreviewCardRoot<Payload>(
     inside: (element) => isInPopup(layer, element),
     viewport: shallowRef(null),
   };
-  contexts.set(root, context);
-  provide(previewCardRootKey, context as PreviewCardRootContext);
+  family.provideRoot(context);
 
   return {
     root,
-    /** Asks for a close with the reason `'imperative-action'`. */
-    close() {
-      root.request(
-        false,
-        'imperative-action' satisfies PreviewCardRootChangeEventReason,
-        new Event('vase-ui'),
-      );
-    },
+    close: root.close,
   };
-}
-
-function missingRoot(part: string): never {
-  throw createError(47, part);
-}
-
-/** The root of the part. A part with no root throws an error that names it. */
-export function injectPreviewCardRoot(part: string) {
-  return inject(previewCardRootKey, null) ?? missingRoot(part);
-}
-
-/**
- * The root of a trigger: the root of its `handle`, else the root around it. A trigger with a
- * `handle` and no mounted root is closed.
- */
-export function useTriggerRoot(handle: () => PreviewCardHandle | undefined) {
-  const injected = inject(previewCardRootKey, null);
-  if (!injected && !handle()) {
-    throw createError(48);
-  }
-  return computed(() => {
-    const given = handle();
-    if (!given) return injected;
-    const root = rootOfHandle(given);
-    return root ? (contexts.get(root) ?? null) : null;
-  });
-}
-
-/** Marks the parts in a `PreviewCard.Portal`. */
-export function providePortal() {
-  provide(portalKey, true);
-}
-
-/** The placement of the positioner around the part. A part with no positioner throws an error. */
-export function injectPositioner(part: string) {
-  const placement = inject(positionerKey, null);
-  if (!placement) {
-    throw createError(49, part);
-  }
-  return placement;
-}
-
-/** `PreviewCard.Positioner` and `PreviewCard.Backdrop` need a portal of their root. */
-export function injectPortal(part: string) {
-  if (!inject(portalKey, false)) {
-    throw createError(50, part);
-  }
 }

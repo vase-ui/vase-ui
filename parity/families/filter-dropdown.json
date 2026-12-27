@@ -32,14 +32,7 @@
       "upstream": "packages/react/src/filter-dropdown/utils/getFilterKeyAction.test.ts",
       "kind": "replaced",
       "test": "packages/vue/src/menu/MenuFilter.submenu.test.ts",
-      "reason": "The function chooses what a key does in the input. `MenuFilter.test.ts` tests a composition, Shift+Tab, Enter, Space, Home and End in a menu. `MenuFilter.submenu.test.ts` tests the arrow keys across the list at each place of the caret, in both text directions. `MenuFilter.highlight.test.ts` tests a horizontal list."
-    },
-    {
-      "upstream": "packages/react/src/filter-dropdown/utils/getFilterKeyAction.test.ts",
-      "describe": ["getFilterKeyAction"],
-      "title": "vertical without caret info (select): %s",
-      "kind": "not-applicable",
-      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+      "reason": "The function chooses what a key does in the input. `MenuFilter.test.ts` tests a composition, Shift+Tab, Enter, Space, Home and End in a menu. `MenuFilter.submenu.test.ts` tests the arrow keys across the list at each place of the caret, in both text directions. `MenuFilter.highlight.test.ts` tests a horizontal list. The filter of `Select` is a Base UI preview, so its cases have no counterpart."
     }
   ],
   "surfaceAdditions": [],

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { buildExtract, countTree, formatCounts, missingPaths } from './extractFamily.ts';
+import { buildExtract, missingPaths } from './extractFamily.ts';
 import {
   extractCommand,
   extractFile,
@@ -17,14 +17,10 @@ function main(): void {
     options: {
       upstream: { type: 'string' },
       check: { type: 'boolean' },
-      counts: { type: 'boolean' },
     },
   });
   if (values.upstream === undefined) {
     throw new Error('Pass --upstream <path>, the path of a local clone of Base UI.');
-  }
-  if (values.counts && (values.check || positionals.length > 0)) {
-    throw new Error('--counts takes no family name and no other option.');
   }
   const clone = resolve(values.upstream);
   const parity = readParityFiles(REPOSITORY_ROOT, { readExtracts: false });
@@ -45,12 +41,6 @@ function main(): void {
     throw new Error(dueWithProblems.join('\n'));
   }
 
-  if (values.counts) {
-    const counts = countTree(upstreamFiles, (path) => readFileAt(clone, upstreamCommit, path));
-    console.log(formatCounts(upstreamCommit, counts));
-    return;
-  }
-
   const wanted =
     positionals.length > 0
       ? positionals
@@ -62,18 +52,6 @@ function main(): void {
     }
     const commit = resolveCommit(clone, family.matchedCommit);
     const files = listFiles(clone, commit);
-    const waitsOnProblems = missingPaths(
-      commit,
-      files,
-      family.exceptions.flatMap(({ waitsOn }, index) =>
-        waitsOn === undefined
-          ? []
-          : [{ place: `${familyFile(name)}: exceptions[${index}]`, path: waitsOn }],
-      ),
-    );
-    if (waitsOnProblems.length > 0) {
-      throw new Error(waitsOnProblems.join('\n'));
-    }
     const text = `${JSON.stringify(
       buildExtract(family, files, (path) => readFileAt(clone, commit, path)),
       null,

@@ -175,6 +175,8 @@ export interface PopupRoot<Payload = unknown> {
   /** The popup part calls it before its unmount, while the popup is in the document. */
   beforePopupUnmount?: () => void;
   usePortal(keepMounted: () => boolean, inline: boolean): void;
+  /** Asks for a close with the reason `'imperative-action'`. */
+  close: () => void;
   setInstant(instant: string | undefined): void;
   /** Adds an element that can leave in a `<Transition>`: the popup, the backdrop. */
   addLeaving(element: () => Element | null): () => void;
@@ -215,8 +217,6 @@ interface PopupRootModels {
 }
 
 export type PopupRootOptions = {
-  /** The family, for the text of an error. */
-  name: string;
   /** The `instant` state of a change. `interaction` is the input of the change. */
   instantOf?: (open: boolean, reason: string, interaction: InteractionType) => string | undefined;
   /**
@@ -306,6 +306,18 @@ export function pressPopupInstant(open: boolean, reason: string, interaction: In
   return !open && (reason === 'escape-key' || reason === 'none') ? 'dismiss' : undefined;
 }
 
+/**
+ * The `instant` state of a change of a popup that opens on hover: `'focus'` after an open by the
+ * focus, `'dismiss'` after a close by Escape or by a press on the trigger. A change by the hover or
+ * by code removes the value, and each other change keeps it.
+ */
+export function hoverPopupInstant(open: boolean, reason: string, previous: string | undefined) {
+  if (open && reason === 'trigger-focus') return 'focus';
+  if (!open && (reason === 'trigger-press' || reason === 'escape-key')) return 'dismiss';
+  if (reason === 'trigger-hover' || reason === 'imperative-action') return undefined;
+  return previous;
+}
+
 // The mounted roots of each handle, in the order in which they took it, and the last one of them.
 const handleRoots = new WeakMap<
   PopupHandle,
@@ -359,7 +371,7 @@ export class PopupHandle<Payload = unknown> {
 
   /** Closes the popup. With no mounted root, it does nothing. */
   close() {
-    rootOfHandle(this)?.request(false, 'imperative-action', new Event('vase-ui'));
+    rootOfHandle(this)?.close();
   }
 
   /** The popup is open. It is `false` while no root has the handle. */
@@ -654,6 +666,9 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
     request(next, why, event, trigger, input) {
       const entry = trigger ? triggers.find((each) => each.element === trigger) : trigger;
       return change(next, why, event, entry, undefined, input);
+    },
+    close() {
+      root.request(false, 'imperative-action', new Event('vase-ui'));
     },
     openWithPayload(payload, event) {
       return change(true, 'imperative-action', event, null, { value: payload });

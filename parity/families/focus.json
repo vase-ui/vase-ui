@@ -37,13 +37,6 @@
       "reason": "`common/tabbable.test.ts` tests `tabbables` for each kind of control, a `details`, a group of radios, an open shadow root with its slots, and an element that is disabled, inert or hidden. `tabbables` gives no `details` that has no `<summary>` (`VUE-19`). Each browser of the floor has `checkVisibility()` (Baseline Widely available), so `tabbables` has no path for a browser without it. Vase UI has no `getTabbableNearElement`: `nextTabStop` in `popup/focus.ts` finds the tab stop after a trigger."
     },
     {
-      "upstream": "packages/react/src/utils/popups/focus/tabbable.ts",
-      "describe": [],
-      "title": "child",
-      "kind": "not-applicable",
-      "reason": "The row is the call of a function with the name `test` in a source file. It declares no test case."
-    },
-    {
       "upstream": "packages/react/test/popupFocusConformanceTests.tsx",
       "kind": "not-applicable",
       "reason": "The file is a suite that the popup families share. `Dialog.focus.test.ts` tests `initialFocus` and `finalFocus` with each value, the type of the interaction that a function gets, the focus ring after a press and after a key, and the focus after the focused element left the DOM. `Dialog.test.ts` tests the Tab order in a modal dialog, the content outside it and the live regions. `Popover.test.ts` tests the Tab order from the trigger, through the popup and to the element after the trigger. `Menu.focus.test.ts` tests the focus of a menu."

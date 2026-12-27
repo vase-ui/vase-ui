@@ -90,7 +90,7 @@ function actionMembers(part: SurfacePart, file: SurfaceFile): string[] {
       `${file.file}: "${part.name}" has the row "actionsRef", but it has no Actions block and the part "Root" has none. Teach scripts/parity/mapping.ts the form.`,
     );
   }
-  return actions.members;
+  return actions;
 }
 
 function changeState(row: PropRow): string | undefined {
