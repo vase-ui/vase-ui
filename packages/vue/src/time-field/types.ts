@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes } from 'vue';
+import type { HTMLAttributes } from 'vue';
 import type { AsProps } from '../common/element';
 import type {
   DateTimeFieldChangeEventDetails,
@@ -8,8 +8,18 @@ import type {
   DateTimeFieldSegment,
   DateTimeFieldState,
 } from '../common/date-time-field/field';
-import type { DateTimeFieldSegmentState } from '../common/date-time-field/segment';
 import type { TimeValue } from '../common/date-time/temporal';
+
+export type {
+  DateFieldClearProps as TimeFieldClearProps,
+  DateFieldClearState as TimeFieldClearState,
+  DateFieldInputProps as TimeFieldInputProps,
+  DateFieldInputState as TimeFieldInputState,
+  DateFieldLiteralProps as TimeFieldLiteralProps,
+  DateFieldLiteralState as TimeFieldLiteralState,
+  DateFieldSegmentProps as TimeFieldSegmentProps,
+  DateFieldSegmentState as TimeFieldSegmentState,
+} from '../date-field/types';
 
 /** The kinds of value that the field takes and gives back. */
 export type TimeFieldRootValue = TimeValue;
@@ -103,38 +113,3 @@ export interface TimeFieldRootEmits<Value extends TimeFieldRootValue = Temporal.
  * `text`: a separator or the name of a time zone.
  */
 export type TimeFieldInputSegment = DateTimeFieldSegment;
-
-export interface TimeFieldInputState extends TimeFieldRootState {}
-
-export interface TimeFieldInputProps
-  extends AsProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as'> {}
-
-export interface TimeFieldSegmentState extends DateTimeFieldSegmentState {}
-
-// The type of `autocomplete` in `InputHTMLAttributes` is a union that is too large for vue-tsc.
-type SegmentAttributes = Omit<InputHTMLAttributes, 'autocomplete'> & {
-  autocomplete?: string | null | undefined;
-};
-
-export interface TimeFieldSegmentProps extends /* @vue-ignore */ SegmentAttributes {
-  /** The item that the segment edits. The `segment` slot of `TimeField.Input` gives it. */
-  segment: Extract<TimeFieldInputSegment, { editable: true }>;
-}
-
-export interface TimeFieldLiteralState extends TimeFieldRootState {
-  type: 'literal' | 'era' | 'timeZoneName';
-}
-
-export interface TimeFieldLiteralProps
-  extends AsProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as'> {
-  /** The item that the part shows. The `segment` slot of `TimeField.Input` gives it. */
-  segment: Extract<TimeFieldInputSegment, { editable: false }>;
-}
-
-export interface TimeFieldClearState extends TimeFieldRootState {}
-
-export interface TimeFieldClearProps
-  extends AsProps, /* @vue-ignore */ Omit<ButtonHTMLAttributes, 'as' | 'disabled'> {
-  /** The user cannot press the button. It is also disabled while the field is empty. */
-  disabled?: boolean;
-}
