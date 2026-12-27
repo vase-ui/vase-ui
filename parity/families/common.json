@@ -347,9 +347,19 @@
       "reason": "`activeElement` of `common/shadowDom.ts` takes a document only, because each caller has one. A document shows only the host of a closed shadow root. Base UI tests the focus in such a root for `Listbox` and `Password Field`, two previews."
     },
     {
+      "upstream": "packages/utils/src/platform/env.ts",
+      "kind": "not-applicable",
+      "reason": "No part reads a flag for jsdom, so `common/platform.ts` has no group for it."
+    },
+    {
+      "upstream": "packages/utils/src/platform/media-query.ts",
+      "kind": "not-applicable",
+      "reason": "No part has a style for iOS only, so `common/platform.ts` has no query for it."
+    },
+    {
       "upstream": "packages/utils/src/platform/screen-reader.ts",
       "kind": "not-applicable",
-      "reason": "No part has a workaround for one screen reader, so `common/platform/` has no group for it."
+      "reason": "No part has a workaround for one screen reader, so `common/platform.ts` has no group for it."
     }
   ],
   "surfaceAdditions": [],
@@ -374,7 +384,35 @@
       "relation": "merged-into",
       "destination": "packages/vue/src/common/platform.ts",
       "behavior": "The platform namespace gives the flags of the browser engine.",
-      "witness": "packages/vue/src/common/platform/engine.test.ts"
+      "witness": "packages/vue/src/common/platform.test.ts"
+    },
+    {
+      "upstream": "packages/utils/src/platform/engine.ts",
+      "relation": "merged-into",
+      "destination": "packages/vue/src/common/platform.ts",
+      "behavior": "The flags of the browser engine.",
+      "witness": "packages/vue/src/common/platform.test.ts"
+    },
+    {
+      "upstream": "packages/utils/src/platform/os.ts",
+      "relation": "merged-into",
+      "destination": "packages/vue/src/common/platform.ts",
+      "behavior": "The flags of the operating system.",
+      "witness": "packages/vue/src/menu/Menu.test.ts"
+    },
+    {
+      "upstream": "packages/utils/src/platform/parts.ts",
+      "relation": "merged-into",
+      "destination": "packages/vue/src/common/platform.ts",
+      "behavior": "The groups of the platform namespace.",
+      "witness": "packages/vue/src/common/platform.test.ts"
+    },
+    {
+      "upstream": "packages/utils/src/platform/shared.ts",
+      "relation": "merged-into",
+      "destination": "packages/vue/src/common/platform.ts",
+      "behavior": "One read of the user agent and of the platform name for all flags.",
+      "witness": "packages/vue/src/common/platform.test.ts"
     },
     {
       "upstream": "packages/utils/src/useScrollLock.ts",
