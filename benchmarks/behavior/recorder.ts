@@ -6,6 +6,11 @@ export interface ElementSample {
   /** The opacity that the element shows: the product of its opacity and of each ancestor. */
   opacity: number;
   rect: { x: number; y: number; width: number; height: number };
+  /**
+   * An animation or a transition of the element, or of an element that holds it, has less than 2 ms
+   * left.
+   */
+  ending?: boolean;
 }
 
 export interface Frame {
@@ -78,6 +83,18 @@ export function installRecorder(): void {
     return opacity;
   };
 
+  const isEnding = (element: Element): boolean => {
+    for (let node: Element | null = element; node !== null; node = node.parentElement) {
+      for (const animation of node.getAnimations()) {
+        const end = Number(animation.effect?.getComputedTiming().endTime);
+        if (animation.playState === 'running' && end - Number(animation.currentTime) < 2) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
   const sample = (element: Element, opacity: number) => {
     let id = ids.get(element);
     if (id === undefined) {
@@ -90,6 +107,7 @@ export function installRecorder(): void {
       visible: element.isConnected && element.checkVisibility({ visibilityProperty: true }),
       opacity,
       rect: { x, y, width, height },
+      ending: isEnding(element),
     };
   };
 

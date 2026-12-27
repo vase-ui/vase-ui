@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, useAttrs } from 'vue';
+import { computed, mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { usePositioner, usePlacement } from '../popup/placement';
 import { sizeVariables } from '../popup/viewport';
-import { injectPopoverRoot, injectPortal, positionerKey } from './root';
+import { injectPopoverRoot, injectPortal, providePositioner } from './root';
 import type { PopoverPositionerProps, PopoverPositionerState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -38,7 +38,7 @@ const placement = usePlacement(context.root, props, {
   measuring: () => !!context.viewport.value?.measuring,
 });
 usePositioner(context, element, placement.placed);
-provide(positionerKey, placement);
+providePositioner(placement);
 
 const state = computed<PopoverPositionerState>(() => ({
   open: context.root.open,

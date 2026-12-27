@@ -9,8 +9,10 @@ import type { CalendarRootChangeEventDetails } from '../calendar/types';
 import { matches } from '../common/date-time/matchers';
 import { compareDates, isSameDay, toPlainDate, withDate } from '../common/date-time/temporal';
 import type { DateValue } from '../common/date-time/temporal';
+import type { EmitOf } from '../common/emit';
 import type {
   RangeCalendarRootChangeEventDetails,
+  RangeCalendarRootEmits,
   RangeCalendarRootProps,
   RangeCalendarRootValue,
 } from './types';
@@ -51,10 +53,7 @@ function isSameEnd(a: DateValue | null, b: DateValue | null) {
  */
 export function useRange(
   props: RangeCalendarRootProps<DateValue>,
-  emit: {
-    (event: 'valueChange', value: Value, details: RangeCalendarRootChangeEventDetails): void;
-    (event: 'update:modelValue', value: Value): void;
-  },
+  emit: EmitOf<RangeCalendarRootEmits<DateValue>, 'valueChange' | 'update:modelValue'>,
   /** Finds the day of a button of the root, or of an element in it. */
   dayAt: (element: Element | null) => Temporal.PlainDate | null,
 ) {

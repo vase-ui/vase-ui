@@ -3,7 +3,7 @@ import type { Library } from '../scenarios.ts';
 
 /** The result of one case of a check in one run. */
 export interface CaseResult {
-  /** `not-valid` when the frames of the run have a gap above the limit of `samples.ts`. */
+  /** `not-valid` when the frames of the run have a gap above a limit of `samples.ts`. */
   verdict: 'pass' | 'fail' | 'not-valid';
   /** What the run measured, such as `Count 0. Open: dialog 1.` */
   measure: string;

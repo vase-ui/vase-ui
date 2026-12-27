@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, shallowRef, useAttrs, watch } from 'vue';
+import { computed, mergeProps, shallowRef, useAttrs, watch } from 'vue';
 import { addEventListener } from '../common/addEventListener';
 import { createError } from '../common/createError';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerDocument } from '../common/owner';
 import { useTimeout } from '../common/useTimeout';
-import { menuKey } from '../menu/root';
+import { injectMenuIfAny } from '../menu/root';
 import type { VirtualElement } from '../popup/placement';
 import type { ContextMenuTriggerProps, ContextMenuTriggerState } from './types';
 
@@ -23,7 +23,7 @@ const LONG_PRESS = 500;
 // A long press stops when the pointer moves more than this distance.
 const LONG_PRESS_MOVE = 10;
 
-const injected = inject(menuKey, null);
+const injected = injectMenuIfAny();
 if (!injected || injected.kind !== 'context') {
   throw createError(20);
 }

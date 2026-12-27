@@ -308,8 +308,9 @@ A part handles the events that the browser sends. It detects no value that an el
 
 ### Popups
 
-`src/popup` holds what each popup family shares. A popup family writes its parts, its root contract and the rules of its layer. `popover/root.ts` is the model of a root contract.
+`src/popup` holds what each popup family shares. A popup family writes its parts, its root contract and the rules of its layer. `popover/root.ts` is the model of a root contract, and `popupFamily` of `family.ts` connects it to the parts.
 
+- `popupFamily` of `family.ts` makes what a root gives to its parts: the context of the root, the mark of the portal and the placement of the positioner. Popover, Tooltip, Preview Card and Menu call it once in their `root.ts`, with their error codes, and export its functions to their parts. A new family does the same. `useTriggerRoot` gives a trigger the root of its `handle` after the mount of the trigger, or the root around it.
 - `usePopupRoot` of `root.ts` holds the open state of a root: its models, its triggers, the active trigger, the payload, the popup element and the change events. A root calls it in `setup` and gives the result to its parts.
 - `useLayer` of `layer.ts` puts an open root in the stack of open popups. Its rules give what the root does, such as the close on Escape and the trap of the Tab key.
 - A root that can hide the rest of the page calls `useModalLayer` of `modal.ts` in place of `useLayer`. It writes `inert` or `aria-hidden` on the rest of the page and applies the `lockScroll` rule. Another root that can lock the scroll gives its `lockScroll` rule to `useScrollLock`. A family that never hides the page does not import `modal.ts`, so its bundle does not have that code.
@@ -623,7 +624,7 @@ The workspace project `benchmarks` measures the size, the render time and the be
 | `pnpm benchmarks:time --engine <engine> --setup <setups> [--rounds <count>]` | Times the apps of `benchmarks/dist` in a Playwright browser: `chromium`, `firefox` or `webkit`. `<setups>` is a list of `vdom`, `vdom-3.6`, `vapor-interop` and `vapor` with commas, such as `vdom,vdom-3.6,vapor`. `vdom` also times Base UI. In each round, each visit opens the page of each library in each setup once, in a new browser context. The sequence of the pages is random in each visit. The default is 30 rounds. After each round, it writes the samples to the part `time.<engine>.<setup>` of `benchmarks/results.json` for each setup. Run `pnpm benchmarks:build` first. |
 | `pnpm benchmarks:behavior --engine <engine> [--runs <count>] [--group <group>]` | Runs the behavior checks on the behavior apps of `benchmarks/dist` in a Playwright browser: `chromium`, `firefox` or `webkit`. Each case of each check runs `--runs` times, 3 by default, each time in a new browser context. `--group` runs one group, such as `nested-dialogs`. After each group, it writes the part `behavior.<engine>` of `benchmarks/results.json`. Run `pnpm benchmarks:build` first. |
 | `pnpm test:benchmarks` | Tests the statistics, the rounds of a page load that runs out, the behavior samples and both smoke checks. `pnpm lint` runs it. |
-| `pnpm test:benchmarks:browser` | Tests in Chromium that a visit fails when its instances hold no control. The job `smoke` of the workflow `Benchmarks` runs it. |
+| `pnpm test:benchmarks:browser` | Tests in Chromium that a visit fails when its instances hold no control, and that the behavior recorder marks the end of an animation. The job `smoke` of the workflow `Benchmarks` runs it. |
 | `pnpm benchmarks:typecheck` | Runs vue-tsc on the Vue files and tsc on the React files. The job `check` of CI runs it, so a pull request that changes the API of Vase UI also corrects the fixtures. Run `pnpm build` first. |
 
 `pnpm benchmarks:time` gives each library the same input:

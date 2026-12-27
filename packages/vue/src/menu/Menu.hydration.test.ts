@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
+import { Menu } from '@vase-ui/vue/menu';
+import MenuLateTrigger from '../../test/fixtures/MenuLateTrigger.vue';
 import MenuParts from '../../test/fixtures/MenuParts.vue';
-import { hydrate, renderOnServer } from '../../test/render';
+import { hydrate, renderOnServer, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
 const popupOf = (root: ParentNode) => root.querySelector('[role="menu"]');
@@ -52,4 +54,24 @@ describe('server render and hydration', () => {
     await nextTick();
     expect(popupOf(root)).toBe(popup);
   });
+
+  test.each([true, false])(
+    'a trigger with a handle that hydrates after its root, open=%s at that time, hydrates with no message and shows the state of the root',
+    async (open) => {
+      const handle = Menu.createHandle();
+      const gate = Promise.withResolvers<void>();
+      const root = await renderOnServer('MenuLateTrigger');
+      const trigger = root.querySelector('#trigger')!;
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      const exposed = hydrate(MenuLateTrigger, { handle, gate: gate.promise }, root);
+      await settle();
+      expect(handle.isOpen).toBe(true);
+      expect(exposed.trigger).toBe(null);
+      if (!open) handle.close();
+      gate.resolve();
+      await waitFor(() => expect(exposed.trigger?.element).toBe(trigger));
+      await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', String(open)));
+      expect(root.querySelector('#trigger')).toBe(trigger);
+    },
+  );
 });

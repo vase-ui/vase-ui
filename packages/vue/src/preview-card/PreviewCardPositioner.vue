@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, useAttrs } from 'vue';
+import { computed, mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { usePlacement } from '../popup/placement';
 import { sizeVariables } from '../popup/viewport';
 import { lineMiddleware } from './line';
-import { injectPortal, injectPreviewCardRoot, positionerKey } from './root';
+import { injectPortal, injectPreviewCardRoot, providePositioner } from './root';
 import type { PreviewCardPositionerProps, PreviewCardPositionerState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -37,7 +37,7 @@ const placement = usePlacement(context.root, props, {
   insets: () => !!context.viewport.value,
   inline: lineMiddleware(() => context.line),
 });
-provide(positionerKey, placement);
+providePositioner(placement);
 
 const state = computed<PreviewCardPositionerState>(() => ({
   open: context.root.open,
