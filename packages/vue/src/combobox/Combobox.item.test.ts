@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
-import { nextTick } from 'vue';
+import { nextTick, reactive } from 'vue';
 import type { ComboboxRootHighlightEventDetails } from '@vase-ui/vue/combobox';
 import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
 import ComboboxVirtualized from '../../test/fixtures/ComboboxVirtualized.vue';
@@ -136,6 +136,46 @@ describe('a virtualized list', () => {
     await userEvent.hover(item('three'));
     await userEvent.hover(item('four'));
     await waitFor(() => expect(highlights).toEqual([2, 3]));
+  });
+});
+
+describe('`autoHighlight` in a virtualized list', () => {
+  const highlighted = () => document.querySelector('[data-highlighted]')?.textContent?.trim();
+
+  async function mountResults(window: Props = {}) {
+    const highlights: string[] = [];
+    const root = reactive<Props>({
+      autoHighlight: true,
+      filter: null,
+      items: ['one', 'two', 'three'],
+      onItemHighlighted: (value: unknown, details: ComboboxRootHighlightEventDetails) =>
+        highlights.push(`${String(value)} ${details.index}`),
+    });
+    mount(ComboboxVirtualized, { root, ...window });
+    await nextTick();
+    input().focus();
+    await userEvent.keyboard('o');
+    await opened();
+    return { root, highlights };
+  }
+
+  test('the first new result gets the highlight that no user made; a key highlight stays on its item', async () => {
+    const { root } = await mountResults();
+    await waitFor(() => expect(highlighted()).toBe('one'));
+    root.items = ['zero', 'one', 'two', 'three'];
+    await waitFor(() => expect(highlighted()).toBe('zero'));
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(highlighted()).toBe('one'));
+    root.items = ['ten', 'zero', 'one', 'two', 'three'];
+    await waitFor(() => expect(item('ten')).not.toBe(null));
+    await settle();
+    expect(highlighted()).toBe('one');
+  });
+
+  test('a window that starts after the first value gives the event of the first value and highlights no other item', async () => {
+    const { highlights } = await mountResults({ from: 1 });
+    await waitFor(() => expect(highlights).toEqual(['one 0']));
+    expect(highlighted()).toBe(undefined);
   });
 });
 

@@ -584,9 +584,9 @@ export function useListItem(
       if (entry.value) list.onPointerleave(event, entry.value);
     },
     // A screen reader and a touch can give an item the real focus.
-    onFocus() {
+    onFocus(event: FocusEvent) {
       const current = entry.value;
-      if (current && list.highlighted !== current) list.highlight(current, 'none');
+      if (current && list.highlighted !== current) list.highlight(current, 'none', event);
     },
     // The owner keeps the focus at a press (test/measurements/menu.test.ts).
     onMousedown: list.virtual ? (event: MouseEvent) => event.preventDefault() : undefined,

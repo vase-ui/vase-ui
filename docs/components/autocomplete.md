@@ -254,7 +254,7 @@ The `limit` prop sets the largest number of visible items. Use `<Autocomplete.St
 
 ### Auto highlight
 
-The `autoHighlight` prop of `<Autocomplete.Root>` gives the highlight to the first item that matches the typed text. Set it to `"always"` to highlight the first item at more times, such as for an inline list in a dialog. The first item then gets the highlight whenever the open list has items and no item has it. In a `virtualized` list, the first item gets the highlight only at the open and after a typed text.
+The `autoHighlight` prop of `<Autocomplete.Root>` gives the highlight to the first item that matches the typed text. The first item of new results, such as the answer of a server, gets it too, until a key or the pointer highlights an item. That item then keeps the highlight. Set it to `"always"` to highlight the first item at more times, such as for an inline list in a dialog. The first item then gets the highlight whenever the open list has items and no item has it. In a `virtualized` list, this starts only at the open and after a typed text.
 
 Use it with the `keepHighlight` and `highlightItemOnHover` props to set the highlight for the pointer.
 

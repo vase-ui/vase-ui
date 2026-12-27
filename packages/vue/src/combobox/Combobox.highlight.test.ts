@@ -52,6 +52,22 @@ async function closed() {
   await waitFor(() => expect(popup()).toBe(null));
 }
 
+test('a pointer that moves from an item to an element in the next item gives no event of no item', async () => {
+  const log: string[] = [];
+  mount(ComboboxParts, {
+    items: ['apple', 'banana'],
+    root: logHighlights(log, { defaultOpen: true }),
+  });
+  await opened();
+  const icon = item('banana').appendChild(document.createElement('span'));
+  icon.textContent = '✓';
+  await userEvent.hover(item('apple'));
+  await expectHighlight('apple');
+  await userEvent.hover(icon);
+  await waitFor(() => expect(item('banana')).toHaveAttribute('data-highlighted'));
+  expect(log).toEqual(['apple 0 pointer', 'banana 1 pointer']);
+});
+
 describe('an inline list with a value', () => {
   test('the selected item has the highlight at the mount, and the list scrolls to it', async () => {
     const scroll = spyScroll();
