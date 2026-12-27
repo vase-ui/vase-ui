@@ -10,11 +10,11 @@ type Props = Record<string, unknown>;
 // `descriptionText` and `actionText` give the default slots. `teleportedInput` gives the
 // description an input in a `<Teleport>` to the body. `secondTitle` adds a second title after the
 // first. `menu` adds a menu before the close button, with an item that closes the toast. With
-// `menuLeave`, its popup leaves with the classes of the transition `toast-menu`. `withoutViewport`
-// unmounts the viewport, and the provider stays. `withoutRoots` unmounts the roots, and the
-// viewport stays. `withoutLabels` unmounts the titles and the description. `copies` gives each root
-// a copy of its toast object. `keyedByUpdate` puts `updateKey` in the key of each root, so that a
-// root mounts again at each update.
+// `menuLeave`, its popup leaves with the classes of the transition `toast-menu`. With `menuKept`,
+// its popup stays mounted. `withoutViewport` unmounts the viewport, and the provider stays.
+// `withoutRoots` unmounts the roots, and the viewport stays. `withoutLabels` unmounts the titles
+// and the description. `copies` gives each root a copy of its toast object. `keyedByUpdate` puts
+// `updateKey` in the key of each root, so that a root mounts again at each update.
 defineProps({
   keyedByUpdate: Boolean,
   withoutViewport: Boolean,
@@ -32,6 +32,7 @@ defineProps({
   secondTitle: Boolean,
   menu: Boolean,
   menuLeave: Boolean,
+  menuKept: Boolean,
   action: Object as PropType<Props>,
   actionText: String,
   close: Object as PropType<Props>,
@@ -73,7 +74,7 @@ defineExpose({ manager });
           </Toast.Action>
           <Menu.Root v-if="menu">
             <Menu.Trigger>Remind me later</Menu.Trigger>
-            <Menu.Portal>
+            <Menu.Portal :keep-mounted="menuKept">
               <Menu.Positioner>
                 <Transition name="toast-menu" :css="menuLeave">
                   <Menu.Popup>

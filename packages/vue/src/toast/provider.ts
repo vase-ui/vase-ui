@@ -17,7 +17,7 @@ import {
 import { addEventListener } from '../common/addEventListener';
 import { createError } from '../common/createError';
 import { mergeCleanups } from '../common/mergeCleanups';
-import { activeElement, contains, parentElementOrShadowRoot } from '../common/shadowDom';
+import { activeElement, closest, contains, parentElementOrShadowRoot } from '../common/shadowDom';
 import { closedToasts, focusAs } from '../popup/focus';
 import { shadowRootsOf, toastElements, toastPortalMoved } from '../popup/layer';
 import type { PortalTarget } from '../popup/portal';
@@ -602,9 +602,10 @@ export function useToastProvider(
       return !!holder && focusRecord(holder[1], leaving);
     },
     forgetEntry() {
-      // An element that left the document with the focus, such as an item of a closed menu, keeps the
-      // elements before it.
-      if (focusRecords.get('')?.[0]?.isConnected) focusRecords.set('', []);
+      // A popup that closes is `inert` or leaves the document, and an element in it then loses the
+      // focus. The elements before it stay.
+      const last = focusRecords.get('')?.[0];
+      if (last?.isConnected && !closest(last, '[inert]')) focusRecords.set('', []);
     },
   };
   provide(providerKey, context);

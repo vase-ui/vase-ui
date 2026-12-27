@@ -440,9 +440,12 @@ describe('a popup that a toast opened', () => {
   });
 
   describe.each([
-    { leave: 'no leave animation', menuLeave: false },
-    { leave: 'a leave animation', menuLeave: true },
-  ])('a menu with $leave that Escape closed', ({ menuLeave }) => {
+    { popup: 'no leave animation', props: {} },
+    { popup: 'a leave animation', props: { menuLeave: true } },
+    { popup: '`keepMounted`', props: { menuKept: true } },
+  ])('a menu with $popup that Escape closed', ({ props }) => {
+    const shownMenu = () => document.querySelector('[role="menu"]:not([hidden])');
+
     test.each([
       { from: 'toast-before', by: 'a press', close: '`Toast.Close`' },
       { from: 'toast-before', by: 'a key', close: '`Toast.Close`' },
@@ -455,21 +458,21 @@ describe('a popup that a toast opened', () => {
         style(
           '.toast-menu-leave-active { transition: opacity 100ms } .toast-menu-leave-to { opacity: 0 }',
         );
-        const { manager } = await mountToasts({ list: { menu: true, menuLeave } });
+        const { manager } = await mountToasts({ list: { menu: true, ...props } });
         await added(manager, { id: 'a', title: 'a' });
         byId('toast-before').focus();
         if (from === 'no element') byId('toast-before').blur();
         await openMenu(by);
         await userEvent.keyboard('{Escape}');
         await waitFor(() => expect(document.activeElement).toBe(triggerOf('a')));
-        await waitFor(() => expect(document.querySelector('[role="menu"]')).toBe(null));
+        await waitFor(() => expect(shownMenu()).toBe(null));
         if (close === 'the menu item') {
           await openMenu(by);
           await chooseItem(by);
         } else if (by === 'a press') await userEvent.click(closeOf('a'));
         else await userEvent.keyboard('{Tab}{Enter}');
         await waitFor(() => expect(toastRoot('a')).toBe(null));
-        await waitFor(() => expect(document.querySelector('[role="menu"]')).toBe(null));
+        await waitFor(() => expect(shownMenu()).toBe(null));
         expect(document.activeElement).toBe(document.getElementById(from) ?? document.body);
       },
     );
