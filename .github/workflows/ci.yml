@@ -67,7 +67,6 @@ jobs:
       - run: pnpm parity:check
       - run: pnpm docs:typecheck
       - run: pnpm benchmarks:typecheck
-      - run: pnpm docs:build
 
   # CONTRIBUTING.md, "Pull requests", gives the form of a title. On a pull request, this job reads
   # the title. In the merge queue, it reads the first line of each commit that the queue adds to
@@ -271,9 +270,8 @@ jobs:
       - name: Test hero demos in three browsers
         run: pnpm --filter @vase-ui/vite-fixture test:published:heroes
 
-  # This job builds the package and the site again, beside `check`, so that `check` does not take
-  # longer. Then it runs axe-core on each page of the built site, it checks the focus of the search
-  # box, and it checks the backdrops of the demos with the style sheets of iOS.
+  # This job builds the site. Then it runs axe-core on each page of the built site, it checks the
+  # focus of the search box, and it checks the backdrops of the demos with the style sheets of iOS.
   docs-axe:
     runs-on: ubuntu-latest
     container:
@@ -334,7 +332,7 @@ jobs:
             17/17,
           ]
         include:
-          - project: chromium
+          - project: node
     steps: &vue-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -346,11 +344,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm install:vue-3.6
-      - if: ${{ matrix.project == 'chromium' }}
-        uses: ./.github/actions/vitest
-        with:
-          project: node
-      - if: ${{ matrix.project == 'chromium' }}
+      - if: ${{ matrix.project == 'node' }}
         uses: ./.github/actions/vitest
         with:
           project: vapor-node

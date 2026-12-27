@@ -434,7 +434,7 @@ for (const tag of ['TypesSample.createHandle', 'TypesSample']) {
   });
 }
 
-const read = createApiReferenceReader(REPOSITORY_ROOT);
+const read = createApiReferenceReader(REPOSITORY_ROOT, { cache: true });
 
 const COMBOBOX_ROOT_MEMBERS = ['close', 'element', 'inputElement'];
 
