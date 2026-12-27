@@ -106,9 +106,8 @@ export function inDocumentOrder<T>(
 }
 
 /**
- * The first of `entries` whose element CSS shows in `root`, else the first one. A `root` that CSS
- * hides, such as a group in a closed popup, hides none of them: only the styles from the element up
- * to `root` count.
+ * The first of `entries` whose element CSS shows in `root`, else the first one. In a `root` that CSS
+ * hides, such as a group in a closed popup, it is the one that shows when `root` shows.
  */
 export function firstShown<T>(
   entries: readonly T[],
@@ -118,7 +117,11 @@ export function firstShown<T>(
   return entries.find((entry) => !isHiddenIn(elementOf(entry), root)) ?? entries[0];
 }
 
-function isHiddenIn(element: Element, root: Element | null) {
+/**
+ * Whether CSS hides `element` in `root`. Only the styles from `element` up to `root` count, so a
+ * `root` that CSS hides hides no element.
+ */
+export function isHiddenIn(element: Element, root: Element | null) {
   const styleOf = (node: Element) => ownerWindow(node).getComputedStyle(node);
   // An element inherits `visibility`, and not `display`.
   if (styleOf(element).visibility !== 'visible' && root && styleOf(root).visibility === 'visible') {

@@ -3,7 +3,13 @@
 // check accepts `(value: ('a' | 'b')[]) => void`.
 import { computed, inject, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
 import { arrowKeyTarget } from '../common/arrowKeyTarget';
-import { byDocumentOrder, firstShown, useElement, type ElementSlotProps } from '../common/element';
+import {
+  byDocumentOrder,
+  firstShown,
+  isHiddenIn,
+  useElement,
+  type ElementSlotProps,
+} from '../common/element';
 import { useModel } from '../common/model';
 import { ownerWindow } from '../common/owner';
 import { useInDisabledFieldset } from '../fieldset/part';
@@ -128,8 +134,10 @@ function onFocusin(event: FocusEvent) {
 function onKeydown(event: KeyboardEvent) {
   const current = toggles.find((toggle) => toggle.element === event.target);
   if (!current || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
-  const enabled = togglesInOrder((toggle) => !toggle.disabled).map((toggle) => toggle.element);
   const group = event.currentTarget as HTMLElement;
+  const enabled = togglesInOrder(
+    (toggle) => !toggle.disabled && !isHiddenIn(toggle.element, group),
+  ).map((toggle) => toggle.element);
   // A focused toggle can be disabled, and the keys still move on from it.
   const next =
     event.key === 'Home'

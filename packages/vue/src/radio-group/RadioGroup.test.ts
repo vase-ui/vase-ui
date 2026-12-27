@@ -211,6 +211,31 @@ describe('the keyboard', () => {
     },
   );
 
+  test.each(['display: none', 'visibility: hidden'])(
+    'the arrow keys skip a radio with `%s`, in each direction and across each end, and never select it',
+    async (style) => {
+      const log: string[] = [];
+      const { radio, checked, focused } = await mountGroup({
+        group: groupModel(log, 'b'),
+        items: ['a', 'b', 'c', 'd', 'e'].map((key) => ({
+          key,
+          attrs: 'ace'.includes(key) ? { style } : {},
+        })),
+      });
+      radio('b').focus();
+      const steps: string[] = [];
+      for (const key of ['{ArrowDown}', '{ArrowDown}', '{ArrowUp}', '{ArrowUp}']) {
+        await userEvent.keyboard(key);
+        await nextTick();
+        steps.push(`${focused()}:${checked()}`);
+      }
+      expect(steps).toEqual(['d:d', 'b:b', 'd:d', 'b:b']);
+      expect(log.filter((entry) => entry.startsWith('valueChange'))).toEqual(
+        ['d', 'b', 'd', 'b'].map((value) => `valueChange ${value}`),
+      );
+    },
+  );
+
   test('with Shift, an arrow key moves the focus and selects, as with no modifier', async () => {
     const { radio, checked, focused } = await mountGroup({ items: choices('ssd', 'hdd') });
     radio('ssd').focus();
