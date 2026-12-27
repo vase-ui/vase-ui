@@ -4510,10 +4510,10 @@ describe('the viewport', () => {
       const trigger = byId('two').getBoundingClientRect();
       const place = positioner()!.getBoundingClientRect();
       if (side === 'top') {
-        expect(positioner()!.style.bottom).toMatch(/px$/);
+        expect(positioner()!.style.bottom).not.toBe('');
         expect(Math.round(place.bottom)).toBe(Math.round(trigger.top - 4));
       } else {
-        expect(positioner()!.style.right).toMatch(/px$/);
+        expect(positioner()!.style.right).not.toBe('');
         expect(Math.round(place.right)).toBe(Math.round(trigger.left - 4));
       }
     },

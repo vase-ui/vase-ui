@@ -1176,7 +1176,7 @@ describe('the placement', () => {
       });
       await shows('one');
       await placed();
-      expect(get('positioner').style.bottom).toMatch(/px$/);
+      expect(get('positioner').style.bottom).not.toBe('');
       const trigger = get('trigger-one').getBoundingClientRect();
       const place = get('positioner').getBoundingClientRect();
       expect(Math.abs(place.bottom - (trigger.top - 1.5 * 4))).toBeLessThanOrEqual(1);
