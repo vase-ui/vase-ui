@@ -165,7 +165,7 @@ export function useToastProvider(
   /**
    * For each toast with `initialFocus` that took the focus: the element that had the focus before,
    * then the record of the toast whose root held that element. An element outside the toasts that
-   * gets the focus later replaces each record.
+   * gets the focus later comes first in each record.
    */
   const focusRecords = new Map<string, Element[]>();
   let running = false;
@@ -460,7 +460,10 @@ export function useToastProvider(
     const onFocusin = () => {
       const active = activeElement(doc);
       if (!active || [...toastElements].some((toasts) => contains(toasts, active))) return;
-      for (const id of focusRecords.keys()) focusRecords.set(id, [active]);
+      for (const [id, record] of focusRecords) {
+        const earlier = record.filter((each) => each !== active && each.isConnected);
+        focusRecords.set(id, [active, ...earlier]);
+      }
     };
     // The document gets no `focusin` for a move between two elements of one shadow root.
     return mergeCleanups(

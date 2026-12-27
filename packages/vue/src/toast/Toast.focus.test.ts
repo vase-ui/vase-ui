@@ -359,6 +359,20 @@ describe('a move of the focus after the show', () => {
     },
   );
 
+  test('to a menu in the toast gives the focus back to the element that had it before the show', async () => {
+    const { manager } = await mountToasts({ list: { menu: true } });
+    byId('toast-before').focus();
+    await addedWithFocus(manager, 'a');
+    const trigger = toastRoot('a')!.querySelector('[aria-haspopup="menu"]')!;
+    await userEvent.click(trigger);
+    await waitFor(() => expect(document.activeElement!.closest('[role="menu"]')).not.toBe(null));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    await userEvent.click(closeOf('a'));
+    expect(manager.toasts.value).toEqual([]);
+    expect(document.activeElement).toBe(byId('toast-before'));
+  });
+
   test('a close gives the focus back to a field in the shadow root of the toasts', async () => {
     const host = document.body.appendChild(document.createElement('div'));
     onTestFinished(() => host.remove());
