@@ -1,5 +1,111 @@
 # Changelog
 
+## 2026.12.10
+
+Matches Base UI 1.10.0 (commit `37df60d9`). 2026.12.9 matched Base UI 1.9.0, with later changes. Base UI 1.10.0 also has three previews: Listbox, Password Field and the filter of Select. Vase UI does not have them, because the API of a preview can change. ([#988](https://github.com/vase-ui/vase-ui/pull/988), [#1001](https://github.com/vase-ui/vase-ui/pull/1001), [#1003](https://github.com/vase-ui/vase-ui/pull/1003), [#1005](https://github.com/vase-ui/vase-ui/pull/1005))
+
+### Changed
+
+Read these first. Each one can need a change in your app or in its tests.
+
+- **Vapor**: the Vapor parts need Vue 3.6.0-rc.21 or later. The default parts still need Vue 3.5.46 or later. ([#977](https://github.com/vase-ui/vase-ui/pull/977))
+- **Scroll Area**: `ScrollArea.Content` sets the four `--scroll-area-overflow-*` variables to `initial`, so the elements in it do not inherit them. If an element in the content reads one, set that variable to `inherit` on `ScrollArea.Content`. An `inherit` on the element alone, as the page of 2026.12.9 showed, no longer has an effect. A style on the viewport or on a scrollbar needs no change. ([#997](https://github.com/vase-ui/vase-ui/pull/997))
+- **CSP Provider**: with `disableStyleElements`, replace the rules of Scroll Area in your style sheet with the [new rules](https://vase-ui.com/utils/csp-provider), and put them at the start. Without them, the scrollbar stays hidden, but the scroll does not get faster. ([#997](https://github.com/vase-ui/vase-ui/pull/997))
+- **Errors**: the text of a development error starts with `Vase UI error #N:`, where `N` is its code. In 2026.12.9, it started with `Vase UI:`. This breaks only a test that compares the text. Warnings keep `Vase UI:`. ([#986](https://github.com/vase-ui/vase-ui/pull/986))
+- **Popups with a `Viewport` part**: they stand on whole device pixels, so their text is sharp. On the sides `top` and `left`, the `bottom` and `right` of the positioner are `calc(100% - Npx)`, not a number of pixels. This breaks only code that reads these inline styles. With `positionMethod: 'fixed'`, a pinch zoom no longer moves such a popup away from its anchor. A scroll does not move an open popup by one device pixel. ([#1000](https://github.com/vase-ui/vase-ui/pull/1000))
+- **Labels**: a part gets its name from the `id` that the element of its label, title or description has. The same is true for a tab and its panel. With the `element` slot or `as`, that `id` can differ from the one that the part gives. In 2026.12.9, `aria-labelledby`, `aria-describedby` and `aria-controls` then named an `id` that no element had. An element with no `id` now has no reference. ([#992](https://github.com/vase-ui/vase-ui/pull/992))
+- **Menu, Select and Combobox**: after a press on a trigger that then leaves the DOM, the close gives the focus to no element. An example is a menu item that deletes the row of its menu. In 2026.12.9, the focus went to the element that had it before the press. To choose the element, use `finalFocus`. If a `mousedown` listener on the trigger prevents the default, the focus still goes back to the element that kept it. ([#1003](https://github.com/vase-ui/vase-ui/pull/1003))
+- **Filterable Menu**: `Menu.Input` has the name `search` and belongs to no form. The form around the menu does not get the query, and Enter does not submit it. ([#996](https://github.com/vase-ui/vase-ui/pull/996))
+
+### Added
+
+- `DateField`, `TimeField`, `DatePicker`, `DateRangePicker` and `TimePicker` send `valueCommitted` one time when the user ends an entry: the focus leaves the part, Enter, a pick in the popup, a press on `Clear` or a fill of the browser. Save the value there. `update:modelValue` comes at each digit that completes a date, so a typed 2027 also gives the years 2, 20 and 202. A partial entry commits nothing. ([#979](https://github.com/vase-ui/vase-ui/pull/979), [#1002](https://github.com/vase-ui/vase-ui/pull/1002))
+- `Select.Root` sends `itemHighlighted`, with the types `Select.Root.HighlightEventReason` and `Select.Root.HighlightEventDetails`. ([#1005](https://github.com/vase-ui/vase-ui/pull/1005))
+- `data-instant` tells a style to skip the animation of a popup. The popup and the positioner of `Select`, `Combobox` and `Autocomplete` have it, and their `state` has `instant`. The positioners of `Menu`, `ContextMenu`, `Popover`, `Tooltip` and `PreviewCard` have it too. `Menu` and `ContextMenu` now also give `click` for an arrow key that opens a menu and for a key on an item, and `dismiss` for an arrow key that closes a submenu. ([#989](https://github.com/vase-ui/vase-ui/pull/989), [#1003](https://github.com/vase-ui/vase-ui/pull/1003))
+- The popup and the positioner of a submenu have `data-nested`. ([#996](https://github.com/vase-ui/vase-ui/pull/996))
+
+### Fixed
+
+**Popups**
+
+- A popup with no `anchor` opens when its trigger leaves the DOM in the update of the open, as with `<Popover.Trigger v-if="!open">`. `Popover`, `Menu`, `Select` and `Combobox` open at the place of the trigger and take the focus. In 2026.12.9, the popup was invisible, and a modal one blocked the page. `Tooltip` and `PreviewCard` close. After a trigger left, a new `side`, `align` or `sideOffset` moves the popup from the place of the trigger, not from the corner of the page. ([#1010](https://github.com/vase-ui/vase-ui/pull/1010))
+- A fast mouse press on macOS opens a popup in WebKit and Firefox as each other press does. In 2026.12.9, it could count as a press of a screen reader. A menu then opened with its first item highlighted, and a `Combobox.Trigger` beside the input opened nothing. ([#982](https://github.com/vase-ui/vase-ui/pull/982))
+- A popup that covers the edge of its trigger stays open while the pointer crosses another trigger on its way to the popup. An example is a submenu with a negative `sideOffset`. In 2026.12.9, that other trigger opened its popup. ([#1008](https://github.com/vase-ui/vase-ui/pull/1008))
+- A CSS `zoom` on `<html>` or `<body>` does not move a popup away from its anchor. This needs a browser with `Element.currentCSSZoom`. The package requires Floating UI 1.8.1. ([#980](https://github.com/vase-ui/vase-ui/pull/980))
+- `initialFocus` and `finalFocus` take an element with no "Invalid prop" warning of Vue in development. ([#1007](https://github.com/vase-ui/vase-ui/pull/1007))
+- After a close by the parent, a `finalFocus` function does not get the interaction type of an earlier close. A mouse or pen press that the browser cancels closes no popup. A modal popup reads `aria-live="OFF"` as `off`. ([#1003](https://github.com/vase-ui/vase-ui/pull/1003))
+- `Popover`: when the focused element leaves the popup, the popup gets the focus. In 2026.12.9, no element had it. ([#1003](https://github.com/vase-ui/vase-ui/pull/1003))
+- `Tooltip`: a new `timeout` of `Tooltip.Provider` also applies directly after a close. An open tooltip that moves to a trigger of another provider is in the group of that provider. ([#1003](https://github.com/vase-ui/vase-ui/pull/1003), [#991](https://github.com/vase-ui/vase-ui/pull/991))
+
+**Select, Combobox and Autocomplete**
+
+- `Select` keeps its value when a refetch gives its items new objects or new elements. In 2026.12.9, the value became `null`, or `[]` with `multiple`. For object values that you can fetch again, pass `isItemEqualToValue`. Without it, the value stays, but no item shows as selected, and with `multiple`, a press on the item adds it a second time. ([#987](https://github.com/vase-ui/vase-ui/pull/987), [#999](https://github.com/vase-ui/vase-ui/pull/999))
+- `Select`: an item that comes to the value of an open list gets the highlight. ([#987](https://github.com/vase-ui/vase-ui/pull/987))
+- `Combobox` and `Autocomplete`: with `autoHighlight`, the first of the new results has the highlight, until a key or the pointer highlights an item. In 2026.12.9, the highlight stayed on the old first match, so Enter took the wrong item. ([#998](https://github.com/vase-ui/vase-ui/pull/998))
+- `Combobox` and `Autocomplete`: a highlight of the user stays on its item, or on an equal value, when the items change. ([#1005](https://github.com/vase-ui/vase-ui/pull/1005))
+- `Combobox` and `Autocomplete`: a press on an icon in an `InputGroup` or `Chips` that has a tab stop gives the focus to the input. ([#998](https://github.com/vase-ui/vase-ui/pull/998))
+- `itemHighlighted` of `Combobox`, `Autocomplete`, `Menu` and `ContextMenu` has the `FocusEvent` when an item takes the real focus. ([#998](https://github.com/vase-ui/vase-ui/pull/998))
+
+**Menu and Menubar**
+
+- With `keepMounted`, a filterable menu keeps its query and its items until the CSS transition or animation of its leave ends. In 2026.12.9, the query emptied at the close, so the items changed while the popup left. A menu that never opened, or whose close was cancelled, sends no `valueChange` with the reason `popup-close` at its unmount. ([#996](https://github.com/vase-ui/vase-ui/pull/996))
+- After a pointer opens a filterable menu, `Menu.Input` keeps `data-highlighted` until a key or typed text highlights an item. A press beside the items keeps the focus in the input. In a horizontal list, Down opens a submenu from each place of the caret. ([#996](https://github.com/vase-ui/vase-ui/pull/996), [#1005](https://github.com/vase-ui/vase-ui/pull/1005))
+- A menu that mounts open is the open menu of its menubar or its parent menu, so another menu closes it. A menu that unmounts while it is open leaves no open menu in its bar. ([#1003](https://github.com/vase-ui/vase-ui/pull/1003))
+- A dialog with no portal in a submenu gets its own keys. In 2026.12.9, the menu took them. ([#991](https://github.com/vase-ui/vase-ui/pull/991))
+
+**Toast**
+
+- When the last toast closes, the focus goes back to the element that had it before. In 2026.12.9, it stayed on the empty viewport, unless F6 had moved it there. If that element cannot take the focus, no element has it, and the next Tab goes on from the place of the viewport. ([#981](https://github.com/vase-ui/vase-ui/pull/981))
+- A press, a swipe or the timer that closes a toast gives the focus back to the element that had it, also while other toasts are open. A key that closes a toast moves the focus to the next toast. For a call of `close(id)`, the last input of the user decides. ([#1001](https://github.com/vase-ui/vase-ui/pull/1001), [#1006](https://github.com/vase-ui/vase-ui/pull/1006))
+- Shift+Tab into the viewport goes on to the last toast, and Tab to the first one. This now includes a focus that comes from outside the page, from a frame or from a press on plain text. ([#985](https://github.com/vase-ui/vase-ui/pull/985))
+
+**Number Field**
+
+- The field reads the whole text of a number or refuses it. In 2026.12.9, a pasted `1 234,56` in `de-DE` gave 1, and so did `1,234` in `en-US` with `useGrouping: false`. They now give 1234.56 and 1234. `0.5` in `de-DE` gives 0.5, not 5. A space between groups of three digits is a group sign in each locale. Text that is not one number does not change the value. Examples are `12€50`, which a field with a EUR format read as 1250 in 2026.12.9, and `10 20` in `en-US`, which gave 10. A locale that groups with a space, such as `fr-FR`, still reads `10 20` as 1020. ([#993](https://github.com/vase-ui/vase-ui/pull/993))
+- A step adds decimal numbers. With `min` 0, `step` 0.01 and `snapOnStep`, a step up from 16384 gives 16384.01. In 2026.12.9, it did nothing. A step also keeps small digits: 0.1000000000000001 and a step of 0.1 give 0.2000000000000001, not 0.2. ([#993](https://github.com/vase-ui/vase-ui/pull/993), [#1005](https://github.com/vase-ui/vase-ui/pull/1005))
+
+**Drawer**
+
+- A fast flick on `Drawer.SwipeArea` opens the drawer. A touch opens it after 6 px, so a tap opens nothing. A drag that goes more across the axis than along it opens nothing. ([#994](https://github.com/vase-ui/vase-ui/pull/994))
+- A touch in a scroller that goes from right to left, in reverse or with a `zoom` moves the drawer only at the edge of the scroller. ([#994](https://github.com/vase-ui/vase-ui/pull/994))
+- Of snap points that are at most 1 px apart, only the ones that a later point replaces go. So 102, 101 and 100 px give 102 and 100. In 2026.12.9, only 100 stayed. ([#994](https://github.com/vase-ui/vase-ui/pull/994))
+
+**Groups, toolbars and checkboxes**
+
+- `CheckboxGroup`: a press on the parent checkbox gives back the mixed value that the app set. In 2026.12.9, it gave back only the first value or a value that a press on a child made. The cycle also goes on when the app changes the value that a press asked for. ([#991](https://github.com/vase-ui/vase-ui/pull/991), [#1005](https://github.com/vase-ui/vase-ui/pull/1005))
+- `RadioGroup` and `ToggleGroup`: the focused item keeps the tab stop, so Shift+Tab leaves the group, also when the app changes the value of the radio group. ([#1005](https://github.com/vase-ui/vase-ui/pull/1005))
+- `RadioGroup`, `ToggleGroup`, `Toolbar` and `Menubar`: Tab reaches the group also when CSS hides its first item. The arrow keys of `RadioGroup` and `ToggleGroup` skip a hidden item. ([#1001](https://github.com/vase-ui/vase-ui/pull/1001))
+- `Toolbar`: an item that takes the focus at its mount has the tab stop. ([#991](https://github.com/vase-ui/vase-ui/pull/991))
+- `Checkbox` and `Switch`: an `aria-label` wins over a field label that is not a `<label>`. ([#991](https://github.com/vase-ui/vase-ui/pull/991))
+
+**Calendar**
+
+- A scoped style, `v-show` and `<Transition>` work on `Calendar.Caption`, `Calendar.Weekday` and `Calendar.ViewTrigger` in a production build. ([#978](https://github.com/vase-ui/vase-ui/pull/978))
+
+**Tests of your app**
+
+- The first example of each component mounts and takes input with no exception and no Vue warning in jsdom 31.3 and in happy-dom 21.0. In 2026.12.9, most popups, the tabs, the toasts, the scroll area and other parts gave an exception in jsdom. `Resizable` needs a real layout: its handle moves nothing in jsdom, and some layouts give a warning about a size of `NaN` in happy-dom. ([#1004](https://github.com/vase-ui/vase-ui/pull/1004))
+
+### Performance
+
+- `ScrollArea` with 5,000 elements in `ScrollArea.Content`: the time of one scroll fell from 6.03 to 0.07 ms in WebKit, from 1.34 to 0.02 ms in Chromium and from 1.40 to 0.05 ms in Firefox. A mount under `content-visibility: hidden` reads no size. ([#997](https://github.com/vase-ui/vase-ui/pull/997))
+- `Select` with 300 items: an open renders at most two items, and a close renders none. In 2026.12.9, each one rendered all 300. ([#999](https://github.com/vase-ui/vase-ui/pull/999))
+- `Menu` with 300 items: a close renders one item, not 300. ([#996](https://github.com/vase-ui/vase-ui/pull/996))
+- The counts of `Select` and `Menu` do not apply to items in the `element` slot of the popup.
+
+### Size
+
+The first two rows give the package size. The unpacked package includes the Vapor sources. The last three rows sum the default public entries, each built with Vue as an external module. These sums exclude the Vapor build. One bundler built both columns, so the sums of 2026.12.9 differ from its own section.
+
+| Measure                  | 2026.12.9 (B) | 2026.12.10 (B) |
+| ------------------------ | ------------: | -------------: |
+| Packed                   |     1,013,801 |      1,025,143 |
+| Unpacked                 |     4,835,615 |      4,879,570 |
+| Vapor sources (unpacked) |     2,379,753 |      2,422,411 |
+| Raw                      |     2,367,057 |      2,390,099 |
+| gzip                     |       780,724 |        792,306 |
+| Brotli                   |       679,676 |        689,259 |
+
 ## 2026.12.9
 
 Same Base UI release and commit as 2026.12.8.
