@@ -373,7 +373,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `d87
 
 ## Floating UI
 
-The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/floating-ui) at commit `6fb67097097b4df8e90fbb7177ac66ce2371b891`. Base UI ported its popup modules from Floating UI.
+The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/floating-ui) at commit `267c995f139f2beabf9d38a2e3c5fa2f02ddaddd`. Base UI ported its popup modules from Floating UI.
 
 - [atomiks](https://github.com/atomiks)
 - [Federico Zivolo](https://github.com/FezVrasta)
@@ -396,6 +396,7 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [Seungjae](https://github.com/YanZisuka)
 - [Alexander Roidl](https://github.com/alexanderroidl)
 - [Alex Smirnov](https://github.com/AlexFSmirnov)
+- [Arnav Sharma](https://github.com/arnavsharma93)
 - [Takeru Chuganji](https://github.com/chuganzy)
 - [YuChao Liang](https://github.com/cuyl)
 - Gilles Yvetot
@@ -417,7 +418,6 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [Allex](https://github.com/allex)
 - [Mateusz Burzyński](https://github.com/Andarist)
 - [andreas](https://github.com/andreasvirkus)
-- [Arnav Sharma](https://github.com/arnavsharma93)
 - [Arya Asemanfar](https://github.com/arya)
 - [atlas-Fox](https://github.com/atlas-Fox)
 - [Aviv Nakar](https://github.com/aviv-skillset)
@@ -425,6 +425,7 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [Ayu](https://github.com/ayuhito)
 - [Sung Jeon](https://github.com/BasixKOR)
 - [Baylor Paul](https://github.com/baylorpaul)
+- [Belal Embaby](https://github.com/Bembaby)
 - [Benjamin Kroeger](https://github.com/benkroeger)
 - [Ben McCann](https://github.com/benmccann)
 - [Ben van Enckevort](https://github.com/benvan)
@@ -449,7 +450,9 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [Eduardo Olmedo](https://github.com/EduardoDevOlmedo)
 - [Nick Ribal](https://github.com/elektronik2k5)
 - [eps1lon](https://github.com/eps1lon)
+- [Esteve Castells](https://github.com/estevecastells)
 - [fffed](https://github.com/fffed)
+- [Emir Togolokov](https://github.com/FullStraing)
 - [Gu Xiang](https://github.com/gavinxgu)
 - [Geeth Gunnampalli](https://github.com/geeth24)
 - [Guillaume Lecomte](https://github.com/guillaume86)
@@ -477,6 +480,7 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - ktmouk
 - [ling1726](https://github.com/ling1726)
 - [lio-mengxiang](https://github.com/lio-mengxiang)
+- [Siyan Zhao](https://github.com/loaff123)
 - [Laurie Poulter](https://github.com/lpoulter)
 - [Ludovic Thomas](https://github.com/ludovicthomas)
 - [Mads](https://github.com/maesse)
@@ -502,6 +506,7 @@ The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/flo
 - [Sameer Deolalikar](https://github.com/sameerdeolalikar)
 - [sandstrom](https://github.com/sandstrom)
 - [Sarabjit Singh](https://github.com/sarabjxt)
+- [Sebastian Danielsson](https://github.com/sebdanielsson)
 - [Checo](https://github.com/sergioperezcheco)
 - [Serhii Fedotov](https://github.com/serhii-fedotov1)
 - [Roland](https://github.com/shlroland)
