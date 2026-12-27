@@ -27,6 +27,9 @@ export interface ListItem {
   readonly label: string | undefined;
   /** The part does no action. The item keeps the highlight. */
   readonly disabled: boolean;
+  /** The `value` and the `index` props of a Combobox item. */
+  readonly value?: unknown;
+  readonly index?: number | undefined;
 }
 
 /** A list of items with one highlighted item. The properties are reactive. */
@@ -108,6 +111,8 @@ export interface ListOptions {
    * the two other arrow keys move to the same column of another row.
    */
   rows?(): boolean;
+  /** Runs after an item mounts. */
+  onAdd?(item: ListItem): void;
   /** Runs after the DOM update of each change of the highlight. */
   onHighlight?(item: ListItem | null, reason: HighlightReason, event: Event | undefined): void;
 }
@@ -431,6 +436,7 @@ export function useList(options: ListOptions): List {
       itemHighlights.set(item, shallowRef(false));
       clearContainment();
       added.set(item.element, item);
+      options.onAdd?.(item);
       return () => {
         // Vue can stop the item watcher in the parent render. A tracked read here would make
         // the deletion schedule that render again.
@@ -542,7 +548,12 @@ export function useList(options: ListOptions): List {
 export function useListItem(
   list: List,
   element: Readonly<Ref<HTMLElement | null>>,
-  item: { label?(): string | undefined; disabled(): boolean },
+  item: {
+    label?(): string | undefined;
+    disabled(): boolean;
+    value?(): unknown;
+    index?(): number | undefined;
+  },
 ): { highlighted: ComputedRef<boolean>; attributes: ComputedRef<Record<string, unknown>> } {
   const entry = shallowRef<ListItem>();
   watch(
@@ -556,6 +567,12 @@ export function useListItem(
         },
         get disabled() {
           return item.disabled();
+        },
+        get value() {
+          return item.value?.();
+        },
+        get index() {
+          return item.index?.();
         },
       };
       onCleanup(list.add(created));
