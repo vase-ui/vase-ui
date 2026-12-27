@@ -132,11 +132,15 @@
       "id": "note-tabs-size",
       "title": "Tabs: size",
       "measures": ["Tabs.size"],
-      "reason": "The bytes give `Tabs.Indicator`, which follows the size and the place of the active tab, and its script that places the indicator before the hydration.",
+      "reason": "The bytes give `Tabs.Indicator`, which follows the size and the place of the active tab, and its script that places the indicator before the hydration. They also give each tab the rules of a button: Space activates at the release of the key, and a disabled `<fieldset>` around the tab disables it.",
       "sources": [
         {
           "name": "Tabs",
           "url": "/components/tabs#api-reference"
+        },
+        {
+          "name": "#1032",
+          "url": "https://github.com/vase-ui/vase-ui/pull/1032"
         }
       ]
     },
@@ -172,9 +176,9 @@
     },
     {
       "id": "note-tabs-indicator",
-      "title": "Tabs: the indicator",
+      "title": "Tabs: mount and memory",
       "measures": ["Tabs.mount", "Tabs.heap"],
-      "reason": "The Vase UI app mounts `Tabs.Indicator` to follow the active tab. At its mount, each indicator reads the place of the active tab and observes the list and the tabs. In Chromium, 100 indicators add 1 MB of memory.",
+      "reason": "At its mount, each `Tabs.Indicator` reads the place of the active tab and observes the list and the tabs, and 100 indicators add 1 MB of memory in Chromium. Each tab follows the disabled state and the key rules of a button, also in a disabled `<fieldset>`, and that adds 3.1 kB of memory for each tab with Vue 3.5.",
       "sources": [
         {
           "name": "Tabs",
@@ -183,6 +187,10 @@
         {
           "name": "#828",
           "url": "https://github.com/vase-ui/vase-ui/pull/828"
+        },
+        {
+          "name": "#1032",
+          "url": "https://github.com/vase-ui/vase-ui/pull/1032"
         }
       ]
     },
