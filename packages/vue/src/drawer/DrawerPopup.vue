@@ -3,7 +3,7 @@ import { computed, inject, mergeProps, nextTick, useAttrs, useId, watch } from '
 import { createError } from '../common/createError';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
-import { withGivenName } from '../common/name';
+import { withGivenLabels } from '../common/name';
 import { observeResize } from '../common/observeResize';
 import { injectDialogPortal } from '../dialog/root';
 import { closedAttributes, usePopupPart } from '../popup/portal';
@@ -129,7 +129,7 @@ function elementProps() {
         ...swipeStyle(),
       },
     },
-    withGivenName(attrs),
+    withGivenLabels(attrs),
   );
 }
 

@@ -15,7 +15,7 @@ import {
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
-import { isText } from '../common/name';
+import { isText, withGivenLabels } from '../common/name';
 import { closest } from '../common/shadowDom';
 import { isComposing, shadowRootsOf } from '../popup/layer';
 import { hasContent } from './label';
@@ -207,7 +207,7 @@ function elementProps() {
       onKeydown,
       ...swipe.listeners,
     },
-    attrs,
+    withGivenLabels(attrs),
     { 'aria-labelledby': given ? labelledBy : byDescription ? descriptionId : titleId },
   );
 }

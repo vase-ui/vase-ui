@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { mergeProps, onBeforeUnmount, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { withGivenName } from '../common/name';
+import { withGivenLabels } from '../common/name';
 import { injectRequiredMonth } from './month';
 import { injectCalendar, stateAttributes } from './root';
 import type { CalendarGridProps, CalendarGridState } from './types';
@@ -40,7 +40,7 @@ function elementProps() {
       'aria-disabled': on(state.disabled),
       ...stateAttributes(state, ['disabled', 'readonly']),
     },
-    withGivenName(attrs),
+    withGivenLabels(attrs),
   );
 }
 </script>

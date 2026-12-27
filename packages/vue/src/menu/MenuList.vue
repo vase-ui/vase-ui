@@ -2,7 +2,7 @@
 import { computed, mergeProps, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
-import { withGivenName } from '../common/name';
+import { withGivenLabels } from '../common/name';
 import { CANDIDATES } from '../common/tabbable';
 import { injectMenu } from './root';
 import type { MenuListProps, MenuListState } from './types';
@@ -64,7 +64,7 @@ function elementProps() {
       'aria-orientation': menu.orientation === 'horizontal' ? 'horizontal' : undefined,
       onMousedown,
     },
-    withGivenName(attrs),
+    withGivenLabels(attrs),
   );
 }
 

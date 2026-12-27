@@ -38,7 +38,7 @@ A part takes the props that it declares. It gives each other attribute and liste
 
 - Vue joins the `class` values and merges the `style` values.
 - Vue calls each listener.
-- A name that you give to a part, in `aria-label` or `aria-labelledby`, replaces the name that the part has, such as the title of a dialog. A blank value or `undefined` keeps the name of the part, and `null` removes that attribute. `Toast.Root` differs: `Toast.Title` wins over an `aria-label`.
+- A name that you give to a part, in `aria-label` or `aria-labelledby`, replaces the name that the part has, such as the title of a dialog. An `aria-describedby` replaces its description. A blank value or `undefined` keeps the value of the part, and `null` removes that attribute. `Toast.Root` differs: `Toast.Title` wins over an `aria-label`.
 - For each other attribute, the value that you give wins. A value of `undefined` or `null` also wins, and Vue then writes no attribute.
 
 A part that writes its own id takes `id` as a prop. An `id` that is empty or holds only white space counts as no `id`, and the part keeps its own id.
@@ -111,7 +111,7 @@ Vue sets an absent Boolean prop to `false`, unless you give it a default. If you
 
 <<< ../examples/composition/MyAccordionPanelDefaults.vue{11-14}
 
-Do not bind an attribute that you declared and that can be `undefined`, such as `:aria-describedby="describedby"`. A value of `undefined` removes the value of the part, such as the description of a dialog. Leave the attribute undeclared, and Vue passes it on only when the caller gives it.
+Do not bind an attribute that you declared and that can be `undefined`, such as `:type="type"` on `Button`. A value of `undefined` removes the `type="button"` of the part, and the button then submits its form. Leave the attribute undeclared, and Vue passes it on only when the caller gives it.
 
 ### Reka UI and shadcn-vue
 

@@ -3,7 +3,7 @@ import { computed, mergeProps, provide, useAttrs } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useModel } from '../common/model';
-import { withGivenName } from '../common/name';
+import { withGivenLabels } from '../common/name';
 import { useGroupLabel } from '../common/registry';
 import { useGroupItems } from './filter';
 import { groupLabelKey } from './group';
@@ -56,7 +56,7 @@ function elementProps() {
       'aria-disabled': props.disabled ? 'true' : undefined,
       hidden: shown.value ? undefined : true,
     },
-    withGivenName(attrs),
+    withGivenLabels(attrs),
   );
 }
 

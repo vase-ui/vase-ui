@@ -3,7 +3,7 @@ import { computed, mergeProps, onMounted, provide, useAttrs, watchEffect } from 
 import { useElement, type ElementSlotProps } from '../common/element';
 import { toPlainTime } from '../common/date-time/temporal';
 import { getDisplayNames } from '../common/displayNames';
-import { withGivenName } from '../common/name';
+import { withGivenLabels } from '../common/name';
 import { useFocusInPicker } from '../common/picker/focus';
 import { mergeGetters } from '../common/picker/root';
 import { warn } from '../common/warn';
@@ -105,7 +105,7 @@ function elementProps() {
       onKeydown: listbox.onKeydown,
       onFocusin: listbox.onFocusin,
     },
-    withGivenName(attrs),
+    withGivenLabels(attrs),
   );
 }
 

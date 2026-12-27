@@ -4,7 +4,7 @@ import { useButton } from '../common/button';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { formatText } from '../common/date-time/text';
 import { isSameDay } from '../common/date-time/temporal';
-import { withGivenName } from '../common/name';
+import { withGivenLabels } from '../common/name';
 import { dayAttributes } from './days';
 import { injectDay } from './month';
 import { injectCalendar } from './root';
@@ -65,7 +65,7 @@ function elementProps() {
       ...calendar.dayButtonProps(day.day),
       onClick: (event: MouseEvent) => calendar.press(day.day, event),
     },
-    withGivenName(attrs),
+    withGivenLabels(attrs),
   );
 }
 </script>

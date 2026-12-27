@@ -12,7 +12,7 @@ import { createChangeEventDetails } from '../common/changeEventDetails';
 import { getDisplayNames } from '../common/displayNames';
 import { useElement } from '../common/element';
 import { formatNumber } from '../common/formatNumber';
-import { withGivenName } from '../common/name';
+import { withGivenLabels } from '../common/name';
 import { usePointerPress } from '../common/pointerPress';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
 import { writeAttributes } from '../common/writeAttributes';
@@ -105,7 +105,7 @@ function inputProps() {
       style: INPUT_STYLE,
       onInput,
     },
-    withGivenName(inputAttrs.value),
+    withGivenLabels(inputAttrs.value),
   );
 }
 
