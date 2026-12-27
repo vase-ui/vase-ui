@@ -497,7 +497,7 @@ For external filtering, set `filter` to `null` and render the results yourself. 
 
 #### Controlling the query
 
-Control the query with `v-model` on `<Menu.FilterProvider>`, or with its `modelValue` prop and its `valueChange` event. The query resets to an empty string when the popup leaves the DOM, after the leave of its `<Transition>`. The `valueChange` event reports that change with the reason `'popup-close'`. Call `eventDetails.cancel()` to keep the query.
+Control the query with `v-model` on `<Menu.FilterProvider>`, or with its `modelValue` prop and its `valueChange` event. The query resets to an empty string when the leave of the popup ends. With a `<Transition>`, the popup then leaves the DOM. With `keepMounted`, its CSS transition or animation then ends. An open during the leave resets the query too. The `valueChange` event reports that change with the reason `'popup-close'`. Call `eventDetails.cancel()` to keep the query.
 
 #### Highlighting
 

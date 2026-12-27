@@ -39,6 +39,37 @@ describe('autoHighlight', () => {
     expect(input()).toHaveAttribute('data-highlighted');
   });
 
+  test('`always`: the input has `data-highlighted` at each press that opens the menu, until a key moves the highlight', async () => {
+    const { trigger } = await mountTree({
+      provider: { autoHighlight: 'always' },
+      entries: entries('Rename', 'Delete'),
+    });
+    for (let open = 0; open < 2; open += 1) {
+      await userEvent.click(trigger);
+      await waitFor(() => expect(active()).toBe(input()));
+      await waitFor(() => expect(activeDescendant()).toBe('Rename'));
+      expect(input()).toHaveAttribute('data-highlighted');
+      await userEvent.keyboard('{ArrowDown}');
+      await waitFor(() => expect(activeDescendant()).toBe('Delete'));
+      expect(input()).not.toHaveAttribute('data-highlighted');
+      await userEvent.keyboard('{Escape}');
+      await closed();
+    }
+  });
+
+  test('a typed query that highlights its first match removes `data-highlighted` from the input', async () => {
+    const { trigger } = await mountTree({
+      provider: { autoHighlight: true },
+      entries: entries('Rename', 'Delete'),
+    });
+    await userEvent.click(trigger);
+    await waitFor(() => expect(active()).toBe(input()));
+    expect(input()).toHaveAttribute('data-highlighted');
+    await userEvent.keyboard('d');
+    await waitFor(() => expect(activeDescendant()).toBe('Delete'));
+    expect(input()).not.toHaveAttribute('data-highlighted');
+  });
+
   test('`always`: a controlled query that hides the highlighted item moves `aria-activedescendant` to the id of the developer on the first shown item', async () => {
     const provider = reactive<Props>({ autoHighlight: 'always', modelValue: '' });
     await mountTree({

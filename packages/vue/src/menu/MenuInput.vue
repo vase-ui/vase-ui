@@ -54,6 +54,11 @@ function elementProps() {
     {
       id: givenId(props.id) ?? generatedId,
       type: 'text',
+      // Safari fills in contacts, also with `autocomplete="off"`, unless the name contains "search".
+      name: 'search',
+      // This names no form, so the input belongs to no form: the form around the menu does not have
+      // the query, and Enter does not submit it.
+      form: '',
       role: 'searchbox',
       value: filter.query,
       disabled: props.disabled || menu.disabled ? '' : undefined,

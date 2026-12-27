@@ -75,6 +75,36 @@ describe('the work of an open', () => {
   });
 });
 
+test('a close of a menu of 300 items renders the highlighted item only', async () => {
+  const spy = counter();
+  mount(MenuRenders, { count: spy.count, items: 300, portal: { keepMounted: true } });
+  await nextTick();
+  document.querySelector<HTMLElement>('[data-testid="trigger"]')!.focus();
+  await userEvent.keyboard('{ArrowDown}');
+  await waitFor(() => expect(document.activeElement).toHaveTextContent('Item 1'));
+  await userEvent.keyboard('{ArrowDown}');
+  await waitFor(() => expect(document.activeElement).toHaveTextContent('Item 2'));
+  const before = { ...spy.calls };
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(document.querySelector('[role="menu"]')).toHaveAttribute('hidden'));
+  for (let frame = 0; frame < 3; frame += 1) await nextFrame();
+  const rendered = Object.keys(spy.calls).filter(
+    (part) => part.startsWith('Item') && spy.calls[part] !== before[part],
+  );
+  expect(rendered).toEqual(['Item 2']);
+  expect(spy.calls['Item 2']).toBe(before['Item 2']! + 1);
+});
+
+test('content that reads `state.open` of the popup renders at a close', async () => {
+  mount(MenuRenders, { count: () => '', readsOpen: true, portal: { keepMounted: true } });
+  await nextTick();
+  document.querySelector<HTMLElement>('[data-testid="trigger"]')!.focus();
+  await userEvent.keyboard('{ArrowDown}');
+  await waitFor(() => expect(document.querySelector('output')).toHaveTextContent('true'));
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(document.querySelector('output')).toHaveTextContent('false'));
+});
+
 test('an arrow step from one item to the next needs no full walk of the menu', async () => {
   mount(MenuRenders, { count: () => '' });
   await nextTick();
