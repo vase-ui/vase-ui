@@ -60,6 +60,11 @@ export function usePopupPress(
       };
       onCleanup(
         mergeCleanups(
+          // The trigger can leave the DOM in the update of the open. The `mousedown` of the press
+          // then goes to the element under it, and would take the focus from the popup.
+          addEventListener(doc, 'mousedown', (event) => {
+            if (!current.trigger.isConnected) event.preventDefault();
+          }),
           addEventListener(doc, 'pointerup', listener, true),
           addEventListener(doc, 'pointercancel', listener, true),
           // Firefox gives the page no `pointerup` for a release outside its view. It gives a move
