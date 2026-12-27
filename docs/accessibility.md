@@ -17,7 +17,7 @@ The components move the focus after an interaction. For example, an open dialog 
 
 Give each element that can get the focus a visible focus style, as [WCAG 2.4.7 Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) requires. Use the `:focus-visible` pseudo-class: it matches when the browser shows a focus indicator, such as after a key press.
 
-After a key on one of its parts, a popup or a list gives the focus to an element with `:focus-visible`. After a press of a mouse, a touch or a pen, it gives the focus with no `:focus-visible`, except to a field that takes text. So the item under a pointer shows no focus indicator, and the item that an arrow key reaches shows one. A browser without the `focusVisible` option of `focus()` decides the indicator by its own rule.
+After a key on one of its parts, a popup, a list or a group of items, such as tabs, radios or the days of a calendar, gives the focus to an element with `:focus-visible`. After a press of a mouse, a touch or a pen, it gives the focus with no `:focus-visible`, except to a field that takes text. So the item under a pointer shows no focus indicator, and the item that an arrow key reaches shows one. A browser without the `focusVisible` option of `focus()` decides the indicator by its own rule.
 
 ## Color contrast
 

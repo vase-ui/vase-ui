@@ -631,7 +631,7 @@ function onKeydown(event: KeyboardEvent) {
   const forward = !event.shiftKey;
   const next = findControl(forward ? items.slice(index + 1) : items.slice(0, index).reverse());
   if (next) {
-    next.focus();
+    next.focus({ focusVisible: true });
     event.preventDefault();
     return;
   }
@@ -642,7 +642,7 @@ function onKeydown(event: KeyboardEvent) {
   };
   if (!findAtOtherEnd()) return;
   // The key goes from the inner root to the outer one, so the outermost root sets the last loop.
-  f6Loops.set(event, () => findAtOtherEnd()?.focus());
+  f6Loops.set(event, () => findAtOtherEnd()?.focus({ focusVisible: true }));
   // A listener that comes in the dispatch runs after the listeners that the window has.
   element.value?.ownerDocument.defaultView?.addEventListener(
     'keydown',

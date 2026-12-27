@@ -356,7 +356,7 @@ export function useToastProvider(
       [...current.filter((toast) => olderIds.has(toast.id)), ...newer]
         .map((toast) => rootElement(toast.id))
         .find((element) => element && !element.inert);
-    if (next) next.focus();
+    if (next) next.focus({ focusVisible: true });
     else viewport.value?.returnFocus(() => focusRecord(entries, leaving));
   }
 
