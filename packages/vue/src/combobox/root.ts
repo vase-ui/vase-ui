@@ -1350,7 +1350,7 @@ export const chipsKey: InjectionKey<ChipsContext> = Symbol(
 
 /** What a `Chip` gives to its `ChipRemove`. */
 export interface ChipContext {
-  readonly element: HTMLElement | null;
+  remove(event: Event, details: ComboboxRootChangeEventDetails): void;
   readonly disabled: boolean;
 }
 
