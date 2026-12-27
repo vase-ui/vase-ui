@@ -1,17 +1,19 @@
 import {
   computed,
   inject,
+  mergeProps,
   nextTick,
   onMounted,
   provide,
   shallowReactive,
   shallowRef,
+  useAttrs,
   watch,
   type InjectionKey,
 } from 'vue';
 import { fieldKey } from '../../field/control';
 import { useInDisabledFieldset } from '../../fieldset/part';
-import type { PopoverPositionerProps } from '../../popover/types';
+import type { PopoverPositionerProps, PopoverRootChangeEventDetails } from '../../popover/types';
 import type { ChangeEventDetails, GenericEventDetails } from '../changeEventDetails';
 import { createError } from '../createError';
 import { isKind } from '../date-time/temporal';
@@ -80,6 +82,8 @@ export interface PickerProps<Value> {
   modelValue?: Value | null | undefined;
   defaultValue?: Value | null | undefined;
   open?: boolean | undefined;
+  defaultOpen?: boolean | undefined;
+  modal?: boolean | 'trap-focus' | undefined;
   closeOnSelect?: boolean | undefined;
   disabled?: boolean | undefined;
   readonly?: boolean | undefined;
@@ -91,8 +95,8 @@ export interface PickerProps<Value> {
 const FIXED_DAY = '1970-01-01';
 
 /**
- * The value, the template, today and the state of a picker. The root of each family calls it in
- * `setup`, and adds what only its own parts read.
+ * The value, the template, today, the state and the popover of a picker. The root of each family
+ * calls it in `setup`, and adds what only its own parts read.
  */
 export function usePicker<Value, Template = Value>(
   props: PickerProps<Value>,
@@ -100,6 +104,8 @@ export function usePicker<Value, Template = Value>(
     emitChange(value: Value | null, details: ChangeEventDetails): void;
     emitModel(value: Value | null): void;
     emitCommit(value: Value | null, details: GenericEventDetails): void;
+    emitOpenChange(open: boolean, details: PopoverRootChangeEventDetails): void;
+    emitOpen(open: boolean): void;
     /** The template that a value gives: the first end of a range that has a value. */
     templateOf?: (value: Value) => Template | null;
     same(a: Value | null, b: Value | null): boolean;
@@ -248,11 +254,33 @@ export function usePicker<Value, Template = Value>(
   } satisfies PickerForPart<Value, Template>;
   provide(pickerKey, picker);
 
+  const attrs = useAttrs();
+  const popover = shallowRef<{ close(): void } | null>(null);
+
   return {
     picker,
     field,
-    /** Reads today again. A root calls it at each `update:open` with `true`. */
-    readClock,
+    /** The ref of the `Popover.Root` that the root renders. */
+    setPopover: (value: unknown) => {
+      popover.value = value as { close(): void } | null;
+    },
+    /** The props of that `Popover.Root`. */
+    popoverProps: () =>
+      mergeProps(attrs, {
+        open: props.open,
+        defaultOpen: props.defaultOpen,
+        modal: props.modal,
+        handle: undefined,
+        triggerId: undefined,
+        defaultTriggerId: undefined,
+        onOpenChange: (open: boolean, details: PopoverRootChangeEventDetails) =>
+          options.emitOpenChange(open, details),
+        'onUpdate:open': (open: boolean) => {
+          if (open) readClock();
+          options.emitOpen(open);
+        },
+      }),
+    close: () => popover.value?.close(),
   };
 }
 
