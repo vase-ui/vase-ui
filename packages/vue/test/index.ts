@@ -1,6 +1,5 @@
 export * from '../src/common/testUtils';
 export { pasteText } from './clipboard';
-export { createRenderer, waitForLaterMillisecond } from './createRenderer';
 export { mockBrowserToday, mockToday } from './mockBrowserToday';
 export { mockRuntimeDateTimeLocale, mockRuntimeLocale } from './mockRuntimeLocale';
 export {
@@ -21,7 +20,6 @@ export { screen, within } from './queries';
 export { waitFor } from './waitFor';
 export { fireEvent } from './fireEvent';
 export { flushMicrotasks } from './flushMicrotasks';
-export { cloneElement } from './cloneElement';
 export { renderOnServer, hydrate, hydrateAfter } from './hydration';
 export { takeReportedMessages } from './reportedMessages';
 export { expectNoAxeViolations } from './axe';

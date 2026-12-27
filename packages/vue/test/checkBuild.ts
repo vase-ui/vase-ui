@@ -1,5 +1,5 @@
 import { expect, inject } from 'vitest';
-import { getCurrentInstance, h } from 'vue';
+import { server } from 'vitest/browser';
 import { Button } from '@vase-ui/vue/button';
 import { Checkbox } from '@vase-ui/vue/checkbox';
 import { Input } from '@vase-ui/vue/input';
@@ -8,8 +8,7 @@ import { OTPField } from '@vase-ui/vue/otp-field';
 import { Toggle } from '@vase-ui/vue/toggle';
 import { ToggleGroup } from '@vase-ui/vue/toggle-group';
 import { Toolbar } from '@vase-ui/vue/toolbar';
-import { createRenderer } from './createRenderer';
-import { isVaporApp } from './testApp';
+import type { AppKind } from './render';
 import MultiPartItem from './package-check/src/multi-part/item/MultiPartItem.vue';
 import SinglePart from './package-check/src/single-part/SinglePart.vue';
 import Buttons from './fixtures/Buttons.vue';
@@ -48,18 +47,18 @@ function checkComponents(components: Record<string, object>, vapor: boolean) {
   }
 }
 
-checkComponents(fixtures, inject('app').startsWith('vapor'));
-checkComponents(parts, inject('testParts') === 'vapor');
+// A case that needs another app skips itself, so no test fails when a project gives the wrong app. The
+// name of a project without an app is the name of a browser.
+const APPS: Record<string, AppKind> = {
+  'vapor-parts': 'vapor-interop',
+  'vdom app, vdom parts': 'vdom',
+  'vapor app, vdom parts': 'vapor-interop',
+  'vapor app, vapor parts': 'vapor',
+  'vdom app, vapor parts': 'vdom-interop',
+};
+const project = server.config.name!.replace(/ \(\w+\)$/, '');
+const app = APPS[project] ?? 'vdom';
 
-const { render } = createRenderer();
-let vaporRoot: boolean | undefined;
-const { unmount, container } = await render(() => {
-  const root = getCurrentInstance()?.root;
-  if (root) vaporRoot = 'vapor' in root && root.vapor === true;
-  return h('span');
-});
-unmount();
-container.remove();
-const vaporApp = inject('testApp') === 'vapor';
-expect(vaporRoot, 'createRenderer root').toBe(vaporApp);
-expect(isVaporApp, 'isVaporApp').toBe(vaporApp);
+expect(inject('app'), `app of the project ${project}`).toBe(app);
+checkComponents(fixtures, app.startsWith('vapor'));
+checkComponents(parts, /vapor.parts$/.test(project));

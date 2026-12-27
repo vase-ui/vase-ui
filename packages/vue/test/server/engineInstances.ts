@@ -7,8 +7,7 @@ export const contextOptions = { timezoneId: 'UTC' };
 export function engineInstances(project?: string) {
   function name(browser: string) {
     if (!project) return browser;
-    if (browser === 'chromium' && (project === 'vapor' || project === 'vapor-parts'))
-      return project;
+    if (browser === 'chromium' && project === 'vapor-parts') return project;
     return `${project} (${browser})`;
   }
   return [

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { defineComponent, nextTick, shallowRef } from 'vue';
-import type { PropType } from 'vue';
-import { createRenderer, wait } from '#test-utils';
+import { nextTick, shallowRef } from 'vue';
+import { wait } from '#test-utils';
+import ScrollLocker from '../../test/fixtures/ScrollLocker.vue';
 import {
   createScrollDocument,
   CUSTOM_SCROLLBARS_CSS,
@@ -11,21 +11,8 @@ import {
   isPageLocked,
 } from '../../test/fixtures/scrollDocument';
 import type { ScrollDocument } from '../../test/fixtures/scrollDocument';
-import { fixRoot, moveScrollToBody, useScrollLock } from './useScrollLock';
-
-const Locker = defineComponent({
-  props: {
-    enabled: { type: Boolean, default: true },
-    reference: { type: Object as PropType<Element | null>, default: null },
-  },
-  setup(props) {
-    useScrollLock(
-      () => props.enabled,
-      () => props.reference,
-    );
-    return () => null;
-  },
-});
+import { mount } from '../../test/render';
+import { fixRoot, moveScrollToBody } from './useScrollLock';
 
 function inline(element: HTMLElement) {
   return Object.fromEntries(
@@ -54,16 +41,15 @@ function places({ doc }: ScrollDocument, ids: string[]) {
   return ids.map((id) => [id, doc.getElementById(id)!.getBoundingClientRect().toJSON()]);
 }
 
+// A hook of the file runs after the hook of `mount`, which unmounts the app.
+afterEach(async () => {
+  await wait(0);
+  expectScrollLocksReleased();
+});
+
 describe('useScrollLock', () => {
-  const { render } = createRenderer();
-
-  afterEach(async () => {
-    await wait(0);
-    expectScrollLocksReleased();
-  });
-
   async function lock(page: ScrollDocument, enabled = shallowRef(true)) {
-    await render(() => <Locker enabled={enabled.value} reference={page.reference} />);
+    mount(ScrollLocker, { enabled, reference: page.reference });
     await nextTick();
     return enabled;
   }
@@ -141,17 +127,13 @@ describe('useScrollLock', () => {
   it('locks only while enabled, and unlocks when the part unmounts', async () => {
     const page = await createScrollDocument({ css: HIDDEN_SCROLLBARS_CSS });
     const enabled = shallowRef(false);
-    const shown = shallowRef(true);
-    await render(() => (
-      <div>{shown.value && <Locker enabled={enabled.value} reference={page.reference} />}</div>
-    ));
+    const { unmount } = mount(ScrollLocker, { enabled, reference: page.reference });
     await nextTick();
     expect(isPageLocked(page)).toBe(false);
     enabled.value = true;
     await nextTick();
     expect(isPageLocked(page)).toBe(true);
-    shown.value = false;
-    await nextTick();
+    unmount();
     expect(isPageLocked(page)).toBe(false);
   });
 

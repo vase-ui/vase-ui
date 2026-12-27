@@ -44,7 +44,6 @@ pnpm --filter @vase-ui/vue exec playwright install chromium firefox webkit
 | `pnpm docs:axe` | Runs axe-core in Chromium on each built page, in both themes, at 1440 and 320 pixels, and in each styling method of the demos. Each page gets the day 2026-11-14 as today. It fails on a violation that `KNOWN_FAULTS` of `scripts/docs/axeSite.ts` does not list, and on a row that matches no violation. Run `pnpm docs:build` first. |
 | `pnpm docs:search-focus` | Checks the focus of the search box of the built site in Chromium and Firefox, and on macOS also in WebKit. Run `pnpm docs:build` first. |
 | `pnpm docs:ios-backdrop` | Opens the first demo of the Dialog, Alert Dialog and Drawer pages on the built site, with the page scrolled. It applies the rules that only Safari on iOS applies, and it fails when the backdrop does not cover the view. It runs in Chromium, Firefox and WebKit. Run `pnpm docs:build` first. |
-| `pnpm test:vapor` | Runs the browser tests in Chromium with Vue 3.6. `createRenderer` uses a Vapor app with interop. `test/render.ts` uses a virtual DOM app for the SFC fixtures. |
 | `pnpm test:vapor-parts` | Runs all browser tests in Chromium with Vapor fixtures, Vapor parts and interop. It needs Vue 3.6 and runs alone. |
 | `pnpm --filter @vase-ui/vue test:vue-3.6` | Runs the browser tests in all four combinations of virtual DOM and Vapor apps and parts. |
 | `pnpm test:nuxt` | Builds the Nuxt fixture and tests its module and pages in production and development. The page tests use Chromium. The tests with no `Temporal` use all three browsers. Run `pnpm build` first. |
@@ -52,11 +51,11 @@ pnpm --filter @vase-ui/vue exec playwright install chromium firefox webkit
 
 To run one test file, add a part of its name: `pnpm test:chromium Collapsible`.
 
-To run `vapor` or `vapor-parts` in Firefox or WebKit, include the browser in the project name. For example, run `pnpm --filter @vase-ui/vue exec vitest run --project 'vapor-parts (firefox)' Drawer.keyboard`.
+To run `vapor-parts` in Firefox or WebKit, include the browser in the project name. For example, run `pnpm --filter @vase-ui/vue exec vitest run --project 'vapor-parts (firefox)' Drawer.keyboard`.
 
 The site imports the built package. Run `pnpm build` before `pnpm docs:typecheck`, `pnpm docs:build` or `pnpm docs:dev`.
 
-Before `pnpm test:vapor`, `pnpm test:vapor-parts` or `pnpm --filter @vase-ui/vue test:vue-3.6`, run `pnpm install:vue-3.6`, which installs Vue 3.6 as CI does. To return to Vue 3.5 after the run, run `git restore pnpm-lock.yaml packages/vue/package.json fixtures/vite/package.json && pnpm install`.
+Before `pnpm test:vapor-parts` or `pnpm --filter @vase-ui/vue test:vue-3.6`, run `pnpm install:vue-3.6`, which installs Vue 3.6 as CI does. To return to Vue 3.5 after the run, run `git restore pnpm-lock.yaml packages/vue/package.json fixtures/vite/package.json && pnpm install`.
 
 ### Tool versions
 
@@ -434,9 +433,9 @@ A production build has no error texts:
 - A file `*.test.ts` or `*.test.tsx` runs in Chromium, Firefox and WebKit. A file `*.node.test.ts` or `*.node.test.tsx` runs in Node.js with no DOM, for the server render and for logic with no DOM. There is no jsdom.
 - A file `*.spec.ts`, `*.spec.tsx` or `*.spec.vue` is a type test. vue-tsc checks it, and no test runner runs it. A `.spec.vue` file starts with `<!-- @strictTemplates true -->`, so vue-tsc reports an unknown prop as it does for a consumer that sets `strictTemplates`.
 - [Setup](#setup) gives the commands that run the tests with Vue 3.6. Only an SFC compiles in Vapor mode, so a test of a family mounts SFC fixtures.
-- Each browser project uses the files of `test/server/browserFiles.ts`. A case that fails through a fault of Vue sets the option `fails` for only the setups with the fault. A comment gives the link to the Vue issue, pull request or commit. A fault of Vase UI gets no `fails`.
+- Each browser project uses the files of `test/server/browserFiles.ts`. `vitest.vue-3.6.config.ts` leaves out the tests of the helpers that do not depend on the app. A case that fails through a fault of Vue sets the option `fails` for only the setups with the fault. A comment gives the link to the Vue issue, pull request or commit. A fault of Vase UI gets no `fails`.
 - The project `node` runs all Node tests. Name a server test of a part after the component, with an initial capital. The project `vapor-node` runs those files again with the Vapor transform.
-- The check `required` needs `test-vue-rc`, `test-vapor-parts` and `test-published-heroes`. CI runs the four setups, `vapor` and `vapor-parts` in each browser. The published tests install the tarball in the Vite fixture with Vue 3.6. They mount and hydrate Toggle and the hero demos with the `vapor` condition and without it.
+- The check `required` needs `test-vue-rc`, `test-vapor-parts` and `test-published-heroes`. CI runs the four setups and `vapor-parts` in each browser. The published tests install the tarball in the Vite fixture with Vue 3.6. They mount and hydrate Toggle and the hero demos with the `vapor` condition and without it.
 - `test/server/engineInstances.ts` runs the test files of Firefox one at a time, because Firefox has one mouse for all its windows. Its comments give the reasons for the preferences of Firefox.
 - The job `test-browser` of CI runs the Firefox tests and the WebKit tests in shards. To run one shard on your machine, add its flag: `pnpm test:firefox --shard=1/3`. Add a WebKit shard when the files of a shard pass about 400.
 - On a pull request, the job `select` runs `scripts/ci/selectTests.ts` on the changed files. When tests apply, CI runs the full parity suites. The merge queue skips `select`, so each test job there runs each test file.
@@ -714,14 +713,14 @@ The workflow `.github/workflows/release.yml` stages each release of `@vase-ui/vu
 - Each release has the dist-tag `latest`. `CHANGELOG.md` has one section for each version, and it lists first each change that a consumer must make. The GitHub Release of a tag has the text of its section.
 - `docs/releases.md` includes `CHANGELOG.md` from its third line, so VitePress compiles the text as a Vue template. Give the heading of a version the level 2. Write a tag, such as `<Transition>`, and `{{ }}` only as code.
 - The comments of `release.yml` give the rules of the trusted publisher. Do not give `npm stage publish` the option `--allow-publish`.
-- The job `check` of `release.yml` runs the commands of the job `check` of CI. Change the two lists together.
+- The job `check` of `release.yml` fails when the check `required` did not pass on the tagged commit. It runs no test and no build.
 - The job `stage` installs only `@vase-ui/vue` and the workspace root. Keep the filter when you add a workspace project.
 
 To make a release:
 
 1. Run `pnpm thanks:render`, and commit `THANKS.md`.
 2. Merge a pull request that changes `version` in `packages/vue/package.json` and adds the section of that version to `CHANGELOG.md`.
-3. Make sure that the check `required` passed on that commit of `main`. The workflow does not run `pnpm test`.
+3. Make sure that the check `required` passed on that commit of `main`. When the merge queue merged a group of pull requests, only the last commit of the group has the check.
 4. As an organization admin, push the tag of that commit: `git tag v2026.12.0 <commit>`, then `git push origin v2026.12.0`.
 5. On npmjs.com, approve the staged version with two-factor authentication. Only a maintainer of the package can do this. Approve more than one staged version in order, from the lowest version.
 6. Make the GitHub Release of the tag with the section of that version in `CHANGELOG.md`.

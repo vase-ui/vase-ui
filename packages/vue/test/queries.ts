@@ -25,7 +25,7 @@ for (const name of Object.keys(queries)) {
   }
 }
 
-export type BoundQueries = BoundFunctions<typeof queries>;
+type BoundQueries = BoundFunctions<typeof queries>;
 
 // These queries replace the queries of the `screen` of Testing Library. Its `debug` stays.
 export const screen: Screen = {

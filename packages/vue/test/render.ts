@@ -9,6 +9,8 @@ export type AppKind = 'vdom' | 'vdom-interop' | 'vapor' | 'vapor-interop';
 declare module 'vitest' {
   interface ProvidedContext {
     app: AppKind;
+    /** The component mode of the parts. */
+    testParts: 'vdom' | 'vapor';
   }
 }
 

@@ -32,6 +32,23 @@ class RoundRobinSequencer extends BaseSequencer {
   }
 }
 
+/**
+ * The tests of the helpers that depend on the browser and not on the app. The projects of
+ * `vitest.config.ts` run them. The tests of the setup, of the messages and of the hydration run
+ * here also, because the app and the parts can change their result.
+ */
+const HELPER_TESTS = [
+  'animation',
+  'axe',
+  'browserFrame',
+  'checkFragmentChildren',
+  'fireEvent',
+  'flushMicrotasks',
+  'pointer',
+  'wait',
+  'waitFor',
+].map((name) => `test/${name}.test.{ts,tsx}`);
+
 function setup(name: string, app: AppKind): TestProjectInlineConfiguration {
   const vaporParts = app === 'vapor' || app === 'vdom-interop';
   return {
@@ -59,10 +76,16 @@ function setup(name: string, app: AppKind): TestProjectInlineConfiguration {
       name,
       server: { deps: demoDependencies },
       ...browserFiles,
+      exclude: [
+        ...browserFiles.exclude,
+        ...HELPER_TESTS,
+        // This slow file tests functions with no import of Vue, so one of the setups runs it.
+        ...(app === 'vdom' ? [] : ['src/number-field/text.test.ts']),
+      ],
       sequence: { hooks: 'list' },
       retry: 0,
       setupFiles: ['./test/setup.ts'],
-      provide: { app, testApp: 'vdom', testParts: vaporParts ? 'vapor' : 'vdom' },
+      provide: { app, testParts: vaporParts ? 'vapor' : 'vdom' },
       browser: {
         ...browserOptions,
         instances: engineInstances(name),
