@@ -3198,6 +3198,52 @@ describe('the placement', () => {
     expect(positioner()!.getBoundingClientRect().toJSON()).toEqual(place);
   });
 
+  test('the popup goes to a new trigger that replaces its trigger with the same id', async () => {
+    const triggers = reactive([{ key: 'a', attrs: { id: 'same', style: 'margin: 100px' } }]);
+    const { trigger } = await mountPopover({ triggers });
+    await userEvent.click(trigger('a'));
+    await opened();
+    await placed();
+    triggers.splice(0, 1);
+    await nextTick();
+    triggers.push({ key: 'b', attrs: { id: 'same', style: 'margin: 40px' } });
+    await nextTick();
+    const { bottom } = trigger('b').getBoundingClientRect();
+    await waitFor(() => expect(positioner()!.getBoundingClientRect().top).toBeCloseTo(bottom, 0));
+  });
+
+  test('a new `sideOffset` after the trigger left the DOM moves the popup from the place of the trigger', async () => {
+    const triggers = reactive([{ key: 't', attrs: { style: 'margin: 100px' } }]);
+    const offset = reactive({ sideOffset: 0 });
+    const { trigger } = await mountPopover({ triggers, positioner: offset });
+    await userEvent.click(trigger());
+    await opened();
+    await placed();
+    const { left, top } = positioner()!.getBoundingClientRect();
+    triggers.splice(0, 1);
+    await nextTick();
+    offset.sideOffset = 20;
+    await waitFor(() =>
+      expect(positioner()!.getBoundingClientRect()).toMatchObject({ left, top: top + 20 }),
+    );
+  });
+
+  test('a popup that the parent opens with no trigger has no place, also after a trigger left the DOM in an earlier open', async () => {
+    const triggers = reactive([{ key: 't' }]);
+    const root = reactive<Props>({ open: true });
+    await mountPopover({ root, triggers });
+    await placed();
+    triggers.splice(0, 1);
+    await nextTick();
+    root.open = false;
+    await closed();
+    root.open = true;
+    await opened();
+    await waitSingleFrame();
+    await waitSingleFrame();
+    expect(positioner()!.style.opacity).toBe('0');
+  });
+
   test.each([false, true])(
     'an open popup follows its trigger when the trigger moves (`keepMounted`: %s)',
     async (keepMounted) => {
@@ -4096,6 +4142,16 @@ describe('the side of an open popup', () => {
     expect(reads.count).toBeLessThan(20);
   });
 
+  test('a trigger that leaves the DOM keeps the side; a new `align` then chooses the side again', async () => {
+    const triggers = reactive([one]);
+    const positioner = reactive<Props>({});
+    await openOnTop({ triggers, positioner });
+    // An element at the place of the trigger.
+    const place = appendAnchor();
+    expect(await sidesAfter(() => triggers.splice(0, 1), place)).toEqual(['top start']);
+    expect(await sidesAfter(() => (positioner.align = 'end'), place)).toEqual(['bottom end']);
+  });
+
   test('a render that gives an equal `anchor` and `collisionAvoidance` keeps the side', async () => {
     const anchor = appendAnchor();
     const given = () => ({ anchor: () => anchor, collisionAvoidance: { align: 'shift' } });
@@ -4264,8 +4320,7 @@ describe('more behaviors of the parts', () => {
       const triggers = reactive([{ key: 't', attrs: { onMousedown } }]);
       const leaves = () => triggers.splice(0, 1);
       const onOpenChange = time === 'in the update of the open' ? leaves : undefined;
-      const positioner = { anchor: () => byId('before') };
-      const { trigger } = await mountPopover({ root: { onOpenChange }, triggers, positioner });
+      const { trigger } = await mountPopover({ root: { onOpenChange }, triggers });
       byId('before').focus();
       await userEvent.click(trigger());
       await opened();

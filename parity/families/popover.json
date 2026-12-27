@@ -97,7 +97,7 @@
       "title": "returns focus to the previous element when the trigger unmounts while open",
       "kind": "replaced",
       "test": "packages/vue/src/popover/Popover.test.ts",
-      "reason": "The close gives the focus to the element that kept it at the press, after the trigger leaves in the update of the open or later. The test gives the positioner an `anchor`: with no anchor and no trigger, a popup has no place and stays hidden."
+      "reason": "The close gives the focus to the element that kept it at the press, after the trigger leaves in the update of the open or later."
     },
     {
       "upstream": "packages/react/src/popover/trigger/PopoverTrigger.test.tsx",

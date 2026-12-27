@@ -41,6 +41,7 @@ const placement = usePlacement(
   {
     open: true,
     activeTrigger: null,
+    removedTrigger: null,
     get popup() {
       return provider.rootElement(props.toast.id);
     },
