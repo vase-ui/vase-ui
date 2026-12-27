@@ -11,7 +11,13 @@ import {
   waitUntilGone,
 } from './layers.ts';
 import type { Frame } from './recorder.ts';
-import { DRAWER_TOLERANCE, isValid, largestFrameGap, SETTLE_JUMP_LIMIT } from './samples.ts';
+import {
+  DRAWER_TOLERANCE,
+  isValid,
+  largestFrameGap,
+  SETTLE_GAP_LIMIT,
+  SETTLE_JUMP_LIMIT,
+} from './samples.ts';
 import type { CaseResult, Group } from './types.ts';
 
 const PREFIX = 'drawer';
@@ -73,28 +79,63 @@ function topOf(frame: Frame, marker: string, height: number): number | undefined
   return top === undefined || top >= height ? undefined : top;
 }
 
+/** A move of the top edge of a marker from one frame to a later one. */
+interface Move {
+  /** In pixels. */
+  distance: number;
+  /** The largest time between two frames from the one to the other, in milliseconds. */
+  gap: number;
+}
+
 /**
- * The largest move of the top edge of a marker between two frames, or `undefined` when the first
- * frame does not show the marker in the viewport. In a frame in which the marker does not show in
- * the viewport, the edge is at the bottom of the viewport, so a removal while the drawer shows is a
- * move too.
+ * The verdict of a move. A move above the limit over a long gap can come from a smooth drawer or
+ * from a jump, so it gives no pass and no fail.
+ */
+export function verdictOfMove({ distance, gap }: Move): CaseResult['verdict'] {
+  if (distance <= SETTLE_JUMP_LIMIT) {
+    return 'pass';
+  }
+  return gap <= SETTLE_GAP_LIMIT ? 'fail' : 'not-valid';
+}
+
+/**
+ * The largest move of the top edge of a marker that fails, or with no such move its largest move.
+ * It is `undefined` when the first frame does not show the marker in the viewport. In a frame in
+ * which the marker does not show in the viewport, the edge is at the bottom of the viewport, so a
+ * removal while the drawer shows is a move too.
+ *
+ * A frame in which an animation of the marker is at its end is not read, and the move goes from the
+ * frame before it to the frame after it. In WebKit, such a frame can give the place of the drawer
+ * near the start of that animation.
  */
 export function largestMove(
   frames: readonly Frame[],
   marker: string,
   height: number,
-): number | undefined {
+): Move | undefined {
   const [first] = frames;
   if (first === undefined || topOf(first, marker, height) === undefined) {
     return undefined;
   }
-  const edge = (frame: Frame) => topOf(frame, marker, height) ?? height;
-  let largest = 0;
+  let edge = topOf(first, marker, height) ?? height;
+  let gap = 0;
+  const moves: Move[] = [];
   for (let index = 1; index < frames.length; index++) {
-    const move = Math.abs(edge(frames[index] as Frame) - edge(frames[index - 1] as Frame));
-    largest = Math.max(largest, move);
+    const frame = frames[index] as Frame;
+    gap = Math.max(gap, frame.time - (frames[index - 1] as Frame).time);
+    if (frame.elements[marker]?.some((element) => element.visible && element.ending)) {
+      continue;
+    }
+    const next = topOf(frame, marker, height) ?? height;
+    moves.push({ distance: Math.round(Math.abs(next - edge)), gap });
+    edge = next;
+    gap = 0;
   }
-  return largest;
+  const fails = moves.filter((move) => verdictOfMove(move) === 'fail');
+  return (fails.length > 0 ? fails : moves).reduce<Move>(
+    (largest, move) => (move.distance > largest.distance ? move : largest),
+    { distance: 0, gap: 0 },
+  );
 }
 
 /**
@@ -198,7 +239,8 @@ async function closesAfterFlick(page: Page, caseName: string | null): Promise<Ca
  * After the short drag and the long drag, no frame from the release until the drawer is gone, or
  * for `LAYER_WAIT`, moves the top edge of drawer 1 by more than `SETTLE_JUMP_LIMIT`. A removal is a
  * move to the bottom of the viewport, the closed place, so a drawer that closes must reach it by
- * motion. The limit has no term for the time of a frame, so a slow frame does not hide a removal.
+ * motion. A move above the limit over a gap above `SETTLE_GAP_LIMIT` makes the run not valid, so a
+ * slow frame gives no pass to a removal and no fail to a smooth drawer.
  */
 async function settlesWithNoJump(page: Page, caseName: string | null): Promise<CaseResult> {
   const height = viewportHeight(page);
@@ -233,7 +275,13 @@ async function settlesWithNoJump(page: Page, caseName: string | null): Promise<C
     if (move === undefined) {
       return result(false, `Drawer 1 is not on the screen at the release of the ${drag} drag.`);
     }
-    moves.push(Math.round(move));
+    if (verdictOfMove(move) === 'not-valid') {
+      return {
+        verdict: 'not-valid',
+        measure: `A move of ${String(move.distance)} px over a gap of ${String(Math.round(move.gap))} ms between two frames.`,
+      };
+    }
+    moves.push(move.distance);
   }
   const [short = 0, long = 0] = moves;
   return result(
