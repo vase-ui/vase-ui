@@ -2,12 +2,20 @@
 import type { PropType } from 'vue';
 import { Select } from '../../src/select';
 
-// A select of 10 items that counts the renders of the trigger and the value with a call in their
-// `element` slots.
-defineProps({
-  count: { type: Function as PropType<(part: string) => string>, required: true },
+// A select of `length` items, in a `Select.List` with `inList`. It counts the renders of the trigger
+// and the value with a call in their `element` slots, and the renders of each item with a call that
+// reads the scope of its slot. With `withState`, the popup shows its state.
+const props = defineProps({
+  count: {
+    type: Function as PropType<(part: string, scope?: unknown) => string>,
+    required: true,
+  },
+  length: { type: Number, default: 10 },
+  inList: Boolean,
+  alignItemWithTrigger: Boolean,
+  withState: Boolean,
 });
-const ITEMS = Array.from({ length: 10 }, (_, index) => `Item ${index}`);
+const items = Array.from({ length: props.length }, (_, index) => `Item ${index}`);
 </script>
 
 <template>
@@ -25,10 +33,28 @@ const ITEMS = Array.from({ length: 10 }, (_, index) => `Item ${index}`);
       </template>
     </Select.Trigger>
     <Select.Portal>
-      <Select.Positioner data-testid="positioner" :align-item-with-trigger="false">
-        <Select.Popup data-testid="popup">
+      <Select.Positioner data-testid="positioner" :align-item-with-trigger="alignItemWithTrigger">
+        <Select.Popup v-slot="{ state }" data-testid="popup">
           {{ count('popup') }}
-          <Select.Item v-for="item in ITEMS" :key="item" :value="item">{{ item }}</Select.Item>
+          <output v-if="withState" data-testid="state">{{ JSON.stringify(state) }}</output>
+          <Select.List v-if="inList">
+            <Select.Item
+              v-for="item in items"
+              :key="item"
+              v-slot="{ state: itemState }"
+              :value="item"
+              >{{ count(item, itemState) }}{{ item }}</Select.Item
+            >
+          </Select.List>
+          <template v-else>
+            <Select.Item
+              v-for="item in items"
+              :key="item"
+              v-slot="{ state: itemState }"
+              :value="item"
+              >{{ count(item, itemState) }}{{ item }}</Select.Item
+            >
+          </template>
         </Select.Popup>
       </Select.Positioner>
     </Select.Portal>
