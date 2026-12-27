@@ -125,8 +125,8 @@ watch(
     const edit = pending;
     pending = undefined;
     if (edit?.code === next) {
-      // A parent can write the code after the user left the field.
-      if (edit.focus !== undefined && element.value?.matches(':focus-within')) {
+      // A parent can write the code after the user left the field. happy-dom has no `:focus-within`.
+      if (edit.focus !== undefined && element.value?.querySelector(':focus')) {
         focusSlot(edit.focus);
       }
       if (edit.complete) complete(edit.complete);
@@ -359,7 +359,7 @@ function onFormInput(event: Event) {
   }
   const next = accept((event.currentTarget as HTMLInputElement).value, 'input-change', event);
   // A fill must not take the focus from another control.
-  const focus = element.value?.matches(':focus-within')
+  const focus = element.value?.querySelector(':focus')
     ? Math.min(Array.from(next).length, props.length - 1)
     : undefined;
   edit(next, 'input-change', event, focus, completion(next, 'input-change', event));

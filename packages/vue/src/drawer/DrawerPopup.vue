@@ -3,6 +3,7 @@ import { computed, inject, mergeProps, nextTick, useAttrs, useId, watch } from '
 import { createError } from '../common/createError';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
+import { observeResize } from '../common/observeResize';
 import { injectDialogPortal } from '../dialog/root';
 import { usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
@@ -73,17 +74,7 @@ watch(
     if (!popup) return;
     const measure = () => drawer.setSizes({ popup: popup.offsetHeight });
     measure();
-    let frame = 0;
-    // A size change in the observer can resize the parent drawer and cause a ResizeObserver loop error.
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
-    });
-    observer.observe(popup);
-    onCleanup(() => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    });
+    onCleanup(observeResize([popup], measure));
   },
   { flush: 'post' },
 );

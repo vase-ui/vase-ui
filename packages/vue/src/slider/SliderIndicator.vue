@@ -38,7 +38,8 @@ onMounted(() => {
     ],
     ([first, last, orientation], _, onCleanup) => {
       thumbSizes.value = undefined;
-      if (!first || !last) return;
+      // jsdom has no `ResizeObserver`.
+      if (!first || !last || typeof ResizeObserver === 'undefined') return;
       const size = (thumb: HTMLElement) =>
         orientation === 'vertical' ? thumb.offsetHeight : thumb.offsetWidth;
       const observer = new ResizeObserver(() => (thumbSizes.value = [size(first), size(last)]));

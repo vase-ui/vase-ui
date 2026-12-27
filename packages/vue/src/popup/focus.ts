@@ -1,5 +1,6 @@
 import { nextTick, onScopeDispose, shallowRef, watch, watchPostEffect } from 'vue';
 import { addEventListener } from '../common/addEventListener';
+import { checkVisibility } from '../common/checkVisibility';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerDocument } from '../common/owner';
 import { activeElement } from '../common/shadowDom';
@@ -362,7 +363,7 @@ export function usePopupFocus(
       const current = activeElement(doc);
       let focused: Element | null = current && popup.contains(current) ? current : null;
       const restore = () => {
-        if (!focused || (focused.isConnected && focused.checkVisibility())) return;
+        if (!focused || (focused.isConnected && checkVisibility(focused))) return;
         const active = activeElement(doc);
         if (active && active !== doc.body) return;
         focused = null;

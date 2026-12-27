@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, nextTick, onScopeDispose, provide, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { observeResize } from '../common/observeResize';
 import { injectDialogPortal } from '../dialog/root';
 import { keepFocus } from '../popup/portal';
 import { injectKeyboard } from './keyboard';
@@ -58,18 +59,7 @@ watch(element, (viewport, _, onCleanup) => {
       rootFontSize: Number.parseFloat(getComputedStyle(html).fontSize),
     });
   measure();
-  let frame = 0;
-  // A size change during observer delivery can resize an indent ancestor and cause a
-  // ResizeObserver loop error.
-  const observer = new ResizeObserver(() => {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(measure);
-  });
-  observer.observe(viewport);
-  onCleanup(() => {
-    observer.disconnect();
-    cancelAnimationFrame(frame);
-  });
+  onCleanup(observeResize([viewport], measure));
 });
 
 /** The selection of the document, when it has text of the popup. */

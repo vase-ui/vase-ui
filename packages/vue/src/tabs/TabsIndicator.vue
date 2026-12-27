@@ -2,6 +2,7 @@
 import { computed, mergeProps, onMounted, shallowRef, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrating } from '../common/hydration';
+import { observeResize } from '../common/observeResize';
 import PrehydrationScript from './PrehydrationScript.vue';
 import { injectTabsList } from './list';
 import { measureActiveTab, type ActiveTabMeasure } from './measure';
@@ -53,24 +54,10 @@ onMounted(() => {
     immediate: true,
     flush: 'post',
   });
-  watch(
-    elements,
-    (observed, _, onCleanup) => {
-      let frame = 0;
-      // An update during observer delivery can resize the list or an ancestor and cause a
-      // ResizeObserver loop error.
-      const observer = new ResizeObserver(() => {
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(update);
-      });
-      for (const target of observed) if (target) observer.observe(target);
-      onCleanup(() => {
-        observer.disconnect();
-        cancelAnimationFrame(frame);
-      });
-    },
-    { immediate: true, flush: 'post' },
-  );
+  watch(elements, (observed, _, onCleanup) => onCleanup(observeResize(observed, update)), {
+    immediate: true,
+    flush: 'post',
+  });
   // A tab that moves with no change of size, such as a tab that a keyed `v-for` moves, gets no
   // callback of the `ResizeObserver`.
   watch(

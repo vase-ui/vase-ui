@@ -1,3 +1,5 @@
+import { checkVisibility } from './checkVisibility';
+
 export const CANDIDATES =
   'a[href],area[href],button,input:not([type="hidden"]),select,textarea,iframe,summary,details,audio[controls],video[controls],[tabindex],[contenteditable]:not([contenteditable="false"])';
 
@@ -46,7 +48,7 @@ export function isTabbable(element: HTMLElement) {
     tabIndexOf(element) >= 0 &&
     !element.matches(':disabled') &&
     !element.closest('[inert]') &&
-    element.checkVisibility({ checkVisibilityCSS: true })
+    checkVisibility(element, { checkVisibilityCSS: true })
   );
 }
 

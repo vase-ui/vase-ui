@@ -121,7 +121,7 @@
       "upstream": "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/scroll-area/ScrollArea.test.ts",
-      "reason": "`ScrollArea.test.ts` tests the tab stop, the overflow attributes, the rubber band of WebKit, the animations, `scrolling`, the errors of the viewport, the `::-webkit-scrollbar` rule, a DOM with no `getAnimations`, and a mount under `content-visibility: hidden`."
+      "reason": "`ScrollArea.test.ts` tests the tab stop, the overflow attributes, the rubber band of WebKit, the animations, `scrolling`, the errors of the viewport, the `::-webkit-scrollbar` rule, and a mount under `content-visibility: hidden`. `test/jsdom.test.ts` tests a DOM with no `getAnimations`."
     },
     {
       "upstream": "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",

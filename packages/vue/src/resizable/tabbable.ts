@@ -1,4 +1,5 @@
 import { getComputedStyle, getNodeName, isHTMLElement, isShadowRoot } from '@floating-ui/utils/dom';
+import { checkVisibility } from '../common/checkVisibility';
 import { contains } from '../common/shadowDom';
 
 type FocusableElement = HTMLElement | SVGElement;
@@ -84,7 +85,7 @@ function isFocusableElement(element: Element | null): element is FocusableElemen
 
 function isElementVisible(element: Element, styles: CSSStyleDeclaration) {
   return (
-    styles.visibility !== 'hidden' && styles.visibility !== 'collapse' && element.checkVisibility()
+    styles.visibility !== 'hidden' && styles.visibility !== 'collapse' && checkVisibility(element)
   );
 }
 
