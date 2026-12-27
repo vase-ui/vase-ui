@@ -2,7 +2,7 @@ import { addEventListener } from '../common/addEventListener';
 import { clamp } from '../common/clamp';
 import { ownerDocument, ownerWindow } from '../common/owner';
 import { platform } from '../common/platform';
-import { platform as floatingPlatform } from '@floating-ui/vue';
+import { platform as floatingPlatform, type VirtualElement } from '@floating-ui/vue';
 import { relativeZoom } from '../popup/placement';
 import { computed, nextTick, shallowRef, watch, type CSSProperties } from 'vue';
 import {
@@ -167,7 +167,7 @@ export function grownPlace(input: {
 }
 
 /** The rectangle of the element in the pixels of the styles of the positioner. */
-function boxOf(element: Element, scale: { x: number; y: number }): Box {
+function boxOf(element: VirtualElement, scale: { x: number; y: number }): Box {
   const { top, left, right, bottom, width, height } = element.getBoundingClientRect();
   return {
     top: top / scale.y,
@@ -277,7 +277,7 @@ export function useItemAlignment(
       // The popup shows in the render that this change queues.
       await nextTick();
       const popup = root.popup;
-      const trigger = root.activeTrigger;
+      const trigger = root.removedTrigger ?? root.activeTrigger;
       const scroller = context.container();
       if (!positioner || !popup || !trigger || !scroller || place.value || current !== run) return;
       const win = ownerWindow(positioner);
@@ -367,7 +367,7 @@ export function useItemAlignment(
    */
   function setOrigin() {
     const popup = root.popup;
-    const target = context.valueElement.value ?? root.activeTrigger;
+    const target = context.valueElement.value ?? root.removedTrigger ?? root.activeTrigger;
     if (!popup || !target || !place.value) return;
     const origin = readWithoutTransforms(popup, () => {
       const box = popup.getBoundingClientRect();

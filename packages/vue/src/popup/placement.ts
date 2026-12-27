@@ -225,7 +225,7 @@ export function usePlacement(
    * The open state, the active trigger and the popup element. A placement with no popup root gives
    * them as values.
    */
-  root: Pick<PopupRoot, 'open' | 'activeTrigger' | 'popup'>,
+  root: Pick<PopupRoot, 'open' | 'activeTrigger' | 'removedTrigger' | 'popup'>,
   props: Required<Omit<PlacementProps, 'anchor' | 'collisionAvoidance'>> &
     Pick<PlacementProps, 'anchor' | 'collisionAvoidance'>,
   options: {
@@ -283,7 +283,7 @@ export function usePlacement(
   watch(
     [
       () => root.open,
-      () => root.activeTrigger,
+      () => root.removedTrigger ?? root.activeTrigger,
       () => resolveAnchor(props.anchor) ?? options.anchor?.(),
       options.positioner,
       () => options.measuring?.(),
@@ -332,9 +332,10 @@ export function usePlacement(
         alignMode,
         fallbackAxisSide,
       ],
-      ([open]) => {
-        // The popup stays at its place while it leaves.
-        if (open) kept.value = undefined;
+      ([open, anchor], [, previous]) => {
+        // The popup stays at its place while it leaves, and when its trigger leaves the DOM.
+        const isRemoval = anchor !== previous && anchor === root.removedTrigger;
+        if (open && !isRemoval) kept.value = undefined;
       },
     );
   }
@@ -510,10 +511,14 @@ export function usePlacement(
     middleware,
     whileElementsMounted: (anchor, element, update) => {
       // The popup stays at its place while its anchor is out of the document: after the trigger
-      // left the DOM, and before an app in a detached element joins the document.
-      const isInDocument = () => !('isConnected' in anchor) || anchor.isConnected;
+      // left the DOM, and before an app in a detached element joins the document. A trigger that
+      // leaves in the update of the open gives the first place.
+      const givesPlace = () =>
+        anchor === root.removedTrigger
+          ? nextPlaceIsFirst
+          : !('isConnected' in anchor) || anchor.isConnected;
       const place = () => {
-        if (isInDocument()) update();
+        if (givesPlace()) update();
       };
       const tracks = !props.disableAnchorTracking;
       const stopMoves = autoUpdate(anchor, element, place, {
@@ -558,7 +563,7 @@ export function usePlacement(
       let stopPositionerMoves = () => {};
       let isStopped = false;
       const placeIfChanged = async () => {
-        if (!isInDocument()) return;
+        if (!givesPlace()) return;
         const parent = await platform.getOffsetParent(element);
         const rects = await platform.getElementRects({
           reference: anchor,

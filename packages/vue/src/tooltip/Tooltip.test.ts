@@ -2239,6 +2239,37 @@ describe('the trigger leaves', () => {
     }
   });
 
+  test('a trigger that leaves in the update of each open closes the tooltip each time', async () => {
+    const log: string[] = [];
+    const root = rootEvents(log);
+    const tooltips = reactive([
+      { name: 't', root, triggers: [{ key: 'a', attrs: { delay: 0 } }] as Props[] },
+    ]);
+    root['onUpdate:open'] = (open: boolean) => {
+      if (open) tooltips[0]!.triggers = [];
+    };
+    await mountTooltips({ tooltips });
+    for (const key of ['a', 'b']) {
+      tooltips[0]!.triggers = [{ key, attrs: { delay: 0 } }];
+      await nextTick();
+      trigger(key).focus();
+      await waitFor(() => expect(log.at(-1)).toBe('openChange false none'));
+      await closed();
+      log.push(key);
+    }
+    expect(log.filter((entry) => entry.includes('false'))).toHaveLength(2);
+  });
+
+  test('a new `triggerId` that no trigger has closes the tooltip', async () => {
+    const log: string[] = [];
+    const root = rootEvents(log, { defaultOpen: true, triggerId: 'a' });
+    await mountTooltips({ tooltips: [{ name: 't', root, triggers: [{ attrs: { id: 'a' } }] }] });
+    await opened();
+    root.triggerId = 'b';
+    await closed();
+    expect(log[0]).toBe('openChange false none');
+  });
+
   test('a trigger that a new trigger with the same id replaces keeps the tooltip open', async () => {
     const log: string[] = [];
     const tooltips = reactive([

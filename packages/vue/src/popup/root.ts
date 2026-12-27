@@ -13,6 +13,7 @@ import {
   type Ref,
   type ShallowRef,
 } from 'vue';
+import type { VirtualElement } from '@floating-ui/vue';
 import { addEventListener } from '../common/addEventListener';
 import type { ChangeEventDetails } from '../common/changeEventDetails';
 import { createError } from '../common/createError';
@@ -125,6 +126,11 @@ export interface PopupRoot<Payload = unknown> {
   readonly triggers: readonly PopupTrigger[];
   readonly activeTrigger: Element | null;
   readonly activeTriggerId: string | null;
+  /**
+   * The anchor in the place of an active trigger that left the DOM in this open: the rectangle that
+   * the trigger had. It is `null` while the active trigger is in the DOM.
+   */
+  readonly removedTrigger: VirtualElement | null;
   /**
    * The payload of the active trigger, or the payload of `openWithPayload`. After a close, the
    * payload of the last render while the root was open.
@@ -431,10 +437,13 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
   );
   // The popup stays at its trigger after the trigger leaves the DOM.
   const lastTrigger = shallowRef<Element | null>(null);
+  const removedTrigger = shallowRef<VirtualElement | null>(null);
   watch(
     () => activeEntry.value?.element,
     (element) => {
-      if (element) lastTrigger.value = element;
+      if (!element) return;
+      lastTrigger.value = element;
+      removedTrigger.value = null;
     },
     { flush: 'sync' },
   );
@@ -561,6 +570,7 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
         settle();
         return;
       }
+      removedTrigger.value = null;
       if (keepMounted.value) return;
       const elements = parts();
       if (elements.length === 0) return;
@@ -612,6 +622,9 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
     get activeTriggerId() {
       return activeTriggerId.value;
     },
+    get removedTrigger() {
+      return removedTrigger.value;
+    },
     get payload() {
       return !open.value && closedPayload.value ? closedPayload.value.value : openPayload.value;
     },
@@ -645,7 +658,17 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
     openWithPayload(payload, event) {
       return change(true, 'imperative-action', event, null, { value: payload });
     },
-    addTrigger: (trigger) => add(triggers, trigger),
+    addTrigger(trigger) {
+      const remove = add(triggers, trigger);
+      return () => {
+        // Vue stops the scope of a trigger before it removes the element. In the update of an open,
+        // the trigger can leave before the root gets the `open` of its parent.
+        const isActive = trigger.id === activeTriggerId.value && (open.value || requestedOpen);
+        const rect = isActive && trigger.element?.getBoundingClientRect();
+        if (rect) removedTrigger.value = { getBoundingClientRect: () => rect };
+        remove();
+      };
+    },
     setPopup(element, focus) {
       popup.value = element ? { element, focus } : undefined;
     },
@@ -703,9 +726,10 @@ export function useCloseWhenTriggerLeaves(root: PopupRoot) {
   const mounted = computed(() =>
     root.triggers.some((trigger) => trigger.id === root.activeTriggerId && !!trigger.element),
   );
+  // A trigger that mounts, opens the root and leaves in one update makes no change of `mounted`.
   watch(
-    mounted,
-    (isMounted) => {
+    [mounted, () => root.removedTrigger],
+    ([isMounted]) => {
       if (!isMounted && root.open) root.request(false, 'none', new Event('vase-ui'));
     },
     { flush: 'post' },

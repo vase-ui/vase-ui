@@ -18,6 +18,7 @@ import PopoverParts from '../../test/fixtures/PopoverParts.vue';
 import PopoverPlaceWithFocus from '../../test/fixtures/PopoverPlaceWithFocus.vue';
 import PopoverViewportParts from '../../test/fixtures/PopoverViewportParts.vue';
 import PopupFirstPlace from '../../test/fixtures/PopupFirstPlace.vue';
+import PopupTriggerLeaves from '../../test/fixtures/PopupTriggerLeaves.vue';
 import PreviewCardLinks from '../../test/fixtures/PreviewCardLinks.vue';
 import type { PopupContentReading } from '../../test/fixtures/popupContent';
 import SelectParts from '../../test/fixtures/SelectParts.vue';
@@ -358,6 +359,72 @@ describe('the first place of an open', () => {
       }),
     );
     expect(firstFrame).toEqual({ side: 'top', transitions: 0 });
+  });
+});
+
+describe('a trigger that leaves the DOM in the update of the open', () => {
+  const place = () => byTestId('positioner').getBoundingClientRect().toJSON();
+  const trigger = () => document.querySelector<HTMLElement>('.leaving-trigger');
+  const placed = () => waitFor(() => expect(byTestId('positioner')?.style.opacity).toBe(''));
+
+  it.each([
+    { popup: 'a popover', props: { family: 'Popover' } },
+    {
+      popup: 'a popover with a handle',
+      props: { family: 'Popover', handle: Popover.createHandle() },
+    },
+    { popup: 'a menu', props: { family: 'Menu' } },
+    { popup: 'a select over its trigger', props: { family: 'Select' } },
+    {
+      popup: 'a select beside its trigger',
+      props: { family: 'Select', positioner: { alignItemWithTrigger: false } },
+    },
+    { popup: 'a combobox with its input in the popup', props: { family: 'Combobox' } },
+  ])(
+    'after a mouse press, $popup opens at the place of the trigger and takes the focus',
+    async ({ props }) => {
+      const places: unknown[] = [];
+      for (const leaves of [false, true]) {
+        const { unmount } = mount(PopupTriggerLeaves, { ...props, leaves });
+        await nextTick();
+        await userEvent.click(trigger()!);
+        await placed();
+        await waitFor(() =>
+          expect(byTestId('popup')).toContainElement(document.activeElement as HTMLElement),
+        );
+        expect(trigger() === null).toBe(leaves);
+        const origin = getComputedStyle(byTestId('popup')).getPropertyValue('--transform-origin');
+        places.push({ ...place(), origin });
+        unmount();
+      }
+      expect(places[1]).toEqual(places[0]);
+    },
+  );
+
+  it('the popup opens at the place of the trigger when the parent opens it', async () => {
+    const { exposed } = mount(PopupTriggerLeaves, { family: 'Popover', leaves: true });
+    await nextTick();
+    const { bottom } = trigger()!.getBoundingClientRect();
+    exposed.open();
+    await placed();
+    expect(place().top).toBe(bottom);
+  });
+
+  it('the popup moves with the page at a scroll', async () => {
+    const page = document.body.appendChild(document.createElement('div'));
+    page.style.height = '3000px';
+    onTestFinished(() => {
+      window.scrollTo(0, 0);
+      page.remove();
+    });
+    mount(PopupTriggerLeaves, { family: 'Popover', leaves: true });
+    await nextTick();
+    await userEvent.click(trigger()!);
+    await placed();
+    const { top } = place();
+    window.scrollTo(0, 40);
+    await frames(3);
+    expect(place().top).toBe(top - 40);
   });
 });
 
