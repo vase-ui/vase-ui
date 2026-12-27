@@ -1,9 +1,10 @@
 // Measurements with native elements, with no code of the library. Each one states what the browser
 // does with a press that captures its pointer, so that `usePointerPress` of `src/common` has code
-// only where the browser does not do it. Slider, Resizable, RangeCalendar and TimeClock use it.
-// Where the browsers differ, the measurement states each one.
+// only where the browser does not do it. Slider, Resizable, RangeCalendar, TimeClock and Toast use
+// it. Where the browsers differ, the measurement states each one.
 import { afterEach, describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
+import { penDrag, touchDrag } from '../pointer';
 import { settle } from '../render';
 
 let root: HTMLElement | undefined;
@@ -90,6 +91,27 @@ describe('pointer capture in pointerdown', () => {
       firefox ? [] : ['element pointerup', 'element lostpointercapture'],
     );
     if (firefox) expect(log).toContain('element move with no button');
+  });
+
+  // Pointer Events: the pointer of a touch or a pen in contact has a value of `buttons` that is not
+  // 0. So a move with `buttons` 0 is after the release for each type of pointer.
+  test.skipIf(server.browser !== 'chromium').each([
+    { type: 'touch', drag: touchDrag },
+    { type: 'pen', drag: penDrag },
+  ])('each move of a $type that is down has buttons 1', async ({ type, drag }) => {
+    const { element } = captured();
+    const buttons: number[] = [];
+    let down = false;
+    element.addEventListener('pointerdown', () => (down = true));
+    element.addEventListener('pointerup', () => (down = false));
+    element.addEventListener('pointermove', (event) => {
+      if (down && event.pointerType === type) buttons.push(event.buttons);
+    });
+    const { x, y } = center(element);
+    await drag({ x, y }, { x: x + 40, y }, 4);
+    await settle();
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(new Set(buttons)).toEqual(new Set([1]));
   });
 
   test('a removed capture element gets no event; the document gets pointerup', async () => {
