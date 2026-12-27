@@ -1,4 +1,5 @@
 import type { InjectionKey } from 'vue';
+import type { Named } from '../common/registry';
 
 /** What a `Fieldset.Root` gives to its legends. */
 export interface FieldsetForLegend {
@@ -8,7 +9,7 @@ export interface FieldsetForLegend {
    */
   readonly firstLegendId: string | undefined;
   /** Adds a legend. Returns the function that removes it. */
-  addLegend(legend: { readonly id: string | undefined }): () => void;
+  addLegend(legend: Named): () => void;
 }
 
 export const legendKey: InjectionKey<FieldsetForLegend> = Symbol(
