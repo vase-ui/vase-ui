@@ -2,7 +2,7 @@
 import { computed, mergeProps, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { injectDialogPortal } from '../dialog/root';
-import { keepFocus, usePopupPart } from '../popup/portal';
+import { closedAttributes, keepFocus, usePopupPart } from '../popup/portal';
 import { injectDrawer } from './root';
 import type { DrawerBackdropProps, DrawerBackdropState } from './types';
 
@@ -32,15 +32,13 @@ watch(element, (backdrop, _, onCleanup) => {
 });
 
 function elementProps() {
-  const closed = !root.open;
   const held = drawer.leaving;
   const progress = held ? held.progress : drawer.progress;
   const height = progress > 0 ? (held ? held.height : drawer.frontmostHeight) : 0;
   return mergeProps(
     {
       role: 'presentation',
-      hidden: closed && root.keepMounted ? true : undefined,
-      inert: closed ? true : undefined,
+      ...closedAttributes(root),
       'data-swiping': drawer.swiping ? '' : undefined,
       style: {
         '--drawer-swipe-progress': progress,

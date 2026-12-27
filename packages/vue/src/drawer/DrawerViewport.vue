@@ -3,7 +3,7 @@ import { computed, mergeProps, nextTick, onScopeDispose, provide, useAttrs, watc
 import { useElement, type ElementSlotProps } from '../common/element';
 import { observeResize } from '../common/observeResize';
 import { injectDialogPortal } from '../dialog/root';
-import { keepFocus } from '../popup/portal';
+import { closedAttributes, keepFocus } from '../popup/portal';
 import { injectKeyboard } from './keyboard';
 import { injectDrawer, viewportKey } from './root';
 import { releaseSnap, snapMovement, snapProgress } from './snap';
@@ -258,13 +258,11 @@ function onTouchmove(event: TouchEvent) {
 }
 
 function elementProps() {
-  const closed = !root.open;
   return mergeProps(
     {
       role: 'presentation',
       // While the popup leaves, a press reaches the page and Tab does not reach the popup.
-      inert: closed ? true : undefined,
-      hidden: closed && root.keepMounted ? true : undefined,
+      ...closedAttributes(root),
       'data-nested': dialog.nested ? '' : undefined,
       onMousedown: keepFocus,
       ...tracker.listeners,

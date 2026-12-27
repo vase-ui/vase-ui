@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { keepFocus } from '../popup/portal';
+import { closedAttributes, keepFocus } from '../popup/portal';
 import { injectDialog, injectDialogPortal } from './root';
 import type { DialogViewportProps, DialogViewportState } from './types';
 
@@ -29,13 +29,11 @@ const state = computed<DialogViewportState>(() => ({
 onScopeDispose(root.addPortalElement(() => element.value));
 
 function elementProps() {
-  const closed = !root.open;
   return mergeProps(
     {
       role: 'presentation',
       // While the popup leaves, a press reaches the page and Tab does not reach the popup.
-      inert: closed ? true : undefined,
-      hidden: closed && root.keepMounted ? true : undefined,
+      ...closedAttributes(root),
       'data-nested': context.nested ? '' : undefined,
       'data-nested-dialog-open': state.value.nestedDialogOpen ? '' : undefined,
       onMousedown: keepFocus,

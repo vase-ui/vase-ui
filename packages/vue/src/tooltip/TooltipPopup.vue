@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { usePopupPart } from '../popup/portal';
+import { closedAttributes, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge } from '../popup/viewport';
 import { injectPositioner, injectTooltipRoot } from './root';
@@ -38,7 +38,6 @@ usePopupEdge(
 );
 
 function elementProps() {
-  const closed = !root.open;
   return mergeProps(
     {
       // A press on the text of the popup keeps the focus in the tooltip
@@ -47,9 +46,7 @@ function elementProps() {
       'data-side': state.value.side,
       'data-align': state.value.align,
       'data-instant': context.instant,
-      // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
-      hidden: closed && root.keepMounted ? true : undefined,
-      inert: closed ? true : undefined,
+      ...closedAttributes(root),
       style: sizeVariables('popup', context.viewport.value?.popup),
     },
     attrs,

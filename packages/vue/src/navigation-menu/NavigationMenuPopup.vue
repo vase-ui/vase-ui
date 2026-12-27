@@ -11,7 +11,7 @@ import {
   watch,
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { usePopupPart } from '../popup/portal';
+import { closedAttributes, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge, usePopupSizes } from '../popup/viewport';
 import { injectNavigationMenuRoot, injectPositioner, sizesKey } from './root';
@@ -89,7 +89,6 @@ usePopupEdge(
 );
 
 function elementProps() {
-  const closed = !popup.open;
   return mergeProps(
     {
       tabindex: -1,
@@ -98,9 +97,7 @@ function elementProps() {
       'data-side': state.value.side,
       'data-align': state.value.align,
       'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,
-      // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
-      hidden: closed && popup.keepMounted ? true : undefined,
-      inert: closed ? true : undefined,
+      ...closedAttributes(popup),
       style: sizeVariables('popup', sizes.popup.value),
     },
     attrs,
