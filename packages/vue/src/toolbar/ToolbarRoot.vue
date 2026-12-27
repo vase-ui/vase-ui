@@ -27,11 +27,12 @@ const state = computed<ToolbarRootState>(() => ({
   orientation: props.orientation,
 }));
 
-// The item that had the focus last, while it can take the focus. Else the first item.
+// The item that had the focus last, while it can take the focus. Else the first item that CSS shows.
 const tabStop = computed(() => {
   const elements = sequence();
   const last = focused.value;
-  return last && elements.includes(last) ? last : elements[0];
+  if (last && elements.includes(last)) return last;
+  return elements.find((item) => !isHiddenInToolbar(item)) ?? elements[0];
 });
 
 provide(toolbarKey, {
@@ -77,6 +78,16 @@ function isItem(target: EventTarget | null) {
 
 function canTakeFocus(element: HTMLElement) {
   return items.every((item) => item.element !== element || item.focusable);
+}
+
+// The items of a toolbar in a closed popup have no box, and each keeps its own `display`.
+function isHiddenInToolbar(item: HTMLElement) {
+  let node: HTMLElement | null = item;
+  while (node && node !== element.value) {
+    if (ownerWindow(node).getComputedStyle(node).display === 'none') return true;
+    node = node.parentElement;
+  }
+  return false;
 }
 
 function isDisabled(element: HTMLElement) {

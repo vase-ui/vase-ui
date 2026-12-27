@@ -3,7 +3,7 @@
     "packages/react/src/accordion/**",
     "docs/src/app/(docs)/react/components/accordion/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/accordion/header/AccordionHeaderDataAttributes.ts",
@@ -62,7 +62,7 @@
       "upstream": "packages/react/src/accordion/trigger/AccordionTrigger.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/accordion/Accordion.test.ts",
-      "reason": "`Accordion.test.ts` tests a disabled trigger, an element that is not a button, the `id` prop, an empty `id` and the id that the panel names. `Accordion.hydration.test.ts` tests `aria-controls` after the hydration."
+      "reason": "`Accordion.test.ts` tests a disabled trigger, an element that is not a button, the `id` prop, an empty `id` and the id that the panel names. `Accordion.hydration.test.ts` tests `aria-controls` after the hydration. `elementIds.test.ts` tests an `id` that the `element` slot gives or takes away."
     },
     {
       "upstream": "packages/react/src/accordion/panel/AccordionPanel.test.tsx",
@@ -186,7 +186,12 @@
     }
   ],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "adfa5911d9fe73bd9b2608d6029f67cbbcce89bb",
+      "reason": "It changes only the internals of the parts of Base UI."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/accordion/root/AccordionRoot.tsx",

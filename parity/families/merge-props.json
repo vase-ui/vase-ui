@@ -3,7 +3,7 @@
     "packages/react/src/merge-props/**",
     "docs/src/app/(docs)/react/utils/merge-props/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/merge-props/index.ts",
@@ -47,5 +47,10 @@
   ],
   "surfaceAdditions": [],
   "returnTypeDifferences": [],
-  "notApplicableCommits": []
+  "notApplicableCommits": [
+    {
+      "sha": "510fa2cf34618901b2fde5dc5b084ccf039b8931",
+      "reason": "Vase UI has no `mergeProps` of its own. `mergeProps` of Vue calls each listener of the same name."
+    }
+  ]
 }

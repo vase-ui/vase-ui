@@ -1,6 +1,6 @@
 {
   "upstreamPaths": ["packages/react/src/toast/**", "docs/src/app/(docs)/react/components/toast/**"],
-  "matchedCommit": "315eba7a3d8a0a53d47fe7b902cb75daa21f6814",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/toast/action/ToastActionDataAttributes.ts",
@@ -160,25 +160,25 @@
       "upstream": "packages/react/src/toast/utils/useToastLabelPart.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/toast/Toast.test.ts",
-      "reason": "`Toast.test.ts` tests the label parts: the render only with content, a label that is a function, the last title and description (VUE-56), and the `element` slot."
+      "reason": "`Toast.test.ts` tests the label parts: the render only with content, a label that is a function, the last title and description (VUE-56), and the `element` slot. `elementIds.test.ts` tests an `id` that the `element` slot gives or takes away."
     },
     {
       "upstream": "packages/react/src/toast/viewport/ToastViewport.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/toast/Toast.test.ts",
-      "reason": "`Toast.test.ts` tests the viewport: the region, F6, Tab and Shift+Tab with the sentinels, the tab stop of the viewport while a toast of high priority has none (VUE-232), Escape (VUE-130), the focus at a close, the hover, the window and the page (BUG-6174, VUE-76), and the temporary status and alert messages. The developer names the viewport with `aria-label` or `aria-labelledby`."
+      "reason": "`Toast.test.ts` tests the viewport: the region, F6, Tab and Shift+Tab with the sentinels, the tab stop of the viewport while a toast of high priority has none (VUE-232), Escape (VUE-130), the focus at a close, the hover, the window and the page (BUG-6174, VUE-76), and the temporary status and alert messages. The developer names the viewport with `aria-label` or `aria-labelledby`. `Toast.focus.test.ts` tests the focus after a close with the pointer."
     },
     {
       "upstream": "packages/react/src/toast/createToastManager.spec.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/toast/Toast.spec.ts",
-      "reason": "`Toast.spec.ts` tests the types of the manager, its data and the result of `useToastManager`."
+      "reason": "`Toast.spec.ts` tests the types of the manager, its data and the result of `useToastManager`. The options have no `transitionStatus`."
     },
     {
       "upstream": "packages/react/src/toast/useToastManager.spec.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/toast/Toast.spec.ts",
-      "reason": "`Toast.spec.ts` tests the types of the manager, its data and the result of `useToastManager`."
+      "reason": "`Toast.spec.ts` tests the types of the manager, its data and the result of `useToastManager`. The options have no `transitionStatus`."
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/toast/types.md",
@@ -334,7 +334,20 @@
       "reason": "`setup` runs one time, so a plain array does not follow a change of the toasts. `toasts` of the result is thus a `ComputedRef` of the array. The source of Base UI returns `UseToastManagerReturnValue<Data>`, and its `types.md` prints the type argument as `{}`."
     }
   ],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "9b72c3f0721898933f20ff8726659580c8f48b68",
+      "reason": "It changes only a test of React `Activity`, which Vue does not have."
+    },
+    {
+      "sha": "adfa5911d9fe73bd9b2608d6029f67cbbcce89bb",
+      "reason": "It changes only the internals of the parts of Base UI."
+    },
+    {
+      "sha": "9a540ddda36552aba5cc787032b60c56ec52c2cb",
+      "reason": "No option of a toast has `transitionStatus`. `<TransitionGroup>` animates the roots."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/toast/action/ToastAction.tsx",

@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/tabs/**",
     "docs/src/app/(docs)/react/components/tabs/**"
@@ -1240,6 +1240,20 @@
           "conditions": [
             "skipIf(isJSDOM)"
           ]
+        },
+        {
+          "describe": [
+            "<Tabs.Tab />",
+            "prop: render"
+          ],
+          "title": "labels the panel with the id of the render element"
+        },
+        {
+          "describe": [
+            "<Tabs.Tab />",
+            "prop: render"
+          ],
+          "title": "does not reference a missing id when the render element removes it"
         }
       ]
     }

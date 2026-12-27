@@ -3,7 +3,7 @@
     "packages/react/src/progress/**",
     "docs/src/app/(docs)/react/components/progress/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/progress/indicator/ProgressIndicatorDataAttributes.ts",
@@ -40,7 +40,7 @@
       "upstream": "packages/react/src/progress/label/ProgressLabel.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/progress/Progress.test.ts",
-      "reason": "`Progress.test.ts` tests the element of `Progress.Label`, the name of the root, the `id` prop and its change, the removal of the label, and a part outside the root."
+      "reason": "`Progress.test.ts` tests the element of `Progress.Label`, the name of the root, the `id` prop and its change, the removal of the label, and a part outside the root. `elementIds.test.ts` tests an `id` that the `element` slot gives or takes away."
     },
     {
       "upstream": "packages/react/src/progress/root/ProgressRoot.test.tsx",

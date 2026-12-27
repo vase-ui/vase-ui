@@ -29,6 +29,21 @@ describe('resolveValueLabel', () => {
     expect(resolveSelectedLabel('a', items)).toBe('A');
   });
 
+  it('stops at the first matching item even when its label is null', () => {
+    const readLaterItems = vi.fn(() => [{ value: 'a', label: 'Later label' }]);
+    const items = [
+      { items: [{ value: 'a', label: null }] },
+      {
+        get items() {
+          return readLaterItems();
+        },
+      },
+    ];
+
+    expect(resolveSelectedLabel('a', items)).toBe('a');
+    expect(readLaterItems).not.toHaveBeenCalled();
+  });
+
   describe('hasNullItemLabel', () => {
     it('returns true when grouped items contain a null-valued item with a label', () => {
       const items = [

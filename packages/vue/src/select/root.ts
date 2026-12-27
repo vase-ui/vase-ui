@@ -12,6 +12,7 @@ import {
 } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { createError } from '../common/createError';
+import { firstId } from '../common/id';
 import { useModel } from '../common/model';
 import type { FieldForControl } from '../field/control';
 import { compareItemEquality, defaultItemEquality, removeItem } from '../common/itemEquality';
@@ -412,7 +413,7 @@ export function useSelectRoot(
       return options.triggerId();
     },
     get labelId() {
-      return labels[0]?.id;
+      return firstId(labels);
     },
     get kept() {
       return kept.value;
@@ -457,7 +458,7 @@ export function useSelectRoot(
       return listNameFromControl(
         attrs,
         triggerNames.at(-1),
-        field?.labelId ?? labels[0]?.id,
+        field?.labelId ?? firstId(labels),
         field?.hasLabel ? field.labelId : undefined,
       );
     },

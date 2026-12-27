@@ -498,6 +498,22 @@ describe('the tab stop', () => {
     expect(await press('{Shift>}{Tab}{/Shift}')).toEqual(['a']);
   });
 
+  test.each([
+    { name: 'shows', element: {} },
+    { name: 'is hidden', element: { hidden: true } },
+  ])(
+    'passes an item that CSS hides, and an item in an element that CSS hides, while the toolbar $name',
+    async ({ element }) => {
+      const hidden = { style: 'display: none' };
+      const { tabindexes } = await mountToolbar(element, [
+        { key: 'a', attrs: hidden },
+        { key: 'group', group: buttons('b'), attrs: hidden },
+        { key: 'c' },
+      ]);
+      expect(tabindexes('a', 'b', 'c')).toEqual(['-1', '-1', '0']);
+    },
+  );
+
   test('is the item that had the focus last', async () => {
     const { item, tabindexes } = await mountToolbar({}, [
       { key: 'a' },

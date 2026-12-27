@@ -17,6 +17,7 @@ import {
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
 import { getNumberFormat } from '../common/formatNumber';
+import { firstId } from '../common/id';
 import { useModel } from '../common/model';
 import { warn } from '../common/warn';
 import { fieldKey } from '../field/control';
@@ -99,7 +100,7 @@ const thumbs = computed(() => {
 });
 const firstThumb = computed(() => thumbs.value.find(Boolean));
 const isDisabled = computed(() => props.disabled || !!field?.disabled || inDisabledFieldset.value);
-const labelId = computed(() => labels[0]?.id ?? field?.labelId ?? fieldset?.legendId);
+const labelId = computed(() => firstId(labels) ?? field?.labelId ?? fieldset?.legendId);
 const rtl = computed(() => attrs.dir === 'rtl' || (attrs.dir !== 'ltr' && elementRtl.value));
 const state = computed<SliderRootState>(() => {
   const thumb = active.value;

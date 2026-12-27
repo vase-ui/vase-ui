@@ -31,7 +31,7 @@
     "packages/react/test/wait.ts",
     "packages/react/test/waitForPositioned.ts"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/internals/useRenderElement.spec.tsx",
@@ -148,7 +148,7 @@
     {
       "upstream": "packages/react/src/internals/composite/composite.test.ts",
       "kind": "not-applicable",
-      "reason": "`src/list/` replaces the file: `list.ts` moves the highlight with the keys, and `typeahead.ts` matches the typed text. Each family with a list tests the keys in its own test file."
+      "reason": "`src/list/` replaces the file: `list.ts` moves the highlight with the keys, and `typeahead.ts` matches the typed text. Each family with a list tests the keys in its own test file. `Tabs.test.ts` tests the scroll to a tab at the mount and after a key."
     },
     {
       "upstream": "packages/react/src/internals/composite/composite.ts",
@@ -173,7 +173,7 @@
     {
       "upstream": "packages/react/src/internals/composite/list/CompositeList.test.tsx",
       "kind": "not-applicable",
-      "reason": "`src/list/` replaces the file: `list.ts` moves the highlight with the keys, and `typeahead.ts` matches the typed text. Each family with a list tests the keys in its own test file."
+      "reason": "The cases test the React context of a list, its model, its refs and its renders. `src/list/list.ts` replaces them. `list.test.ts` tests the order and the index of the items after an item comes, moves, hides or leaves."
     },
     {
       "upstream": "packages/react/src/internals/composite/list/CompositeList.tsx",
@@ -182,6 +182,11 @@
     },
     {
       "upstream": "packages/react/src/internals/composite/list/CompositeListContext.ts",
+      "kind": "not-applicable",
+      "reason": "`src/list/` replaces the file: `list.ts` moves the highlight with the keys, and `typeahead.ts` matches the typed text. Each family with a list tests the keys in its own test file."
+    },
+    {
+      "upstream": "packages/react/src/internals/composite/list/CompositeListModel.ts",
       "kind": "not-applicable",
       "reason": "`src/list/` replaces the file: `list.ts` moves the highlight with the keys, and `typeahead.ts` matches the typed text. Each family with a list tests the keys in its own test file."
     },
@@ -198,7 +203,7 @@
     {
       "upstream": "packages/react/src/internals/composite/root/CompositeRoot.test.tsx",
       "kind": "not-applicable",
-      "reason": "`src/list/` replaces the file: `list.ts` moves the highlight with the keys, and `typeahead.ts` matches the typed text. Each family with a list tests the keys in its own test file."
+      "reason": "`src/list/` replaces the file: `list.ts` moves the highlight with the keys, and `typeahead.ts` matches the typed text. Each family with a list tests the keys in its own test file. `Toolbar.test.ts` tests the tab stop: an item with the focus at the mount, a disabled item and an item that CSS hides. `Tabs.test.ts` tests the scroll at the mount. A DOM event of an element in a `Teleport` does not go to its Vue parent."
     },
     {
       "upstream": "packages/react/src/internals/composite/root/CompositeRoot.tsx",
@@ -333,7 +338,7 @@
     {
       "upstream": "packages/react/src/internals/use-button/useButton.test.tsx",
       "kind": "not-applicable",
-      "reason": "Each button part renders a native `<button>` in its template. `common/button.ts` holds the keys of a part that is not a native button."
+      "reason": "Each button part renders a native `<button>` in its template. `common/button.ts` holds the keys of a part that is not a native button. `Button.test.ts` tests a disabled button: a press, Enter and Space run no listener, submit no form and do not scroll. A DOM event of an element in a `Teleport` does not go to its Vue parent."
     },
     {
       "upstream": "packages/react/src/internals/use-button/useButton.ts",
@@ -343,7 +348,7 @@
     {
       "upstream": "packages/react/src/internals/useAnchorPositioning.test.tsx",
       "kind": "not-applicable",
-      "reason": "`src/popup/placement.ts` replaces the file. It places a popup with `@floating-ui/vue`. Each popup family tests the placement in its own test file."
+      "reason": "`src/popup/placement.ts` replaces the file. It places a popup with `@floating-ui/vue`. Each popup family tests the placement in its own test file. `Popover.test.ts` tests a `collisionPadding` of one side and the padding of a popup that flips. An arrow releases its element when it leaves (`VUE-160`), so a popup with no arrow measures none."
     },
     {
       "upstream": "packages/react/src/internals/useAnchorPositioning.ts",
@@ -383,7 +388,7 @@
     {
       "upstream": "packages/react/src/internals/useRenderElement.test.tsx",
       "kind": "not-applicable",
-      "reason": "Each part renders its own element in its template and takes the slot `element`. Vue merges the attributes of the developer. No map gives a state attribute."
+      "reason": "Each part renders its own element in its template and takes the slot `element`. Vue merges the attributes of the developer. No map gives a state attribute. Vue has no lazy element of React Server Components."
     },
     {
       "upstream": "packages/react/src/internals/useRenderElement.tsx",
@@ -438,7 +443,7 @@
     {
       "upstream": "packages/react/test/positionerConformanceTests.tsx",
       "kind": "not-applicable",
-      "reason": "The file is a suite that the popup families share. Each popup family tests the same behavior in its own test file, with no shared suite."
+      "reason": "The file is a suite that the popup families share. Each popup family tests the same behavior in its own test file, with no shared suite. `Menu.test.ts` tests `data-anchor-hidden` while the page or a scroller hides the trigger."
     },
     {
       "upstream": "packages/react/src/internals/createBaseUIEventDetails.spec.ts",
@@ -483,7 +488,56 @@
   ],
   "surfaceAdditions": [],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "52fac378e79c7eeccb38ae97adb9d33d9650b177",
+      "reason": "`src/list/list.ts` keeps the items of a list with no React context, so no item renders again for another one."
+    },
+    {
+      "sha": "7191b19147be24d2ad567acf92b30fa0babfa730",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "sha": "5956d0ecdd3dc16539637d0d0c56d3eadd594164",
+      "reason": "It moves the npm dependencies of Base UI."
+    },
+    {
+      "sha": "92d35f8ddacc4ba09f57dcafaa96899f6429baca",
+      "reason": "The stack of `popup/layer.ts` has one entry for each root. Vue has no popup tree in a context."
+    },
+    {
+      "sha": "db5820479e93c2a86ebe6571f5c4b9dcf1cebd61",
+      "reason": "No part has `actionsRef`. `<Transition>` holds the popup while it leaves."
+    },
+    {
+      "sha": "c5719bd25cc479c58bdf572c972e1a3cd6e3a39f",
+      "reason": "`Password Field` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "sha": "ff9ec3ce48e6e63229d55b3e62accd7ee014c86c",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "d3f620a729b6c428f4872b4830a7daffac82f047",
+      "reason": "No part waits for animations. `<Transition>` tracks the enter and the leave."
+    },
+    {
+      "sha": "a62226626f8a848568cb127b1c57fe058fdbd33e",
+      "reason": "React Server Components wrap an element in a lazy one. Vue has no such element."
+    },
+    {
+      "sha": "03fb4c0c2bacd0c847a39a1c3b563333801ee6fe",
+      "reason": "It moves tests of Base UI into shared suites. Each popup family tests the same behavior in its own test file."
+    },
+    {
+      "sha": "3d8f614aced4bd130e7e7b96934605ea56006084",
+      "reason": "`popup/placement.ts` measures the element of the arrow, and an arrow releases it when it leaves (`VUE-160`)."
+    },
+    {
+      "sha": "67e690bb2fab54434794f66cbbe88258de581b81",
+      "reason": "`Listbox` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/internals/field-register-control/index.ts",

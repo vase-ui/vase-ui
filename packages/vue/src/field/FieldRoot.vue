@@ -15,6 +15,7 @@ import {
   watch,
 } from 'vue';
 import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import { firstId } from '../common/id';
 import { sameValue } from '../common/values';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { formKey, type FormField } from '../form/field';
@@ -218,7 +219,7 @@ provide(fieldKey, {
     triggerRef(control);
   },
   get labelId() {
-    return labels[0]?.id;
+    return firstId(labels);
   },
   get labelledBy() {
     if (!labelable.value) return undefined;

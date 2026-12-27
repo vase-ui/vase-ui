@@ -1,29 +1,35 @@
 {
   "upstreamPaths": ["packages/react/src/utils/popups/tree/**"],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
-      "upstream": "packages/react/src/utils/popups/tree/FloatingTree.tsx",
+      "upstream": "packages/react/src/utils/popups/tree/PopupTree.tsx",
       "kind": "not-applicable",
       "reason": "`src/popup/layer.ts` replaces the tree: one stack of open layers gives the parent and the children of a popup. Each nested popup family tests it in its own test file."
     },
     {
-      "upstream": "packages/react/src/utils/popups/tree/FloatingTreeStore.ts",
+      "upstream": "packages/react/src/utils/popups/tree/PopupTreeRegistry.ts",
       "kind": "not-applicable",
       "reason": "`src/popup/layer.ts` replaces the tree: one stack of open layers gives the parent and the children of a popup. Each nested popup family tests it in its own test file."
     },
     {
-      "upstream": "packages/react/src/utils/popups/tree/nodes.test.ts",
+      "upstream": "packages/react/src/utils/popups/tree/PopupTree.test.tsx",
       "kind": "not-applicable",
-      "reason": "`src/popup/layer.ts` replaces the tree: one stack of open layers gives the parent and the children of a popup. Each nested popup family tests it in its own test file."
+      "reason": "The case tests the React context that gives a tree to the popups in it. A popup of Vase UI finds the others in the one stack of `src/popup/layer.ts`, with no provider."
     },
     {
-      "upstream": "packages/react/src/utils/popups/tree/nodes.ts",
-      "kind": "not-applicable",
-      "reason": "`src/popup/layer.ts` replaces the tree: one stack of open layers gives the parent and the children of a popup. Each nested popup family tests it in its own test file."
+      "upstream": "packages/react/src/utils/popups/tree/PopupTreeRegistry.test.ts",
+      "kind": "replaced",
+      "test": "packages/vue/src/dialog/Dialog.layers.test.ts",
+      "reason": "The cases ask a tree for the ancestors, the descendants and the popup that stops a dismissal. `src/popup/layer.ts` holds one stack of open layers in place of the tree. `Dialog.layers.test.ts` tests which layer a press and Escape close, a parent that closes under its child, a child that unmounts, and the count of nested dialogs. `Dialog.test.ts` tests a popover above two dialogs (BUG-6037), and `Popover.test.ts` tests two popovers that are not nested."
     }
   ],
   "surfaceAdditions": [],
   "returnTypeDifferences": [],
-  "notApplicableCommits": []
+  "notApplicableCommits": [
+    {
+      "sha": "92d35f8ddacc4ba09f57dcafaa96899f6429baca",
+      "reason": "The stack of `popup/layer.ts` has one entry for each root. Vue has no popup tree in a context."
+    }
+  ]
 }

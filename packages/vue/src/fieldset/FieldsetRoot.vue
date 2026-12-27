@@ -11,6 +11,7 @@ import {
   useId,
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { firstId } from '../common/id';
 import { fieldsetKey, useInDisabledFieldset } from './part';
 import { legendKey } from './root';
 import type { FieldsetRootProps, FieldsetRootState } from './types';
@@ -46,7 +47,7 @@ provide(fieldsetKey, {
     return (!isFieldset.value && props.disabled) || !!around?.disabledOutsideBrowser;
   },
   get legendId() {
-    return legends[0]?.id;
+    return firstId(legends);
   },
 });
 provide(legendKey, {
@@ -66,7 +67,7 @@ defineExpose({ element });
 function labelledBy() {
   // An `aria-labelledby` of the developer wins in the merge.
   if (attrs['aria-label'] != null) return undefined;
-  return legends[0]?.id ?? (mounted.value ? undefined : generatedLegendId);
+  return firstId(legends) ?? (mounted.value ? undefined : generatedLegendId);
 }
 
 function elementProps() {

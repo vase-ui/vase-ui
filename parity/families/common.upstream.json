@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/utils/src/**"
   ],
@@ -226,37 +226,71 @@
         {
           "describe": [
             "formatErrorMessage",
+            "in development"
+          ],
+          "title": "fills the message template with the runtime values"
+        },
+        {
+          "describe": [
+            "formatErrorMessage",
+            "in development"
+          ],
+          "title": "returns a message without runtime values unchanged"
+        },
+        {
+          "describe": [
+            "formatErrorMessage",
+            "in production",
             "default export"
           ],
-          "title": "formats error message with code only"
+          "title": "formats error message with code only",
+          "conditions": [
+            "skipIf(!isJSDOM)"
+          ]
         },
         {
           "describe": [
             "formatErrorMessage",
+            "in production",
             "default export"
           ],
-          "title": "formats error message with code and args"
+          "title": "formats error message with code and args",
+          "conditions": [
+            "skipIf(!isJSDOM)"
+          ]
         },
         {
           "describe": [
             "formatErrorMessage",
+            "in production",
             "createFormatErrorMessage"
           ],
-          "title": "creates a formatter with custom URL and prefix"
+          "title": "creates a formatter with custom URL and prefix",
+          "conditions": [
+            "skipIf(!isJSDOM)"
+          ]
         },
         {
           "describe": [
             "formatErrorMessage",
+            "in production",
             "createFormatErrorMessage"
           ],
-          "title": "creates a formatter that handles args correctly"
+          "title": "creates a formatter that handles args correctly",
+          "conditions": [
+            "skipIf(!isJSDOM)"
+          ]
         },
         {
           "describe": [
             "formatErrorMessage",
+            "in production",
             "createFormatErrorMessage"
           ],
-          "title": "handles special characters in args"
+          "title": "handles special characters in args",
+          "conditions": [
+            "skipIf(!isJSDOM)"
+          ]
         }
       ]
     },
@@ -451,6 +485,20 @@
     {
       "file": "packages/utils/src/shadowDom.test.ts",
       "rows": [
+        {
+          "describe": [
+            "shadow DOM utilities",
+            "activeElement"
+          ],
+          "title": "follows open shadow roots from a document or an element in it"
+        },
+        {
+          "describe": [
+            "shadow DOM utilities",
+            "activeElement"
+          ],
+          "title": "starts inside a closed shadow root and follows nested open shadow roots"
+        },
         {
           "describe": [
             "shadow DOM utilities",
