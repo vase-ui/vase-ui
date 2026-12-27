@@ -2,16 +2,17 @@
 import { mergeProps, useAttrs } from 'vue';
 import type { ElementSlotProps } from '../element';
 import PopoverTrigger from '../../popover/PopoverTrigger.vue';
+import type { PopoverTriggerState } from '../../popover/types';
 import { usePickerTrigger } from './popup';
 import { injectPicker } from './root';
-import type { PickerTriggerProps, PickerTriggerState } from './types';
+import type { PickerTriggerProps } from './types';
 
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<PickerTriggerProps>(), { disabled: false });
 defineSlots<{
-  default?(scope: { state: PickerTriggerState; text: string | undefined }): unknown;
-  element?(scope: ElementSlotProps<PickerTriggerState> & { text: string | undefined }): unknown;
+  default?(scope: { state: PopoverTriggerState; text: string | undefined }): unknown;
+  element?(scope: ElementSlotProps<PopoverTriggerState> & { text: string | undefined }): unknown;
 }>();
 
 const picker = injectPicker('Trigger');

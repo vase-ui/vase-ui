@@ -2,16 +2,17 @@
 import { mergeProps, useAttrs } from 'vue';
 import type { ElementSlotProps } from '../element';
 import PopoverPopup from '../../popover/PopoverPopup.vue';
+import type { PopoverPopupState } from '../../popover/types';
 import { usePickerPart, usePopupFocusTargets } from './popup';
 import { injectPicker } from './root';
-import type { PickerPopupProps, PickerPopupState } from './types';
+import type { PickerPopupProps } from './types';
 
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<PickerPopupProps>(), { initialFocus: undefined });
 defineSlots<{
-  default?(scope: { state: PickerPopupState }): unknown;
-  element?(scope: ElementSlotProps<PickerPopupState>): unknown;
+  default?(scope: { state: PopoverPopupState }): unknown;
+  element?(scope: ElementSlotProps<PopoverPopupState>): unknown;
 }>();
 
 const picker = injectPicker('Popup');

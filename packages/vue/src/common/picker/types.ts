@@ -1,10 +1,7 @@
 import type {
   PopoverPopupProps,
-  PopoverPopupState,
   PopoverPositionerProps,
-  PopoverPositionerState,
   PopoverTriggerProps,
-  PopoverTriggerState,
 } from '../../popover/types';
 import type { OwnedKeys } from './field';
 
@@ -24,8 +21,6 @@ export interface PickerTriggerProps extends /* @vue-ignore */ Omit<
   disabled?: boolean | undefined;
 }
 
-export interface PickerTriggerState extends PopoverTriggerState {}
-
 export interface PickerPositionerProps extends /* @vue-ignore */ Omit<
   PopoverPositionerProps,
   OwnedKeys<PopoverPositionerProps, 'anchor' | 'align'>
@@ -42,8 +37,6 @@ export interface PickerPositionerProps extends /* @vue-ignore */ Omit<
   align?: PopoverPositionerProps['align'] | undefined;
 }
 
-export interface PickerPositionerState extends PopoverPositionerState {}
-
 export interface PickerPopupProps extends /* @vue-ignore */ Omit<
   PopoverPopupProps,
   OwnedKeys<PopoverPopupProps, 'initialFocus'>
@@ -55,5 +48,3 @@ export interface PickerPopupProps extends /* @vue-ignore */ Omit<
    */
   initialFocus?: PopoverPopupProps['initialFocus'] | undefined;
 }
-
-export interface PickerPopupState extends PopoverPopupState {}

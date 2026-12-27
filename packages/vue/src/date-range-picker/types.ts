@@ -16,12 +16,14 @@ import type {
 
 export type {
   PickerPopupProps as DateRangePickerPopupProps,
-  PickerPopupState as DateRangePickerPopupState,
   PickerPositionerProps as DateRangePickerPositionerProps,
-  PickerPositionerState as DateRangePickerPositionerState,
   PickerTriggerProps as DateRangePickerTriggerProps,
-  PickerTriggerState as DateRangePickerTriggerState,
 } from '../common/picker/types';
+export type {
+  PopoverPopupState as DateRangePickerPopupState,
+  PopoverPositionerState as DateRangePickerPositionerState,
+  PopoverTriggerState as DateRangePickerTriggerState,
+} from '../popover/types';
 
 /** The first day and the last day of a range. An end is `null` while it has no value. */
 export type DateRangePickerRootValue<Value extends DateValue = DateValue> = readonly [

@@ -19,12 +19,14 @@ import type { TimeFieldRootProps, TimeFieldRootState } from '../time-field/types
 
 export type {
   PickerPopupProps as DatePickerPopupProps,
-  PickerPopupState as DatePickerPopupState,
   PickerPositionerProps as DatePickerPositionerProps,
-  PickerPositionerState as DatePickerPositionerState,
   PickerTriggerProps as DatePickerTriggerProps,
-  PickerTriggerState as DatePickerTriggerState,
 } from '../common/picker/types';
+export type {
+  PopoverPopupState as DatePickerPopupState,
+  PopoverPositionerState as DatePickerPositionerState,
+  PopoverTriggerState as DatePickerTriggerState,
+} from '../popover/types';
 
 /** The kinds of value that the picker takes and gives back. */
 export type DatePickerRootValue = DateValue | Temporal.PlainYearMonth;

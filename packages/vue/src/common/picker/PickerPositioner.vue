@@ -2,9 +2,10 @@
 import { mergeProps, useAttrs } from 'vue';
 import type { ElementSlotProps } from '../element';
 import PopoverPositioner from '../../popover/PopoverPositioner.vue';
+import type { PopoverPositionerState } from '../../popover/types';
 import { usePickerPart } from './popup';
 import { injectPicker } from './root';
-import type { PickerPositionerProps, PickerPositionerState } from './types';
+import type { PickerPositionerProps } from './types';
 
 defineOptions({ inheritAttrs: false });
 
@@ -13,8 +14,8 @@ const props = withDefaults(defineProps<PickerPositionerProps>(), {
   align: 'start',
 });
 defineSlots<{
-  default?(scope: { state: PickerPositionerState }): unknown;
-  element?(scope: ElementSlotProps<PickerPositionerState>): unknown;
+  default?(scope: { state: PopoverPositionerState }): unknown;
+  element?(scope: ElementSlotProps<PopoverPositionerState>): unknown;
 }>();
 
 const picker = injectPicker('Positioner');

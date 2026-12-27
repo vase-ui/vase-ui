@@ -24,12 +24,14 @@ import type { TimePickerColumnUnit, TimePickerColumnValue } from './columns';
 
 export type {
   PickerPopupProps as TimePickerPopupProps,
-  PickerPopupState as TimePickerPopupState,
   PickerPositionerProps as TimePickerPositionerProps,
-  PickerPositionerState as TimePickerPositionerState,
   PickerTriggerProps as TimePickerTriggerProps,
-  PickerTriggerState as TimePickerTriggerState,
 } from '../common/picker/types';
+export type {
+  PopoverPopupState as TimePickerPopupState,
+  PopoverPositionerState as TimePickerPositionerState,
+  PopoverTriggerState as TimePickerTriggerState,
+} from '../popover/types';
 
 export type { TimePickerColumnUnit, TimePickerColumnValue } from './columns';
 
