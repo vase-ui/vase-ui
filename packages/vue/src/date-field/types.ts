@@ -139,7 +139,7 @@ type SegmentAttributes = Omit<InputHTMLAttributes, 'autocomplete'> & {
 };
 
 export interface DateFieldSegmentProps extends /* @vue-ignore */ SegmentAttributes {
-  /** The item that the segment edits. The `segment` slot of `DateField.Input` gives it. */
+  /** The item that the segment edits. The `segment` slot of the `Input` part gives it. */
   segment: Extract<DateFieldInputSegment, { editable: true }>;
 }
 
@@ -149,7 +149,7 @@ export interface DateFieldLiteralState extends DateFieldRootState {
 
 export interface DateFieldLiteralProps
   extends AsProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as'> {
-  /** The item that the part shows. The `segment` slot of `DateField.Input` gives it. */
+  /** The item that the part shows. The `segment` slot of the `Input` part gives it. */
   segment: Extract<DateFieldInputSegment, { editable: false }>;
 }
 
