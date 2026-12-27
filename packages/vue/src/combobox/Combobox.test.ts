@@ -18,6 +18,7 @@ import ComboboxVirtual from '../../test/fixtures/ComboboxVirtual.vue';
 import ComboboxVirtualGrid from '../../test/fixtures/ComboboxVirtualGrid.vue';
 import { mount, mountError, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
+import { wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
 
 type Props = Record<string, unknown>;
@@ -329,6 +330,8 @@ describe('open and close', () => {
       input().focus();
       await userEvent.keyboard('{ArrowUp}');
       expect(popup()).toBe(null);
+      // A timer of the part drops the refused key. It can run after the command of the key ends.
+      await wait(0);
       root.open = true;
       await opened();
       await settle();
