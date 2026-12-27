@@ -99,12 +99,12 @@ The first two rows give the package size. The unpacked package includes the Vapo
 
 | Measure                  | 2026.12.9 (B) | 2026.12.10 (B) |
 | ------------------------ | ------------: | -------------: |
-| Packed                   |     1,013,801 |      1,025,228 |
-| Unpacked                 |     4,835,615 |      4,879,880 |
-| Vapor sources (unpacked) |     2,379,753 |      2,422,550 |
-| Raw                      |     2,367,057 |      2,390,682 |
-| gzip                     |       780,724 |        792,376 |
-| Brotli                   |       679,676 |        689,384 |
+| Packed                   |     1,013,801 |      1,025,143 |
+| Unpacked                 |     4,835,615 |      4,879,570 |
+| Vapor sources (unpacked) |     2,379,753 |      2,422,411 |
+| Raw                      |     2,367,057 |      2,390,099 |
+| gzip                     |       780,724 |        792,306 |
+| Brotli                   |       679,676 |        689,259 |
 
 ## 2026.12.9
 
