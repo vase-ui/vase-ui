@@ -1,18 +1,9 @@
-import {
-  computed,
-  inject,
-  provide,
-  shallowRef,
-  watch,
-  type InjectionKey,
-  type ShallowRef,
-} from 'vue';
+import { shallowRef, watch, type ShallowRef } from 'vue';
 import { createError } from '../common/createError';
+import { popupFamily } from '../popup/family';
 import { isInPopup, useLayer, type Layer } from '../popup/layer';
-import type { usePlacement } from '../popup/placement';
 import {
   PopupHandle,
-  rootOfHandle,
   useCloseWhenTriggerLeaves,
   usePopupRoot,
   type PopupRoot,
@@ -44,17 +35,14 @@ export interface PreviewCardRootContext<Payload = unknown> {
   viewport: ShallowRef<ViewportSizes | null>;
 }
 
-const previewCardRootKey: InjectionKey<PreviewCardRootContext> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'preview card root' : undefined,
-);
-/** The placement that `PreviewCard.Positioner` gives to the popup and the arrow. */
-export const positionerKey: InjectionKey<ReturnType<typeof usePlacement>> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'preview card positioner' : undefined,
-);
-const portalKey: InjectionKey<true> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'preview card portal' : undefined,
-);
-const contexts = new WeakMap<PopupRoot, PreviewCardRootContext>();
+const family = /* @__PURE__ */ popupFamily<PreviewCardRootContext>('PreviewCard', {
+  root: (part) => createError(47, part),
+  trigger: () => createError(48),
+  portal: (part) => createError(50, part),
+  positioner: (part) => createError(49, part),
+});
+export const { providePortal, injectPortal, providePositioner, injectPositioner } = family;
+export const { injectRoot: injectPreviewCardRoot, useTriggerRoot } = family;
 
 /**
  * The `instant` state of a popup that opens on hover: `'focus'` after an open by the focus,
@@ -127,8 +115,7 @@ export function usePreviewCardRoot<Payload>(
     inside: (element) => isInPopup(layer, element),
     viewport: shallowRef(null),
   };
-  contexts.set(root, context);
-  provide(previewCardRootKey, context as PreviewCardRootContext);
+  family.provideRoot(context);
 
   return {
     root,
@@ -141,51 +128,4 @@ export function usePreviewCardRoot<Payload>(
       );
     },
   };
-}
-
-function missingRoot(part: string): never {
-  throw createError(47, part);
-}
-
-/** The root of the part. A part with no root throws an error that names it. */
-export function injectPreviewCardRoot(part: string) {
-  return inject(previewCardRootKey, null) ?? missingRoot(part);
-}
-
-/**
- * The root of a trigger: the root of its `handle`, else the root around it. A trigger with a
- * `handle` and no mounted root is closed.
- */
-export function useTriggerRoot(handle: () => PreviewCardHandle | undefined) {
-  const injected = inject(previewCardRootKey, null);
-  if (!injected && !handle()) {
-    throw createError(48);
-  }
-  return computed(() => {
-    const given = handle();
-    if (!given) return injected;
-    const root = rootOfHandle(given);
-    return root ? (contexts.get(root) ?? null) : null;
-  });
-}
-
-/** Marks the parts in a `PreviewCard.Portal`. */
-export function providePortal() {
-  provide(portalKey, true);
-}
-
-/** The placement of the positioner around the part. A part with no positioner throws an error. */
-export function injectPositioner(part: string) {
-  const placement = inject(positionerKey, null);
-  if (!placement) {
-    throw createError(49, part);
-  }
-  return placement;
-}
-
-/** `PreviewCard.Positioner` and `PreviewCard.Backdrop` need a portal of their root. */
-export function injectPortal(part: string) {
-  if (!inject(portalKey, false)) {
-    throw createError(50, part);
-  }
 }

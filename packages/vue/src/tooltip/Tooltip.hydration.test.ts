@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
+import { Tooltip } from '@vase-ui/vue/tooltip';
+import TooltipLateTrigger from '../../test/fixtures/TooltipLateTrigger.vue';
 import TooltipPart from '../../test/fixtures/TooltipPart.vue';
-import { hydrate, renderOnServer } from '../../test/render';
+import { hydrate, renderOnServer, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
 const popupOf = (root: ParentNode) => root.querySelector('[data-testid="popup-t"]');
@@ -56,4 +58,24 @@ describe('server render and hydration', () => {
     await nextTick();
     expect(popupOf(root)).toBe(popup);
   });
+
+  test.each([true, false])(
+    'a trigger with a handle that hydrates after its root, open=%s at that time, hydrates with no message and shows the state of the root',
+    async (open) => {
+      const handle = Tooltip.createHandle();
+      const gate = Promise.withResolvers<void>();
+      const root = await renderOnServer('TooltipLateTrigger');
+      const trigger = root.querySelector('#trigger')!;
+      expect(trigger).not.toHaveAttribute('data-popup-open');
+      const exposed = hydrate(TooltipLateTrigger, { handle, gate: gate.promise }, root);
+      await settle();
+      expect(handle.isOpen).toBe(true);
+      expect(exposed.trigger).toBe(null);
+      if (!open) handle.close();
+      gate.resolve();
+      await waitFor(() => expect(exposed.trigger?.element).toBe(trigger));
+      await waitFor(() => expect(trigger.hasAttribute('data-popup-open')).toBe(open));
+      expect(root.querySelector('#trigger')).toBe(trigger);
+    },
+  );
 });

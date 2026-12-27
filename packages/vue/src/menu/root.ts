@@ -7,7 +7,6 @@ import {
   shallowReactive,
   shallowRef,
   watch,
-  type InjectionKey,
   type ShallowRef,
 } from 'vue';
 import { createError } from '../common/createError';
@@ -16,18 +15,13 @@ import { useTimeout } from '../common/useTimeout';
 import { useList, type List, type ListItem } from '../list/list';
 import { useTypeahead } from '../list/typeahead';
 import { menubarKey, menubarOfTrigger, type MenubarForMenu } from '../menubar/menu';
+import { popupFamily } from '../popup/family';
 import { usePopupFocus } from '../popup/focus';
 import { isInPopup, type Layer } from '../popup/layer';
 import { useModalLayer } from '../popup/modal';
-import type { usePlacement, VirtualElement } from '../popup/placement';
+import type { VirtualElement } from '../popup/placement';
 import { usePopupPress } from '../popup/press';
-import {
-  PopupHandle,
-  pressPopupInstant,
-  rootOfHandle,
-  usePopupRoot,
-  type PopupRoot,
-} from '../popup/root';
+import { PopupHandle, pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import type { ViewportSizes } from '../popup/viewport';
 import { filterProviderKey, useMenuFilter, type MenuFilterRoot } from './filter';
 import type { MenuRootChangeEventReason, MenuRootOrientation } from './types';
@@ -117,17 +111,18 @@ export interface MenuContext<Payload = unknown> {
   highlightUnder(target: Element): void;
 }
 
-export const menuKey: InjectionKey<MenuContext> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'menu' : undefined,
-);
-/** The placement that `Menu.Positioner` gives to the popup and the arrow. */
-export const positionerKey: InjectionKey<ReturnType<typeof usePlacement>> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'menu positioner' : undefined,
-);
-const portalKey: InjectionKey<true> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'menu portal' : undefined,
-);
-const contexts = new WeakMap<PopupRoot, MenuContext>();
+const family = /* @__PURE__ */ popupFamily<MenuContext>('Menu', {
+  root: (part) => createError(34, part),
+  trigger: () => createError(35),
+  portal: (part) => createError(36, part),
+  positioner: (part) => createError(37, part),
+});
+export const { providePortal, injectPortal, providePositioner, injectPositioner } = family;
+export const {
+  injectRoot: injectMenu,
+  injectRootIfAny: injectMenuIfAny,
+  useTriggerRoot: useTriggerMenu,
+} = family;
 
 /** The items of each menu, by element: the drag reads them. */
 const menuItems = new WeakMap<Element, { disabled(): boolean }>();
@@ -602,8 +597,7 @@ export function useMenuRoot<Payload>(
       if (item) list.highlight(item, 'pointer');
     },
   };
-  contexts.set(root, context);
-  provide(menuKey, context as MenuContext);
+  family.provideRoot(context);
   filter?.connect(context);
   if (root.open) {
     followOpen(true);
@@ -619,51 +613,4 @@ export function useMenuRoot<Payload>(
       root.request(false, 'imperative-action', new Event('vase-ui'));
     },
   };
-}
-
-function missing(part: string): never {
-  throw createError(34, part);
-}
-
-/** The menu of the part. A part with no menu throws an error that names it. */
-export function injectMenu(part: string) {
-  return inject(menuKey, null) ?? missing(part);
-}
-
-/**
- * The menu of a trigger: the root of its `handle`, else the root around it. A trigger with a
- * `handle` and no mounted root is closed.
- */
-export function useTriggerMenu(handle: () => MenuHandle | undefined) {
-  const injected = inject(menuKey, null);
-  if (!injected && !handle()) {
-    throw createError(35);
-  }
-  return computed(() => {
-    const given = handle();
-    if (!given) return injected;
-    const root = rootOfHandle(given);
-    return root ? (contexts.get(root) ?? null) : null;
-  });
-}
-
-/** Marks the parts in a `Menu.Portal`. */
-export function providePortal() {
-  provide(portalKey, true);
-}
-
-/** `Menu.Positioner` and `Menu.Backdrop` need a portal of their menu. */
-export function injectPortal(part: string) {
-  if (!inject(portalKey, false)) {
-    throw createError(36, part);
-  }
-}
-
-/** The placement of the positioner around the part. A part with no positioner throws an error. */
-export function injectPositioner(part: string) {
-  const placement = inject(positionerKey, null);
-  if (!placement) {
-    throw createError(37, part);
-  }
-  return placement;
 }

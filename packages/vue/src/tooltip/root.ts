@@ -1,18 +1,9 @@
-import {
-  computed,
-  inject,
-  provide,
-  shallowRef,
-  watch,
-  type InjectionKey,
-  type ShallowRef,
-} from 'vue';
+import { computed, shallowRef, watch, type ShallowRef } from 'vue';
 import { createError } from '../common/createError';
+import { popupFamily } from '../popup/family';
 import { useLayer, type Layer } from '../popup/layer';
-import type { usePlacement } from '../popup/placement';
 import {
   PopupHandle,
-  rootOfHandle,
   useCloseWhenTriggerLeaves,
   usePopupRoot,
   type PopupRoot,
@@ -48,17 +39,14 @@ export interface TooltipRootContext<Payload = unknown> {
   viewport: ShallowRef<ViewportSizes | null>;
 }
 
-const tooltipRootKey: InjectionKey<TooltipRootContext> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'tooltip root' : undefined,
-);
-/** The placement that `Tooltip.Positioner` gives to the popup and the arrow. */
-export const positionerKey: InjectionKey<ReturnType<typeof usePlacement>> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'tooltip positioner' : undefined,
-);
-const portalKey: InjectionKey<true> = Symbol(
-  process.env.NODE_ENV !== 'production' ? 'tooltip portal' : undefined,
-);
-const contexts = new WeakMap<PopupRoot, TooltipRootContext>();
+const family = /* @__PURE__ */ popupFamily<TooltipRootContext>('Tooltip', {
+  root: (part) => createError(72, part),
+  trigger: () => createError(73),
+  portal: (part) => createError(75, part),
+  positioner: (part) => createError(74, part),
+});
+export const { providePortal, injectPortal, providePositioner, injectPositioner } = family;
+export const { injectRoot: injectTooltipRoot, useTriggerRoot } = family;
 
 /**
  * The `pointerover` and `focusin` events that a trigger in another trigger got first. The outer
@@ -165,8 +153,7 @@ export function useTooltipRoot<Payload>(
     cursor,
     viewport: shallowRef(null),
   };
-  contexts.set(root, context);
-  provide(tooltipRootKey, context as TooltipRootContext);
+  family.provideRoot(context);
 
   return {
     root,
@@ -179,51 +166,4 @@ export function useTooltipRoot<Payload>(
       );
     },
   };
-}
-
-function missingRoot(part: string): never {
-  throw createError(72, part);
-}
-
-/** The root of the part. A part with no root throws an error that names it. */
-export function injectTooltipRoot(part: string) {
-  return inject(tooltipRootKey, null) ?? missingRoot(part);
-}
-
-/**
- * The root of a trigger: the root of its `handle`, else the root around it. A trigger with a
- * `handle` and no mounted root is closed.
- */
-export function useTriggerRoot(handle: () => TooltipHandle | undefined) {
-  const injected = inject(tooltipRootKey, null);
-  if (!injected && !handle()) {
-    throw createError(73);
-  }
-  return computed(() => {
-    const given = handle();
-    if (!given) return injected;
-    const root = rootOfHandle(given);
-    return root ? (contexts.get(root) ?? null) : null;
-  });
-}
-
-/** Marks the parts in a `Tooltip.Portal`. */
-export function providePortal() {
-  provide(portalKey, true);
-}
-
-/** The placement of the positioner around the part. A part with no positioner throws an error. */
-export function injectPositioner(part: string) {
-  const placement = inject(positionerKey, null);
-  if (!placement) {
-    throw createError(74, part);
-  }
-  return placement;
-}
-
-/** `Tooltip.Positioner` needs a portal of its root. */
-export function injectPortal(part: string) {
-  if (!inject(portalKey, false)) {
-    throw createError(75, part);
-  }
 }

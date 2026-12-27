@@ -1,4 +1,4 @@
-import { computed, provide, type Ref } from 'vue';
+import { computed, type Ref } from 'vue';
 import {
   usePositioner,
   usePlacement,
@@ -6,7 +6,7 @@ import {
   type PlacementProps,
 } from '../popup/placement';
 import { sizeVariables } from '../popup/viewport';
-import { injectMenu, injectPortal, positionerKey } from './root';
+import { injectMenu, injectPortal, providePositioner } from './root';
 import type { MenuPositionerState } from './types';
 
 const DROPDOWN: CollisionAvoidance = { fallbackAxisSide: 'none' };
@@ -77,7 +77,7 @@ export function useMenuPositioner(
     shiftAcross: () => kind() === 'context' && props.collisionAvoidance?.side !== 'flip',
   });
   usePositioner(context, element, placement.placed);
-  provide(positionerKey, placement);
+  providePositioner(placement);
 
   const state = computed<MenuPositionerState>(() => ({
     open: context.root.open,
