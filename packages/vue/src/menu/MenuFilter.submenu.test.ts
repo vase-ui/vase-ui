@@ -264,6 +264,78 @@ describe('the keys of a filterable submenu', () => {
   );
 });
 
+describe('the key toward the start in an input', () => {
+  /** Records if the key had its default prevented when each listener of the page ran. */
+  function recordPrevented() {
+    const prevented: boolean[] = [];
+    const record = (event: KeyboardEvent) => prevented.push(event.defaultPrevented);
+    window.addEventListener('keydown', record);
+    onTestFinished(() => window.removeEventListener('keydown', record));
+    return prevented;
+  }
+
+  test.each([
+    { orientation: 'vertical', dir: 'ltr', text: 'Move', key: '{ArrowLeft}' },
+    // Firefox moves the caret by the direction of the text.
+    { orientation: 'vertical', dir: 'rtl', text: 'העברה', key: '{ArrowRight}' },
+    { orientation: 'horizontal', dir: 'ltr', text: 'Move', key: '{ArrowUp}' },
+  ])(
+    '$key in the input of a $orientation menu, $dir, closes the submenu that the pointer opened, with the caret at the start',
+    async ({ orientation, dir, text, key }) => {
+      await mountOpen({
+        root: { orientation },
+        positioner: { dir },
+        entries: [submenu('Move', entries('Archive'), { text, trigger: { delay: 0 } })],
+      });
+      await userEvent.keyboard(text.slice(0, 2));
+      await userEvent.hover(item('Move'));
+      await opened('Move');
+      const prevented = recordPrevented();
+      input()!.setSelectionRange(1, 1);
+      await userEvent.keyboard(key);
+      await frame();
+      expect(popup('Move')).toBeVisible();
+      expect(input()!.selectionStart).toBe(0);
+      await userEvent.keyboard(key);
+      await closed('Move');
+      expect(prevented).toEqual([false, true]);
+      expect(active()).toBe(input());
+      expect(activeDescendant()).toBe('Move');
+    },
+  );
+
+  test('in a kept submenu, it closes the submenu and keeps the caret of the parent input', async () => {
+    await mountOpen({
+      entries: [submenu('Move', entries('Archive'), { portal: { keepMounted: true } })],
+    });
+    await userEvent.keyboard('mo{ArrowDown}{ArrowRight}');
+    await inSubmenu('Move');
+    const prevented = recordPrevented();
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(active()).toBe(input()));
+    expect(popup('Move')).not.toBeVisible();
+    expect(prevented).toEqual([true]);
+    expect(input()!.selectionStart).toBe(2);
+  });
+
+  test('in a kept submenu of a horizontal menu, it also moves the highlight of the parent', async () => {
+    await mountOpen({
+      root: { orientation: 'horizontal' },
+      entries: [
+        { key: 'First' },
+        submenu('More', entries('Child'), { portal: { keepMounted: true } }),
+        { key: 'Last' },
+      ],
+    });
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowDown}');
+    await inSubmenu('More');
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(active()).toBe(input()));
+    expect(popup('More')).not.toBeVisible();
+    expect(activeDescendant()).toBe('First');
+  });
+});
+
 describe('Tab in a filterable submenu', () => {
   test('Tab in a submenu that a key opened closes the menu and moves the focus after the trigger', async () => {
     await mountOpen({ root: { modal: false }, entries: [submenu('Share', entries('Email'))] });

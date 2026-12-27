@@ -13,7 +13,7 @@ import {
 import { createError } from '../common/createError';
 import { whenAnimationsEnd } from '../common/getAnimations';
 import { activeElement } from '../common/shadowDom';
-import { ownerDocument, ownerWindow } from '../common/owner';
+import { ownerDocument } from '../common/owner';
 import { platform } from '../common/platform';
 import { dispatchClickWithModifiers } from '../common/dispatchClickWithModifiers';
 import { isComposing } from '../popup/layer';
@@ -168,22 +168,7 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
         }
         return;
       }
-      // Down does not move the caret along the text, so it opens a submenu from each place of it.
-      const atEnd = horizontal || element.selectionStart === element.value.length;
-      const atStart = element.selectionEnd === 0;
-      const vertical = !horizontal;
-      const rtl = ownerWindow(element).getComputedStyle(element).direction === 'rtl';
-      const end = vertical ? (rtl ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown';
-      const start = vertical ? (rtl ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp';
-      const submenu = submenuOf(highlighted?.element);
-      if (event.key === end && atEnd && submenu && !submenu.disabled) {
-        event.preventDefault();
-        submenu.openWithKey('first', 'list-navigation', event, highlighted?.element);
-      } else if (event.key === start && atStart && menu.parent) {
-        menu.root.request(false, 'list-navigation', event);
-      } else if (empty) {
-        menu.passUp(event);
-      }
+      if (!menu.onCrossKey(event, element) && empty) menu.passUp(event);
     },
     onInputFocus(event) {
       focused.value = true;
