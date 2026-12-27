@@ -455,6 +455,28 @@ describe('the tab stop', () => {
     expect(tabindexes()).toEqual(['0', '-1']);
   });
 
+  test.each([
+    { name: 'shows', group: {} },
+    { name: 'is hidden', group: { hidden: true } },
+  ])('passes a toggle that CSS hides, while the group $name', async ({ group }) => {
+    const { tabindexes } = await mountGroup(group, [
+      { key: 'a', attrs: { style: 'display: none' } },
+      ...items('b', 'c'),
+    ]);
+    expect(tabindexes()).toEqual(['-1', '0', '-1']);
+  });
+
+  test('Tab reaches a disabled toggle with focusableWhenDisabled while CSS hides each enabled toggle', async () => {
+    const { before, tabindexes } = await mountGroup({}, [
+      { key: 'a', attrs: { style: 'display: none' } },
+      { key: 'b', attrs: { as: 'div', disabled: true, focusableWhenDisabled: true } },
+    ]);
+    expect(tabindexes()).toEqual(['-1', '0']);
+    before.focus();
+    await userEvent.keyboard('{Tab}');
+    expect(focused()).toBe('b');
+  });
+
   test('a toggle that mounts later before the others gets the tab stop by its place in the document', async () => {
     const { tabindexes, items: shown } = await mountGroup({}, items('b', 'c'));
     shown.unshift({ key: 'a' });

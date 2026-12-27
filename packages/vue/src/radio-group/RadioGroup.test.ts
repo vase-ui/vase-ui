@@ -297,6 +297,38 @@ describe('the keyboard', () => {
     expect(focused()).toBe('a');
   });
 
+  // A native group does the same (test/measurements/radio.test.ts).
+  test.each([
+    { name: 'no radio is checked and CSS hides the first one', group: {}, hidden: 'a', stop: 'b' },
+    { name: 'CSS hides the checked radio', group: { defaultValue: 'b' }, hidden: 'b', stop: 'a' },
+    {
+      name: 'CSS hides the checked radio in a hidden group',
+      group: { defaultValue: 'b', hidden: true },
+      hidden: 'b',
+      stop: 'a',
+    },
+    {
+      name: 'CSS hides the group and no radio of its own',
+      group: { defaultValue: 'b', hidden: true },
+      hidden: undefined,
+      stop: 'b',
+    },
+  ])('while $name, the tab stop is $stop', async ({ group, hidden, stop }) => {
+    const { root, radio, focused } = await mountGroup({
+      group,
+      items: ['a', 'b', 'c'].map((key) => ({
+        key,
+        attrs: key === hidden ? { style: 'display: none' } : {},
+      })),
+    });
+    const stops = ['a', 'b', 'c'].filter((key) => !radio(key).hasAttribute('tabindex'));
+    expect(stops).toEqual([stop]);
+    if ('hidden' in group) return;
+    root.querySelector<HTMLElement>('#before')!.focus();
+    await userEvent.keyboard('{Tab}');
+    expect(focused()).toBe(stop);
+  });
+
   test('a required group whose checked radio is disabled passes the native check, as with native radios', async () => {
     const b = reactive<Record<string, unknown>>({ disabled: true });
     const { root, radio } = await mountGroup({

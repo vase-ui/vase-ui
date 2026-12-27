@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
 import { arrowKeyTarget } from '../common/arrowKeyTarget';
-import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import { byDocumentOrder, firstShown, useElement, type ElementSlotProps } from '../common/element';
 import { ownerWindow } from '../common/owner';
 import { useList } from '../list/list';
 import type { MenuContext } from '../menu/root';
@@ -33,14 +33,15 @@ const list = useList({
   container: () => element.value,
   hover: () => false,
 });
-// The trigger that had the focus last, else the first enabled one.
+// The trigger that had the focus last, else the first enabled one that CSS shows.
 const tabStop = computed(() => {
   const last = list.highlighted?.element;
   const enabled = [...triggers]
     .filter(([, trigger]) => !trigger.disabled())
     .map(([trigger]) => trigger)
     .sort(byDocumentOrder);
-  return last && enabled.includes(last) ? last : (enabled[0] ?? null);
+  if (last && enabled.includes(last)) return last;
+  return firstShown(enabled, (trigger) => trigger, element.value) ?? null;
 });
 const state = computed<MenubarState>(() => ({
   orientation: props.orientation,

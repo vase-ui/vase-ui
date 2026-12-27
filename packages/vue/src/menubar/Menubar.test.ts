@@ -362,6 +362,15 @@ describe('the bar', () => {
     expect(active()).toBe(element('view'));
   });
 
+  test.each([
+    { name: 'shows', bar: {} },
+    { name: 'is hidden', bar: { hidden: true } },
+  ])('the tab stop passes a trigger that CSS hides, while the bar $name', async ({ bar }) => {
+    await mountBar({ bar, triggers: { file: { style: 'display: none' } } });
+    const tabindexes = ['file', 'edit', 'view'].map((key) => element(key).getAttribute('tabindex'));
+    expect(tabindexes).toEqual(['-1', '0', '-1']);
+  });
+
   test('ArrowDown opens the menu with its first item; ArrowUp opens nothing; the slot state says that a menu is open', async () => {
     await mountBar({ bar: { modal: false } });
     expect(byTestId('state')).toHaveTextContent('false horizontal false');

@@ -128,8 +128,9 @@
     },
     {
       "upstream": "packages/react/src/utils/popups/positioning/adaptiveOriginMiddleware.test.ts",
-      "kind": "not-applicable",
-      "reason": "`src/popup/placement.ts` replaces the file. It places a popup with `@floating-ui/vue`. Each popup family tests the placement in its own test file."
+      "kind": "replaced",
+      "test": "packages/vue/src/popup/placement.test.ts",
+      "reason": "The cases read the values of the middleware. A middleware of `src/popup/placement.ts` gives a popup with a viewport its place from the edges that face the anchor. `placement.test.ts` tests that such a popup above its anchor stays at the anchor while its containing block gets higher. It has no case for the device pixels of the place."
     },
     {
       "upstream": "packages/react/src/utils/popups/positioning/arrow.ts",

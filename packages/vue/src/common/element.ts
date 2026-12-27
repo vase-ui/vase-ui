@@ -1,5 +1,6 @@
 import { computed, shallowRef, useSlots } from 'vue';
 import type { Component } from 'vue';
+import { ownerWindow } from './owner';
 
 /**
  * The props of a part that renders a tag or a component in place of its own element. The props
@@ -102,4 +103,29 @@ export function inDocumentOrder<T>(
     if (ordered.length === entries.length) return ordered;
   }
   return [...entries].sort((a, b) => byDocumentOrder(elementOf(a), elementOf(b)));
+}
+
+/**
+ * The first of `entries` whose element CSS shows in `root`, else the first one. A `root` that CSS
+ * hides, such as a group in a closed popup, hides none of them: only the styles from the element up
+ * to `root` count.
+ */
+export function firstShown<T>(
+  entries: readonly T[],
+  elementOf: (entry: T) => Element,
+  root: Element | null,
+): T | undefined {
+  return entries.find((entry) => !isHiddenIn(elementOf(entry), root)) ?? entries[0];
+}
+
+function isHiddenIn(element: Element, root: Element | null) {
+  const styleOf = (node: Element) => ownerWindow(node).getComputedStyle(node);
+  // An element inherits `visibility`, and not `display`.
+  if (styleOf(element).visibility !== 'visible' && root && styleOf(root).visibility === 'visible') {
+    return true;
+  }
+  for (let node: Element | null = element; node && node !== root; node = node.parentElement) {
+    if (styleOf(node).display === 'none') return true;
+  }
+  return false;
 }

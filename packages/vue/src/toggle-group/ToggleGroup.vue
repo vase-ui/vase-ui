@@ -3,7 +3,7 @@
 // check accepts `(value: ('a' | 'b')[]) => void`.
 import { computed, inject, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
 import { arrowKeyTarget } from '../common/arrowKeyTarget';
-import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import { byDocumentOrder, firstShown, useElement, type ElementSlotProps } from '../common/element';
 import { useModel } from '../common/model';
 import { ownerWindow } from '../common/owner';
 import { useInDisabledFieldset } from '../fieldset/part';
@@ -50,14 +50,15 @@ const state = computed<ToggleGroupState>(() => ({
   multiple: props.multiple,
   orientation: props.orientation,
 }));
+// The toggle that had the focus last, else the first enabled one that CSS shows, else the first
+// disabled one that CSS shows and that can take the focus.
 const tabStop = computed(() => {
   if (toolbar) return undefined;
   const last = focused.value;
   if (last && !last.disabled) return last;
-  return (
-    togglesInOrder((toggle) => !toggle.disabled)[0] ??
-    togglesInOrder((toggle) => toggle.focusable)[0]
-  );
+  const focusable = togglesInOrder((toggle) => toggle.focusable);
+  const enabled = focusable.filter((toggle) => !toggle.disabled);
+  return firstShown([...enabled, ...focusable], (toggle) => toggle.element, element.value);
 });
 
 provide(toggleGroupKey, {

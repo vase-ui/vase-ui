@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
 import { arrowKeyTarget } from '../common/arrowKeyTarget';
-import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import { byDocumentOrder, firstShown, useElement, type ElementSlotProps } from '../common/element';
 import { ownerWindow } from '../common/owner';
 import { toolbarKey, type ToolbarItem } from './item';
 import type { ToolbarRootProps, ToolbarRootState } from './types';
@@ -32,7 +32,7 @@ const tabStop = computed(() => {
   const elements = sequence();
   const last = focused.value;
   if (last && elements.includes(last)) return last;
-  return elements.find((item) => !isHiddenInToolbar(item)) ?? elements[0];
+  return firstShown(elements, (item) => item, element.value);
 });
 
 provide(toolbarKey, {
@@ -78,16 +78,6 @@ function isItem(target: EventTarget | null) {
 
 function canTakeFocus(element: HTMLElement) {
   return items.every((item) => item.element !== element || item.focusable);
-}
-
-// The items of a toolbar in a closed popup have no box, and each keeps its own `display`.
-function isHiddenInToolbar(item: HTMLElement) {
-  let node: HTMLElement | null = item;
-  while (node && node !== element.value) {
-    if (ownerWindow(node).getComputedStyle(node).display === 'none') return true;
-    node = node.parentElement;
-  }
-  return false;
 }
 
 function isDisabled(element: HTMLElement) {

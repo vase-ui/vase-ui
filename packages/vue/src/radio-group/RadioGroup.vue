@@ -3,7 +3,7 @@ import { computed, mergeProps, nextTick, provide, shallowReactive, useAttrs } fr
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { keepClickForChange } from '../common/checked';
 import { useDeferredServerRender } from '../common/deferredServerRender';
-import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import { byDocumentOrder, firstShown, useElement, type ElementSlotProps } from '../common/element';
 import { useModel } from '../common/model';
 import { fieldStateAttributes, joinDescribedBy } from '../field/control';
 import { useFieldGroup } from '../field/group';
@@ -41,10 +41,14 @@ const clicks = keepClickForChange();
 // task.
 let modifiedArrowFrom: HTMLInputElement | undefined;
 
+// The checked radio, else the first enabled one. When CSS hides that radio, the first one that shows,
+// as in a native group (test/measurements/radio.test.ts).
 const tabStop = computed(() => {
   const enabled = radios.filter((radio) => !radio.disabled);
   enabled.sort((a, b) => byDocumentOrder(a.element, b.element));
-  return enabled.find((radio) => radio.value === value.value) ?? enabled[0];
+  const checked = enabled.find((radio) => radio.value === value.value);
+  const inTurn = checked ? [checked, ...enabled] : enabled;
+  return firstShown(inTurn, (radio) => radio.element, element.value);
 });
 const { field, labelledBy, onFocusout } = useFieldGroup({
   element,
