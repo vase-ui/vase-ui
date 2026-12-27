@@ -54,10 +54,7 @@ export interface List {
   /** The item of `items()` with this element. */
   itemAt(element: Element): ListItem | undefined;
   /** The nearest item that matches, from the element to its ancestors. */
-  itemAround(
-    element: Element,
-    options?: { hidden?: boolean; match?: (item: ListItem) => boolean },
-  ): ListItem | undefined;
+  itemAround(element: Element, match?: (item: ListItem) => boolean): ListItem | undefined;
   /** The place of the item in `items()` with these options, or -1. */
   indexOf(item: ListItem, options?: { hidden?: boolean }): number;
   /**
@@ -82,11 +79,10 @@ export interface List {
   onPointerleave(event: PointerEvent, item: ListItem): void;
   /**
    * Moves the highlight for a key. `true`: the list used the key and prevented its default. An
-   * arrow key moves from `from`. With `from` `null`, it goes to the first or the last item. With no
-   * `from`, it moves from the highlighted item, or from the end of the list for a key on an element
+   * arrow key moves from the highlighted item, or from the end of the list for a key on an element
    * of the popup that is no item.
    */
-  onKeydown(event: KeyboardEvent, from?: ListItem | null): boolean;
+  onKeydown(event: KeyboardEvent): boolean;
 }
 
 export interface ListOptions {
@@ -449,10 +445,10 @@ export function useList(options: ListOptions): List {
     find: (match) => find(match),
     findLast: (match) => find(match, true),
     itemAt,
-    itemAround(element, options) {
+    itemAround(element, match) {
       for (let node: Element | null = element; node; node = node.parentElement) {
-        const item = itemAt(node, options?.hidden);
-        if (item && (!options?.match || options.match(item))) return item;
+        const item = itemAt(node);
+        if (item && (!match || match(item))) return item;
       }
       return undefined;
     },
@@ -507,26 +503,27 @@ export function useList(options: ListOptions): List {
       if (to && (rests || list.itemAround(to))) return;
       leave(item, event);
     },
-    onKeydown(event, from) {
+    onKeydown(event) {
       if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return false;
       if (isComposing(event)) return false;
       // A key on the list or on an element of the popup that is no item, such as a button beside
       // the list, starts at the end of the list, also when that end has the highlight (Base UI). A
       // key that a submenu gives to its parent goes on from the highlight of the parent. In a list
       // that is not virtual, a key on the trigger of an open popup also starts at the end: the focus
-      // of the trigger removes the highlight.
+      // of the trigger removes the highlight. The tree of the popup gives the host of a focus in a
+      // shadow root.
       const holder = event.currentTarget as Element | null;
       const container = options.container();
       const active =
-        from === undefined && holder && container && holder.contains(container) && !virtual.value
-          ? activeElement(ownerDocument(holder))
+        holder && container && holder.contains(container) && !virtual.value
+          ? (holder.getRootNode() as Document | ShadowRoot).activeElement
           : null;
       const outsideItems =
         !!active &&
         !!holder?.contains(active) &&
         (active !== holder || active === container) &&
         !inItem(active, holder);
-      const start = outsideItems ? null : from === undefined ? highlighted.value : from;
+      const start = outsideItems ? null : highlighted.value;
       const current = start?.element.isConnected ? start : null;
       const target = (options.rows?.() ? rowTarget : lineTarget)(event.key, current);
       if (target === undefined) return false;

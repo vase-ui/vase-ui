@@ -2520,6 +2520,22 @@ describe('the keys and the typed string of more items', () => {
     expect(active()).toBe(item('b'));
   });
 
+  test('an arrow key on a custom element of the popup goes to the first or the last item, also when the focus is in its shadow root', async () => {
+    const { trigger } = await mountMenu();
+    await openWithKeyboard(trigger);
+    const host = byTestId('list')!.appendChild(document.createElement('span'));
+    host.attachShadow({ mode: 'open' }).innerHTML = '<button>Custom</button>';
+    const button = host.shadowRoot!.querySelector('button')!;
+    await userEvent.keyboard('{ArrowDown}');
+    expect(active()).toBe(item('b'));
+    button.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(active()).toBe(item('a')));
+    button.focus();
+    await userEvent.keyboard('{ArrowUp}');
+    await waitFor(() => expect(active()).toBe(item('c')));
+  });
+
   test('`aria-labelledby` of the developer names the popup in place of the trigger', async () => {
     const { trigger } = await mountMenu({ popup: { 'aria-labelledby': 'before' } });
     await userEvent.click(trigger);

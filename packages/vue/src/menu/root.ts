@@ -422,18 +422,9 @@ export function useMenuRoot<Payload>(
       : { end: 'ArrowRight', start: 'ArrowLeft' };
   };
 
-  // An arrow key on the trigger of the open menu, or on an element of the popup that is no item
-  // (such as a link of the developer), goes to the first or the last item, as at the open.
-  function keyStart(event: KeyboardEvent) {
-    const target = event.target as Element;
-    const container = listElement.value ?? root.popup;
-    if (list.virtual || target === container || target === root.popup) return undefined;
-    return list.itemAround(target, { hidden: true }) ? undefined : null;
-  }
-
   function onKeydown(event: KeyboardEvent): boolean {
     if (disabled.value) return false;
-    if (typeahead.onKeydown(event) || list.onKeydown(event, keyStart(event))) return true;
+    if (typeahead.onKeydown(event) || list.onKeydown(event)) return true;
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return false;
     const keys = cross();
     const submenu = submenuOf(list.highlighted?.element);

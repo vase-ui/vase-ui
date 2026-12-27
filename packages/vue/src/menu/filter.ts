@@ -237,9 +237,7 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
       // The focus that followed the pointer into a submenu follows it back. A focus that a key or
       // a press gave to the submenu comes back when the pointer is on a submenu trigger.
       if (!child?.inside(active)) return;
-      const onTrigger = menu.list.itemAround(target, {
-        match: (item) => !!submenuOf(item.element),
-      });
+      const onTrigger = menu.list.itemAround(target, (item) => !!submenuOf(item.element));
       if (onTrigger || (active === child.filter?.input.value && child.filter.pointerFocus)) {
         returnFocus();
       }
