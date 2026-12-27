@@ -17,7 +17,7 @@ suspenseTest('the menu shows its empty text after Suspense discards the only ite
   const status = document.querySelector('[role=status]');
   expect(status).toBeEmptyDOMElement();
   await discard();
-  expect(status).toHaveTextContent('None');
+  await waitFor(() => expect(status).toHaveTextContent('None'));
 });
 
 suspenseTest('a positioner permits page scroll and clicks before reveal', async () => {
