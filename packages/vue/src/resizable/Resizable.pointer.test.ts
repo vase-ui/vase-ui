@@ -62,6 +62,21 @@ describe('a drag', () => {
     },
   );
 
+  test('a press of an event that a script made moves the handle, with no pointer capture and no error', async () => {
+    const { root, at } = await mountLayout({ parts: three() });
+    const { x, y } = centerOf(at('h1'));
+    const fire = (type: string, buttons: number, clientX: number) =>
+      at('h1').dispatchEvent(
+        new PointerEvent(type, { pointerId: 7, buttons, clientX, clientY: y, bubbles: true }),
+      );
+    fire('pointerdown', 1, x);
+    fire('pointermove', 1, x + 40);
+    fire('pointerup', 0, x + 40);
+    await nextTick();
+    expect(grows(root, 'a', 'b', 'c')).toEqual(['43.334', '23.333', '33.333']);
+    expect(at('h1')).not.toHaveAttribute('data-dragging');
+  });
+
   test('moves toward the previous panel in a right-to-left root', async () => {
     const { root, at } = await mountLayout({ root: { dir: 'rtl' }, parts: three() });
     await drag(at('h1'), -40);

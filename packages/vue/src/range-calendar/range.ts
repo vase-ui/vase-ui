@@ -2,6 +2,7 @@ import { computed, inject, shallowRef, watch } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { pickerControlKey } from '../common/picker/control';
 import { useModel } from '../common/model';
+import { usePointerPress } from '../common/pointerPress';
 import { isDisabledDay } from '../calendar/days';
 import type { CalendarSelection } from '../calendar/root';
 import type { CalendarRootChangeEventDetails } from '../calendar/types';
@@ -27,7 +28,6 @@ interface DayRange {
 }
 
 interface Drag {
-  readonly pointerId: number;
   /** The button that holds the pointer. */
   readonly element: Element;
   readonly anchor: Temporal.PlainDate;
@@ -54,6 +54,8 @@ function isSameEnd(a: DateValue | null, b: DateValue | null) {
 export function useRange(
   props: RangeCalendarRootProps<DateValue>,
   emit: EmitOf<RangeCalendarRootEmits<DateValue>, 'valueChange' | 'update:modelValue'>,
+  /** Finds the day of a button of the root, or of an element in it. */
+  dayAt: (element: Element | null) => Temporal.PlainDate | null,
 ) {
   const picker = inject(pickerControlKey, null);
   const model = useModel<Ends>(() => props.modelValue, props.defaultValue ?? EMPTY);
@@ -236,7 +238,7 @@ export function useRange(
    */
   function cancel(event: KeyboardEvent) {
     if (drag.value) {
-      drag.value = null;
+      pointer.cancel();
       // The release after Escape still clicks the button that holds the pointer.
       skipClick = true;
     } else {
@@ -279,59 +281,47 @@ export function useRange(
     if (!details.isCanceled) picker?.onPick(details);
   }
 
+  function dayAtPoint(event: PointerEvent) {
+    const root = (event.currentTarget as Element).getRootNode() as Document | ShadowRoot;
+    return dayAt(root.elementFromPoint?.(event.clientX, event.clientY) ?? null);
+  }
+
+  const pointer = usePointerPress<Drag>({
+    start(event) {
+      const element = event.currentTarget as Element;
+      const day = dayAt(element);
+      if (!day || props.readonly || isBlocked(day)) return undefined;
+      return (drag.value = { element, anchor: day, current: day, moved: false });
+    },
+    move(_, event) {
+      const date = dayAtPoint(event);
+      if (date) dragTo(date);
+    },
+    end(_, event, released) {
+      // A release outside the view ends the press at the next move, which is at no day of the drag.
+      if (event && released) endDrag(event.type === 'pointerup' ? dayAtPoint(event) : null, event);
+      else drag.value = null;
+    },
+  });
+
   return {
     selection,
     selecting: computed(() => !!drag.value?.moved || lone.value !== null),
     cancel,
     /** Drops a drag whose button leaves the document. */
     dropDragOf(element: Element) {
-      if (drag.value?.element === element) drag.value = null;
+      if (drag.value?.element === element) pointer.cancel();
     },
-    /** The listeners of a day button. `dayAt` finds the day of a button of the root. */
-    dayButtonProps(
-      day: Temporal.PlainDate,
-      dayAt: (element: Element | null) => Temporal.PlainDate | null,
-    ) {
-      const dayAtPoint = (event: PointerEvent) => {
-        const root = (event.currentTarget as Element).getRootNode() as Document | ShadowRoot;
-        return dayAt(root.elementFromPoint?.(event.clientX, event.clientY) ?? null);
-      };
-      const isDragging = (event: PointerEvent) => drag.value?.pointerId === event.pointerId;
+    /** The listeners of a day button. */
+    dayButtonProps(day: Temporal.PlainDate) {
       return {
         // A finger that drags over the days does not scroll the page.
         style: { touchAction: 'none' },
+        ...pointer.listeners,
         onPointerdown(event: PointerEvent) {
           skipClick = false;
           extension = null;
-          if (event.button !== 0 || props.readonly || isBlocked(day)) return;
-          const element = event.currentTarget as Element;
-          drag.value = {
-            pointerId: event.pointerId,
-            element,
-            anchor: day,
-            current: day,
-            moved: false,
-          };
-          // The method throws for the pointer of an event that a script dispatches
-          // (test/measurements/pointer-press.test.ts). The drag goes on with the events of the button.
-          if (event.isTrusted) element.setPointerCapture(event.pointerId);
-        },
-        onPointermove(event: PointerEvent) {
-          if (!isDragging(event)) return;
-          // Firefox gives the page no `pointerup` for a release outside its view, and the next
-          // move has no button down (test/measurements/pointer-press.test.ts).
-          if (event.buttons === 0) {
-            endDrag(null, event);
-            return;
-          }
-          const date = dayAtPoint(event);
-          if (date) dragTo(date);
-        },
-        onPointerup(event: PointerEvent) {
-          if (isDragging(event)) endDrag(dayAtPoint(event), event);
-        },
-        onPointercancel(event: PointerEvent) {
-          if (isDragging(event)) drag.value = null;
+          pointer.listeners.onPointerdown(event);
         },
         onPointerenter(event: PointerEvent) {
           if (event.pointerType !== 'touch') preview(day);

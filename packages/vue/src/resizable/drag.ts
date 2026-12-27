@@ -188,8 +188,6 @@ export function useDrag(options: {
         event.buttons === 0 &&
         crossedDrags(drag, event.currentTarget as Element, event.clientX, event.clientY).length > 0;
     },
-    // `pointerup` ends the capture, so a `lostpointercapture` before it ends the press.
-    onLostpointercapture: pointer.listeners.onPointercancel,
     onPointerleave() {
       hovering.value = false;
     },

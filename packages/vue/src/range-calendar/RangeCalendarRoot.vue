@@ -33,6 +33,7 @@ const { element, setElement } = useElement<HTMLElement>();
 const range = useRange(
   props,
   emit as (event: 'valueChange' | 'update:modelValue', ...args: unknown[]) => void,
+  (target) => dayAt(target),
 );
 const {
   calendar: forParts,
@@ -46,7 +47,7 @@ const {
   element,
   views: false,
   selection: range.selection,
-  dayButtonProps: (day) => range.dayButtonProps(day, dayAt),
+  dayButtonProps: range.dayButtonProps,
   onTargetRemoved: (target) => range.dropDragOf(target.element),
 });
 provide(calendarKey, forParts);

@@ -284,7 +284,6 @@ describe('the value', () => {
     expect(thumb().style.insetInlineStart).toBe('0%');
     await press(input(), '{ArrowRight}{End}');
     const control = element.querySelector<HTMLElement>('[style*="touch-action"]')!;
-    control.setPointerCapture = () => {};
     control.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, buttons: 1 }));
     control.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     expect(log).toEqual([]);

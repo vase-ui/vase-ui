@@ -23,21 +23,6 @@ const center = (element: Element) => {
 };
 
 describe('pointer capture', () => {
-  // So the face takes the capture only for a trusted event.
-  test('`setPointerCapture` throws `NotFoundError` for the pointer of an event that a script made', () => {
-    const face = html('<div style="width:100px;height:100px"></div>').firstElementChild!;
-    let error: unknown;
-    face.addEventListener('pointerdown', (event) => {
-      try {
-        face.setPointerCapture((event as PointerEvent).pointerId);
-      } catch (thrown) {
-        error = thrown;
-      }
-    });
-    face.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 7, bubbles: true }));
-    expect((error as DOMException).name).toBe('NotFoundError');
-  });
-
   // So a face that goes away during a press ends the press itself.
   test('an element that goes away during a press gets no more event of the pointer', async () => {
     const container = html('<div style="width:100px;height:100px"></div>');

@@ -43,6 +43,20 @@ async function mountRange(root: Record<string, unknown> = {}) {
   };
 }
 
+/** Sends a pointer event of a script to the button of a day, at the center of the day `to`. */
+function fire(
+  { button, at }: Awaited<ReturnType<typeof mountRange>>,
+  type: string,
+  date: string,
+  init: PointerEventInit,
+  to = date,
+) {
+  const { x: clientX, y: clientY } = at(to);
+  button(date).dispatchEvent(
+    new PointerEvent(type, { bubbles: true, buttons: 1, clientX, clientY, ...init }),
+  );
+}
+
 describe('a drag with the real pointer', () => {
   test('makes a range in one change, and its click is no press', async () => {
     const { at, log, shown } = await mountRange();
@@ -72,22 +86,51 @@ describe('a drag with the real pointer', () => {
   });
 
   test('ends at a move with no button down, as Firefox gives for a release outside the page', async () => {
-    const { at, log, button } = await mountRange();
-    const first = button('2026-11-10');
-    const pointer = (date: string, buttons: number) => ({
-      pointerId: 9,
-      pointerType: 'mouse',
-      button: 0,
-      buttons,
-      bubbles: true,
-      clientX: at(date).x,
-      clientY: at(date).y,
-    });
-    first.dispatchEvent(new PointerEvent('pointerdown', pointer('2026-11-10', 1)));
-    first.dispatchEvent(new PointerEvent('pointermove', pointer('2026-11-12', 1)));
-    first.dispatchEvent(new PointerEvent('pointermove', pointer('2026-11-14', 0)));
+    const range = await mountRange();
+    const mouse = { pointerId: 9, pointerType: 'mouse' };
+    fire(range, 'pointerdown', '2026-11-10', mouse);
+    fire(range, 'pointermove', '2026-11-10', mouse, '2026-11-12');
+    fire(range, 'pointermove', '2026-11-10', { ...mouse, buttons: 0 }, '2026-11-14');
     await nextTick();
-    expect(log).toEqual(['valueChange 2026-11-10 2026-11-12 drag']);
+    expect(range.log).toEqual(['valueChange 2026-11-10 2026-11-12 drag']);
+  });
+
+  test('a second finger changes nothing in the drag of the first one', async () => {
+    const range = await mountRange();
+    const first = { pointerId: 7, pointerType: 'touch' };
+    const second = { pointerId: 8, pointerType: 'touch' };
+    fire(range, 'pointerdown', '2026-11-10', first);
+    fire(range, 'pointermove', '2026-11-10', first, '2026-11-12');
+    fire(range, 'pointerdown', '2026-11-18', second);
+    fire(range, 'pointermove', '2026-11-18', second, '2026-11-20');
+    await nextTick();
+    expect(range.shown()).toEqual({ start: ['2026-11-10'], end: ['2026-11-12'] });
+    fire(range, 'pointerup', '2026-11-18', { ...second, buttons: 0 }, '2026-11-20');
+    expect(range.log).toEqual([]);
+    fire(range, 'pointerup', '2026-11-10', { ...first, buttons: 0 }, '2026-11-12');
+    expect(range.log).toEqual(['valueChange 2026-11-10 2026-11-12 drag']);
+  });
+
+  test('ends with no change when another element takes the pointer, and the next drag makes a range', async () => {
+    const { at, log, container, shown } = await mountRange();
+    let pointerId = 0;
+    container.addEventListener('pointerdown', (event) => (pointerId = event.pointerId));
+    await userEvent.pointer([
+      { coords: at('2026-11-10'), keys: '[MouseLeft>]' },
+      { coords: at('2026-11-12') },
+    ]);
+    container.setPointerCapture(pointerId);
+    await userEvent.pointer({ coords: at('2026-11-13') });
+    await nextTick();
+    expect(shown()).toEqual({ start: [], end: [] });
+    await userEvent.pointer({ keys: '[/MouseLeft]' });
+    expect(log).toEqual([]);
+    await userEvent.pointer([
+      { coords: at('2026-11-17'), keys: '[MouseLeft>]' },
+      { coords: at('2026-11-19') },
+      { keys: '[/MouseLeft]' },
+    ]);
+    expect(log).toEqual(['valueChange 2026-11-17 2026-11-19 drag']);
   });
 
   test('does nothing in a read-only range', async () => {

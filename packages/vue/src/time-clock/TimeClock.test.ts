@@ -276,6 +276,33 @@ describe('press and drag', () => {
     ]);
   });
 
+  // Firefox gives the page no `pointerup` for a release outside its view, and the next move has no
+  // button down (test/measurements/pointer-press.test.ts).
+  test('a move with no button down ends the press and commits the last number of the drag', async () => {
+    const log: string[] = [];
+    const { face, group } = await mountClock({ clock: record(log) });
+    const fire = (type: string, angle: number, buttons: number) =>
+      face().dispatchEvent(
+        new PointerEvent(type, {
+          ...pointOnFace(face(), angle),
+          pointerId: 7,
+          buttons,
+          bubbles: true,
+        }),
+      );
+    fire('pointerdown', 90, 1);
+    fire('pointermove', 120, 1);
+    fire('pointermove', 180, 0);
+    await nextTick();
+    expect(log).toEqual([
+      'valueChange 03:00:00 drag',
+      'valueChange 04:00:00 drag',
+      'valueCommitted 04:00:00 drag',
+      'viewChange minute drag',
+    ]);
+    expect(group).not.toHaveAttribute('data-dragging');
+  });
+
   test('a press that selects a disabled number commits nothing, and a selection goes into the limits', async () => {
     const log: string[] = [];
     const { face } = await mountClock({
