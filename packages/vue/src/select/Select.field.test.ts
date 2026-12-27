@@ -601,6 +601,23 @@ describe('dirty and filled', () => {
     expect(calls.flat().some((argument) => Array.isArray(argument))).toBe(false);
   });
 
+  test('`data-dirty` goes when a pick gives an object that `isItemEqualToValue` finds equal to the first value', async () => {
+    const { field } = await mountField({
+      items: [
+        { value: { id: 1 }, text: 'One' },
+        { value: { id: 2 }, text: 'Two' },
+      ],
+      root: {
+        defaultValue: { id: 1 },
+        isItemEqualToValue: (a: { id: number }, b: { id: number }) => a.id === b.id,
+      },
+    });
+    await pick('1');
+    await waitFor(() => expect(field).toHaveAttribute('data-dirty'));
+    await pick('0');
+    await waitFor(() => expect(field).not.toHaveAttribute('data-dirty'));
+  });
+
   test('a default value is filled; a value whose form text is empty is not filled', async () => {
     const root = reactive<Attrs>({ defaultValue: 'a' });
     const first = await mountField({ root });

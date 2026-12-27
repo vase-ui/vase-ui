@@ -140,6 +140,29 @@ describe('the state of the field', () => {
     await waitFor(() => expect(byTestId('field')).toHaveAttribute('data-dirty'));
   });
 
+  test('`data-dirty` goes when a pick gives an object that `isItemEqualToValue` finds equal to the first value', async () => {
+    await mountField({
+      items: [
+        { id: 1, label: 'Apple' },
+        { id: 2, label: 'Banana' },
+      ],
+      root: {
+        defaultValue: { id: 1, label: 'Apple' },
+        isItemEqualToValue: (a: { id: number }, b: { id: number }) => a.id === b.id,
+      },
+    });
+    await userEvent.click(input());
+    await opened();
+    await userEvent.click(item('Banana'));
+    await closed();
+    expect(byTestId('field')).toHaveAttribute('data-dirty');
+    await userEvent.click(input());
+    await opened();
+    await userEvent.click(item('Apple'));
+    await closed();
+    expect(byTestId('field')).not.toHaveAttribute('data-dirty');
+  });
+
   test('`data-filled` shows with a value, from the mount or after a pick', async () => {
     const first = await mountField({ root: { defaultValue: 'Apple' } });
     expect(byTestId('field')).toHaveAttribute('data-filled');
