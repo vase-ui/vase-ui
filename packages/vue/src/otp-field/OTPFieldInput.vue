@@ -35,6 +35,9 @@ const state = computed<OTPFieldInputState>(() => ({
 }));
 // Some Android keyboards send all text as a composition, so Android takes each `input` event.
 let composing = false;
+// At a new character and at a lock, the slot shows its character again. Chromium sends no
+// `compositionend` after such a write.
+watch([character, () => root.state.disabled, () => root.state.readonly], () => (composing = false));
 
 watch(
   element,
@@ -54,7 +57,8 @@ function elementProps() {
     {
       type: 'text',
       id: at === 0 ? root.id : `${root.id}-${at + 1}`,
-      value: character.value,
+      // A write of another text ends a composition.
+      value: composing ? element.value?.value : character.value,
       inputmode: root.inputmode,
       // A password manager shows its list at each input with `autocomplete` or `maxlength`.
       autocomplete: at === 0 ? root.autocomplete : 'off',
