@@ -175,6 +175,41 @@ const reported = [
     hint: '<script setup lang="ts">',
   },
   {
+    name: 'an import of h',
+    file: `${SRC}/useRoot.ts`,
+    code: "import { h } from 'vue';\n\nexport const render = h;\n",
+    ruleId: 'no-restricted-imports',
+    hint: '<script setup lang="ts">',
+  },
+  {
+    name: 'an import of the type FunctionalComponent',
+    file: `${SRC}/useRoot.ts`,
+    code: "import type { FunctionalComponent } from 'vue';\n\nexport type Content = FunctionalComponent;\n",
+    ruleId: 'no-restricted-imports',
+    hint: '<script setup lang="ts">',
+  },
+  {
+    name: 'a call of defineComponent with no import',
+    file: `${SRC}/DialogContent.ts`,
+    code: 'export default defineComponent({ render() { return null; } });',
+    ruleId: 'no-restricted-syntax',
+    hint: '<script setup lang="ts">',
+  },
+  {
+    name: 'a FunctionalComponent type with no import',
+    file: `${SRC}/DialogContent.ts`,
+    code: 'export const Content: FunctionalComponent = () => null;',
+    ruleId: 'no-restricted-syntax',
+    hint: '<script setup lang="ts">',
+  },
+  {
+    name: 'a function as the default export of an SFC that has a template',
+    file: `${SRC}/DialogContent.vue`,
+    code: `<script lang="ts">export default () => null;</script>\n${SCRIPT_ONLY_TEMPLATE}`,
+    ruleId: 'no-restricted-syntax',
+    hint: '<script setup lang="ts">',
+  },
+  {
     name: 'a call of a slot through a variable',
     file: `${SRC}/useRoot.ts`,
     code: "import { useSlots } from 'vue';\n\nconst slots = useSlots();\n\nexport const content = slots.default?.();\n",
@@ -607,7 +642,7 @@ const reported = [
     file: 'docs/demos/sample/hero/css-modules/index.vue',
     code: '<script setup lang="ts"></script>\n\n<template>\n  <div class="sample" />\n</template>\n\n<style>\n.sample {\n  color: red;\n}\n</style>\n',
     ruleId: 'vue/no-restricted-block',
-    hint: 'copied style sheet',
+    hint: 'its style sheet',
   },
   ...WAIT_FILES.flatMap(([place, file]) => [
     ...[
@@ -823,41 +858,6 @@ const reported = [
   ].map(([name, code]) => ({
     name,
     file: `${SRC}/DialogRoot.vue`,
-    code,
-    ruleId: 'vase-ui/no-empty-part',
-    hint: 'composable',
-  })),
-  ...[
-    ['a null render method', 'export default defineComponent({ render() { return null; } });'],
-    [
-      'a quoted null render method',
-      "export default defineComponent({ 'render'() { return null; } });",
-    ],
-    ['a null render from setup', 'export default defineComponent({ setup: () => () => null });'],
-    [
-      'a render with two null returns',
-      'export default defineComponent(() => () => { if (ready()) return null; record(); return null; });',
-    ],
-    ['a null functional component', 'export const Content: FunctionalComponent = () => null;'],
-    [
-      'a null render with a TypeScript annotation',
-      'export const Content = (() => null as VNode | null) satisfies FunctionalComponent;',
-    ],
-    [
-      'a named null renderer returned by setup',
-      'export default defineComponent({ setup() { return render; } }); function render() { return null; }',
-    ],
-    [
-      'a choice between two null renderers',
-      'const empty = () => null; export default defineComponent(() => ready() ? empty : () => null);',
-    ],
-    [
-      'a null render beside setup bindings',
-      'export default defineComponent({ setup: () => ({}), render: () => null });',
-    ],
-  ].map(([name, code]) => ({
-    name,
-    file: `${SRC}/DialogContent.ts`,
     code,
     ruleId: 'vase-ui/no-empty-part',
     hint: 'composable',
@@ -1124,34 +1124,6 @@ export function useSize(element: Readonly<Ref<Element | null>>, resize: ResizeOb
     code: docsSfc('defineOptions({ render: () => null });'),
   },
   {
-    name: 'a renderer supplied by the SFC default export',
-    file: `${SRC}/DialogContent.vue`,
-    code: '<script lang="ts">export { default } from "./Root.vue";</script>',
-  },
-  {
-    name: 'component options changed before use',
-    file: `${SRC}/DialogContent.ts`,
-    code: "const options = { render: () => null }; options.render = () => h('span'); export default defineComponent(options);",
-  },
-  {
-    name: 'a null renderer replaced by setup',
-    file: `${SRC}/DialogContent.ts`,
-    code: "export default defineComponent({ render: () => null, setup: () => () => h('span') });",
-  },
-  {
-    name: 'a setup that can fall through to a visible render option',
-    file: `${SRC}/DialogContent.ts`,
-    code: `export default defineComponent({
-  setup() { if (hidden()) return () => null; },
-  render: () => h('span'),
-});`,
-  },
-  {
-    name: 'component options with a later spread',
-    file: `${SRC}/DialogContent.ts`,
-    code: 'export default defineComponent({ render: () => null, ...options });',
-  },
-  {
     name: 'a template with a conditional node',
     file: `${SRC}/DialogContent.vue`,
     code: docsSfc('const { open } = defineProps<{ open: boolean }>();', '<div v-if="open" />'),
@@ -1160,37 +1132,6 @@ export function useSize(element: Readonly<Ref<Element | null>>, resize: ResizeOb
     name: 'an external template',
     file: `${SRC}/DialogContent.vue`,
     code: '<template src="./content.html" />',
-  },
-  {
-    name: 'a render that can return a node',
-    file: `${SRC}/DialogContent.ts`,
-    code: `export const Content = defineComponent({
-  setup() {
-    return () => {
-      if (ready()) return null;
-      return h('span', { onClick: () => null });
-    };
-  },
-});`,
-  },
-  {
-    name: 'a computed method beside a visible renderer',
-    file: `${SRC}/DialogContent.ts`,
-    code: `const render = 'placeholder';
-export default defineComponent({ [render]() { return null; }, render: () => h('span') });`,
-  },
-  {
-    name: 'a setup that can return a visible renderer',
-    file: `${SRC}/DialogContent.ts`,
-    code: `export default defineComponent(() => {
-  if (ready()) return () => null;
-  return () => h('span');
-});`,
-  },
-  {
-    name: 'a getter that always returns null',
-    file: `${SRC}/useContent.ts`,
-    code: 'export function useContent() { return () => null; }',
   },
   ...INPUT_SYNC_SAMPLES.map(([name, code]) => ({
     name: `${name} in a test`,
@@ -1436,7 +1377,7 @@ export default defineComponent({ [render]() { return null; }, render: () => h('s
   {
     name: 'a focus call in a function ref in a source file',
     file: `${SRC}/DialogRoot.ts`,
-    code: "import { h } from 'vue';\n\nexport const node = () => h('input', { ref: (element) => (element as HTMLElement | null)?.focus() });\n",
+    code: "declare function h(tag: string, props: object): unknown;\n\nexport const node = () => h('input', { ref: (element: HTMLElement | null) => element?.focus() });\n",
   },
   {
     name: 'a getBy query in waitFor in a test helper',
@@ -1550,26 +1491,6 @@ export default defineComponent({ [render]() { return null; }, render: () => h('s
   },
 ];
 
-for (const [name, fallback, override, empty] of [
-  ['a visible render option that replaces a null default', 'null', "h('span')", false],
-  ['a null render option that replaces a visible default', "h('span')", 'null', true],
-]) {
-  test(`checks ${name}`, async () => {
-    const code = `<script lang="ts">
-import { h } from 'vue';
-export default { render() { return ${fallback}; } };
-</script>
-<script setup lang="ts">
-defineOptions({ render: () => ${override} });
-</script>`;
-    const messages = await lint(`${SRC}/DialogContent.vue`, code);
-    assert.deepEqual(
-      messages.map(({ ruleId }) => ruleId).filter((id) => id !== 'vue/component-api-style'),
-      empty ? ['vase-ui/no-empty-part'] : [],
-    );
-  });
-}
-
 for (const { name, file, code, ruleId, hint } of reported) {
   test(`reports ${name}`, async () => {
     const messages = await lint(file, code);
@@ -1614,6 +1535,27 @@ test('reports a row that has a vnode in a vnode one time', async () => {
     messages.map(({ ruleId }) => ruleId),
     ['no-restricted-syntax'],
   );
+});
+
+// A later block replaces the options of `no-restricted-imports`, so this case lints each file.
+test('refuses h and FunctionalComponent in each source file of each folder', async () => {
+  const files = globSync('packages/vue/src/*/**/*.{ts,vue}', {
+    cwd: ROOT,
+    exclude: ['**/*.{test,spec}.*'],
+  });
+  const names = "import { h, type FunctionalComponent } from 'vue';";
+  assert.notEqual(files.length, 0);
+  for (const file of files) {
+    const code = file.endsWith('.vue') ? docsSfc(names) : names;
+    const messages = await lint(file, code);
+    assert.deepEqual(
+      messages
+        .filter(({ ruleId }) => ruleId === 'no-restricted-imports')
+        .map(({ message }) => /'(\w+)' import/.exec(message)?.[1]),
+      ['h', 'FunctionalComponent'],
+      file,
+    );
+  }
 });
 
 test('reports an import of a Base UI package one time', async () => {
