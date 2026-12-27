@@ -45,7 +45,7 @@ async function submitForm(value: string) {
 </script>
 
 <template>
-  <Form ref="form" :class="styles.Form" :errors="errors" @submit="onSubmit">
+  <Form ref="form" :class="styles.Form" v-model:errors="errors" @submit="onSubmit">
     <Field.Root name="url" :class="styles.Field">
       <Field.Label :class="styles.Label">Homepage</Field.Label>
       <Input

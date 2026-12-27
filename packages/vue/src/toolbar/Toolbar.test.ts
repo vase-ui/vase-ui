@@ -1,6 +1,7 @@
 import { describe, expect, onTestFinished, test } from 'vitest';
 import { cdp, server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
+import ToolbarFocusedAtMount from '../../test/fixtures/ToolbarFocusedAtMount.vue';
 import ToolbarParts from '../../test/fixtures/ToolbarParts.vue';
 import ToolbarPartOutside from '../../test/fixtures/ToolbarPartOutside.vue';
 import ToolbarElements from '../../test/fixtures/ToolbarElements.vue';
@@ -497,6 +498,22 @@ describe('the tab stop', () => {
     expect(await press('{Shift>}{Tab}{/Shift}')).toEqual(['a']);
   });
 
+  test.each([
+    { name: 'shows', element: {} },
+    { name: 'is hidden', element: { hidden: true } },
+  ])(
+    'passes an item that CSS hides, and an item in an element that CSS hides, while the toolbar $name',
+    async ({ element }) => {
+      const hidden = { style: 'display: none' };
+      const { tabindexes } = await mountToolbar(element, [
+        { key: 'a', attrs: hidden },
+        { key: 'group', group: buttons('b'), attrs: hidden },
+        { key: 'c' },
+      ]);
+      expect(tabindexes('a', 'b', 'c')).toEqual(['-1', '-1', '0']);
+    },
+  );
+
   test('is the item that had the focus last', async () => {
     const { item, tabindexes } = await mountToolbar({}, [
       { key: 'a' },
@@ -507,6 +524,21 @@ describe('the tab stop', () => {
     item('after').focus();
     expect(tabindexes('a', 'link')).toEqual(['-1', '0']);
     expect(await press('{Shift>}{Tab}{/Shift}')).toEqual(['link']);
+  });
+
+  test.each([
+    ['with the toolbar', true],
+    ['after the toolbar', false],
+  ])('is an item that mounts %s and takes the focus in a mount hook', async (_, b) => {
+    const scene = reactive({ b });
+    const byId = (id: string) => document.getElementById(id)!;
+    mount(ToolbarFocusedAtMount, { scene, focus: () => byId('b').focus() });
+    await nextTick();
+    scene.b = true;
+    await settle();
+    expect(byId('b')).toHaveFocus();
+    expect(byId('a')).toHaveAttribute('tabindex', '-1');
+    expect(byId('b')).toHaveAttribute('tabindex', '0');
   });
 
   test('passes a disabled item that cannot take the focus, and moves off an item that becomes one; it stays on an item that keeps the focus', async () => {
@@ -755,7 +787,7 @@ test.each(['group', 'button', 'input', 'link', 'separator'])(
   'a part outside Toolbar.Root throws an error that says so (%s)',
   (part) => {
     expect((mountError(ToolbarPartOutside, { part }) as Error).message).toBe(
-      'Vase UI: A part of Toolbar must be inside <Toolbar.Root>. Without a root the part has no orientation and no disabled state. Put the part inside <Toolbar.Root>.',
+      'Vase UI error #71: A part of Toolbar must be inside <Toolbar.Root>. Without a root the part has no orientation and no disabled state. Put the part inside <Toolbar.Root>.',
     );
     // After the error, Vapor renders the part with no setup, and warns about each binding.
     takeReportedMessages();

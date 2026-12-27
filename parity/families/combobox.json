@@ -3,7 +3,7 @@
     "packages/react/src/combobox/**",
     "docs/src/app/(docs)/react/components/combobox/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/combobox/arrow/ComboboxArrow.test.tsx",
@@ -57,7 +57,7 @@
       "upstream": "packages/react/src/combobox/group-label/ComboboxGroupLabel.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/combobox/Combobox.test.ts",
-      "reason": "`Combobox.test.ts` tests that a group has the id of its label in `aria-labelledby`."
+      "reason": "`Combobox.test.ts` tests that a group has the id of its label in `aria-labelledby`. `packages/vue/test/elementIds.test.ts` tests that the group names the `id` that the element has, also after a change, and nothing when it has none."
     },
     {
       "upstream": "packages/react/src/combobox/group/ComboboxGroup.test.tsx",
@@ -129,7 +129,7 @@
       "upstream": "packages/react/src/combobox/label/ComboboxLabel.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/combobox/Combobox.test.ts",
-      "reason": "`Label` names the control, the input or the trigger, with `aria-labelledby`, and a press on it moves the focus to the control. `Combobox.test.ts` tests both. The label gives no warning, because it names each control."
+      "reason": "`Label` names the control, the input or the trigger, with `aria-labelledby`, and a press on it moves the focus to the control. `Combobox.test.ts` tests both. The label gives no warning, because it names each control. `packages/vue/test/elementIds.test.ts` tests that the control names the `id` that the element has, also after a change, and nothing when it has none."
     },
     {
       "upstream": "packages/react/src/combobox/list/ComboboxList.test.tsx",
@@ -141,7 +141,7 @@
       "upstream": "packages/react/src/combobox/popup/ComboboxPopup.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/combobox/Combobox.test.ts",
-      "reason": "`Combobox.test.ts` tests the popup: its role, a dialog while the trigger is the control, the first focus and the Tab order."
+      "reason": "`Combobox.test.ts` tests the popup: its role, a dialog while the trigger is the control, the first focus and the Tab order. `Combobox.popup.test.ts` tests `data-instant`, also with an `open` that the parent changes."
     },
     {
       "upstream": "packages/react/src/combobox/portal/ComboboxPortal.test.tsx",
@@ -171,7 +171,7 @@
       "upstream": "packages/react/src/combobox/root/ComboboxRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/combobox/Combobox.test.ts",
-      "reason": "`Combobox.test.ts` tests the root through its parts: the control, the open state with each reason, the text, the filter, the highlight, the pick, the chips, the clear button and the focus. `Combobox.form.test.ts` tests the form and the field, `Combobox.hydration.test.ts` the server render, and `Combobox.renders.test.ts` the renders. The parts have no transition status and no unmount action."
+      "reason": "`Combobox.test.ts` tests the root through its parts: the control, the open state with each reason, the text, the filter, the highlight, the pick, the chips, the clear button and the focus. `Combobox.form.test.ts` tests the form and the field, `Combobox.hydration.test.ts` the server render, and `Combobox.renders.test.ts` the renders. The parts have no transition status and no unmount action. `Combobox.highlight.test.ts` tests the highlight when the parent changes the text, the items or the value."
     },
     {
       "upstream": "packages/react/src/combobox/root/ComboboxRootContext.test.tsx",
@@ -250,6 +250,16 @@
       "reason": "The parts write the attribute and variable names that the docs list, and CSS selects them as text. The family has no namespace of constants."
     },
     {
+      "upstream": "packages/react/src/combobox/chip-remove/ComboboxChipRemoveDataAttributes.ts",
+      "kind": "not-applicable",
+      "reason": "The parts write the attribute and variable names that the docs list, and CSS selects them as text. The family has no namespace of constants."
+    },
+    {
+      "upstream": "packages/react/src/combobox/chip/ComboboxChipDataAttributes.ts",
+      "kind": "not-applicable",
+      "reason": "The parts write the attribute and variable names that the docs list, and CSS selects them as text. The family has no namespace of constants."
+    },
+    {
       "upstream": "packages/react/src/combobox/clear/ComboboxClearDataAttributes.ts",
       "kind": "not-applicable",
       "reason": "The parts write the attribute and variable names that the docs list, and CSS selects them as text. The family has no namespace of constants."
@@ -271,6 +281,11 @@
     },
     {
       "upstream": "packages/react/src/combobox/item/ComboboxItemDataAttributes.ts",
+      "kind": "not-applicable",
+      "reason": "The parts write the attribute and variable names that the docs list, and CSS selects them as text. The family has no namespace of constants."
+    },
+    {
+      "upstream": "packages/react/src/combobox/list/ComboboxListDataAttributes.ts",
       "kind": "not-applicable",
       "reason": "The parts write the attribute and variable names that the docs list, and CSS selects them as text. The family has no namespace of constants."
     },
@@ -318,11 +333,6 @@
       "upstream": "packages/react/src/combobox/utils/stateAttributesMapping.ts",
       "kind": "not-applicable",
       "reason": "Each part writes its data attributes in its own template."
-    },
-    {
-      "upstream": "packages/react/src/combobox/root/utils/constants.ts",
-      "kind": "not-applicable",
-      "reason": "The constants marked no highlight in the index registry. The highlight is an item of the list, so the root has no index registry."
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/combobox/types.md",
@@ -410,6 +420,12 @@
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/combobox/types.md",
+      "entry": "Chip",
+      "kind": "not-applicable",
+      "reason": "The state field `readonly` has the name of the native attribute, as on each part."
+    },
+    {
+      "upstream": "docs/src/app/(docs)/react/components/combobox/types.md",
       "entry": "ChipRemove",
       "kind": "not-applicable",
       "reason": "The button reads its element, so it needs no `nativeButton`."
@@ -440,6 +456,18 @@
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/combobox/types.md",
+      "entry": "ComboboxChipDataAttributes",
+      "kind": "not-applicable",
+      "reason": "The parts write the attribute and variable names that the docs list, and CSS selects them as text. The family has no namespace of constants."
+    },
+    {
+      "upstream": "docs/src/app/(docs)/react/components/combobox/types.md",
+      "entry": "ComboboxChipRemoveDataAttributes",
+      "kind": "not-applicable",
+      "reason": "The parts write the attribute and variable names that the docs list, and CSS selects them as text. The family has no namespace of constants."
+    },
+    {
+      "upstream": "docs/src/app/(docs)/react/components/combobox/types.md",
       "entry": "ComboboxClearDataAttributes",
       "kind": "not-applicable",
       "reason": "The parts write the attribute and variable names that the docs list, and CSS selects them as text. The family has no namespace of constants."
@@ -453,6 +481,12 @@
     {
       "upstream": "docs/src/app/(docs)/react/components/combobox/types.md",
       "entry": "ComboboxItemIndicatorDataAttributes",
+      "kind": "not-applicable",
+      "reason": "The parts write the attribute and variable names that the docs list, and CSS selects them as text. The family has no namespace of constants."
+    },
+    {
+      "upstream": "docs/src/app/(docs)/react/components/combobox/types.md",
+      "entry": "ComboboxListDataAttributes",
       "kind": "not-applicable",
       "reason": "The parts write the attribute and variable names that the docs list, and CSS selects them as text. The family has no namespace of constants."
     },
@@ -555,7 +589,7 @@
     {
       "entry": "Chip",
       "stateField": "readonly",
-      "reason": "A chip has no role that takes `aria-readonly`, so a chip of a read-only root has `readonly` in its state and the attribute `data-readonly`, where Base UI writes `aria-readonly`."
+      "reason": "The name of the native attribute. A chip of a read-only root has `data-readonly`, and its role takes no `aria-readonly`."
     }
   ],
   "returnTypeDifferences": [
@@ -575,7 +609,52 @@
       "reason": "`setup` runs one time, so the composable returns a `ComputedRef` that follows each change of the filtered items. A plain array does not follow them."
     }
   ],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "35fb3007e948750601045d5b88404f5f49646b61",
+      "reason": "It saves one commit of React at the close. Vue removes the popup in the update that closes it."
+    },
+    {
+      "sha": "7191b19147be24d2ad567acf92b30fa0babfa730",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "sha": "5956d0ecdd3dc16539637d0d0c56d3eadd594164",
+      "reason": "It moves the npm dependencies of Base UI."
+    },
+    {
+      "sha": "92d35f8ddacc4ba09f57dcafaa96899f6429baca",
+      "reason": "The stack of `popup/layer.ts` has one entry for each root. Vue has no popup tree in a context."
+    },
+    {
+      "sha": "47af3741b7893ce16ec7035a7ed4f755d618d39c",
+      "reason": "It changes only the internals of the parts of Base UI."
+    },
+    {
+      "sha": "f34af0f420052dc95c2836b5b3f7c8aab17bad6e",
+      "reason": "The commit is about React 17."
+    },
+    {
+      "sha": "8b8989e3f73faff52e90f54523c844cc73e7a098",
+      "reason": "React fills the store of the root in an effect, and a parent effect can run before it. The state of the root is a computed value, so the trigger is enabled in the same update."
+    },
+    {
+      "sha": "ca7a6c6b605b24269cf8743770933d54eaf1774a",
+      "reason": "The commit is about Strict Mode of React, which runs each effect two times."
+    },
+    {
+      "sha": "2aa2e5818ee39d33dc4a1b652af4f6b2583317f2",
+      "reason": "The part `ItemIndicator` is cut. The default slot of `Item` gives `state.selected`."
+    },
+    {
+      "sha": "03fb4c0c2bacd0c847a39a1c3b563333801ee6fe",
+      "reason": "It moves tests of Base UI into shared suites. Each popup family tests the same behavior in its own test file."
+    },
+    {
+      "sha": "67e690bb2fab54434794f66cbbe88258de581b81",
+      "reason": "`Listbox` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/combobox/arrow/ComboboxArrow.tsx",

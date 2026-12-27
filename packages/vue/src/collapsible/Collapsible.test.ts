@@ -656,7 +656,7 @@ describe('accessibility', () => {
 describe('the errors', () => {
   test.each(['trigger', 'panel'])('a %s outside a root throws an error that says so', (part) => {
     expect((mountError(CollapsiblePartOutside, { part }) as Error).message).toBe(
-      'Vase UI: A part of Collapsible must be inside <Collapsible.Root>. Without a root the part has no open state to read. Put the part inside <Collapsible.Root>.',
+      'Vase UI error #10: A part of Collapsible must be inside <Collapsible.Root>. Without a root the part has no open state to read. Put the part inside <Collapsible.Root>.',
     );
     // After the error, Vapor renders the part with no setup, and warns about each binding.
     takeReportedMessages();

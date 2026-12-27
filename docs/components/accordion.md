@@ -49,6 +49,10 @@ A set of collapsible panels with headings.
 
 </DemoSource>
 
+## Usage guidelines
+
+- **Give each item a string or a number as its value**: `===` compares the values, so an item whose value is an object loses its open state when you make that object again.
+
 ## Anatomy
 
 Import the component and assemble its parts:

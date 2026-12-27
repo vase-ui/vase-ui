@@ -1,5 +1,5 @@
 import { describe, expect, onTestFinished, test } from 'vitest';
-import { server, userEvent } from 'vitest/browser';
+import { userEvent } from 'vitest/browser';
 import { nextTick, reactive, watch } from 'vue';
 import DialogFieldFocusedAtMount from '../../test/fixtures/DialogFieldFocusedAtMount.vue';
 import DialogFocusTargets from '../../test/fixtures/DialogFocusTargets.vue';
@@ -201,6 +201,34 @@ describe.each([
     await closed();
     await waitFor(() => expect(get('outside-target')).toHaveFocus());
     expect(calls).toEqual(['mouse', 'keyboard']);
+  });
+
+  test('a `finalFocus` function runs while the template refs of the popup are set', async () => {
+    const { exposed } = mount(DialogParts, {
+      root: { modal, defaultOpen: true },
+      popup: { finalFocus: () => (exposed.popup ? document.getElementById('after') : false) },
+    });
+    await opened();
+    await waitFor(() => expect(byTestId('field')).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    await waitFor(() => expect(document.getElementById('after')).toHaveFocus());
+  });
+
+  test('a close by the parent after a close by a key gives `finalFocus` no type', async () => {
+    const calls: string[] = [];
+    const root = reactive<Props>({ modal, open: true });
+    root['onUpdate:open'] = (open: boolean) => (root.open = open);
+    mount(DialogParts, { root, popup: { finalFocus: (type: string) => void calls.push(type) } });
+    await opened();
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    root.open = true;
+    await opened();
+    await waitSingleFrame();
+    root.open = false;
+    await closed();
+    await waitFor(() => expect(calls).toEqual(['keyboard', '']));
   });
 
   // A dialog that is not modal closes when the focus leaves it.
@@ -518,6 +546,39 @@ describe('the focus of a dialog', () => {
   );
 });
 
+describe('the focus of a dialog that a menu item opened, with a popover in it', () => {
+  async function openPopover(keepMounted: boolean) {
+    mount(DialogFromItem, { source: 'menu', popover: { keepMounted } });
+    await nextTick();
+    await userEvent.click(get('source-trigger'));
+    await waitFor(() => expect(document.querySelector('[role="menuitem"]')).not.toBe(null));
+    await userEvent.click(document.querySelector('[role="menuitem"]')!);
+    await waitFor(() => expect(get('close')).toHaveFocus());
+    get('popover-trigger').focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(get('close-all')).toHaveFocus());
+  }
+
+  test.each([false, true])(
+    'goes back to the menu trigger when a button in the popover closes the two (keepMounted: %s)',
+    async (keepMounted) => {
+      await openPopover(keepMounted);
+      await userEvent.keyboard('{Enter}');
+      await closed();
+      await waitFor(() => expect(get('source-trigger')).toHaveFocus());
+    },
+  );
+
+  test('goes back to the popover trigger, then to the menu trigger, when Escape closes the kept popover and then the dialog', async () => {
+    await openPopover(true);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(get('popover-trigger')).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    await waitFor(() => expect(get('source-trigger')).toHaveFocus());
+  });
+});
+
 /** Mounts `DialogShownOpen`. Its first dialog is in the page while `scene.shown`. */
 function mountShown(shown: boolean, props: Props = {}) {
   const scene = reactive({
@@ -741,9 +802,9 @@ describe('the focus ring of a dialog', () => {
     expect(ringed(popup)).toBe(false);
   });
 
-  // After a press, a focus by script from a key listener has the ring in Chromium and WebKit, and
-  // in Firefox only with `focusVisible: true` (test/measurements/popup.test.ts).
-  test('an open by code after a press and a key leaves the ring of the first focus to the browser', async () => {
+  // The open gives no interaction, so the browser decides. The first focus comes in a microtask of
+  // the `click` of Enter, and each browser gives it the ring (test/measurements/popup.test.ts).
+  test('an open by code after a press and a key gives the first focus the ring', async () => {
     const root = reactive<Props>({ open: false });
     root['onUpdate:open'] = (open: boolean) => (root.open = open);
     mount(DialogParts, { root, popup: { initialFocus: () => get('button') } });
@@ -756,7 +817,7 @@ describe('the focus ring of a dialog', () => {
     await userEvent.keyboard('{Enter}');
     await opened();
     await waitFor(() => expect(get('button')).toHaveFocus());
-    expect(ringed(get('button'))).toBe(server.browser !== 'firefox');
+    expect(ringed(get('button'))).toBe(true);
   });
 });
 

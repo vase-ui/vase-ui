@@ -16,7 +16,7 @@ export interface FieldForParts {
   /** The messages that the form has for the field. */
   readonly formErrors: string[];
   /** Adds a part to `aria-describedby` of the control. Returns the function that removes it. */
-  addDescriber(describer: { readonly id: string; readonly shown: boolean }): () => void;
+  addDescriber(describer: { readonly id: string | undefined; readonly shown: boolean }): () => void;
   /**
    * Adds a label, for `aria-labelledby` of a group, and of a control that a label which is not a
    * `<label>` names. Returns the function that removes it.
@@ -28,7 +28,7 @@ export interface FieldForParts {
 
 export interface FieldLabel {
   readonly connectedControlId: string | undefined;
-  readonly id: string;
+  readonly id: string | undefined;
   /** The element of the label is a `<label>`. It is `true` until the mount. */
   readonly native: boolean;
 }
@@ -44,10 +44,12 @@ export function injectFieldRoot(part: string) {
 }
 
 /** The ids of the parts that are shown, joined for an ARIA attribute. */
-export function joinIds(parts: readonly { readonly id: string; readonly shown?: boolean }[]) {
+export function joinIds(
+  parts: readonly { readonly id: string | undefined; readonly shown?: boolean }[],
+) {
   return (
     parts
-      .filter((part) => part.shown !== false)
+      .filter((part) => part.id && part.shown !== false)
       .map((part) => part.id)
       .join(' ') || undefined
   );

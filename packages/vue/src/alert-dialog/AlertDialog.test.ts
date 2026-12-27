@@ -205,7 +205,7 @@ describe('Alert Dialog', () => {
     // After the error, Vapor renders the part with no setup, and warns about each binding.
     takeReportedMessages();
     expect((error as Error).message).toBe(
-      'Vase UI: <AlertDialog.Trigger> must be inside <AlertDialog.Root>, or it must have a `handle`. Without a root the trigger has no dialog to open. Put the trigger inside <AlertDialog.Root>, or pass a `handle`.',
+      'Vase UI error #25: <AlertDialog.Trigger> must be inside <AlertDialog.Root>, or it must have a `handle`. Without a root the trigger has no dialog to open. Put the trigger inside <AlertDialog.Root>, or pass a `handle`.',
     );
   });
 });

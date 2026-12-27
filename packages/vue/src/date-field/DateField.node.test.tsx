@@ -174,7 +174,7 @@ describe('the date field with no Temporal', () => {
     const { DateField: DateFieldWithoutTemporal } = await import('@vase-ui/vue/date-field');
     await expect(renderToString(<DateFieldWithoutTemporal.Root />)).rejects.toThrow(
       new Error(
-        'Vase UI: <DateField.Root> needs the global `Temporal`, and this JavaScript engine does not have it. ' +
+        'Vase UI error #19: <DateField.Root> needs the global `Temporal`, and this JavaScript engine does not have it. ' +
           'The part cannot make or compare a date without it. ' +
           'Load a Temporal polyfill, such as `temporal-polyfill/global`, before the app mounts.',
       ),

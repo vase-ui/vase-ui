@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/tooltip/**",
     "docs/src/app/(docs)/react/components/tooltip/**"
@@ -104,6 +104,12 @@
         },
         {
           "describe": [
+            "<Tooltip.Portal />"
+          ],
+          "suite": "portalConformanceTests"
+        },
+        {
+          "describe": [
             "<Tooltip.Portal />",
             "prop: keepMounted"
           ],
@@ -159,6 +165,18 @@
       "rows": [
         {
           "describe": [
+            "<Tooltip.Provider />"
+          ],
+          "title": "keeps the new group independent when a shared tooltip $name"
+        },
+        {
+          "describe": [
+            "<Tooltip.Provider />"
+          ],
+          "title": "does not re-render an unrelated trigger when another tooltip takes over the group"
+        },
+        {
+          "describe": [
             "<Tooltip.Provider />",
             "prop: delay"
           ],
@@ -205,6 +223,58 @@
             "prop: timeout"
           ],
           "title": "respects a trigger delay over delay=0 outside the instant phase"
+        },
+        {
+          "describe": [
+            "<Tooltip.Provider />",
+            "prop: timeout"
+          ],
+          "title": "applies the updated timeout when it changes to $name after closing"
+        },
+        {
+          "describe": [
+            "<Tooltip.Provider />",
+            "prop: timeout"
+          ],
+          "title": "keeps the group active for the updated timeout after it increases"
+        },
+        {
+          "describe": [
+            "<Tooltip.Provider />",
+            "prop: timeout"
+          ],
+          "title": "keeps the group active when a closed tooltip unmounts"
+        },
+        {
+          "describe": [
+            "<Tooltip.Provider />",
+            "prop: timeout"
+          ],
+          "title": "waits for the opening delay when the active trigger unmounts"
+        },
+        {
+          "describe": [
+            "<Tooltip.Provider />",
+            "prop: timeout"
+          ],
+          "title": "$name $elapsed ms after the last closed tooltip unmounts"
+        },
+        {
+          "describe": [
+            "<Tooltip.Provider />",
+            "prop: timeout"
+          ],
+          "title": "waits for the opening delay after an Activity hides the provider during its timeout",
+          "conditions": [
+            "skipIf(!React.Activity)"
+          ]
+        },
+        {
+          "describe": [
+            "<Tooltip.Provider />",
+            "prop: timeout"
+          ],
+          "title": "marks a tooltip opened from an adjacent one as instant until the group resets in Strict Mode"
         },
         {
           "describe": [
@@ -372,6 +442,12 @@
             "<Tooltip.Root />"
           ],
           "suite": "popupConformanceTests"
+        },
+        {
+          "describe": [
+            "<Tooltip.Root />"
+          ],
+          "suite": "popupDismissConformanceTests"
         },
         {
           "describe": [
@@ -644,14 +720,6 @@
             "when using $name",
             "dismissal"
           ],
-          "title": "should close when Escape is pressed"
-        },
-        {
-          "describe": [
-            "<Tooltip.Root />",
-            "when using $name",
-            "dismissal"
-          ],
           "title": "should not open when the trigger was clicked before delay duration"
         },
         {
@@ -677,6 +745,14 @@
             "dismissal"
           ],
           "title": "should close when the trigger is clicked after delay duration"
+        },
+        {
+          "describe": [
+            "<Tooltip.Root />",
+            "when using $name",
+            "dismissal"
+          ],
+          "title": "closes on a pointerdown on the trigger, before its click"
         },
         {
           "describe": [

@@ -3,7 +3,7 @@
     "packages/react/src/menubar/**",
     "docs/src/app/(docs)/react/components/menubar/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/menubar/MenubarDataAttributes.ts",
@@ -14,7 +14,7 @@
       "upstream": "packages/react/src/menubar/Menubar.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menubar/Menubar.test.ts",
-      "reason": "`Menubar.test.ts` tests the bar: its role and its one tab stop, the keys of the bar, a disabled trigger, the open of a menu with the key across the bar, the move to another menu at a pointer move, at a tap and at an arrow key, the outside press, and the modal state. The cases that Base UI runs in three forms of the bar run in the same three forms: a root around each trigger, one root around all the triggers, and one root outside the bar whose handle each trigger has. `src/popup/owner.test.ts` tests the element that owns the popup of a menu in the bar and of a menu whose trigger is in the bar."
+      "reason": "`Menubar.test.ts` tests the bar: its role and its one tab stop, which passes a trigger that CSS hides, the keys of the bar, a disabled trigger, the open of a menu with the key across the bar, the move to another menu at a pointer move, at a tap and at an arrow key, the outside press, a press whose open a listener cancels, a menu that mounts open, `data-instant`, and the modal state. The cases that Base UI runs in three forms of the bar run in the same three forms: a root around each trigger, one root around all the triggers, and one root outside the bar whose handle each trigger has. `src/popup/owner.test.ts` tests the element that owns the popup of a menu in the bar and of a menu whose trigger is in the bar."
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/menubar/types.md",
@@ -32,13 +32,33 @@
     }
   ],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "92d35f8ddacc4ba09f57dcafaa96899f6429baca",
+      "reason": "The stack of `popup/layer.ts` has one entry for each root. Vue has no popup tree in a context."
+    },
+    {
+      "sha": "47af3741b7893ce16ec7035a7ed4f755d618d39c",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "a56f1c592997d833106d1e32fcbe95d444ad88ca",
+      "reason": "It moves the code of a menubar out of the menu trigger, so that a bundle with no menubar is smaller. The behavior stays."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/menubar/MenubarContext.ts",
       "relation": "merged-into",
       "destination": "packages/vue/src/menubar/menu.ts",
       "behavior": "What a menubar gives to its menus and their triggers.",
+      "witness": "packages/vue/src/menubar/Menubar.test.ts"
+    },
+    {
+      "upstream": "packages/react/src/menubar/MenubarTrigger.tsx",
+      "relation": "merged-into",
+      "destination": "packages/vue/src/menubar/menu.ts",
+      "behavior": "What a trigger does in a menubar: its tab stop, the keys of the bar, and the open at a hover while a menu of the bar is open.",
       "witness": "packages/vue/src/menubar/Menubar.test.ts"
     }
   ]

@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/menubar/**",
     "docs/src/app/(docs)/react/components/menubar/**"
@@ -8,6 +8,7 @@
     "packages/react/src/menubar/Menubar.tsx",
     "packages/react/src/menubar/MenubarContext.ts",
     "packages/react/src/menubar/MenubarDataAttributes.ts",
+    "packages/react/src/menubar/MenubarTrigger.tsx",
     "packages/react/src/menubar/index.ts"
   ],
   "typeTests": [],
@@ -20,12 +21,6 @@
             "<Menubar />"
           ],
           "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Menubar />"
-          ],
-          "title": "throws when the menubar context is missing"
         },
         {
           "describe": [
@@ -400,6 +395,12 @@
             "<Menubar />"
           ],
           "title": "renders detached top-level portal ownership without an accessibility role"
+        },
+        {
+          "describe": [
+            "<Menubar />"
+          ],
+          "title": "keeps the group instant type when a contained menu is opened with an arrow key"
         },
         {
           "describe": [

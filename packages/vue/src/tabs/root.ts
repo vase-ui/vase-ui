@@ -5,7 +5,7 @@ import type { TabsRootState } from './types';
 /** A tab of a root, from its `setup` to its unmount. The properties are reactive. */
 export interface RootTab {
   readonly value: unknown;
-  readonly id: string;
+  readonly id: string | undefined;
   readonly disabled: boolean;
   /** The element of the tab, after its mount. */
   readonly element: HTMLElement | null;
@@ -14,7 +14,7 @@ export interface RootTab {
 /** A panel of a root, from its `setup` to its unmount. The properties are reactive. */
 export interface RootPanel {
   readonly value: unknown;
-  readonly id: string;
+  readonly id: string | undefined;
   /** The panel is in the DOM. */
   readonly shown: boolean;
 }

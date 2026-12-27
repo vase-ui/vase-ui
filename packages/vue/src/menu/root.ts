@@ -2,6 +2,7 @@ import {
   computed,
   inject,
   nextTick,
+  onScopeDispose,
   provide,
   shallowReactive,
   shallowRef,
@@ -20,7 +21,13 @@ import { isInPopup, type Layer } from '../popup/layer';
 import { useModalLayer } from '../popup/modal';
 import type { usePlacement, VirtualElement } from '../popup/placement';
 import { usePopupPress } from '../popup/press';
-import { PopupHandle, rootOfHandle, usePopupRoot, type PopupRoot } from '../popup/root';
+import {
+  PopupHandle,
+  pressPopupInstant,
+  rootOfHandle,
+  usePopupRoot,
+  type PopupRoot,
+} from '../popup/root';
 import type { ViewportSizes } from '../popup/viewport';
 import { filterProviderKey, useMenuFilter, type MenuFilterRoot } from './filter';
 import type { MenuRootChangeEventReason, MenuRootOrientation } from './types';
@@ -218,16 +225,12 @@ export function useMenuRoot<Payload>(
     emitTriggerId: (id) => {
       if (place === 'root') emit('update:triggerId', id);
     },
-    instantOf(open, reason, event) {
+    instantOf(open, reason, interaction) {
       if (changeBar) {
         if (reason === 'sibling-open' || reason === 'list-navigation') return 'group';
         if (open && replacesSibling) return 'group';
       }
-      // A `contextmenu` and a `pointerdown` also have `detail` 0 in some browsers.
-      const keyClick = event.type === 'click' && (event as MouseEvent).detail === 0;
-      if (reason === 'trigger-press' && keyClick) return 'click';
-      if (!open && (reason === 'escape-key' || reason === 'none')) return 'dismiss';
-      return undefined;
+      return pressPopupInstant(open, reason, interaction);
     },
   });
 
@@ -388,33 +391,30 @@ export function useMenuRoot<Payload>(
     );
   }
 
-  watch(
-    () => root.open,
-    (open) => {
-      if (open) {
-        // A parent and a menubar have one open menu, also after an open by the `open` prop.
-        const sibling = parent ? parent.openChild : (menubar.value?.openMenu ?? null);
-        if (sibling && sibling !== context) {
-          sibling.root.request(false, 'sibling-open', openEvent ?? new Event('vase-ui'));
-        }
-        openEvent = undefined;
-      } else {
-        // A close drops the edge, also when the `open` prop closes the menu.
-        pendingEdge = null;
-        // A typed string ends at the close, so a Space of the next open is a press.
-        typeahead.reset();
-        if (list.highlighted) list.highlight(null, 'none');
-        // A parent that closes with no event of the user closes its submenu.
-        openChild.value?.root.request(false, 'sibling-open', new Event('vase-ui'));
+  function followOpen(open: boolean) {
+    if (open) {
+      // A parent and a menubar have one open menu, also after an open by the `open` prop.
+      const sibling = parent ? parent.openChild : (menubar.value?.openMenu ?? null);
+      if (sibling && sibling !== context) {
+        sibling.root.request(false, 'sibling-open', openEvent ?? new Event('vase-ui'));
       }
-      if (parent) {
-        if (open) parent.setOpenChild(context);
-        else if (parent.openChild === context) parent.setOpenChild(null);
-      }
-      menubar.value?.setOpen(context, open);
-    },
-    { flush: 'sync' },
-  );
+      openEvent = undefined;
+    } else {
+      // A close drops the edge, also when the `open` prop closes the menu.
+      pendingEdge = null;
+      // A typed string ends at the close, so a Space of the next open is a press.
+      typeahead.reset();
+      if (list.highlighted) list.highlight(null, 'none');
+      // A parent that closes with no event of the user closes its submenu.
+      openChild.value?.root.request(false, 'sibling-open', new Event('vase-ui'));
+    }
+    if (parent) {
+      if (open) parent.setOpenChild(context);
+      else if (parent.openChild === context) parent.setOpenChild(null);
+    }
+    menubar.value?.setOpen(context, open);
+  }
+  watch(() => root.open, followOpen, { flush: 'sync' });
   // A handle can have triggers in a bar and outside it. The open menu belongs to the bar of its
   // active trigger.
   watch(
@@ -426,6 +426,8 @@ export function useMenuRoot<Payload>(
     },
     { flush: 'sync' },
   );
+  // `root.open` stays `true` when the menu unmounts while it is open.
+  onScopeDispose(() => menubar.value?.setOpen(context, false));
 
   const cross = () => {
     const container = listElement.value ?? root.popup;
@@ -603,6 +605,11 @@ export function useMenuRoot<Payload>(
   contexts.set(root, context);
   provide(menuKey, context as MenuContext);
   filter?.connect(context);
+  if (root.open) {
+    followOpen(true);
+    // The submenu shows with its parent.
+    if (parent) root.setInstant(parent.root.instant);
+  }
 
   return {
     root,

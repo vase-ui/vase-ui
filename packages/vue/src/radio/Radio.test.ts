@@ -55,7 +55,7 @@ describe('the element', () => {
   test('outside a RadioGroup throws an error that says so', () => {
     const error = mountError(RadioOutsideGroup);
     expect((error as Error).message).toBe(
-      'Vase UI: <Radio> must be inside <RadioGroup>. A radio with no group cannot hold a choice. Put <Radio> inside <RadioGroup>.',
+      'Vase UI error #52: <Radio> must be inside <RadioGroup>. A radio with no group cannot hold a choice. Put <Radio> inside <RadioGroup>.',
     );
     // After the error, Vapor renders the part with no setup, and warns about each binding.
     takeReportedMessages();

@@ -3,7 +3,7 @@
     "packages/react/src/alert-dialog/**",
     "docs/src/app/(docs)/react/components/alert-dialog/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/alert-dialog/trigger/AlertDialogTriggerDataAttributes.ts",
@@ -166,7 +166,16 @@
       "reason": "The return type names the class `AlertDialogHandle`, which the namespace exports as `AlertDialog.Handle`."
     }
   ],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "9999b74fe865e6479c8bbaf480e65217a6c37227",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "03fb4c0c2bacd0c847a39a1c3b563333801ee6fe",
+      "reason": "It moves tests of Base UI into shared suites. Each popup family tests the same behavior in its own test file."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/alert-dialog/handle.ts",

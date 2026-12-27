@@ -4,7 +4,8 @@ import type { PopupRoot } from '../popup/root';
 
 /** A tooltip of a group. */
 export interface GroupMember {
-  readonly root: PopupRoot;
+  /** The group that the tooltip joined last. */
+  group: TooltipGroup | null;
   /** Closes the tooltip, or ends its leave, because another tooltip of its group opened. */
   readonly closeForSibling: () => void;
 }
@@ -44,14 +45,22 @@ export function provideGroup(props: {
   readonly closeDelay?: number | undefined;
   readonly timeout: number;
 }) {
-  provide(groupKey, {
+  const group: TooltipGroup = {
     provider: true,
     delay: () => props.delay,
     closeDelay: () => props.closeDelay,
     timeout: () => props.timeout,
     current: null,
     timer: useTimeout(),
-  });
+  };
+  provide(groupKey, group);
+  // A new `timeout` after the last close applies from its change.
+  watch(
+    () => props.timeout,
+    () => {
+      if (group.timer.isStarted()) endAfterTimeout(group);
+    },
+  );
 }
 
 export function injectGroup() {
@@ -72,6 +81,12 @@ function end(group: TooltipGroup) {
   group.current = null;
 }
 
+function endAfterTimeout(group: TooltipGroup) {
+  const timeout = group.timeout();
+  if (timeout > 0) group.timer.start(timeout, () => end(group));
+  else end(group);
+}
+
 /**
  * Puts the tooltip of the root in the group of its active trigger while it is open. One tooltip of a
  * group is open at a time. `opensInGroup` gets `true` when the tooltip opens while another tooltip of
@@ -85,44 +100,44 @@ export function useGroupMember(
     opensInGroup: (inGroup: boolean) => void;
   },
 ) {
-  const self: GroupMember = { root, closeForSibling: member.closeForSibling };
-  let group: TooltipGroup | null = null;
+  const self: GroupMember = { group: null, closeForSibling: member.closeForSibling };
 
-  function join() {
+  function groupOfTrigger() {
     const trigger = root.activeTrigger;
-    group = (trigger && triggerGroups.get(trigger)) ?? fallback;
+    return (trigger && triggerGroups.get(trigger)) ?? fallback;
+  }
+
+  function join(group: TooltipGroup) {
+    self.group = group;
     // The timer of a close of this tooltip would end the group while it is open again.
     group.timer.clear();
     const previous = group.current;
     group.current = self;
     const inGroup = previous !== null && previous !== self;
     member.opensInGroup(inGroup);
-    if (inGroup) previous.closeForSibling();
+    // A tooltip that is now in another group keeps this group active until the timer ends.
+    if (inGroup && previous.group === group) previous.closeForSibling();
   }
 
-  function leave() {
-    const current = group;
-    if (current?.current !== self) return;
+  function leave(group: TooltipGroup) {
+    if (group.current !== self) return;
     // The next tooltip after one whose active trigger left the page waits for its delay.
-    const timeout = root.activeTrigger?.isConnected ? current.timeout() : 0;
-    if (timeout <= 0) {
-      end(current);
-      return;
-    }
-    current.timer.start(timeout, () => {
-      if (current.current === self) end(current);
-    });
+    if (root.activeTrigger?.isConnected) endAfterTimeout(group);
+    else end(group);
   }
 
   onMounted(() => {
     watch(
-      () => root.open,
-      (open) => (open ? join() : leave()),
+      () => (root.open ? groupOfTrigger() : null),
+      (next, former) => {
+        if (former) leave(former);
+        if (next) join(next);
+      },
       { immediate: true, flush: 'sync' },
     );
   });
   // A closed tooltip that unmounts leaves the timer of its group.
   onScopeDispose(() => {
-    if (group?.current === self && root.open) end(group);
+    if (self.group?.current === self && root.open) end(self.group);
   });
 }

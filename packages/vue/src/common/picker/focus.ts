@@ -16,18 +16,17 @@ export type PickerPopover = Pick<PopoverRootContext, 'root' | 'inside'>;
 export function usePickerLeave(onLeave: (event: FocusEvent) => void) {
   const elements = new Set<HTMLElement>();
   let popover: PickerPopover | undefined;
+  /** The browser can move the focus for the `mousedown` of a press on a part. */
   let pressed = false;
   /** A move of the focus out of the parts, while the focus can come back. */
   let left: FocusEvent | undefined;
-  /** The press that made this move is not at its end. */
-  let held = false;
 
   const isInside = (element: Element | null) =>
     !!element &&
     ([...elements].some((part) => contains(part, element)) || !!popover?.inside(element));
 
   function settle() {
-    if (!left || held) return;
+    if (!left) return;
     const doc = ownerDocument(left.target as Element);
     const active = activeElement(doc);
     // An open popup takes the focus, or its close gives it back.
@@ -37,6 +36,8 @@ export function usePickerLeave(onLeave: (event: FocusEvent) => void) {
     if (!isInside(active)) onLeave(event);
   }
   const settleLater = () => void setTimeout(settle);
+  const atMouseup = (element: Element, listener: () => void) =>
+    addEventListener(ownerDocument(element), 'mouseup', listener, { capture: true, once: true });
 
   /** The focus moved to a sentinel of the popup, or its element left the popup. */
   function canReturn(from: Element, to: Element | null) {
@@ -50,28 +51,24 @@ export function usePickerLeave(onLeave: (event: FocusEvent) => void) {
     const from = event.target as Element;
     const to = event.relatedTarget as Element | null;
     left = undefined;
-    held = false;
     if (isInside(to)) return;
-    if (pressed) {
-      // WebKit on macOS gives the focus to `<body>` at a press on a button
-      // (test/measurements/select.test.ts). The click can then open or close the popup.
-      left = event;
-      held = true;
-      addEventListener(ownerDocument(from), 'mouseup', onMouseup, { capture: true, once: true });
-    } else if (canReturn(from, to)) {
+    const waitForReturn = () => {
       left = event;
       settleLater();
-    } else onLeave(event);
+    };
+    // WebKit on macOS gives the focus to `<body>` at a press on a button
+    // (test/measurements/select.test.ts). The click can then open or close the popup.
+    if (pressed) atMouseup(from, waitForReturn);
+    else if (canReturn(from, to)) waitForReturn();
+    else onLeave(event);
   }
 
-  function onMouseup() {
-    held = false;
-    settleLater();
-  }
-
-  function onMousedown() {
+  function onMousedown(event: MouseEvent) {
+    const end = () => (pressed = false);
     pressed = true;
-    setTimeout(() => (pressed = false));
+    // The `mouseup` of a fast press can come before the timer.
+    atMouseup(event.target as Element, end);
+    setTimeout(end);
   }
 
   return (element: HTMLElement, ofPopup?: PickerPopover) => {

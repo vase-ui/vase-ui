@@ -66,6 +66,7 @@ const state = computed<SelectPositionerState>(() => ({
   side: placedSide.value,
   align: placement.align.value,
   anchorHidden: placement.anchorHidden.value,
+  instant: root.instant as SelectPositionerState['instant'],
 }));
 
 function elementProps() {
@@ -76,6 +77,7 @@ function elementProps() {
       'data-side': state.value.side,
       'data-align': state.value.align,
       'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,
+      'data-instant': state.value.instant,
     },
     attrs,
   );

@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/combobox/**",
     "docs/src/app/(docs)/react/components/combobox/**"
@@ -10,8 +10,10 @@
     "packages/react/src/combobox/backdrop/ComboboxBackdrop.tsx",
     "packages/react/src/combobox/backdrop/ComboboxBackdropDataAttributes.ts",
     "packages/react/src/combobox/chip-remove/ComboboxChipRemove.tsx",
+    "packages/react/src/combobox/chip-remove/ComboboxChipRemoveDataAttributes.ts",
     "packages/react/src/combobox/chip/ComboboxChip.tsx",
     "packages/react/src/combobox/chip/ComboboxChipContext.ts",
+    "packages/react/src/combobox/chip/ComboboxChipDataAttributes.ts",
     "packages/react/src/combobox/chips/ComboboxChips.tsx",
     "packages/react/src/combobox/chips/ComboboxChipsContext.ts",
     "packages/react/src/combobox/clear/ComboboxClear.tsx",
@@ -38,6 +40,7 @@
     "packages/react/src/combobox/items/itemCollection.ts",
     "packages/react/src/combobox/label/ComboboxLabel.tsx",
     "packages/react/src/combobox/list/ComboboxList.tsx",
+    "packages/react/src/combobox/list/ComboboxListDataAttributes.ts",
     "packages/react/src/combobox/popup/ComboboxPopup.tsx",
     "packages/react/src/combobox/popup/ComboboxPopupDataAttributes.ts",
     "packages/react/src/combobox/portal/ComboboxPortal.tsx",
@@ -49,7 +52,6 @@
     "packages/react/src/combobox/root/AriaCombobox.tsx",
     "packages/react/src/combobox/root/ComboboxRoot.tsx",
     "packages/react/src/combobox/root/ComboboxRootContext.tsx",
-    "packages/react/src/combobox/root/utils/constants.ts",
     "packages/react/src/combobox/root/utils/index.ts",
     "packages/react/src/combobox/root/utils/useFilter.ts",
     "packages/react/src/combobox/root/utils/useFilteredItems.ts",
@@ -239,6 +241,12 @@
         },
         {
           "describe": [
+            "<Combobox.Chip />"
+          ],
+          "title": "has data-readonly only while the combobox is readOnly"
+        },
+        {
+          "describe": [
             "<Combobox.Chip />",
             "prop: disabled"
           ],
@@ -277,7 +285,7 @@
             "<Combobox.Chip />",
             "prop: readOnly"
           ],
-          "title": "should render aria-readonly attribute when readOnly"
+          "title": "does not set aria-readonly on the chip when readOnly"
         },
         {
           "describe": [
@@ -682,6 +690,20 @@
             "a11y attributes"
           ],
           "title": "does not let an older label cleanup clear a newer label"
+        },
+        {
+          "describe": [
+            "<Combobox.GroupLabel />",
+            "prop: render"
+          ],
+          "title": "labels the group with the id of the render element"
+        },
+        {
+          "describe": [
+            "<Combobox.GroupLabel />",
+            "prop: render"
+          ],
+          "title": "does not reference a missing id when the render element removes it"
         }
       ]
     },
@@ -750,6 +772,12 @@
             "<Combobox.InputGroup />"
           ],
           "title": "focuses the input and opens when clicking input-group padding around chips"
+        },
+        {
+          "describe": [
+            "<Combobox.InputGroup />"
+          ],
+          "title": "focuses the input and opens when pressing a non-interactive child inside a tabbable ancestor"
         },
         {
           "describe": [
@@ -1158,6 +1186,12 @@
             "<Combobox.ItemIndicator />"
           ],
           "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "<Combobox.ItemIndicator />"
+          ],
+          "title": "hides the indicator when the item comparator returns undefined"
         },
         {
           "describe": [
@@ -1870,6 +1904,20 @@
           "conditions": [
             "skipIf(!isJSDOM)"
           ]
+        },
+        {
+          "describe": [
+            "<Combobox.Label />",
+            "prop: render"
+          ],
+          "title": "labels the trigger with the id of the render element"
+        },
+        {
+          "describe": [
+            "<Combobox.Label />",
+            "prop: render"
+          ],
+          "title": "does not reference a missing id when the render element removes it"
         }
       ]
     },
@@ -1943,6 +1991,13 @@
         },
         {
           "describe": [
+            "<Combobox.Popup />",
+            "input inside the popup"
+          ],
+          "suite": "popupFocusConformanceTests"
+        },
+        {
+          "describe": [
             "<Combobox.Popup />"
           ],
           "title": "exposes open state via data attributes mapping"
@@ -1982,6 +2037,98 @@
             "<Combobox.Popup />"
           ],
           "title": "returns focus to an explicitly provided element when the popup closes"
+        },
+        {
+          "describe": [
+            "<Combobox.Popup />",
+            "data-instant"
+          ],
+          "title": "is \"dismiss\" when Escape closes the popup"
+        },
+        {
+          "describe": [
+            "<Combobox.Popup />",
+            "data-instant"
+          ],
+          "title": "stays \"dismiss\" on the popup while the exit animation runs",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Combobox.Popup />",
+            "data-instant"
+          ],
+          "title": "is \"click\" on the popup and the positioner when a keyboard press on the trigger opens the popup"
+        },
+        {
+          "describe": [
+            "<Combobox.Popup />",
+            "data-instant"
+          ],
+          "title": "is \"click\" on the popup and the positioner when an arrow key on the trigger opens the popup"
+        },
+        {
+          "describe": [
+            "<Combobox.Popup />",
+            "data-instant"
+          ],
+          "title": "is \"click\" on the popup and the positioner when an arrow key on the input opens the popup"
+        },
+        {
+          "describe": [
+            "<Combobox.Popup />",
+            "data-instant"
+          ],
+          "title": "is \"click\" when Enter selects the highlighted item"
+        },
+        {
+          "describe": [
+            "<Combobox.Popup />",
+            "data-instant"
+          ],
+          "title": "is absent when a mouse press on an item closes the popup"
+        },
+        {
+          "describe": [
+            "<Combobox.Popup />",
+            "data-instant"
+          ],
+          "title": "is removed when a controlled `open` reopens the popup after a dismissal"
+        },
+        {
+          "describe": [
+            "<Combobox.Popup />",
+            "data-instant",
+            "controlled `open` prop"
+          ],
+          "title": "stays \"dismiss\" when the parent accepts an Escape close",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Combobox.Popup />",
+            "data-instant",
+            "controlled `open` prop"
+          ],
+          "title": "is removed when the prop closes a popup that a keyboard press opened",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Combobox.Popup />",
+            "data-instant",
+            "controlled `open` prop"
+          ],
+          "title": "is removed when the prop reopens the popup during a dismissal",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
         }
       ]
     },
@@ -1993,6 +2140,12 @@
             "<Combobox.Portal />"
           ],
           "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "<Combobox.Portal />"
+          ],
+          "suite": "portalConformanceTests"
         }
       ]
     },
@@ -2098,6 +2251,12 @@
             "<Combobox.Root />"
           ],
           "suite": "popupConformanceTests"
+        },
+        {
+          "describe": [
+            "<Combobox.Root />"
+          ],
+          "suite": "popupDismissConformanceTests"
         },
         {
           "describe": [
@@ -2280,6 +2439,12 @@
           "describe": [
             "<Combobox.Root />"
           ],
+          "title": "does not aria-hide a label pointing to the input when the input is outside the popup"
+        },
+        {
+          "describe": [
+            "<Combobox.Root />"
+          ],
           "title": "dismisses the popup when clicking a plain wrapper around the input"
         },
         {
@@ -2305,6 +2470,12 @@
             "<Combobox.Root />"
           ],
           "title": "wraps modal focus from popup controls back to the input"
+        },
+        {
+          "describe": [
+            "<Combobox.Root />"
+          ],
+          "title": "closes a modal popup when Tab moves focus on from the input outside it"
         },
         {
           "describe": [
@@ -2941,6 +3112,13 @@
         {
           "describe": [
             "<Combobox.Root />",
+            "keyboard interaction"
+          ],
+          "title": "selects the item highlighted by opening with ArrowUp after it moves"
+        },
+        {
+          "describe": [
+            "<Combobox.Root />",
             "aria attributes"
           ],
           "title": "sets all aria attributes on the input when closed"
@@ -3024,6 +3202,18 @@
             "<Combobox.Root />"
           ],
           "title": "does not open or filter the popup on browser autofill with insertReplacementText"
+        },
+        {
+          "describe": [
+            "<Combobox.Root />"
+          ],
+          "title": "shows all options on open when the selected label has $name"
+        },
+        {
+          "describe": [
+            "<Combobox.Root />"
+          ],
+          "title": "shows all options on reopen after selecting an object item whose label has surrounding spaces"
         },
         {
           "describe": [
@@ -3166,6 +3356,13 @@
             "prop: disabled"
           ],
           "title": "should set disabled attribute on hidden input"
+        },
+        {
+          "describe": [
+            "<Combobox.Root />",
+            "prop: disabled"
+          ],
+          "title": "enables the input and trigger before a parent $name runs"
         },
         {
           "describe": [
@@ -3493,6 +3690,26 @@
         },
         {
           "describe": [
+            "<Combobox.Root />",
+            "reopening during the close animation"
+          ],
+          "title": "highlights the first item when ArrowDown reopens the popup",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Combobox.Root />",
+            "reopening during the close animation"
+          ],
+          "title": "selects the first enabled item after Enter closes and ArrowDown reopens the popup",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
             "<Combobox.Root />"
           ],
           "title": "does not render aria-orientation on the listbox role"
@@ -3770,6 +3987,19 @@
         {
           "describe": [
             "<Combobox.Root />",
+            "highlight when results reorder"
+          ],
+          "title": "$name"
+        },
+        {
+          "describe": [
+            "<Combobox.Root />"
+          ],
+          "title": "highlights a newly registered $name option for a controlled selection"
+        },
+        {
+          "describe": [
+            "<Combobox.Root />",
             "prop: filteredItems"
           ],
           "title": "resets external filteredItems when reopening after a selection"
@@ -3787,6 +4017,13 @@
             "prop: filteredItems"
           ],
           "title": "highlights the externally filtered item order when filtering reorders items"
+        },
+        {
+          "describe": [
+            "<Combobox.Root />",
+            "prop: filteredItems"
+          ],
+          "title": "keeps the navigated item for an equivalent $name selection"
         },
         {
           "describe": [
@@ -4748,6 +4985,13 @@
             "<Combobox.Root />",
             "prop: isItemEqualToValue"
           ],
+          "title": "selects the highlighted item after a refresh when $name"
+        },
+        {
+          "describe": [
+            "<Combobox.Root />",
+            "prop: isItemEqualToValue"
+          ],
           "title": "properly deselects object values using the provided comparator"
         },
         {
@@ -5010,6 +5254,13 @@
             "createSingleSelectionCollatorFilter"
           ],
           "title": "shows all items when the query exactly matches the selected label"
+        },
+        {
+          "describe": [
+            "Combobox root utilities",
+            "createSingleSelectionCollatorFilter"
+          ],
+          "title": "shows all items when the query matches a selected label with surrounding spaces"
         },
         {
           "describe": [
@@ -6533,7 +6784,12 @@
           "actions": null,
           "changeEventReason": null,
           "changeEventDetails": null,
-          "dataAttributes": [],
+          "dataAttributes": [
+            {
+              "name": "data-empty",
+              "type": null
+            }
+          ],
           "cssVariables": []
         },
         {
@@ -6766,9 +7022,14 @@
                 "name": "empty",
                 "optional": false,
                 "type": "boolean"
+              },
+              {
+                "name": "instant",
+                "optional": false,
+                "type": "'click' | 'dismiss' | undefined"
               }
             ],
-            "code": "type ComboboxPositionerState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    anchorHidden: boolean;\n    empty: boolean;\n};"
+            "code": "type ComboboxPositionerState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    anchorHidden: boolean;\n    empty: boolean;\n    instant: 'click' | 'dismiss' | undefined;\n};"
           },
           "actions": null,
           "changeEventReason": null,
@@ -6793,6 +7054,10 @@
             {
               "name": "data-empty",
               "type": null
+            },
+            {
+              "name": "data-instant",
+              "type": "'click' | 'dismiss'"
             },
             {
               "name": "data-side",
@@ -6889,9 +7154,14 @@
                 "name": "empty",
                 "optional": false,
                 "type": "boolean"
+              },
+              {
+                "name": "instant",
+                "optional": false,
+                "type": "'click' | 'dismiss' | undefined"
               }
             ],
-            "code": "type ComboboxPopupState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    anchorHidden: boolean;\n    transitionStatus: TransitionStatus;\n    empty: boolean;\n};"
+            "code": "type ComboboxPopupState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    anchorHidden: boolean;\n    transitionStatus: TransitionStatus;\n    empty: boolean;\n    instant: 'click' | 'dismiss' | undefined;\n};"
           },
           "actions": null,
           "changeEventReason": null,
@@ -6916,6 +7186,10 @@
             {
               "name": "data-empty",
               "type": null
+            },
+            {
+              "name": "data-instant",
+              "type": "'click' | 'dismiss'"
             },
             {
               "name": "data-side",
@@ -7485,14 +7759,28 @@
                 "name": "disabled",
                 "optional": false,
                 "type": "boolean"
+              },
+              {
+                "name": "readOnly",
+                "optional": false,
+                "type": "boolean"
               }
             ],
-            "code": "type ComboboxChipState = {\n    disabled: boolean;\n};"
+            "code": "type ComboboxChipState = {\n    disabled: boolean;\n    readOnly: boolean;\n};"
           },
           "actions": null,
           "changeEventReason": null,
           "changeEventDetails": null,
-          "dataAttributes": [],
+          "dataAttributes": [
+            {
+              "name": "data-disabled",
+              "type": null
+            },
+            {
+              "name": "data-readonly",
+              "type": null
+            }
+          ],
           "cssVariables": []
         },
         {
@@ -7538,7 +7826,12 @@
           "actions": null,
           "changeEventReason": null,
           "changeEventDetails": null,
-          "dataAttributes": [],
+          "dataAttributes": [
+            {
+              "name": "data-disabled",
+              "type": null
+            }
+          ],
           "cssVariables": []
         },
         {
@@ -7596,6 +7889,10 @@
           "changeEventReason": null,
           "changeEventDetails": null,
           "dataAttributes": [
+            {
+              "name": "data-selected",
+              "type": null
+            },
             {
               "name": "data-starting-style",
               "type": null
@@ -7870,6 +8167,30 @@
           ]
         },
         {
+          "name": "ComboboxChipDataAttributes",
+          "code": "declare namespace ComboboxChipDataAttributes {\n    const disabled: 'data-disabled';\n    const readonly: 'data-readonly';\n}",
+          "constants": [
+            {
+              "name": "disabled",
+              "value": "data-disabled"
+            },
+            {
+              "name": "readonly",
+              "value": "data-readonly"
+            }
+          ]
+        },
+        {
+          "name": "ComboboxChipRemoveDataAttributes",
+          "code": "declare namespace ComboboxChipRemoveDataAttributes {\n    const disabled: 'data-disabled';\n}",
+          "constants": [
+            {
+              "name": "disabled",
+              "value": "data-disabled"
+            }
+          ]
+        },
+        {
           "name": "ComboboxClearDataAttributes",
           "code": "declare namespace ComboboxClearDataAttributes {\n    const popupOpen: 'data-popup-open';\n    const disabled: 'data-disabled';\n    const visible: 'data-visible';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
           "constants": [
@@ -8039,8 +8360,12 @@
         },
         {
           "name": "ComboboxItemIndicatorDataAttributes",
-          "code": "declare namespace ComboboxItemIndicatorDataAttributes {\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
+          "code": "declare namespace ComboboxItemIndicatorDataAttributes {\n    const selected: 'data-selected';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
           "constants": [
+            {
+              "name": "selected",
+              "value": "data-selected"
+            },
             {
               "name": "startingStyle",
               "value": "data-starting-style"
@@ -8052,8 +8377,18 @@
           ]
         },
         {
+          "name": "ComboboxListDataAttributes",
+          "code": "declare namespace ComboboxListDataAttributes {\n    const empty: 'data-empty';\n}",
+          "constants": [
+            {
+              "name": "empty",
+              "value": "data-empty"
+            }
+          ]
+        },
+        {
           "name": "ComboboxPopupDataAttributes",
-          "code": "declare namespace ComboboxPopupDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const side: 'data-side';\n    const align: 'data-align';\n    const anchorHidden: 'data-anchor-hidden';\n    const empty: 'data-empty';\n}",
+          "code": "declare namespace ComboboxPopupDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const side: 'data-side';\n    const align: 'data-align';\n    const anchorHidden: 'data-anchor-hidden';\n    const empty: 'data-empty';\n    const instant: 'data-instant';\n}",
           "constants": [
             {
               "name": "open",
@@ -8086,6 +8421,10 @@
             {
               "name": "empty",
               "value": "data-empty"
+            },
+            {
+              "name": "instant",
+              "value": "data-instant"
             }
           ]
         },
@@ -8117,7 +8456,7 @@
         },
         {
           "name": "ComboboxPositionerDataAttributes",
-          "code": "declare namespace ComboboxPositionerDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n    const empty: 'data-empty';\n}",
+          "code": "declare namespace ComboboxPositionerDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n    const empty: 'data-empty';\n    const instant: 'data-instant';\n}",
           "constants": [
             {
               "name": "open",
@@ -8142,6 +8481,10 @@
             {
               "name": "empty",
               "value": "data-empty"
+            },
+            {
+              "name": "instant",
+              "value": "data-instant"
             }
           ]
         },
@@ -8255,7 +8598,6 @@
       "file": "docs/src/app/(docs)/react/components/combobox/page.mdx",
       "referenceTags": [
         "TypesCombobox.Root",
-        "TypesCombobox.Label",
         "TypesCombobox.Value",
         "TypesCombobox.Icon",
         "TypesCombobox.Input",

@@ -15,7 +15,7 @@ defineSlots<{
 const context = injectComboboxRoot('Group');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-const labels = shallowReactive<{ readonly id: string }[]>([]);
+const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
 provide(groupKey, {
   // A template can mount the new label before it unmounts the old one.
   addLabel(label) {

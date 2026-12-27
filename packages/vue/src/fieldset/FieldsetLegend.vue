@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
+import { inject, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
 import { useElement } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { legendKey } from './root';
 import type { FieldsetLegendProps } from './types';
 
@@ -21,22 +21,13 @@ const generatedId = useId();
 const { element, setElement } = useElement<HTMLDivElement>();
 
 const root = inject(legendKey, null);
-const defaultId = root?.firstLegendId ?? generatedId;
-const elementId = computed(() => givenId(props.id) ?? defaultId);
-
-if (root) {
-  const unregister = root.addLegend({
-    get id() {
-      return elementId.value;
-    },
-  });
-  onScopeDispose(unregister);
-}
+const legend = useElementId(element, () => props.id, root?.firstLegendId ?? generatedId);
+if (root) onScopeDispose(root.addLegend(legend));
 
 defineExpose({ element });
 
 function elementProps() {
-  return mergeProps({ id: elementId.value }, attrs);
+  return mergeProps({ id: legend.ownId }, attrs);
 }
 </script>
 

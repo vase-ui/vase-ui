@@ -3,7 +3,7 @@
     "packages/react/src/avatar/**",
     "docs/src/app/(docs)/react/components/avatar/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/avatar/image/AvatarImageDataAttributes.ts",
@@ -131,7 +131,12 @@
     }
   ],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "adfa5911d9fe73bd9b2608d6029f67cbbcce89bb",
+      "reason": "It changes only the internals of the parts of Base UI."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/avatar/index.parts.ts",

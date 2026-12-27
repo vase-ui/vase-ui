@@ -3,7 +3,7 @@
     "packages/react/src/tooltip/**",
     "docs/src/app/(docs)/react/components/tooltip/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/tooltip/arrow/TooltipArrowDataAttributes.ts",
@@ -62,7 +62,7 @@
       "upstream": "packages/react/src/tooltip/provider/TooltipProvider.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/tooltip/Tooltip.test.ts",
-      "reason": "`Tooltip.test.ts` tests the provider: its `delay`, its `closeDelay`, a trigger `delay` over the provider, and `timeout`, which keeps the group active after a close."
+      "reason": "`Tooltip.test.ts` tests the provider: its `delay`, its `closeDelay`, a trigger `delay` over the provider, and `timeout`, which keeps the group active after a close, also when it changes after the close. It tests one open tooltip at a time, `data-instant`, the tooltips with no provider, a tooltip that goes to another provider, and a tooltip that unmounts (`VUE-48`). A tooltip reads the group at an event, so the group renders no tooltip."
     },
     {
       "upstream": "packages/react/src/tooltip/popup/TooltipPopup.test.tsx",
@@ -80,7 +80,7 @@
       "upstream": "packages/react/src/tooltip/positioner/TooltipPositioner.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/tooltip/Tooltip.test.ts",
-      "reason": "`Tooltip.test.ts` tests the positioner: the side `top`, the anchor at the pointer and `pointer-events: none` while the popup cannot be hovered. `Popover.test.ts` tests the placement of the shared layer."
+      "reason": "`Tooltip.test.ts` tests the positioner: the side `top`, `data-instant`, the anchor at the pointer and `pointer-events: none` while the popup cannot be hovered. `Popover.test.ts` tests the placement of the shared layer."
     },
     {
       "upstream": "packages/react/src/tooltip/arrow/TooltipArrow.test.tsx",
@@ -225,7 +225,28 @@
       "reason": "`Tooltip.Handle` is the class `TooltipHandle`. The declaration of the function names the class, and Base UI documents the same class by its name in the namespace."
     }
   ],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "02d0e2276357c0d8f9cf4246940bf410f87e26be",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "47af3741b7893ce16ec7035a7ed4f755d618d39c",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "9999b74fe865e6479c8bbaf480e65217a6c37227",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "03fb4c0c2bacd0c847a39a1c3b563333801ee6fe",
+      "reason": "It moves tests of Base UI into shared suites. Each popup family tests the same behavior in its own test file."
+    },
+    {
+      "sha": "7e8f36dde5715304f1d8a7c93f4c4e4faf9f1a86",
+      "reason": "It is for React Server Components, which Vue does not have."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/tooltip/root/TooltipRoot.tsx",

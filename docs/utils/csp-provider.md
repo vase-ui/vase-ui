@@ -43,7 +43,7 @@ Then give the nonce to the root component as a prop, for example with `createSSR
 
 These parts render an inline element that gets the nonce:
 
-- `ScrollArea.Root` renders a `<style>` element that hides the native scrollbar of `ScrollArea.Viewport`.
+- `ScrollArea.Root` renders a `<style>` element that hides the native scrollbar of `ScrollArea.Viewport`. The element also keeps the overflow variables of the viewport out of `ScrollArea.Content`, so that the scroll stays fast.
 - `Select.Popup` and `Select.List` use the same `<style>` element while the popup aligns its item with the trigger. They also use it while the popup has a scroll arrow and the user does not use touch.
 - `Tabs.Indicator` with `renderBeforeHydration` renders a `<script>` element in the server HTML.
 
@@ -53,16 +53,28 @@ You need no nonce for `<style>` elements if you disable them and use only extern
 
 <<< ./csp-provider/DisableStyleElements.vue
 
-Then put the rules of the `<style>` element in your own style sheet:
+Then put the rules of the `<style>` element at the start of your own style sheet:
 
 ```css
 .vase-ui-disable-scrollbar {
   scrollbar-width: none;
 }
-.vase-ui-disable-scrollbar::-webkit-scrollbar {
-  display: none;
+@supports not (scrollbar-width: none) {
+  .vase-ui-disable-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+@layer {
+  .vase-ui-scroll-area-content {
+    --scroll-area-overflow-x-start: initial;
+    --scroll-area-overflow-x-end: initial;
+    --scroll-area-overflow-y-start: initial;
+    --scroll-area-overflow-y-end: initial;
+  }
 }
 ```
+
+The `@layer` must come before your own cascade layers, because a later layer wins. After your layers, it wins over an `inherit` in one of them. If your style sheet starts with `@import`, put the rules in the file that it imports first.
 
 `disableStyleElements` has no effect on `<script>` elements, and `CSPProvider` has no prop to disable them. A part that renders an inline script needs a `nonce`.
 

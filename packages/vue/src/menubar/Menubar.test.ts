@@ -91,6 +91,21 @@ describe.for([
     expect(popupOf('file')).toBe(null);
   });
 
+  test('a press whose open a listener cancels opens nothing and keeps the tab stop; the next press opens the menu', async () => {
+    let cancels = true;
+    const onOpenChange = vi.fn((_open: boolean, details: MenuRootChangeEventDetails) => {
+      if (cancels) details.cancel();
+    });
+    await mountForm({ root: { onOpenChange }, roots: { file: { onOpenChange } } });
+    await userEvent.click(element('file'));
+    expect(onOpenChange).toHaveBeenCalled();
+    expect(popupOf('file')).toBe(null);
+    expect(element('file')).toHaveAttribute('tabindex', '0');
+    cancels = false;
+    await userEvent.click(element('file'));
+    await waitFor(() => expect(popupOf('file')).not.toBe(null));
+  });
+
   test('Space opens a menu, and Escape closes it and gives the focus back to its trigger', async () => {
     await mountForm();
     element('file').focus();
@@ -362,6 +377,15 @@ describe('the bar', () => {
     expect(active()).toBe(element('view'));
   });
 
+  test.each([
+    { name: 'shows', bar: {} },
+    { name: 'is hidden', bar: { hidden: true } },
+  ])('the tab stop passes a trigger that CSS hides, while the bar $name', async ({ bar }) => {
+    await mountBar({ bar, triggers: { file: { style: 'display: none' } } });
+    const tabindexes = ['file', 'edit', 'view'].map((key) => element(key).getAttribute('tabindex'));
+    expect(tabindexes).toEqual(['-1', '0', '-1']);
+  });
+
   test('ArrowDown opens the menu with its first item; ArrowUp opens nothing; the slot state says that a menu is open', async () => {
     await mountBar({ bar: { modal: false } });
     expect(byTestId('state')).toHaveTextContent('false horizontal false');
@@ -372,7 +396,37 @@ describe('the bar', () => {
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(active()).toBe(element('file-1')));
     expect(byTestId('state')).toHaveTextContent('true horizontal false');
+    expect(popupOf('file')).toHaveAttribute('data-instant', 'group');
   });
+
+  test('a menu that mounted open is the open menu of the bar: a hover on another trigger closes it and opens the other menu', async () => {
+    await mountBar({ bar: { modal: false }, roots: { file: { defaultOpen: true } } });
+    await waitFor(() => expect(popupOf('file')).not.toBe(null));
+    expect(byTestId('state')).toHaveTextContent('true horizontal false');
+    await userEvent.hover(element('edit'));
+    await waitFor(() => expect(popupOf('edit')).not.toBe(null));
+    await waitFor(() => expect(popupOf('file')).toBe(null));
+  });
+
+  test.each([
+    { name: 'mounted open', file: { defaultOpen: true } },
+    { name: 'a press opened', file: undefined },
+  ])(
+    'the bar has no open menu after the menu that $name left it: a hover on another trigger opens nothing',
+    async ({ file }) => {
+      const shown = reactive({ file: true });
+      await mountBar({ bar: { modal: false }, roots: { file }, shown });
+      if (!file) await userEvent.click(element('file'));
+      await waitFor(() => expect(popupOf('file')).not.toBe(null));
+      expect(byTestId('state')).toHaveTextContent('true horizontal false');
+      shown.file = false;
+      await waitFor(() => expect(popupOf('file')).toBe(null));
+      expect.soft(byTestId('state')).toHaveTextContent('false horizontal false');
+      await userEvent.hover(element('edit'));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(popupOf('edit')).toBe(null);
+    },
+  );
 
   test('a vertical bar opens a menu with the arrow key across it', async () => {
     await mountBar({ bar: { orientation: 'vertical' } });

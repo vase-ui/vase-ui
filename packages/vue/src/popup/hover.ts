@@ -1,6 +1,7 @@
 import { onScopeDispose, shallowRef, watch, type Ref, type ShallowRef } from 'vue';
 import { addEventListener } from '../common/addEventListener';
 import { isElement } from '../common/element';
+import { getAnimations } from '../common/getAnimations';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerDocument, ownerWindow } from '../common/owner';
 import { activeElement } from '../common/shadowDom';
@@ -147,7 +148,9 @@ export function usePopupHover(
     // writes the `open` prop.
     const details = current.request(true, 'trigger-hover', event, element);
     if (!details.isCanceled) {
-      hoverOpen = { pointerId: event.pointerId, time: ownerWindow(element).performance.now() };
+      // The clock of an event is not the clock of `performance.now()` in jsdom.
+      const { timeStamp } = new (ownerWindow(element).Event)('open');
+      hoverOpen = { pointerId: event.pointerId, time: timeStamp };
     }
   }
 
@@ -275,13 +278,10 @@ export function usePopupHover(
   // or a rest of 40 ms ends it. A point equal to the apex, such as after a layout change under a
   // still pointer, is in the triangle.
   function approach(point: Point) {
-    const trigger = options.trigger.value;
     const popup = root()?.popup;
-    if (!(options.hoverablePopup?.() ?? true) || !trigger || !popup || over === 'popup') {
-      return false;
-    }
+    if (!(options.hoverablePopup?.() ?? true) || !popup || over === 'popup') return false;
     const apex = over === 'trigger' ? last : from;
-    if (!apex || !isInTriangle(point, apex, trigger, popup)) return false;
+    if (!apex || !isInTriangle(point, apex, popup)) return false;
     from = apex;
     over = 'outside';
     setCrossing(true);
@@ -328,7 +328,7 @@ export function usePopupHover(
     if (enteredPopup && options.stayAfterEnter) return;
     const popup = root()?.popup;
     const crosses = options.hoverablePopup?.() ?? true;
-    if (crosses && from && trigger && popup && isInTriangle(point, from, trigger, popup)) {
+    if (crosses && from && popup && isInTriangle(point, from, popup)) {
       setCrossing(true);
       inTriangle.value = true;
       restTimer.start(REST_IN_TRIANGLE, () => {
@@ -491,44 +491,27 @@ function opensAtOnce(root: PopupRoot) {
   if (root.open) return true;
   if (root.reason !== 'trigger-hover') return false;
   return (
-    root.leaving ||
-    !!root.popup?.getAnimations().some((animation) => animation.playState === 'running')
+    root.leaving || getAnimations(root.popup).some((animation) => animation.playState === 'running')
   );
 }
 
-// The triangle from the last point on the trigger to the near edge of the popup.
-function isInTriangle(point: Point, from: Point, trigger: Element, popup: Element) {
-  const anchor = trigger.getBoundingClientRect();
-  const box = popup.getBoundingClientRect();
-  let edge: [Point, Point];
-  if (box.top >= anchor.bottom) {
-    edge = [
-      { x: box.left, y: box.top },
-      { x: box.right, y: box.top },
-    ];
-  } else if (box.bottom <= anchor.top) {
-    edge = [
-      { x: box.left, y: box.bottom },
-      { x: box.right, y: box.bottom },
-    ];
-  } else if (box.left >= anchor.right) {
-    edge = [
-      { x: box.left, y: box.top },
-      { x: box.left, y: box.bottom },
-    ];
-  } else if (box.right <= anchor.left) {
-    edge = [
-      { x: box.right, y: box.top },
-      { x: box.right, y: box.bottom },
-    ];
-  } else {
-    return false;
-  }
-  const [a, b] = edge;
+// The point is in a triangle from the last point on the trigger to an edge of the popup that faces
+// that point. The popup can cover the edge of the trigger: with a negative `sideOffset`, and at a
+// place on a whole device pixel.
+function isInTriangle(point: Point, from: Point, popup: Element) {
+  const { left, top, right, bottom } = popup.getBoundingClientRect();
   const side = (p: Point, q: Point, r: Point) =>
     (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
-  const d1 = side(from, a, point);
-  const d2 = side(a, b, point);
-  const d3 = side(b, from, point);
-  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+  const isToward = (a: Point, b: Point) => {
+    const d1 = side(from, a, point);
+    const d2 = side(a, b, point);
+    const d3 = side(b, from, point);
+    return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+  };
+  return (
+    (from.y < top && isToward({ x: left, y: top }, { x: right, y: top })) ||
+    (from.y > bottom && isToward({ x: left, y: bottom }, { x: right, y: bottom })) ||
+    (from.x < left && isToward({ x: left, y: top }, { x: left, y: bottom })) ||
+    (from.x > right && isToward({ x: right, y: top }, { x: right, y: bottom }))
+  );
 }

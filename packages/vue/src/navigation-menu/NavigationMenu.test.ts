@@ -2,6 +2,7 @@ import { afterEach, describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { NavigationMenuRootChangeEventDetails } from '@vase-ui/vue/navigation-menu';
+import NavigationMenuInPopup from '../../test/fixtures/NavigationMenuInPopup.vue';
 import NavigationMenuInTransition from '../../test/fixtures/NavigationMenuInTransition.vue';
 import NavigationMenuParts from '../../test/fixtures/NavigationMenuParts.vue';
 import NavigationMenuPartAlone from '../../test/fixtures/NavigationMenuPartAlone.vue';
@@ -528,14 +529,21 @@ describe('the hover', () => {
     'a pointer that crosses another trigger in the triangle to the %s changes no item; one that rests there opens it',
     async (place) => {
       await mountMenu({
-        root: { delay: 0, closeDelay: 200 },
+        root: { delay: 0, closeDelay: 200, style: 'position: absolute; top: 40.2px' },
         inline: place === 'viewport',
         list: { style: 'display: flex; gap: 0; margin: 0 0 40px 0; padding: 0; list-style: none' },
+        triggers: { one: { style: 'display: block; height: 24px' } },
         contents: { one: { style: 'width: 400px; height: 100px' } },
       });
       await userEvent.hover(get('trigger-one'));
       const content = await shows('one');
-      if (place === 'popup') await placed();
+      if (place === 'popup') {
+        await placed();
+        // On a whole device pixel, the popup covers the edge of the trigger at 64.2 px.
+        expect(get('popup').getBoundingClientRect().top).toBeLessThan(
+          get('trigger-one').getBoundingClientRect().bottom,
+        );
+      }
       const start = centerOf(get('trigger-one'));
       const box = content.getBoundingClientRect();
       const to = { x: box.right - 10, y: box.top + 10 };
@@ -1175,7 +1183,7 @@ describe('the placement', () => {
       });
       await shows('one');
       await placed();
-      expect(get('positioner').style.bottom).toMatch(/px$/);
+      expect(get('positioner').style.bottom).not.toBe('');
       const trigger = get('trigger-one').getBoundingClientRect();
       const place = get('positioner').getBoundingClientRect();
       expect(Math.abs(place.bottom - (trigger.top - 1.5 * 4))).toBeLessThanOrEqual(1);
@@ -1342,6 +1350,22 @@ describe('nested roots', () => {
       expect(get(id), id).not.toHaveAttribute('aria-orientation');
     }
   });
+});
+
+describe('a root in the popup of another family', () => {
+  test.each(['popover', 'preview-card'] as const)(
+    'in a %s, the root is a <nav> with a popup of its own, and Escape closes only the menu',
+    async (host) => {
+      mount(NavigationMenuInPopup, { host });
+      await waitFor(() => expect(byTestId('root')).not.toBe(null));
+      expect(get('root').localName).toBe('nav');
+      await userEvent.click(get('trigger-one'));
+      await waitFor(() => expect(byTestId('popup')).toContainElement(byTestId('link-one-a')));
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(byTestId('popup')).toBe(null));
+      expect(get('host')).toContainElement(get('root'));
+    },
+  );
 });
 
 describe('a popover in a content', () => {

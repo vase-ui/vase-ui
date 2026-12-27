@@ -1,0 +1,9 @@
+{
+  "id": "VUE-245",
+  "evidence": [
+    "https://github.com/mui/base-ui/blob/37df60d928737a60a7068da7adf8e7513147ee25/packages/react/src/popover/root/PopoverRoot.test.tsx#L3756-L3851",
+    "https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html"
+  ],
+  "behavior": "A popover that a hover opened stays open while the pointer is in the popup of a menu, a select, a preview card or a tooltip that is in it. A popup in a popover is part of the popover, also when a portal puts it in another place of the page. WCAG 2.2 asks that the pointer can move over content that a hover shows, and that the content then stays. Base UI closes the popover when the pointer goes to the popup of a select or of a tooltip in it.",
+  "dueWith": "packages/react/src/popover/root/PopoverRoot.tsx"
+}

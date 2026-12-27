@@ -68,6 +68,22 @@ describe('the text', () => {
     expect(input().value).toBe('docs');
   });
 
+  test('`data-instant` of the popup and the positioner is `click` after an arrow key opened them, and `dismiss` after Escape', async () => {
+    await mountAutocomplete({ portal: { keepMounted: true } });
+    const instants = () =>
+      [popup(), popup()!.parentElement].map((part) => part!.getAttribute('data-instant'));
+    input().focus();
+    await userEvent.keyboard('d');
+    await waitFor(() => expect(popup()).toBeVisible());
+    expect(instants()).toEqual([null, null]);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(popup()).not.toBeVisible());
+    expect(instants()).toEqual(['dismiss', 'dismiss']);
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(popup()).toBeVisible());
+    expect(instants()).toEqual(['click', 'click']);
+  });
+
   test('with no `autoHighlight`, an open highlights nothing, and the next arrow key gives the first item', async () => {
     await mountAutocomplete();
     input().focus();
@@ -759,6 +775,105 @@ describe('the highlight when the items change', () => {
       expect(highlighted()).toBe(undefined);
     },
   );
+
+  test.each([true, 'always'] as const)(
+    'with `autoHighlight` %s, the first new result gets the highlight that no user made, and Enter takes it',
+    async (autoHighlight) => {
+      const { items } = await mountTags(autoHighlight);
+      await openWith('f');
+      // An item comes before the first one, the items change their order, and the first item goes.
+      items.unshift(tag('build'));
+      await waitFor(() => expect(highlighted()).toBe('build'));
+      items.reverse();
+      await waitFor(() => expect(highlighted()).toBe('chore'));
+      remove(items, 'chore');
+      await waitFor(() => expect(highlighted()).toBe('docs'));
+      expect(input()).toHaveAttribute('aria-activedescendant', byTestId('item-docs')!.id);
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(input().value).toBe('docs'));
+    },
+  );
+
+  test("with `autoHighlight: 'always'`, the first new result gets the highlight after an open and after a clear press", async () => {
+    const items = reactive(['feature', 'fix', 'docs'].map(tag));
+    await mountAutocomplete({ root: { autoHighlight: 'always' }, items, clear: true });
+    await openWith('');
+    items.unshift(tag('build'));
+    await waitFor(() => expect(highlighted()).toBe('build'));
+    await userEvent.keyboard('fi');
+    await waitFor(() => expect(highlighted()).toBe('fix'));
+    await userEvent.click(byTestId('clear')!);
+    await waitFor(() => expect(highlighted()).toBe('build'));
+  });
+
+  test.each(['key', 'pointer', 'focus'])(
+    'with `autoHighlight: true`, a %s highlight stays on its item at new results, until the user types',
+    async (move) => {
+      const { items } = await mountTags(true);
+      await openWith('f');
+      if (move === 'key') await userEvent.keyboard('{ArrowDown}');
+      else if (move === 'pointer') await userEvent.hover(byTestId('item-fix')!);
+      // A screen reader gives an item the real focus.
+      else byTestId('item-fix')!.focus();
+      await waitFor(() => expect(highlighted()).toBe('fix'));
+      items.unshift(tag('build'));
+      await waitFor(() => expect(itemNames()[0]).toBe('build'));
+      await settle();
+      expect(highlighted()).toBe('fix');
+      input().focus();
+      await userEvent.keyboard(' ');
+      await waitFor(() => expect(highlighted()).toBe('build'));
+      items.unshift(tag('ci'));
+      await waitFor(() => expect(highlighted()).toBe('ci'));
+    },
+  );
+
+  test.each(['inline', 'both'])(
+    'mode %s: a new order of the items keeps a pointer highlight on its item, gives its new index once, and writes no text',
+    async (mode) => {
+      const items = reactive(['feature', 'fix', 'format'].map(tag));
+      const log: string[] = [];
+      await mountAutocomplete({ root: { mode, ...logOf(log) }, items });
+      input().focus();
+      await userEvent.keyboard('f');
+      await opened();
+      await userEvent.hover(byTestId('item-format')!);
+      await waitFor(() => expect(highlighted()).toBe('format'));
+      log.length = 0;
+      items.reverse();
+      await waitFor(() => expect(itemNames()).toEqual(['format', 'fix', 'feature']));
+      await settle();
+      expect(highlighted()).toBe('format');
+      expect(input().value).toBe('f');
+      expect(log).toEqual(['format 0']);
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(input().value).toBe('format'));
+    },
+  );
+
+  test('the inline text of a key highlight follows a new label of its item', async () => {
+    const items = reactive(['feature', 'fix'].map(tag));
+    await mountAutocomplete({ root: { mode: 'both' }, items });
+    input().focus();
+    await userEvent.keyboard('f{ArrowDown}{ArrowDown}');
+    await waitFor(() => expect(input().value).toBe('fix'));
+    items[1]!.label = 'fixed';
+    await waitFor(() => expect(highlighted()).toBe('fixed'));
+    expect(input().value).toBe('fixed');
+  });
+
+  test('with `autoHighlight: true`, an arrow key on the only match keeps the highlight on it at new results', async () => {
+    const items = reactive([tag('fix')]);
+    await mountAutocomplete({ root: { autoHighlight: true, filter: null }, items });
+    input().focus();
+    await userEvent.keyboard('f');
+    await waitFor(() => expect(highlighted()).toBe('fix'));
+    await userEvent.keyboard('{ArrowDown}');
+    items.unshift(tag('feature'));
+    await waitFor(() => expect(itemNames()).toEqual(['feature', 'fix']));
+    await settle();
+    expect(highlighted()).toBe('fix');
+  });
 });
 
 describe('the modes and the filter', () => {
@@ -1052,7 +1167,7 @@ describe('a popup in a <Transition>', () => {
 // The case throws in `setup`, so it is the last of the file.
 test('a part outside the root throws an error that names the root of Autocomplete', () => {
   expect(String(mountError(AutocompleteValueAlone))).toBe(
-    'Error: Vase UI: <Autocomplete.Value> must be inside <Autocomplete.Root>. Without a root the part has no combobox. Put the part inside its root.',
+    'Error: Vase UI error #12: <Autocomplete.Value> must be inside <Autocomplete.Root>. Without a root the part has no combobox. Put the part inside its root.',
   );
   // After the error, Vapor renders the part with no setup, and warns about each binding.
   takeReportedMessages();

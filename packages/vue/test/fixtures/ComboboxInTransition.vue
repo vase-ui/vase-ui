@@ -10,6 +10,8 @@ defineProps({
   root: Object as PropType<Props>,
   items: { type: Array as PropType<unknown[]>, default: () => ['apple', 'apricot', 'banana'] },
   inputInPopup: Boolean,
+  /** The name of the disabled item. */
+  disabled: String,
   popup: Object as PropType<Props>,
   backdrop: Object as PropType<Props>,
   jsHooks: Object as PropType<JsHooks>,
@@ -49,9 +51,12 @@ defineProps({
             <Combobox.Empty>No match.</Combobox.Empty>
             <Combobox.List>
               <template #item="{ item }">
-                <Combobox.Item :value="item" :data-testid="`item-${item}`">{{
-                  item
-                }}</Combobox.Item>
+                <Combobox.Item
+                  :value="item"
+                  :disabled="item === disabled"
+                  :data-testid="`item-${item}`"
+                  >{{ item }}</Combobox.Item
+                >
               </template>
             </Combobox.List>
             <UnmountLog :log />
@@ -68,9 +73,12 @@ defineProps({
             <Combobox.Empty>No match.</Combobox.Empty>
             <Combobox.List>
               <template #item="{ item }">
-                <Combobox.Item :value="item" :data-testid="`item-${item}`">{{
-                  item
-                }}</Combobox.Item>
+                <Combobox.Item
+                  :value="item"
+                  :disabled="item === disabled"
+                  :data-testid="`item-${item}`"
+                  >{{ item }}</Combobox.Item
+                >
               </template>
             </Combobox.List>
             <UnmountLog :log />

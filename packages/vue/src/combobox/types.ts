@@ -206,7 +206,8 @@ export interface ComboboxRootProps<
    */
   autocomplete?: string | undefined;
   /**
-   * The first item gets the highlight after each typed text that is not empty.
+   * The first item gets the highlight after each typed text that is not empty, and at new results
+   * until a key or the pointer highlights an item.
    * @default false
    */
   autoHighlight?: boolean | undefined;
@@ -404,6 +405,11 @@ export interface ComboboxPositionerState {
   anchorHidden: boolean;
   /** The list is empty. */
   empty: boolean;
+  /**
+   * Why a style should skip its animation: `'click'` (a key on the trigger or an arrow key opened
+   * the popup, or a key picked the item that closed it) or `'dismiss'` (Escape closed it).
+   */
+  instant: 'click' | 'dismiss' | undefined;
 }
 
 export interface ComboboxPopupProps

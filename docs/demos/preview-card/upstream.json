@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstream": "docs/src/app/(docs)/react/components/preview-card/demos",
   "files": {
     "detached-triggers-controlled/css-modules/index.tsx": "654378e245e87f2481329f432046ebae7ae69c59b3f1f8053c38907ff47a5ad0",

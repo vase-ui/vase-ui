@@ -1,8 +1,9 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/menu/**",
-    "docs/src/app/(docs)/react/components/menu/**"
+    "docs/src/app/(docs)/react/components/menu/**",
+    "packages/react/test/filterablePopupConformanceTests.tsx"
   ],
   "sources": [
     "packages/react/src/menu/arrow/MenuArrow.tsx",
@@ -29,7 +30,6 @@
     "packages/react/src/menu/filter-root/MenuFilterRoot.tsx",
     "packages/react/src/menu/filter-root/moveHighlightFrom.ts",
     "packages/react/src/menu/filter-root/useMenuFilterKeyDown.ts",
-    "packages/react/src/menu/filter-root/useMenuFilterPopup.ts",
     "packages/react/src/menu/filter-root/useMenuFilterRoot.ts",
     "packages/react/src/menu/filter-root/useMenuFilterSubmenuTrigger.ts",
     "packages/react/src/menu/filter-root/useVirtualFocusParentHandoff.ts",
@@ -58,6 +58,7 @@
     "packages/react/src/menu/positioner/MenuPositionerDataAttributes.ts",
     "packages/react/src/menu/radio-group/MenuRadioGroup.tsx",
     "packages/react/src/menu/radio-group/MenuRadioGroupContext.ts",
+    "packages/react/src/menu/radio-group/MenuRadioGroupDataAttributes.ts",
     "packages/react/src/menu/radio-item-indicator/MenuRadioItemIndicator.tsx",
     "packages/react/src/menu/radio-item-indicator/MenuRadioItemIndicatorDataAttributes.ts",
     "packages/react/src/menu/radio-item/MenuRadioItem.tsx",
@@ -73,19 +74,21 @@
     "packages/react/src/menu/submenu-trigger/MenuSubmenuTriggerDataAttributes.ts",
     "packages/react/src/menu/trigger/MenuTrigger.tsx",
     "packages/react/src/menu/trigger/MenuTriggerDataAttributes.ts",
-    "packages/react/src/menu/trigger/useMixedToggleClickHandler.ts",
     "packages/react/src/menu/utils/findRootOwnerId.ts",
-    "packages/react/src/menu/utils/isKeyboardOpen.ts",
+    "packages/react/src/menu/utils/menuTreeEvents.ts",
     "packages/react/src/menu/utils/stateAttributesMapping.ts",
-    "packages/react/src/menu/utils/types.ts",
+    "packages/react/src/menu/utils/useMenuItemIndicator.ts",
     "packages/react/src/menu/viewport/MenuViewport.tsx",
     "packages/react/src/menu/viewport/MenuViewportCssVars.ts",
-    "packages/react/src/menu/viewport/MenuViewportDataAttributes.ts"
+    "packages/react/src/menu/viewport/MenuViewportDataAttributes.ts",
+    "packages/react/test/filterablePopupConformanceTests.tsx"
   ],
   "typeTests": [
     "packages/react/src/menu/link-item/MenuLinkItem.spec.tsx",
     "packages/react/src/menu/positioner/MenuPositioner.spec.tsx",
-    "packages/react/src/menu/root/MenuRoot.spec.tsx"
+    "packages/react/src/menu/radio-group/MenuRadioGroup.spec.tsx",
+    "packages/react/src/menu/root/MenuRoot.spec.tsx",
+    "packages/react/src/menu/utils/menuTreeEvents.spec.ts"
   ],
   "cases": [
     {
@@ -419,18 +422,6 @@
           "describe": [
             "<Menu.Popup /> filter input focus"
           ],
-          "title": "returns focus to the input when the list takes it from the input"
-        },
-        {
-          "describe": [
-            "<Menu.Popup /> filter input focus"
-          ],
-          "title": "leaves focus on the list when the input did not have it"
-        },
-        {
-          "describe": [
-            "<Menu.Popup /> filter input focus"
-          ],
           "title": "returns focus with the %s %s close key"
         }
       ]
@@ -455,21 +446,6 @@
             "filterable menu initial highlight"
           ],
           "title": "clears the initial highlight when typing and permits an empty result"
-        },
-        {
-          "describe": [
-            "filterable menu initial highlight"
-          ],
-          "title": "handles opening with %s"
-        },
-        {
-          "describe": [
-            "filterable menu initial highlight"
-          ],
-          "title": "focuses the input when a screen reader press opens the menu",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
         },
         {
           "describe": [
@@ -500,12 +476,6 @@
             "filterable menu initial highlight"
           ],
           "title": "highlights the first action again when reopening"
-        },
-        {
-          "describe": [
-            "filterable menu initial highlight"
-          ],
-          "title": "does not highlight an item when a controlled open follows a keyboard open"
         }
       ]
     },
@@ -792,30 +762,16 @@
         },
         {
           "describe": [
+            "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>"
+          ],
+          "suite": "filterablePopupConformanceTests"
+        },
+        {
+          "describe": [
             "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
             "opening with a query"
           ],
           "title": "keeps the matching items mounted"
-        },
-        {
-          "describe": [
-            "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
-            "filtering"
-          ],
-          "title": "ignores %s in the input while the popup animates out",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
-            "filtering"
-          ],
-          "title": "ignores text typed in the input while the popup animates out with $name",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
         },
         {
           "describe": [
@@ -830,6 +786,13 @@
             "filtering"
           ],
           "title": "marks the input focus-visible when the menu is opened with a pointer"
+        },
+        {
+          "describe": [
+            "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
+            "filtering"
+          ],
+          "title": "keeps the input highlighted on a pointer open after keyboard interaction"
         },
         {
           "describe": [
@@ -949,14 +912,6 @@
             "filtering",
             "prop: autoHighlight"
           ],
-          "title": "keeps the automatic highlight when typing moves it out from under the pointer"
-        },
-        {
-          "describe": [
-            "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
-            "filtering",
-            "prop: autoHighlight"
-          ],
           "title": "supports a controlled query"
         },
         {
@@ -1018,30 +973,6 @@
             "filtering"
           ],
           "title": "keeps the caret keys after navigating to an item while the query is not empty"
-        },
-        {
-          "describe": [
-            "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
-            "filtering",
-            "Space"
-          ],
-          "title": "activates the highlighted item while the input is empty"
-        },
-        {
-          "describe": [
-            "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
-            "filtering",
-            "Space"
-          ],
-          "title": "does nothing while the input is empty and no item is highlighted"
-        },
-        {
-          "describe": [
-            "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
-            "filtering",
-            "Space"
-          ],
-          "title": "types into a non-empty input with a highlighted item"
         },
         {
           "describe": [
@@ -1173,20 +1104,6 @@
             "filtering"
           ],
           "title": "uses the id from a custom trigger render element for popup labelling"
-        },
-        {
-          "describe": [
-            "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
-            "filtering"
-          ],
-          "title": "uses an explicit popup label instead of the trigger label"
-        },
-        {
-          "describe": [
-            "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
-            "filtering"
-          ],
-          "title": "uses an explicit label from the popup render element"
         },
         {
           "describe": [
@@ -1719,13 +1636,6 @@
             "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
             "accessible names"
           ],
-          "title": "keeps a list label supplied through a render element"
-        },
-        {
-          "describe": [
-            "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
-            "accessible names"
-          ],
           "title": "omits aria-controls when the list renders with an explicitly empty id"
         },
         {
@@ -2043,29 +1953,6 @@
       ]
     },
     {
-      "file": "packages/react/src/menu/filter-root/useMenuFilterKeyDown.test.ts",
-      "rows": [
-        {
-          "describe": [
-            "getMenuFilterKeyAction"
-          ],
-          "title": "vertical: %s"
-        },
-        {
-          "describe": [
-            "getMenuFilterKeyAction"
-          ],
-          "title": "vertical with a query (RTL: $rtl): $key with the caret at the $caret (submenu trigger: $submenu)"
-        },
-        {
-          "describe": [
-            "getMenuFilterKeyAction"
-          ],
-          "title": "horizontal: %s"
-        }
-      ]
-    },
-    {
       "file": "packages/react/src/menu/filter-root/useMenuFilterSubmenuTrigger.test.tsx",
       "rows": [
         {
@@ -2352,6 +2239,20 @@
             "a11y attributes"
           ],
           "title": "does not let an older label cleanup clear a newer label"
+        },
+        {
+          "describe": [
+            "<Menu.GroupLabel />",
+            "prop: render"
+          ],
+          "title": "labels the group with the id of the render element"
+        },
+        {
+          "describe": [
+            "<Menu.GroupLabel />",
+            "prop: render"
+          ],
+          "title": "does not reference a missing id when the render element removes it"
         }
       ]
     },
@@ -2425,6 +2326,23 @@
             "<Menu.Item />"
           ],
           "title": "perf: does not rerender menu items unnecessarily"
+        },
+        {
+          "describe": [
+            "<Menu.Item />",
+            "prop: closeOnClick"
+          ],
+          "title": "returns focus to the item when a dialog opened in Strict Mode closes",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Menu.Item />",
+            "prop: closeOnClick"
+          ],
+          "title": "returns focus to the item when a Strict Mode replay focuses a different dialog element"
         },
         {
           "describe": [
@@ -2662,12 +2580,6 @@
           "describe": [
             "<Menu.Popup />"
           ],
-          "title": "stops toolbar navigation keys without blocking ordinary key events"
-        },
-        {
-          "describe": [
-            "<Menu.Popup />"
-          ],
           "title": "enters the items at the list boundary when an arrow key leaves custom popup content"
         },
         {
@@ -2698,7 +2610,7 @@
           "describe": [
             "<Menu.Popup />"
           ],
-          "suite": "popupFocusPropsTests"
+          "suite": "popupFocusConformanceTests"
         },
         {
           "describe": [
@@ -2713,6 +2625,34 @@
             "prop: finalFocus"
           ],
           "title": "receives the mouse interaction type after a drag-release item selection"
+        },
+        {
+          "describe": [
+            "<Menu.Popup />",
+            "data-instant"
+          ],
+          "title": "is absent when the menu is opened with a mouse click"
+        },
+        {
+          "describe": [
+            "<Menu.Popup />",
+            "data-instant"
+          ],
+          "title": "is \"click\" when the menu is opened with an arrow key"
+        },
+        {
+          "describe": [
+            "<Menu.Popup />",
+            "data-instant"
+          ],
+          "title": "is \"click\" when a submenu is opened with an arrow key"
+        },
+        {
+          "describe": [
+            "<Menu.Popup />",
+            "data-instant"
+          ],
+          "title": "is \"dismiss\" when a submenu is closed with an arrow key"
         }
       ]
     },
@@ -2795,6 +2735,15 @@
           "describe": [
             "Menu enter transition"
           ],
+          "title": "marks a submenu that mounts with `open` set as instant when its parent opened instantly",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "Menu enter transition"
+          ],
           "title": "clears the inherited instant type after the initial open",
           "conditions": [
             "skipIf(isJSDOM)"
@@ -2851,6 +2800,26 @@
             "<Menu.Portal />"
           ],
           "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "<Menu.Portal />"
+          ],
+          "suite": "portalConformanceTests"
+        },
+        {
+          "describe": [
+            "<Menu.Portal />",
+            "prop: id"
+          ],
+          "title": "points the aria-owns relationship at the portal with that id"
+        },
+        {
+          "describe": [
+            "<Menu.Portal />",
+            "prop: render"
+          ],
+          "title": "points aria-owns only at an id that the rendered portal $name"
         },
         {
           "describe": [
@@ -3062,6 +3031,26 @@
             "<Menu.Positioner />"
           ],
           "suite": "positionerConformanceTests"
+        },
+        {
+          "describe": [
+            "<Menu.Positioner />",
+            "nodeOpenChange across popup families"
+          ],
+          "title": "fires while the positioner is mounted for a menu nested in a popover"
+        },
+        {
+          "describe": [
+            "<Menu.Positioner />",
+            "nodeOpenChange across popup families"
+          ],
+          "title": "fires while the positioner is mounted for a menu with a popover nested in it"
+        },
+        {
+          "describe": [
+            "<Menu.Positioner />"
+          ],
+          "title": "closes an open submenu with imperativeAction when the parent closes through actionsRef"
         }
       ]
     },
@@ -3310,6 +3299,27 @@
             "controlled open and triggerId fed from the change details, while StoreInspector serializes the store"
           ],
           "title": "opens from each trigger, an item, and both external buttons"
+        },
+        {
+          "describe": [
+            "<MenuRoot />",
+            "prop: disabled"
+          ],
+          "title": "reads its own root, not an enclosing Menu.Root"
+        },
+        {
+          "describe": [
+            "<MenuRoot />",
+            "triggers in different popovers"
+          ],
+          "title": "places the menu under the node of the popover that holds its active trigger"
+        },
+        {
+          "describe": [
+            "<MenuRoot />",
+            "triggers in different popovers"
+          ],
+          "title": "closes the whole menu from a submenu item after the menu moved to another popover"
         }
       ]
     },
@@ -3347,6 +3357,12 @@
             "<Menu.Root />"
           ],
           "suite": "popupConformanceTests"
+        },
+        {
+          "describe": [
+            "<Menu.Root />"
+          ],
+          "suite": "popupDismissConformanceTests"
         },
         {
           "describe": [
@@ -3624,6 +3640,14 @@
           "conditions": [
             "skipIf(isJSDOM)"
           ]
+        },
+        {
+          "describe": [
+            "<Menu.Root />",
+            "when using $name",
+            "nested menus"
+          ],
+          "title": "closes only a hover-opened submenu on Escape while focus stays on its trigger"
         },
         {
           "describe": [
@@ -3956,7 +3980,26 @@
             "when using $name",
             "prop: openOnHover"
           ],
+          "title": "keeps a hover-opened menu open while the pointer moves into its open submenu",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Menu.Root />",
+            "when using $name",
+            "prop: openOnHover"
+          ],
           "title": "opens when the trigger is hovered and closes when it is no longer hovered"
+        },
+        {
+          "describe": [
+            "<Menu.Root />",
+            "when using $name",
+            "prop: openOnHover"
+          ],
+          "title": "does not focus the trigger when it closes because the pointer left"
         },
         {
           "describe": [
@@ -4213,9 +4256,26 @@
         {
           "describe": [
             "<Menu.Root />",
+            "prop: disabled"
+          ],
+          "title": "enables the trigger before a parent $name runs",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Menu.Root />",
             "dynamic items"
           ],
           "title": "skips null items when navigating"
+        },
+        {
+          "describe": [
+            "<Menu.Root />",
+            "when the trigger is removed together with its open popup"
+          ],
+          "title": "$name"
         },
         {
           "describe": [
@@ -4303,6 +4363,27 @@
             "sibling submenus"
           ],
           "title": "keeps a pending hover open on a closed, kept-mounted submenu when a sibling opens"
+        },
+        {
+          "describe": [
+            "<Menu.Root />",
+            "data-instant with a controlled `open` prop"
+          ],
+          "title": "keeps the instant type of a close request the parent accepts"
+        },
+        {
+          "describe": [
+            "<Menu.Root />",
+            "data-instant with a controlled `open` prop"
+          ],
+          "title": "drops the instant type of the open request when the prop closes the popup"
+        },
+        {
+          "describe": [
+            "<Menu.Root />",
+            "data-instant with a controlled `open` prop"
+          ],
+          "title": "drops the instant type of a dismissal when the prop reopens the popup"
         },
         {
           "describe": [
@@ -4442,7 +4523,7 @@
           "describe": [
             "<Menu.Root /> without a trigger"
           ],
-          "title": "preserves real trigger registration, initially present=%s"
+          "title": "keeps one tree node for the menu when a real trigger renders $name"
         }
       ]
     },
@@ -4469,6 +4550,55 @@
             "lastOpenChangeEvent"
           ],
           "title": "records the event of the latest open change"
+        },
+        {
+          "describe": [
+            "MenuStore",
+            "registerTreeNode"
+          ],
+          "title": "registers one node in the menu's own tree, under the node the Root renders in"
+        },
+        {
+          "describe": [
+            "MenuStore",
+            "registerTreeNode"
+          ],
+          "title": "moves the same node to the active trigger's location and back when the trigger is gone"
+        },
+        {
+          "describe": [
+            "MenuStore",
+            "registerTreeNode"
+          ],
+          "title": "keeps the trigger's missing parent instead of the Root's"
+        },
+        {
+          "describe": [
+            "MenuStore",
+            "registerTreeNode"
+          ],
+          "title": "stays in its own tree while the active trigger sits outside any tree"
+        },
+        {
+          "describe": [
+            "MenuStore",
+            "registerTreeNode"
+          ],
+          "title": "updates the parent in place when the active trigger moves within the same tree"
+        },
+        {
+          "describe": [
+            "MenuStore",
+            "registerTreeNode"
+          ],
+          "title": "places a submenu in its parent menu's tree and follows that tree"
+        },
+        {
+          "describe": [
+            "MenuStore",
+            "registerTreeNode"
+          ],
+          "title": "removes the node and stops following the location once unregistered"
         }
       ]
     },
@@ -4620,6 +4750,12 @@
         },
         {
           "describe": [
+            "<Menu.SubmenuTrigger />"
+          ],
+          "title": "does not open under a pointer resting over it after a keyboard open, until the pointer moves"
+        },
+        {
+          "describe": [
             "<Menu.SubmenuTrigger />",
             "prop: disabled"
           ],
@@ -4685,6 +4821,23 @@
       ]
     },
     {
+      "file": "packages/react/src/menu/trigger/MenuTrigger.react17.test.tsx",
+      "rows": [
+        {
+          "describe": [
+            "<Menu.Trigger /> with the React 17 id fallback"
+          ],
+          "title": "opens on hover"
+        },
+        {
+          "describe": [
+            "<Menu.Trigger /> with the React 17 id fallback"
+          ],
+          "title": "keeps the server-rendered trigger and opens the popup on hover after hydration"
+        }
+      ]
+    },
+    {
       "file": "packages/react/src/menu/trigger/MenuTrigger.test.tsx",
       "rows": [
         {
@@ -4698,6 +4851,12 @@
             "<Menu.Trigger />"
           ],
           "title": "throws without Menu.Root or a handle"
+        },
+        {
+          "describe": [
+            "<Menu.Trigger />"
+          ],
+          "title": "allows a composed menubar trigger to prevent a press without losing its tab stop"
         },
         {
           "describe": [
@@ -4802,6 +4961,18 @@
         },
         {
           "describe": [
+            "<Menu.Trigger />"
+          ],
+          "title": "does not move toolbar focus with arrow keys pressed inside the menu but lets other keys through when $name"
+        },
+        {
+          "describe": [
+            "<Menu.Trigger />"
+          ],
+          "title": "does not move toggle group focus with arrow keys pressed inside the menu"
+        },
+        {
+          "describe": [
             "<Menu.Trigger />",
             "preventBaseUIHandler"
           ],
@@ -4829,6 +5000,23 @@
       ]
     },
     {
+      "file": "packages/react/src/menu/utils/menuTreeEvents.test.ts",
+      "rows": [
+        {
+          "describe": [
+            "getMenuTreeEvents"
+          ],
+          "title": "returns the same events for the same popup tree"
+        },
+        {
+          "describe": [
+            "getMenuTreeEvents"
+          ],
+          "title": "keeps the events of different popup trees apart"
+        }
+      ]
+    },
+    {
       "file": "packages/react/src/menu/viewport/MenuViewport.test.tsx",
       "rows": [
         {
@@ -4842,6 +5030,148 @@
             "<Menu.Viewport />"
           ],
           "suite": "viewportConformanceTests"
+        }
+      ]
+    },
+    {
+      "file": "packages/react/test/filterablePopupConformanceTests.tsx",
+      "rows": [
+        {
+          "describe": [
+            "filterable popup conformance",
+            "input focus on open"
+          ],
+          "title": "focuses the input only for a mouse open: $pointerType"
+        },
+        {
+          "describe": [
+            "filterable popup conformance",
+            "input focus on open"
+          ],
+          "title": "focuses the input when a screen reader touch press opens",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "filterable popup conformance",
+            "labels"
+          ],
+          "title": "uses an explicit label from the $name"
+        },
+        {
+          "describe": [
+            "filterable popup conformance"
+          ],
+          "title": "does not highlight an item when a controlled open follows a keyboard open"
+        },
+        {
+          "describe": [
+            "filterable popup conformance"
+          ],
+          "title": "does not submit a surrounding form with Enter while nothing is highlighted"
+        },
+        {
+          "describe": [
+            "filterable popup conformance"
+          ],
+          "title": "names the input \"search\" and leaves it out of a surrounding form"
+        },
+        {
+          "describe": [
+            "filterable popup conformance"
+          ],
+          "title": "keeps the automatic highlight when typing moves it out from under the pointer"
+        },
+        {
+          "describe": [
+            "filterable popup conformance",
+            "Space in the input"
+          ],
+          "title": "activates the highlighted item while the input is empty"
+        },
+        {
+          "describe": [
+            "filterable popup conformance",
+            "Space in the input"
+          ],
+          "title": "does nothing while the input is empty and no item is highlighted"
+        },
+        {
+          "describe": [
+            "filterable popup conformance",
+            "Space in the input"
+          ],
+          "title": "types into a non-empty input with a highlighted item"
+        },
+        {
+          "describe": [
+            "filterable popup conformance"
+          ],
+          "title": "does not highlight an item when a controlled open follows an ignored keyboard open"
+        },
+        {
+          "describe": [
+            "filterable popup conformance",
+            "list focus"
+          ],
+          "title": "returns focus to the input when a press focuses the list"
+        },
+        {
+          "describe": [
+            "filterable popup conformance",
+            "list focus"
+          ],
+          "title": "returns focus to the input when a touch press focuses the list after the touch ends"
+        },
+        {
+          "describe": [
+            "filterable popup conformance",
+            "list focus"
+          ],
+          "title": "keeps focus on the list when a screen reader moves it there from the input"
+        },
+        {
+          "describe": [
+            "filterable popup conformance",
+            "list focus"
+          ],
+          "title": "leaves focus on the list when the input did not have it"
+        },
+        {
+          "describe": [
+            "filterable popup conformance",
+            "while the popup animates out"
+          ],
+          "title": "ignores %s in the input",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "filterable popup conformance",
+            "while the popup animates out"
+          ],
+          "title": "ignores text typed in the input with $name",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "filterable popup conformance",
+            "trigger relay"
+          ],
+          "title": "moves focus to the input and highlights once for an arrow key on the trigger"
+        },
+        {
+          "describe": [
+            "filterable popup conformance",
+            "trigger relay"
+          ],
+          "title": "moves typing on the trigger into the input"
         }
       ]
     }
@@ -5492,6 +5822,10 @@
               "type": "'start' | 'center' | 'end'"
             },
             {
+              "name": "data-nested",
+              "type": null
+            },
+            {
               "name": "data-side",
               "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start'"
             }
@@ -5617,6 +5951,10 @@
             {
               "name": "data-instant",
               "type": "'click' | 'dismiss' | 'group' | 'trigger-change'"
+            },
+            {
+              "name": "data-nested",
+              "type": null
             },
             {
               "name": "data-side",
@@ -6259,19 +6597,19 @@
             {
               "name": "defaultValue",
               "required": false,
-              "type": "any",
+              "type": "Value",
               "default": null
             },
             {
               "name": "value",
               "required": false,
-              "type": "any",
+              "type": "Value",
               "default": null
             },
             {
               "name": "onValueChange",
               "required": false,
-              "type": "((value: any, eventDetails: Menu.RadioGroup.ChangeEventDetails) => void)",
+              "type": "((value: Value, eventDetails: Menu.RadioGroup.ChangeEventDetails) => void)",
               "default": null
             },
             {
@@ -6340,7 +6678,12 @@
             "name": "MenuRadioGroupChangeEventDetails",
             "code": "type MenuRadioGroupChangeEventDetails = ({\n    reason: 'none';\n    event: Event;\n} | {\n    reason: 'trigger-hover';\n    event: MouseEvent;\n} | {\n    reason: 'trigger-focus';\n    event: FocusEvent;\n} | {\n    reason: 'trigger-press';\n    event: KeyboardEvent | MouseEvent | TouchEvent | PointerEvent;\n} | {\n    reason: 'outside-press';\n    event: MouseEvent | TouchEvent | PointerEvent;\n} | {\n    reason: 'focus-out';\n    event: FocusEvent | KeyboardEvent;\n} | {\n    reason: 'list-navigation';\n    event: KeyboardEvent;\n} | {\n    reason: 'escape-key';\n    event: KeyboardEvent;\n} | {\n    reason: 'item-press';\n    event: KeyboardEvent | MouseEvent | PointerEvent;\n} | {\n    reason: 'close-press';\n    event: KeyboardEvent | MouseEvent | PointerEvent;\n} | {\n    reason: 'sibling-open';\n    event: Event;\n} | {\n    reason: 'cancel-open';\n    event: MouseEvent;\n} | {\n    reason: 'imperative-action';\n    event: Event;\n}) & {\n    cancel: () => void;\n    allowPropagation: () => void;\n    isCanceled: boolean;\n    isPropagationAllowed: boolean;\n    trigger: Element | undefined;\n    preventUnmountOnClose: () => void;\n};"
           },
-          "dataAttributes": [],
+          "dataAttributes": [
+            {
+              "name": "data-disabled",
+              "type": null
+            }
+          ],
           "cssVariables": []
         },
         {
@@ -6511,6 +6854,10 @@
             },
             {
               "name": "data-unchecked",
+              "type": null
+            },
+            {
+              "name": "data-highlighted",
               "type": null
             },
             {
@@ -6729,6 +7076,10 @@
             },
             {
               "name": "data-unchecked",
+              "type": null
+            },
+            {
+              "name": "data-highlighted",
               "type": null
             },
             {
@@ -7007,7 +7358,7 @@
         },
         {
           "name": "MenuCheckboxItemIndicatorDataAttributes",
-          "code": "declare namespace MenuCheckboxItemIndicatorDataAttributes {\n    const checked: 'data-checked';\n    const unchecked: 'data-unchecked';\n    const disabled: 'data-disabled';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
+          "code": "declare namespace MenuCheckboxItemIndicatorDataAttributes {\n    const checked: 'data-checked';\n    const unchecked: 'data-unchecked';\n    const highlighted: 'data-highlighted';\n    const disabled: 'data-disabled';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
           "constants": [
             {
               "name": "checked",
@@ -7016,6 +7367,10 @@
             {
               "name": "unchecked",
               "value": "data-unchecked"
+            },
+            {
+              "name": "highlighted",
+              "value": "data-highlighted"
             },
             {
               "name": "disabled",
@@ -7089,7 +7444,7 @@
         },
         {
           "name": "MenuPopupDataAttributes",
-          "code": "declare namespace MenuPopupDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const side: 'data-side';\n    const align: 'data-align';\n    const instant: 'data-instant';\n}",
+          "code": "declare namespace MenuPopupDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const nested: 'data-nested';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const side: 'data-side';\n    const align: 'data-align';\n    const instant: 'data-instant';\n}",
           "constants": [
             {
               "name": "open",
@@ -7098,6 +7453,10 @@
             {
               "name": "closed",
               "value": "data-closed"
+            },
+            {
+              "name": "nested",
+              "value": "data-nested"
             },
             {
               "name": "startingStyle",
@@ -7157,7 +7516,7 @@
         },
         {
           "name": "MenuPositionerDataAttributes",
-          "code": "declare namespace MenuPositionerDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n}",
+          "code": "declare namespace MenuPositionerDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const nested: 'data-nested';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n}",
           "constants": [
             {
               "name": "open",
@@ -7166,6 +7525,10 @@
             {
               "name": "closed",
               "value": "data-closed"
+            },
+            {
+              "name": "nested",
+              "value": "data-nested"
             },
             {
               "name": "anchorHidden",
@@ -7178,6 +7541,16 @@
             {
               "name": "align",
               "value": "data-align"
+            }
+          ]
+        },
+        {
+          "name": "MenuRadioGroupDataAttributes",
+          "code": "declare namespace MenuRadioGroupDataAttributes {\n    const disabled: 'data-disabled';\n}",
+          "constants": [
+            {
+              "name": "disabled",
+              "value": "data-disabled"
             }
           ]
         },
@@ -7205,7 +7578,7 @@
         },
         {
           "name": "MenuRadioItemIndicatorDataAttributes",
-          "code": "declare namespace MenuRadioItemIndicatorDataAttributes {\n    const checked: 'data-checked';\n    const unchecked: 'data-unchecked';\n    const disabled: 'data-disabled';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
+          "code": "declare namespace MenuRadioItemIndicatorDataAttributes {\n    const checked: 'data-checked';\n    const unchecked: 'data-unchecked';\n    const highlighted: 'data-highlighted';\n    const disabled: 'data-disabled';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
           "constants": [
             {
               "name": "checked",
@@ -7214,6 +7587,10 @@
             {
               "name": "unchecked",
               "value": "data-unchecked"
+            },
+            {
+              "name": "highlighted",
+              "value": "data-highlighted"
             },
             {
               "name": "disabled",

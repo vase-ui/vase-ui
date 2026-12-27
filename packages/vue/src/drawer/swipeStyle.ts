@@ -23,13 +23,15 @@ export function useSwipeStyle(
         for (const [name, value] of Object.entries(variables)) {
           if (!(name in given)) target.style.setProperty(name, String(value ?? ''));
         }
+        // happy-dom gives a record for a write of the same value too.
+        observer.takeRecords();
       };
-      write();
       // A component in `as` or in the `element` slot can render itself. It then writes the style of
       // the last render of the part again (test/measurements/drawer.test.ts), and no hook of the part
       // sees the render of a deeper component. The observer runs before the next paint.
       const observer = new MutationObserver(write);
       observer.observe(target, { attributeFilter: ['style'] });
+      write();
       onCleanup(() => observer.disconnect());
     },
     { immediate: true },

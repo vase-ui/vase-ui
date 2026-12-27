@@ -475,6 +475,34 @@ describe('a value that the parent keeps after the user emptied the input', () =>
   });
 });
 
+describe('a label with spaces at its ends', () => {
+  test.each([{ apple: 'Apple ' }, { apple: ' Apple' }, { apple: '  Apple  ' }])(
+    'an open with the selected item $apple shows each item, and typed text filters',
+    async ({ apple }) => {
+      mount(ComboboxParts, {
+        root: {
+          items: ['apple', 'banana', 'cherry'],
+          defaultValue: 'apple',
+          itemToStringLabel: (value: string) => (value === 'apple' ? apple : value),
+        },
+      });
+      await nextTick();
+      expect(input().value).toBe(apple);
+      await userEvent.click(input());
+      await opened();
+      expect(options()).toEqual(['apple', 'banana', 'cherry']);
+      input().select();
+      await userEvent.keyboard('ban');
+      await waitFor(() => expect(options()).toEqual(['banana']));
+      await userEvent.keyboard('{Escape}');
+      await closed();
+      await userEvent.click(input());
+      await opened();
+      expect(options()).toEqual(['apple', 'banana', 'cherry']);
+    },
+  );
+});
+
 describe('VUE-220: a popup that leaves in a <Transition>', () => {
   const escape = () => userEvent.keyboard('{Escape}');
   const pickApple = () => userEvent.click(item('apple'));
@@ -503,6 +531,35 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     await waitFor(() => expect(after.slice(-2)).toEqual(['after-leave', 'child unmounted']));
     expect(after.filter((entry) => entry === 'after-leave')).toHaveLength(1);
   });
+
+  test.each([
+    { name: 'Escape', close: escape, disabled: undefined, first: 'apple' },
+    {
+      name: 'Enter with no highlight',
+      close: () => userEvent.keyboard('{Enter}'),
+      disabled: 'apple',
+      first: 'apricot',
+    },
+  ])(
+    'ArrowDown during the leave after $name highlights the first enabled item, and Enter picks it',
+    async ({ close, disabled, first }) => {
+      mount(ComboboxInTransition, { disabled });
+      await nextTick();
+      await userEvent.click(input());
+      await opened();
+      await whilePopupLeaves(close, () => {
+        input().dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+        );
+      });
+      await reopened();
+      await waitFor(() => expect(item(first)).toHaveAttribute('data-highlighted'));
+      expect(input()).toHaveAttribute('aria-activedescendant', item(first).id);
+      await userEvent.keyboard('{Enter}');
+      await closed();
+      expect(input().value).toBe(first);
+    },
+  );
 
   test('an open during the leave keeps the same popup with no text, each item and the selected item highlighted', async () => {
     const log: string[] = [];

@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/field/**",
     "docs/src/app/(docs)/react/components/field/**"
@@ -7,6 +7,8 @@
   "sources": [
     "packages/react/src/field/control/FieldControl.tsx",
     "packages/react/src/field/control/FieldControlDataAttributes.ts",
+    "packages/react/src/field/control/FieldControlOwnerContext.ts",
+    "packages/react/src/field/control/useFieldControl.ts",
     "packages/react/src/field/description/FieldDescription.tsx",
     "packages/react/src/field/description/FieldDescriptionDataAttributes.ts",
     "packages/react/src/field/error/FieldError.tsx",
@@ -22,6 +24,8 @@
     "packages/react/src/field/root/FieldRootDataAttributes.ts",
     "packages/react/src/field/root/useFieldValidation.ts",
     "packages/react/src/field/utils/getCombinedFieldValidityData.ts",
+    "packages/react/src/field/utils/getFormError.ts",
+    "packages/react/src/field/utils/useFieldMessageId.ts",
     "packages/react/src/field/validity/FieldValidity.tsx"
   ],
   "typeTests": [
@@ -36,6 +40,12 @@
             "<Field.Control />"
           ],
           "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "<Field.Control />"
+          ],
+          "suite": "fieldControlConformanceTests"
         },
         {
           "describe": [
@@ -268,6 +278,20 @@
             "<Field.Description />"
           ],
           "title": "reflects the disabled state from Field.Item"
+        },
+        {
+          "describe": [
+            "<Field.Description />",
+            "prop: render"
+          ],
+          "title": "describes the control with the id of the render element"
+        },
+        {
+          "describe": [
+            "<Field.Description />",
+            "prop: render"
+          ],
+          "title": "does not reference a missing id when the render element removes it"
         }
       ]
     },
@@ -409,6 +433,30 @@
           "conditions": [
             "skipIf(isJSDOM)"
           ]
+        },
+        {
+          "describe": [
+            "<Field.Error />",
+            "prop: render"
+          ],
+          "title": "describes the control with the id of the render element"
+        },
+        {
+          "describe": [
+            "<Field.Error />",
+            "prop: render"
+          ],
+          "title": "does not reference a missing id when the render element removes it"
+        },
+        {
+          "describe": [
+            "<Field.Error />",
+            "prop: render"
+          ],
+          "title": "does not unwrap a pending lazy render element while hidden",
+          "conditions": [
+            "skipIf(reactMajor < 19)"
+          ]
         }
       ]
     },
@@ -518,6 +566,34 @@
             "dev warnings"
           ],
           "title": "errors if nativeLabel=false but ref is a label"
+        },
+        {
+          "describe": [
+            "<Field.Label />",
+            "prop: render"
+          ],
+          "title": "labels the control with the id of the render element"
+        },
+        {
+          "describe": [
+            "<Field.Label />",
+            "prop: render"
+          ],
+          "title": "does not reference a missing id when the render element removes it"
+        },
+        {
+          "describe": [
+            "<Field.Label />",
+            "prop: render"
+          ],
+          "title": "labels the control with the id prop when the render element id goes away"
+        },
+        {
+          "describe": [
+            "<Field.Label />",
+            "prop: id"
+          ],
+          "title": "labels the control with the new id when the id changes"
         }
       ]
     },
@@ -2030,11 +2106,6 @@
                 "type": "TransitionStatus"
               },
               {
-                "name": "errors",
-                "optional": false,
-                "type": "string[]"
-              },
-              {
                 "name": "value",
                 "optional": false,
                 "type": "unknown"
@@ -2045,12 +2116,17 @@
                 "type": "string"
               },
               {
+                "name": "errors",
+                "optional": false,
+                "type": "string[]"
+              },
+              {
                 "name": "initialValue",
                 "optional": false,
                 "type": "unknown"
               }
             ],
-            "code": "type FieldValidityState = {\n    validity: {\n        badInput: boolean;\n        customError: boolean;\n        patternMismatch: boolean;\n        rangeOverflow: boolean;\n        rangeUnderflow: boolean;\n        stepMismatch: boolean;\n        tooLong: boolean;\n        tooShort: boolean;\n        typeMismatch: boolean;\n        valueMissing: boolean;\n        valid: boolean | null;\n    };\n    transitionStatus: TransitionStatus;\n    errors: string[];\n    value: unknown;\n    error: string;\n    initialValue: unknown;\n};"
+            "code": "type FieldValidityState = {\n    validity: {\n        badInput: boolean;\n        customError: boolean;\n        patternMismatch: boolean;\n        rangeOverflow: boolean;\n        rangeUnderflow: boolean;\n        stepMismatch: boolean;\n        tooLong: boolean;\n        tooShort: boolean;\n        typeMismatch: boolean;\n        valueMissing: boolean;\n        valid: boolean | null;\n    };\n    transitionStatus: TransitionStatus;\n    value: unknown;\n    error: string;\n    errors: string[];\n    initialValue: unknown;\n};"
           },
           "actions": null,
           "changeEventReason": null,

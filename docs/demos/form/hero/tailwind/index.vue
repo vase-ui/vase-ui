@@ -44,7 +44,12 @@ async function submitForm(value: string) {
 </script>
 
 <template>
-  <Form ref="form" class="flex w-full max-w-64 flex-col gap-4" :errors="errors" @submit="onSubmit">
+  <Form
+    ref="form"
+    class="flex w-full max-w-64 flex-col gap-4"
+    v-model:errors="errors"
+    @submit="onSubmit"
+  >
     <Field.Root name="url" class="flex flex-col items-start gap-1">
       <Field.Label class="text-sm font-bold text-neutral-950 dark:text-white">Homepage</Field.Label>
       <Input

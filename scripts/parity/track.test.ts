@@ -143,6 +143,11 @@ test('componentNames gives one sorted name for each folder that has a page, and 
   assert.deepEqual(componentNames(files, change), ['accordion', 'radio-group', 'tabs']);
 });
 
+test('componentNames gives no name for a page that a glob of the not-ported paths names', () => {
+  const files = [`${COMPONENTS}listbox/page.mdx`, `${COMPONENTS}tabs/page.mdx`];
+  assert.deepEqual(componentNames(files, change, [`${COMPONENTS}listbox/**`]), ['tabs']);
+});
+
 test('componentNames throws when no folder under the components folder has a page', () => {
   assert.throws(
     () => componentNames([`${COMPONENTS}page.mdx`, `${COMPONENTS}radio/types.md`], change),

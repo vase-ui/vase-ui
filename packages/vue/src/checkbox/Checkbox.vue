@@ -40,13 +40,7 @@ const owner = computed<CheckedOwner | undefined>(() => {
       get checked() {
         return group.parent.checked;
       },
-      press() {
-        const next = group.nextOfParent();
-        return {
-          checked: next.checked,
-          change: (details) => group.change(next.value, details, false),
-        };
-      },
+      press: () => group.pressParent(props.indeterminate),
     };
   }
   const value = props.value;
@@ -56,13 +50,7 @@ const owner = computed<CheckedOwner | undefined>(() => {
     get checked() {
       return group.value.includes(value);
     },
-    press: (pressed) => ({
-      checked: pressed,
-      change(details) {
-        const others = group.value.filter((v) => v !== value);
-        return group.change(pressed ? [...others, value] : others, details, true);
-      },
-    }),
+    press: (pressed) => group.pressChild(value, pressed),
   };
 });
 

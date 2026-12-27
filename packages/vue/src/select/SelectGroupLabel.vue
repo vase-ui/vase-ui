@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { inject, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
+import { inject, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { createError } from '../common/createError';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { selectGroupKey } from './root';
 import type { SelectGroupLabelProps, SelectGroupLabelState } from './types';
 
@@ -19,20 +19,14 @@ if (!group) {
   throw createError(57);
 }
 const attrs = useAttrs();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
 const state: SelectGroupLabelState = {};
-const label = {
-  get id() {
-    return givenId(props.id) ?? generatedId;
-  },
-};
-const removeLabel = group.addLabel(label);
-onScopeDispose(removeLabel);
+const label = useElementId(element, () => props.id);
+onScopeDispose(group.addLabel(label));
 
 function elementProps() {
   // The group has the name, so the label is not read a second time.
-  return mergeProps({ id: label.id, 'aria-hidden': 'true' }, attrs);
+  return mergeProps({ id: label.ownId, 'aria-hidden': 'true' }, attrs);
 }
 
 defineExpose({ element });

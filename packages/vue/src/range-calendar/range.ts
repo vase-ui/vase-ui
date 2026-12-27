@@ -295,7 +295,7 @@ export function useRange(
     ) {
       const dayAtPoint = (event: PointerEvent) => {
         const root = (event.currentTarget as Element).getRootNode() as Document | ShadowRoot;
-        return dayAt(root.elementFromPoint(event.clientX, event.clientY));
+        return dayAt(root.elementFromPoint?.(event.clientX, event.clientY) ?? null);
       };
       const isDragging = (event: PointerEvent) => drag.value?.pointerId === event.pointerId;
       return {

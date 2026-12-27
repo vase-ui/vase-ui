@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
+import { platform } from '../common/platform';
 import MenuFilterInDialog from '../../test/fixtures/MenuFilterInDialog.vue';
 import type { MenuEntry } from '../../test/fixtures/menuEntries';
 import {
@@ -9,6 +10,7 @@ import {
   byTestId,
   closed,
   highlighted,
+  inSubmenu,
   input,
   item,
   mountTree,
@@ -17,7 +19,7 @@ import {
   popup,
   shown,
 } from '../../test/menuFilter';
-import { mount } from '../../test/render';
+import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
 type Props = Record<string, unknown>;
@@ -30,6 +32,19 @@ async function focusInput() {
   await waitFor(() => expect(active()).toBe(input()));
 }
 
+/** Presses 4 px from the top of `target`, and returns the elements that get the focus. */
+async function focusedAtPress(target: Element) {
+  const focused: (EventTarget | null)[] = [];
+  const listener = (event: FocusEvent) => focused.push(event.target);
+  const { x, y, width } = target.getBoundingClientRect();
+  const coords = { x: x + width / 2, y: y + 4 };
+  await userEvent.pointer({ coords });
+  document.addEventListener('focusin', listener);
+  await userEvent.pointer([{ coords, keys: '[MouseLeft]' }]);
+  document.removeEventListener('focusin', listener);
+  return focused;
+}
+
 describe('autoHighlight', () => {
   test('a press opens the menu with the input focus-visible: it has `data-highlighted`', async () => {
     const { trigger } = await mountTree({ entries: entries('Rename') });
@@ -37,6 +52,37 @@ describe('autoHighlight', () => {
     await waitFor(() => expect(active()).toBe(input()));
     expect(input()!.matches(':focus-visible')).toBe(true);
     expect(input()).toHaveAttribute('data-highlighted');
+  });
+
+  test('`always`: the input has `data-highlighted` at each press that opens the menu, until a key moves the highlight', async () => {
+    const { trigger } = await mountTree({
+      provider: { autoHighlight: 'always' },
+      entries: entries('Rename', 'Delete'),
+    });
+    for (let open = 0; open < 2; open += 1) {
+      await userEvent.click(trigger);
+      await waitFor(() => expect(active()).toBe(input()));
+      await waitFor(() => expect(activeDescendant()).toBe('Rename'));
+      expect(input()).toHaveAttribute('data-highlighted');
+      await userEvent.keyboard('{ArrowDown}');
+      await waitFor(() => expect(activeDescendant()).toBe('Delete'));
+      expect(input()).not.toHaveAttribute('data-highlighted');
+      await userEvent.keyboard('{Escape}');
+      await closed();
+    }
+  });
+
+  test('a typed query that highlights its first match removes `data-highlighted` from the input', async () => {
+    const { trigger } = await mountTree({
+      provider: { autoHighlight: true },
+      entries: entries('Rename', 'Delete'),
+    });
+    await userEvent.click(trigger);
+    await waitFor(() => expect(active()).toBe(input()));
+    expect(input()).toHaveAttribute('data-highlighted');
+    await userEvent.keyboard('d');
+    await waitFor(() => expect(activeDescendant()).toBe('Delete'));
+    expect(input()).not.toHaveAttribute('data-highlighted');
   });
 
   test('`always`: a controlled query that hides the highlighted item moves `aria-activedescendant` to the id of the developer on the first shown item', async () => {
@@ -316,6 +362,19 @@ describe('the first highlight', () => {
     expect(focuses).toEqual([]);
   });
 
+  test('an open by the parent after a key whose open it did not apply highlights no item', async () => {
+    const root = reactive<Props>({ open: false });
+    const { trigger } = await mountTree({ root, entries: entries('Rename', 'Delete') });
+    trigger.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await nextTick();
+    expect(popup()).toBe(null);
+    root.open = true;
+    await opened();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(input()).not.toHaveAttribute('aria-activedescendant');
+  });
+
   test('a controlled open after a key open highlights no item', async () => {
     const root = reactive<Props>({ open: undefined });
     const { trigger } = await mountTree({ root, entries: entries('Rename', 'Delete') });
@@ -353,6 +412,53 @@ describe('the list', () => {
     await waitFor(() => expect(activeDescendant()).toBe('Apple'));
     expect(active()).toBe(input());
   });
+
+  test('a press on the label of a group or on the empty part of the list keeps the focus in the input; a press on a button in the list gives it the focus', async () => {
+    const { trigger } = await mountTree({
+      list: { style: 'padding-top: 40px' },
+      entries: [
+        { key: 'fruits', kind: 'group', label: 'Fruits', items: entries('Apple') },
+        { key: 'More', kind: 'button' },
+      ],
+    });
+    await userEvent.click(trigger);
+    await focusInput();
+    const label = [...byTestId('list')!.querySelectorAll('*')].find(
+      (element) => element.childElementCount === 0 && element.textContent?.trim() === 'Fruits',
+    )!;
+    for (const target of [label, byTestId('list')!]) {
+      expect(await focusedAtPress(target)).toEqual([]);
+      expect(active()).toBe(input());
+    }
+    const button = [...byTestId('list')!.querySelectorAll('button')].at(-1)!;
+    expect(
+      button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })),
+    ).toBe(true);
+  });
+
+  test.each([false, true])(
+    'a press on the empty part of the list of a submenu keeps the focus in its own input: no portal %s',
+    async (disabled) => {
+      const { trigger } = await mountTree({
+        entries: [
+          {
+            key: 'Move',
+            kind: 'submenu',
+            filter: {},
+            portal: { disabled },
+            list: { style: 'padding-top: 40px' },
+            items: entries('Archive'),
+          },
+        ],
+      });
+      await openWithKey(trigger);
+      await userEvent.keyboard('{ArrowRight}');
+      await inSubmenu('Move');
+      expect(byTestId('list')!.contains(byTestId('Move-list'))).toBe(disabled);
+      expect(await focusedAtPress(byTestId('Move-list')!)).toEqual([]);
+      expect(active()).toBe(input('Move'));
+    },
+  );
 
   test('Enter on a list that has the focus clicks the highlighted item', async () => {
     const clicks: string[] = [];
@@ -441,6 +547,41 @@ describe('the list', () => {
     input()!.focus();
     await userEvent.keyboard('{ArrowUp}');
     expect(activeDescendant()).toBe('Beta');
+  });
+
+  test('a horizontal list: Down on a highlighted submenu trigger opens the submenu with the caret in the query', async () => {
+    await mountTree({
+      provider: { autoHighlight: true },
+      root: { defaultOpen: true, orientation: 'horizontal' },
+      entries: [{ key: 'Share', kind: 'submenu', items: entries('Copy link') }],
+    });
+    await opened();
+    input()!.focus();
+    await userEvent.keyboard('sha');
+    await waitFor(() => expect(activeDescendant()).toBe('Share'));
+    input()!.setSelectionRange(1, 1);
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(byTestId('Share-popup')).not.toBe(null));
+  });
+
+  test('a key that gives the highlight back to the input moves the focus through the popup in WebKit, and keeps it in the other engines', async () => {
+    await mountTree({ root: { defaultOpen: true }, entries: entries('Apple', 'Banana') });
+    await opened();
+    input()!.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(activeDescendant()).toBe('Apple'));
+    const focused: { target: EventTarget | null; active: string | null }[] = [];
+    popup()!.addEventListener('focusin', (event) =>
+      focused.push({ target: event.target, active: activeDescendant() }),
+    );
+    await userEvent.keyboard('{ArrowUp}');
+    await waitFor(() => expect(activeDescendant()).toBe(null));
+    await settle();
+    // In Safari, VoiceOver does not read the input when only `aria-activedescendant` goes away.
+    const moves = platform.engine.webkit ? [popup(), input()] : [];
+    expect(focused).toEqual(moves.map((target) => ({ target, active: null })));
+    expect(document.activeElement).toBe(input());
+    expect(input()).toHaveAttribute('data-highlighted', '');
   });
 
   test('a horizontal list: Down on the trigger opens the menu with the first item highlighted', async () => {

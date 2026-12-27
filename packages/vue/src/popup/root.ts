@@ -118,7 +118,7 @@ export interface PopupRoot<Payload = unknown> {
   readonly reason: string | undefined;
   /** The input of the last accepted open. An open by the `open` prop has none. */
   readonly interaction: InteractionType;
-  /** The input of the last accepted close. */
+  /** The input of the last accepted close. A close by the `open` prop has none. */
   readonly closeInteraction: InteractionType;
   /** The `instant` state of the last change. A change by the `open` prop has none. */
   readonly instant: string | undefined;
@@ -173,7 +173,7 @@ export interface PopupRoot<Payload = unknown> {
   /** Adds an element that can leave in a `<Transition>`: the popup, the backdrop. */
   addLeaving(element: () => Element | null): () => void;
   addPortalElement(element: () => Element | null): () => void;
-  addLabel(kind: 'title' | 'description', label: { readonly id: string }): () => void;
+  addLabel(kind: 'title' | 'description', label: { readonly id: string | undefined }): () => void;
   /** Ends `leaving` at once, so that the portal removes the popup that leaves. */
   endLeaving(): void;
 }
@@ -211,8 +211,8 @@ interface PopupRootModels {
 export type PopupRootOptions = {
   /** The family, for the text of an error. */
   name: string;
-  /** The `instant` state of a change. */
-  instantOf?: (open: boolean, reason: string, event: Event) => string | undefined;
+  /** The `instant` state of a change. `interaction` is the input of the change. */
+  instantOf?: (open: boolean, reason: string, interaction: InteractionType) => string | undefined;
   /**
    * The root is closed for its parts while it is `true`, and the state keeps its value. After the
    * mount, a disabled root with an open state asks for a close with the reason `'disabled'`.
@@ -285,6 +285,19 @@ export function interactionOf(event: Event): InteractionType {
   return (
     (type as InteractionType) || (pointerTypes.get(ownerDocument(target as Element))?.type ?? '')
   );
+}
+
+/**
+ * The `instant` state of a change of a popup that a press opens: `'click'` after a key press on the
+ * trigger or on an item, or after an arrow key opened the popup, and `'dismiss'` after Escape, an
+ * arrow key or a change with no reason closed it.
+ */
+export function pressPopupInstant(open: boolean, reason: string, interaction: InteractionType) {
+  if (reason === 'trigger-press' || reason === 'item-press') {
+    return interaction === 'keyboard' ? 'click' : undefined;
+  }
+  if (reason === 'list-navigation') return open ? 'click' : 'dismiss';
+  return !open && (reason === 'escape-key' || reason === 'none') ? 'dismiss' : undefined;
 }
 
 // The mounted roots of each handle, in the order in which they took it, and the last one of them.
@@ -390,8 +403,8 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
   const portalElements = shallowReactive<(() => Element | null)[]>([]);
   // The popup names the last mounted title and description. When it unmounts, the one before it.
   const labels = {
-    title: shallowReactive<{ readonly id: string }[]>([]),
-    description: shallowReactive<{ readonly id: string }[]>([]),
+    title: shallowReactive<{ readonly id: string | undefined }[]>([]),
+    description: shallowReactive<{ readonly id: string | undefined }[]>([]),
   };
   const popup = shallowRef<{ element: HTMLElement; focus: PopupFocus | undefined }>();
   const portals = shallowReactive<(() => boolean)[]>([]);
@@ -500,7 +513,7 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
     requestedOpen = next;
     if (next) interaction.value = input;
     else closeInteraction.value = input;
-    instant.value = options.instantOf?.(next, why, event);
+    instant.value = options.instantOf?.(next, why, input);
     if (next && entry !== undefined) {
       givenPayload.value = payload ?? (entry ? undefined : givenPayload.value);
     }
@@ -537,7 +550,7 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
       if (requestedOpen !== isOpen) {
         reason.value = undefined;
         instant.value = undefined;
-        if (isOpen) interaction.value = '';
+        (isOpen ? interaction : closeInteraction).value = '';
       }
       requestedOpen = undefined;
       if (instant.value === 'trigger-change') instant.value = undefined;

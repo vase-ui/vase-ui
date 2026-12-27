@@ -1,4 +1,4 @@
-import { describe, expect, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import { Dialog, type DialogRootChangeEventDetails } from '@vase-ui/vue/dialog';
@@ -551,15 +551,19 @@ describe('modal', () => {
     await waitFor(() => expect(isScrollLocked()).toBe(true));
   });
 
-  test('a modal dialog leaves a live region of the page and its ancestors in use, and makes an element with `aria-live="off"` inert', async () => {
+  test('a modal dialog leaves a live region of the page and its ancestors in use, and makes an element with `aria-live="off"` inert, but not a live region in it', async () => {
     const region = append('div');
     region.innerHTML =
-      '<p id="text">Text</p><div><div id="live" aria-live="polite"></div></div><output id="off" aria-live="off"></output>';
+      '<p id="text">Text</p><div><div id="live" aria-live="polite"></div></div><output id="off" aria-live="off"></output><output id="upper" aria-live="OFF"></output>' +
+      '<div aria-live="off"><p id="in-off">Text</p><div id="live-in-off" aria-live="polite"></div></div>';
     await mountDialog({ root: { defaultOpen: true } });
     await opened();
     await waitFor(() => expect(inert(byId('text'))).toBe(true));
     expect(inert(byId('live'))).toBe(false);
     expect(inert(byId('off'))).toBe(true);
+    expect(inert(byId('upper'))).toBe(true);
+    expect(inert(byId('in-off'))).toBe(true);
+    expect(inert(byId('live-in-off'))).toBe(false);
   });
 
   test('a modal dialog makes an element of its viewport beside the popup inert', async () => {
@@ -655,6 +659,20 @@ describe('modal', () => {
       expect(popup()).not.toBe(null);
     },
   );
+
+  test('Tab two times before the next frame, in each direction, keeps the focus in a modal popup', async () => {
+    await mountDialog({ root: { defaultOpen: true } });
+    await opened();
+    await waitFor(() => expect(byTestId('field')).toHaveFocus());
+    const frames = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0);
+    onTestFinished(() => frames.mockRestore());
+    byTestId('button')!.focus();
+    await userEvent.keyboard('{Tab}{Tab}');
+    expect(popup()).toContainElement(document.activeElement as HTMLElement);
+    byTestId('field')!.focus();
+    await userEvent.keyboard('{Shift>}{Tab}{Tab}{/Shift}');
+    expect(popup()).toContainElement(document.activeElement as HTMLElement);
+  });
 
   test('a dialog that is not modal closes with `focus-out` when Tab leaves it, and the focus goes to the element after the trigger', async () => {
     const log: string[] = [];
@@ -1083,6 +1101,16 @@ describe('the focus', () => {
       }
     },
   );
+
+  test('a modal popup with no tab stop has the focus, and keeps it at Tab and Shift+Tab', async () => {
+    mount(DialogCases, { variant: 'text' });
+    const element = await opened();
+    await waitFor(() => expect(element).toHaveFocus());
+    for (const key of ['{Tab}', '{Shift>}{Tab}{/Shift}']) {
+      await userEvent.keyboard(key);
+      expect(element).toHaveFocus();
+    }
+  });
 
   async function openFrom(variant: 'menu' | 'popover') {
     const scene = sceneOf({ open: false, popover: false });
@@ -1780,18 +1808,18 @@ describe('a part outside its parent', () => {
       part: 'Popup',
       inRoot: false,
       message:
-        'Vase UI: <Dialog.Popup> must be inside <Dialog.Root>, <AlertDialog.Root> or <Drawer.Root>. Without a root the part has no dialog. Put the part inside one of these roots.',
+        'Vase UI error #24: <Dialog.Popup> must be inside <Dialog.Root>, <AlertDialog.Root> or <Drawer.Root>. Without a root the part has no dialog. Put the part inside one of these roots.',
     },
     {
       part: 'Trigger',
       inRoot: false,
       message:
-        'Vase UI: <Dialog.Trigger> must be inside <Dialog.Root>, or it must have a `handle`. Without a root the trigger has no dialog to open. Put the trigger inside <Dialog.Root>, or pass a `handle`.',
+        'Vase UI error #25: <Dialog.Trigger> must be inside <Dialog.Root>, or it must have a `handle`. Without a root the trigger has no dialog to open. Put the trigger inside <Dialog.Root>, or pass a `handle`.',
     },
     ...['Backdrop', 'Viewport', 'Popup'].map((part) => ({
       part,
       inRoot: true,
-      message: `Vase UI: <Dialog.${part}> must be inside <Dialog.Portal>. Without the portal the part is not above the page. Put the part inside <Dialog.Portal>.`,
+      message: `Vase UI error #26: <Dialog.${part}> must be inside <Dialog.Portal>. Without the portal the part is not above the page. Put the part inside <Dialog.Portal>.`,
     })),
   ])(
     '$part throws an error with no root, or with no portal: inRoot=$inRoot',

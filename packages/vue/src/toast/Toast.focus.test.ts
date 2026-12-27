@@ -158,6 +158,106 @@ describe('the close', () => {
     expect(document.activeElement).toBe(origin);
   });
 
+  test.each([
+    { name: 'on an element before the toasts', enter: () => Promise.resolve() },
+    {
+      name: 'on a toast that a press focused',
+      enter: () => userEvent.click(toastRoot('c')!.querySelector('h2')!),
+    },
+    { name: 'on a toast after F6', enter: () => userEvent.keyboard('{F6}{Tab}') },
+    {
+      name: 'on the button after F6',
+      enter: async () => {
+        await userEvent.keyboard('{F6}{Tab}');
+        closeOf('c').focus();
+      },
+    },
+  ])(
+    'each press on `Toast.Close` with the focus $name gives the focus back to the element that had it first',
+    async ({ enter }) => {
+      const { manager } = await mountToasts();
+      const origin = pressTarget();
+      await added(manager, ...['a', 'b', 'c'].map((id) => ({ id, title: id })));
+      await userEvent.click(origin);
+      await enter();
+      for (const id of ['c', 'b', 'a']) {
+        await userEvent.click(closeOf(id));
+        await waitFor(() => expect(toastRoot(id)).toBe(null));
+        expect(document.activeElement).toBe(origin);
+      }
+    },
+  );
+
+  const title = () => toastRoot('c')!.querySelector('h2')!;
+  const action = () =>
+    [...toastRoot('c')!.querySelectorAll('button')].find((each) => each.textContent === 'Undo')!;
+
+  test.each([
+    {
+      name: 'a swipe after F6',
+      close: async () => {
+        await userEvent.keyboard('{F6}{Tab}');
+        await swipeDown('c');
+      },
+      to: 'the element that had it',
+    },
+    {
+      name: 'a press on `Toast.Action` after F6',
+      close: async () => {
+        await userEvent.keyboard('{F6}{Tab}');
+        action().focus();
+        await userEvent.click(action());
+      },
+      to: 'the element that had it',
+    },
+    {
+      name: 'Enter on `Toast.Action` after a press',
+      close: async () => {
+        await userEvent.click(title());
+        action().focus();
+        await userEvent.keyboard('{Enter}');
+      },
+      to: 'the next toast',
+    },
+    {
+      name: '`close(id)` after a press and a copy',
+      close: async (manager: Manager) => {
+        await userEvent.click(title());
+        await userEvent.keyboard('{Control>}c{/Control}');
+        manager.close('c');
+      },
+      to: 'the element that had it',
+    },
+    {
+      name: 'Escape after a press',
+      close: async () => {
+        await userEvent.click(title());
+        await userEvent.keyboard('{Escape}');
+      },
+      to: 'the next toast',
+    },
+    {
+      name: 'the timer after a press and a key',
+      close: async (manager: Manager) => {
+        await userEvent.click(title());
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.hover(byId('toast-before'));
+        manager.update('c', { timeout: 50 });
+      },
+      to: 'the element that had it',
+    },
+  ])('a close by $name moves the focus to $to', async ({ close, to }) => {
+    style('[data-testid="viewport"] { position: fixed; left: 200px; top: 200px; width: 300px }');
+    const { manager } = await mountToasts();
+    const origin = pressTarget();
+    const actionProps = { children: 'Undo', onClick: () => manager.close('c') };
+    await added(manager, ...['a', 'b', 'c'].map((id) => ({ id, title: id, actionProps })));
+    await userEvent.click(origin);
+    await close(manager);
+    await waitFor(() => expect(manager.toasts.value).toHaveLength(2));
+    expect(document.activeElement).toBe(to === 'the next toast' ? toastRoot('b') : origin);
+  });
+
   test('a record of `<body>` blurs the focus', async () => {
     const { manager } = await mountToasts();
     await added(manager, { id: 'other', title: 'Other' });

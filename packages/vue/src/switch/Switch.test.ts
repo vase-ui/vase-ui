@@ -3,6 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { SwitchChangeEventDetails } from '@vase-ui/vue/switch';
 import { dataAttributes, leave } from '../../test/field';
+import FieldSpanLabel from '../../test/fixtures/FieldSpanLabel.vue';
 import SwitchInField from '../../test/fixtures/SwitchInField.vue';
 import SwitchParts from '../../test/fixtures/SwitchParts.vue';
 import Switches from '../../test/fixtures/Switches.vue';
@@ -420,6 +421,21 @@ describe('in a field', () => {
     const { root } = mount(SwitchInField, { field: {}, attrs: { 'aria-describedby': 'hint' } });
     await nextTick();
     expect(root.querySelector('input')).toHaveAttribute('aria-describedby', 'hint description');
+  });
+
+  test('a label that is a `<span>` names it; an `aria-label` of the developer that is not blank wins', async () => {
+    const attrs = reactive<Record<string, unknown>>({});
+    const { root } = mount(FieldSpanLabel, { control: 'switch', attrs });
+    const input = root.querySelector('input')!;
+    const names: Record<string, string> = { '': 'Storage', ' \n\t': 'Storage', Files: 'Files' };
+    for (const [label, name] of Object.entries(names)) {
+      attrs['aria-label'] = label;
+      await nextTick();
+      expect(input).toHaveAccessibleName(name);
+    }
+    delete attrs['aria-label'];
+    await nextTick();
+    expect(input).toHaveAccessibleName('Storage');
   });
 
   test('the label names it and changes it; the field shows its state with aria-invalid and data attributes', async () => {

@@ -218,6 +218,7 @@ export namespace Backdrop {
  * @selector `[data-align]` The alignment of the popup on its side: `start`, `center` or `end`.
  * @selector `[data-anchor-hidden]` The anchor is out of view.
  * @selector `[data-empty]` The list has no item to show.
+ * @selector `[data-instant]` An animation must not run, with the values of the popup.
  * @cssVariable `--anchor-width` The width of the anchor, in pixels.
  * @cssVariable `--anchor-height` The height of the anchor, in pixels.
  * @cssVariable `--available-width` The width that the popup can fill before it overflows the boundary, in pixels.
@@ -237,6 +238,7 @@ export namespace Positioner {
  * @selector `[data-align]` The alignment of the popup on its side: `start`, `center` or `end`.
  * @selector `[data-anchor-hidden]` The anchor is out of view.
  * @selector `[data-empty]` The list has no item to show.
+ * @selector `[data-instant]` An animation must not run. The value says why: `click` (a key on the trigger or an arrow key opened the popup, or a key picked the item that closed it) or `dismiss` (Escape closed it).
  * @selector `[hidden]` The autocomplete is closed, and `keepMounted` of the portal keeps the popup in the DOM.
  */
 export const Popup: typeof ComboboxPopup = ComboboxPopup;

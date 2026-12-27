@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
+import { mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { fieldStateAttributes } from './control';
 import { injectFieldRoot } from './root';
 import type { FieldDescriptionProps, FieldDescriptionState } from './types';
@@ -9,21 +9,19 @@ import type { FieldDescriptionProps, FieldDescriptionState } from './types';
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<FieldDescriptionProps>();
-const slots = defineSlots<{
+defineSlots<{
   default?(scope: { state: FieldDescriptionState }): unknown;
   element?(scope: ElementSlotProps<FieldDescriptionState>): unknown;
 }>();
 
 const field = injectFieldRoot('Description');
 const attrs = useAttrs();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLParagraphElement>();
-const elementId = computed(() => givenId(props.id) ?? generatedId);
+const ids = useElementId(element, () => props.id);
 
 const unregister = field.addDescriber({
-  // The `element` slot can give the element another `id`.
   get id() {
-    return (slots.element && element.value?.id) || elementId.value;
+    return ids.id;
   },
   shown: true,
 });
@@ -33,7 +31,7 @@ defineExpose({ element });
 
 function elementProps() {
   return mergeProps(
-    { id: elementId.value, ...fieldStateAttributes(field.state, field.state.disabled) },
+    { id: ids.ownId, ...fieldStateAttributes(field.state, field.state.disabled) },
     attrs,
   );
 }

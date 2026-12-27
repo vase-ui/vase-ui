@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Value = any">
-import { computed, mergeProps, onScopeDispose, useAttrs, useId, watch } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { injectTabsRoot, rootStateAttributes } from './root';
 import type { TabsPanelProps, TabsPanelState } from './types';
 
@@ -15,10 +15,9 @@ defineSlots<{
 
 const root = injectTabsRoot();
 const attrs = useAttrs();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
 
-const elementId = computed(() => givenId(props.id) ?? generatedId);
+const ids = useElementId(element, () => props.id);
 const open = computed(() => root.value === props.value);
 const shown = computed(() => open.value || props.keepMounted);
 const state = computed<TabsPanelState>(() => ({ ...root.state, hidden: !open.value }));
@@ -28,7 +27,7 @@ const unregister = root.addPanel({
     return props.value;
   },
   get id() {
-    return elementId.value;
+    return ids.id;
   },
   get shown() {
     return shown.value;
@@ -50,7 +49,7 @@ function elementProps() {
   return mergeProps(
     {
       role: 'tabpanel',
-      id: elementId.value,
+      id: ids.ownId,
       'aria-labelledby': root.tabId(props.value),
       tabindex: open.value ? 0 : undefined,
       // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.

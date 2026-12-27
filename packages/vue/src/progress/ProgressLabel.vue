@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
+import { mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { injectProgressRoot, statusAttributes } from './root';
 import type { ProgressLabelProps, ProgressLabelState } from './types';
 
@@ -16,19 +16,13 @@ defineSlots<{
 const root = injectProgressRoot('Label');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLSpanElement>();
-const elementId = computed(() => givenId(props.id) ?? root.labelId);
-
-const unregister = root.addLabel({
-  get id() {
-    return elementId.value;
-  },
-});
-onScopeDispose(unregister);
+const label = useElementId(element, () => props.id, root.labelId);
+onScopeDispose(root.addLabel(label));
 
 defineExpose({ element });
 
 function elementProps() {
-  return mergeProps({ id: elementId.value, ...statusAttributes(root.state) }, attrs);
+  return mergeProps({ id: label.ownId, ...statusAttributes(root.state) }, attrs);
 }
 </script>
 

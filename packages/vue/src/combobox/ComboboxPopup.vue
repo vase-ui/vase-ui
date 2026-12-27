@@ -34,6 +34,7 @@ const state = computed<ComboboxPopupState>(() => ({
   align: placement.align.value,
   anchorHidden: placement.anchorHidden.value,
   empty: context.empty,
+  instant: root.instant as ComboboxPopupState['instant'],
 }));
 
 usePopupElement(root, element, props);
@@ -48,6 +49,7 @@ function elementProps() {
       'data-align': state.value.align,
       'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,
       'data-empty': state.value.empty ? '' : undefined,
+      'data-instant': state.value.instant,
       // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
       hidden: closed && root.keepMounted ? true : undefined,
       inert: closed ? true : undefined,

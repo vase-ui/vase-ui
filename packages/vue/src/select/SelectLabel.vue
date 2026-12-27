@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { fieldStateAttributes } from '../field/control';
 import { injectSelectRoot } from './root';
 import type { SelectLabelProps, SelectLabelState } from './types';
@@ -16,15 +16,9 @@ defineSlots<{
 
 const context = injectSelectRoot('Label');
 const attrs = useAttrs();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
-const label = {
-  get id() {
-    return givenId(props.id) ?? generatedId;
-  },
-};
-const removeLabel = context.addLabel(label);
-onScopeDispose(removeLabel);
+const label = useElementId(element, () => props.id);
+onScopeDispose(context.addLabel(label));
 
 const state = computed<SelectLabelState>(() => ({
   disabled: context.disabled,
@@ -37,7 +31,7 @@ const state = computed<SelectLabelState>(() => ({
 function elementProps() {
   return mergeProps(
     {
-      id: label.id,
+      id: label.ownId,
       ...fieldStateAttributes(state.value, state.value.disabled),
       // A `<label for>` of a button sends it a `click`, which would open the popup
       // (test/measurements/select.test.ts). The label of a native select gives only the focus.

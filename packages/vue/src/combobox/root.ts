@@ -38,7 +38,7 @@ import { usePopupFocus } from '../popup/focus';
 import { isInPopup, useLayer, type Layer } from '../popup/layer';
 import { useFullWidth, type Side, type usePlacement } from '../popup/placement';
 import { usePopupPress } from '../popup/press';
-import { usePopupRoot, type PopupRoot } from '../popup/root';
+import { pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import { useScrollLock } from '../popup/useScrollLock';
 import { dispatchClickWithModifiers } from '../common/dispatchClickWithModifiers';
 import { filterItems, sameItems, type FilterItemToString, type ItemFilter } from './filter';
@@ -217,8 +217,8 @@ export interface ComboboxRootContext {
   keepPopup(): void;
   /** Puts back the text as a close does. */
   resetText(event: Event): void;
-  /** A key on the control: the arrow keys of the list. Gives `true` when it used the key. */
-  onListKeydown(event: KeyboardEvent): boolean;
+  /** A key on the control: the arrow keys of the list. */
+  onListKeydown(event: KeyboardEvent): void;
   /** Clicks the highlighted item for a key. Gives `false` with no highlight. */
   clickHighlighted(event: KeyboardEvent): boolean;
   /** Removes the highlight of the item of a value that a chip removed. */
@@ -237,7 +237,7 @@ export interface ComboboxRootContext {
   listName(attrs: Record<string, unknown>): { 'aria-labelledby'?: string; 'aria-label'?: string };
   setTrigger(element: HTMLElement | null): () => void;
   setList(list: { readonly element: HTMLElement | null; readonly id: string }): () => void;
-  setLabel(label: { readonly id: string }): () => void;
+  setLabel(label: { readonly id: string | undefined }): () => void;
   addItem(element: HTMLElement, item: ItemEntry): () => void;
   /** Adds an element that is inside the layer: a group, a clear button, the chips. */
   addInside(element: () => Element | null): () => void;
@@ -372,9 +372,10 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   });
   // The user typed text after the open.
   const typed = shallowRef(false);
-  // With `autoHighlight`, the first item that mounts after the text gets the highlight.
-  const highlightFirst = shallowRef(false);
-  const highlightSelectedLater = shallowRef(false);
+  // The first item has the highlight, also at new results, until the user highlights an item.
+  const followsFirst = shallowRef(false);
+  // Matches the value of the item that gets the highlight when it mounts.
+  const highlightLater = shallowRef<((value: unknown) => boolean) | null>(null);
   // A kept popup or a popup in `<Transition>` stays shown during its exit
   // (test/measurements/combobox.test.ts, "a kept popup that closes").
   const kept = shallowRef<{ query: string; text: string } | null>(null);
@@ -452,7 +453,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   const lists = shallowReactive<{ readonly element: HTMLElement | null; readonly id: string }[]>(
     [],
   );
-  const labels = shallowReactive<{ readonly id: string }[]>([]);
+  const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
   const empties = shallowRef(0);
   const textInput = shallowRef<HTMLInputElement | null>(null);
   // The form control of Autocomplete is its input outside the popup.
@@ -490,6 +491,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     },
     emitOpen: emit.updateOpen,
     emitTriggerId: () => {},
+    instantOf: pressPopupInstant,
   });
 
   const positioner = shallowRef<HTMLElement | null>(null);
@@ -532,7 +534,11 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   let clearedByPointer = false;
   // The value of the last pick, which gets the highlight back when the text empties.
   let lastPick: { value: unknown } | undefined;
-  const completion = shallowRef<string | null>(null);
+  // The input shows the text of the highlighted item: an inline completion.
+  const completes = shallowRef(false);
+  const completion = computed(() =>
+    completes.value && list.highlighted ? labelOf(valueOf(list.highlighted)) : null,
+  );
 
   function indexOf(item: ListItem) {
     const entry = itemEntries.get(item.element);
@@ -566,19 +572,27 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     onHighlight(item, reason, event) {
       // An inline completion shows the text of an item that a key highlights. A read-only root
       // keeps its text.
-      const completes =
-        !source.readonly && (source.completion === 'both' || source.completion === 'inline');
-      completion.value = completes && item && reason === 'keyboard' ? labelOf(valueOf(item)) : null;
+      completes.value =
+        reason === 'keyboard' &&
+        !source.readonly &&
+        (source.completion === 'both' || source.completion === 'inline');
       if (item) emitHighlight(valueOf(item), highlightedIndex.value, reason, event);
       else if (!source.virtualized || reason !== 'none')
         emitHighlight(undefined, -1, reason, event);
       clearedByPointer = !item && reason === 'pointer';
-      // A highlight of the user wins over a highlight that waits for its item.
-      if (reason !== 'none') highlightSelectedLater.value = false;
+      // An event of the user ends the highlight of `autoHighlight`, and the wait for an item.
+      if (event) {
+        followsFirst.value = false;
+        highlightLater.value = null;
+      }
     },
   });
   // The event of a highlight step and the watcher below read one count of the items.
-  const highlightedIndex = computed(() => (list.highlighted ? indexOf(list.highlighted) : -1));
+  const highlightedIndex = computed(() => {
+    // A new order of the items registers no item, so the values are a source too.
+    void filteredValues.value;
+    return list.highlighted ? indexOf(list.highlighted) : -1;
+  });
   // An item that changes its value, or its place in the list, gives a new highlight event. A new
   // highlight already gave its event in `onHighlight`, with this value and index.
   watch(
@@ -616,7 +630,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   watch(
     () => source.readonly,
     (readonly) => {
-      if (readonly) completion.value = null;
+      if (readonly) completes.value = false;
     },
   );
 
@@ -641,9 +655,9 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     () => root.open,
     (open) => {
       typed.value = false;
-      completion.value = null;
-      highlightFirst.value = false;
-      highlightSelectedLater.value = false;
+      completes.value = false;
+      highlightLater.value = null;
+      followsFirst.value = open && source.autoHighlight === 'always';
       const key = openKey;
       openKey = undefined;
       if (!open) {
@@ -656,15 +670,13 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
       }
       // The items mount in this update.
       void nextTick(() => {
-        if (!root.open || list.highlighted) return;
+        if (!root.open || list.highlighted || followsFirst.value) return;
         if (highlightSelected()) return;
         if (hasValue.value && source.mode !== 'none' && !list.find()) {
-          highlightSelectedLater.value = true;
+          highlightLater.value = isSelected;
           return;
         }
-        if (source.autoHighlight === 'always') {
-          list.highlight(list.find() ?? null, 'none');
-        } else if (key && (source.mode !== 'none' || source.autoHighlight)) {
+        if (key && (source.mode !== 'none' || source.autoHighlight)) {
           list.highlight(
             list.edge(key.key === 'ArrowUp' ? 'last' : 'first') ?? null,
             'keyboard',
@@ -692,7 +704,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     if (followsLabel() && !inputIsControl.value) textState.setOwn('');
     // An inline list gives the highlight to the selected item once it mounts, as in Base UI.
     if (source.inline && hasValue.value && source.mode !== 'none') {
-      highlightSelectedLater.value = true;
+      highlightLater.value = isSelected;
     }
   });
 
@@ -724,12 +736,12 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   // The commands.
   function setText(next: string, details: ComboboxRootChangeEventDetails) {
     if (next === text.value && completion.value === null) return true;
-    completion.value = null;
+    completes.value = false;
     if (next === text.value) return true;
     emit.text(next, details);
     if (details.isCanceled) return false;
-    // A new text cancels the highlight of a later first item.
-    highlightFirst.value = false;
+    // The first item gets the highlight only for a typed text.
+    followsFirst.value = false;
     textState.setOwn(next);
     emit.updateText(next);
     // The field reads the validity of the form input after its render.
@@ -816,8 +828,8 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   function onTyped(typedText: string, event: Event, hadValue: boolean) {
     typed.value = true;
     filledText.value = null;
-    highlightSelectedLater.value = false;
-    completion.value = null;
+    highlightLater.value = null;
+    completes.value = false;
     const hasText = typedText.trim() !== '';
     // With `autoHighlight`, an emptied text gives the highlight to the selected item. With no
     // value, it keeps the highlighted item (Base UI).
@@ -836,10 +848,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     void nextTick(() => {
       if (!expanded.value) return;
       if (hasText ? !!source.autoHighlight : source.autoHighlight === 'always') {
-        const item = list.find();
-        if (item) list.highlight(item, 'none');
-        // Items that come later, such as the results of a request, get the highlight.
-        else highlightFirst.value = true;
+        followsFirst.value = true;
         return;
       }
       // A text that the parent keeps is no emptied text, so the selected item gets no highlight.
@@ -847,57 +856,74 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     });
   }
 
-  // The first item of `autoHighlight` waits only for its typed text, while `autoHighlight` is on.
   watch(
-    () => text.value.trim() === '' || !source.autoHighlight,
-    (drop) => {
-      if (drop) highlightFirst.value = false;
+    () => source.autoHighlight === 'always' || (source.autoHighlight && text.value.trim() !== ''),
+    (follows) => {
+      if (!follows) followsFirst.value = false;
     },
   );
-  // The selected item gets the highlight when it mounts.
+  // New objects can mount new items for equal values, so the value keeps the highlight.
+  watch(filteredValues, (values) => {
+    if (!list.highlighted || followsFirst.value || highlightLater.value) return;
+    const highlightedValue = valueOf(list.highlighted);
+    const isHighlighted = (each: unknown) =>
+      compareItemEquality(each, highlightedValue, isEqual.value);
+    if (values.some(isHighlighted)) highlightLater.value = isHighlighted;
+  });
+  // A value of the parent whose item is not in the list gives that item the highlight.
   watch(
-    () =>
-      highlightSelectedLater.value && expanded.value
-        ? list.find((item) => isSelected(valueOf(item)))
-        : undefined,
+    () => (source.mode === 'single' ? valueModel.value : null),
+    (next, previous) => {
+      if (next === null || !expanded.value || isAway()) return;
+      if (compareItemEquality(next, previous, isEqual.value)) return;
+      if (!list.find((item) => isSelected(valueOf(item)))) highlightLater.value = isSelected;
+    },
+  );
+  watch(
+    () => {
+      const matches = expanded.value && highlightLater.value;
+      return matches ? list.find((item) => matches(valueOf(item))) : undefined;
+    },
     (item) => {
       if (!item) return;
-      highlightSelectedLater.value = false;
-      list.highlight(item, 'none');
+      highlightLater.value = null;
+      if (item !== list.highlighted) list.highlight(item, 'none');
     },
     { flush: 'post' },
   );
-  watch(
-    () => (highlightFirst.value ? list.find() : undefined),
-    (item) => {
-      if (!item) return;
-      highlightFirst.value = false;
-      // An inline list has a highlight only while its input has the focus, as in ComboboxInput.
-      const input = control.value;
-      const away = !!input && activeElement(ownerDocument(input)) !== input;
-      if (source.inline && source.autoHighlight !== 'always' && away) return;
-      list.highlight(item, 'none');
-    },
-    { flush: 'post' },
-  );
+  // An inline list has a highlight only while its input has the focus, as in ComboboxInput.
+  function isAway() {
+    const input = control.value;
+    return source.inline && !!input && activeElement(ownerDocument(input)) !== input;
+  }
   // With `'always'`, a list with items always has a highlight, as in Base UI. A virtual list keeps
-  // the highlight of a value whose item is not mounted.
+  // the highlight of a value whose item is not mounted. This watcher comes after the one of
+  // `onHighlight`, which ends `followsFirst` at an event of the user.
   watch(
-    () =>
-      source.autoHighlight === 'always' &&
-      expanded.value &&
-      !source.virtualized &&
-      !list.highlighted &&
-      !list.empty,
-    (needsHighlight) => {
-      // The items of this update mount after this watcher.
-      if (!needsHighlight) return;
-      void nextTick(() => {
-        if (!expanded.value || list.highlighted) return;
-        // A pointer scrolls nothing, so the list does not move under it.
-        list.highlight(list.find() ?? null, 'none', undefined, { scroll: !clearedByPointer });
-      });
+    () => {
+      const isMissing =
+        source.autoHighlight === 'always' && !source.virtualized && !list.highlighted;
+      if (!expanded.value || !(followsFirst.value || isMissing)) return null;
+      // A new order of the items registers no item, so the values are a source too.
+      const values = filteredValues.value;
+      const item = list.find();
+      // A virtual window can start after the first value.
+      const isFirst = item && (!source.virtualized || indexOf(item) === 0);
+      return { values, item: isFirst ? item : null, highlighted: list.highlighted };
     },
+    (first) => {
+      if (!first || (first.item && first.item === first.highlighted)) return;
+      if (source.autoHighlight !== 'always' && isAway()) return;
+      if (first.item) {
+        followsFirst.value = true;
+        // A pointer scrolls nothing, so the list does not move under it.
+        list.highlight(first.item, 'none', undefined, { scroll: !clearedByPointer });
+      } else if (source.virtualized && lastHighlight.index === -1 && first.values.length > 0) {
+        // The event lets the developer scroll to the first value, whose item then mounts.
+        emitHighlight(first.values[0], 0, 'none', undefined);
+      }
+    },
+    { flush: 'post' },
   );
 
   function resetScroll(from: Element) {
@@ -914,8 +940,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
 
   // A virtual window has the items of only some values, so the keys count on the values. The keys
   // give the moves of a list that is not virtual.
-  function onListKeydown(event: KeyboardEvent) {
-    if (!source.virtualized) return list.onKeydown(event);
+  function onVirtualKeydown(event: KeyboardEvent) {
     if (event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return false;
     const current = lastHighlight.index;
     const rowStep = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
@@ -1157,7 +1182,11 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
       // The text that goes back is no typed text, so it follows a new label of the value.
       if (resetText(event)) typed.value = false;
     },
-    onListKeydown,
+    onListKeydown(event) {
+      const used = source.virtualized ? onVirtualKeydown(event) : list.onKeydown(event);
+      // A key that stays on its item, as in a list of one item, also makes a highlight of the user.
+      if (used) followsFirst.value = false;
+    },
     clickHighlighted,
     unhighlight(itemValue, event) {
       const item = list.highlighted;
@@ -1320,8 +1349,8 @@ export function pressAroundInput(context: ComboboxRootContext, event: MouseEvent
   const target = event.target as Element | null;
   const around = event.currentTarget as Element;
   if (event.button !== 0 || !target || !around.contains(target)) return;
-  const interactive = target === around ? null : target.closest(INTERACTIVE);
-  if (interactive && around.contains(interactive)) return;
+  const interactive = target.closest(INTERACTIVE);
+  if (interactive && interactive !== around && around.contains(interactive)) return;
   event.preventDefault();
   const input = context.inputIsControl ? context.control : null;
   if (!input || context.disabled) return;
@@ -1378,8 +1407,9 @@ export const rowKey: InjectionKey<boolean> = Symbol(
 );
 
 /** What a `Group` gives to its label. */
-export const groupKey: InjectionKey<{ addLabel(label: { readonly id: string }): () => void }> =
-  Symbol(process.env.NODE_ENV !== 'production' ? 'combobox group' : undefined);
+export const groupKey: InjectionKey<{
+  addLabel(label: { readonly id: string | undefined }): () => void;
+}> = Symbol(process.env.NODE_ENV !== 'production' ? 'combobox group' : undefined);
 
 /**
  * The items that the filter of the root keeps, in the form of `items`. Call it in the `setup` of a

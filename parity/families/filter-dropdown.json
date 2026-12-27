@@ -3,7 +3,7 @@
     "packages/react/src/filter-dropdown/**",
     "packages/react/test/filterDropdown.tsx"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/test/filterDropdown.tsx",
@@ -20,12 +20,36 @@
       "upstream": "packages/react/src/filter-dropdown/root/FilterDropdownRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/MenuFilter.test.ts",
-      "reason": "`MenuFilter.test.ts` tests what `FilterDropdownRoot.test.tsx` tests through the parts of the filter of Menu: the input, the clear button, the empty message, a group, the items that match, the highlight and the query."
+      "reason": "`MenuFilter.test.ts` tests what `FilterDropdownRoot.test.tsx` tests through the parts of the filter of Menu: the input, the clear button, the empty message, a group, the items that match, the highlight and the query. `MenuFilter.highlight.test.ts` tests that the input has `data-highlighted` again at each open."
+    },
+    {
+      "upstream": "packages/react/src/filter-dropdown/input/FilterDropdownInput.webkit.test.tsx",
+      "kind": "replaced",
+      "test": "packages/vue/src/menu/MenuFilter.highlight.test.ts",
+      "reason": "The case \"a key that gives the highlight back to the input moves the focus through the popup in WebKit, and keeps it in the other engines\" tests the filter of Menu. The filter of `Select` is a Base UI preview."
+    },
+    {
+      "upstream": "packages/react/src/filter-dropdown/utils/getFilterKeyAction.test.ts",
+      "kind": "replaced",
+      "test": "packages/vue/src/menu/MenuFilter.submenu.test.ts",
+      "reason": "The function chooses what a key does in the input. `MenuFilter.test.ts` tests a composition, Shift+Tab, Enter, Space, Home and End in a menu. `MenuFilter.submenu.test.ts` tests the arrow keys across the list at each place of the caret, in both text directions. `MenuFilter.highlight.test.ts` tests a horizontal list."
+    },
+    {
+      "upstream": "packages/react/src/filter-dropdown/utils/getFilterKeyAction.test.ts",
+      "describe": ["getFilterKeyAction"],
+      "title": "vertical without caret info (select): %s",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
     }
   ],
   "surfaceAdditions": [],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "47af3741b7893ce16ec7035a7ed4f755d618d39c",
+      "reason": "It changes only the internals of the parts of Base UI."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/filter-dropdown/clear/FilterDropdownClear.tsx",
@@ -77,6 +101,13 @@
       "witness": "packages/vue/src/menu/MenuFilter.test.ts"
     },
     {
+      "upstream": "packages/react/src/filter-dropdown/popup/useFilterDropdownPopup.ts",
+      "relation": "merged-into",
+      "destination": "packages/vue/src/menu/filter.ts",
+      "behavior": "A key or a pointer in the popup, out of the input, acts as it does from the input.",
+      "witness": "packages/vue/src/menu/MenuFilter.highlight.test.ts"
+    },
+    {
       "upstream": "packages/react/src/filter-dropdown/root/FilterDropdownRoot.tsx",
       "relation": "merged-into",
       "destination": "packages/vue/src/menu/filter.ts",
@@ -98,11 +129,32 @@
       "witness": "packages/vue/src/menu/MenuFilter.test.ts"
     },
     {
+      "upstream": "packages/react/src/filter-dropdown/root/useKeyboardOpenReset.ts",
+      "relation": "merged-into",
+      "destination": "packages/vue/src/menu/filter.ts",
+      "behavior": "An open by the parent highlights no item because of an older key.",
+      "witness": "packages/vue/src/menu/MenuFilter.highlight.test.ts"
+    },
+    {
       "upstream": "packages/react/src/filter-dropdown/store.ts",
       "relation": "merged-into",
       "destination": "packages/vue/src/menu/filter.ts",
       "behavior": "The filter of a menu: the query, the items that match by their text and hide, and the highlight.",
       "witness": "packages/vue/src/menu/MenuFilter.test.ts"
+    },
+    {
+      "upstream": "packages/react/src/filter-dropdown/utils/getFilterKeyAction.ts",
+      "relation": "merged-into",
+      "destination": "packages/vue/src/menu/filter.ts",
+      "behavior": "The caret, the query and the direction say if a key edits the query, moves the highlight, opens a submenu or closes the menu.",
+      "witness": "packages/vue/src/menu/MenuFilter.test.ts"
+    },
+    {
+      "upstream": "packages/react/src/filter-dropdown/utils/isTypingKey.ts",
+      "relation": "merged-into",
+      "destination": "packages/vue/src/menu/filter.ts",
+      "behavior": "A character on the trigger or on the list goes to the input.",
+      "witness": "packages/vue/src/menu/MenuFilter.parts.test.ts"
     },
     {
       "upstream": "packages/react/src/filter-dropdown/utils/refocusOwner.ts",

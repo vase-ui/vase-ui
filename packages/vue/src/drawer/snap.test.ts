@@ -49,6 +49,13 @@ describe('resolveSnapPoints', () => {
     ]);
   });
 
+  it('compares a height only with the later points that stay', () => {
+    expect(resolveSnapPoints([102, '101px', '100px'], sizes)).toEqual([
+      { value: 102, height: 102, offset: 198 },
+      { value: '100px', height: 100, offset: 200 },
+    ]);
+  });
+
   it('gives no point for an empty list, or before the popup and the viewport have a height', () => {
     expect(resolveSnapPoints([], sizes)).toEqual([]);
     expect(resolveSnapPoints(undefined, sizes)).toEqual([]);

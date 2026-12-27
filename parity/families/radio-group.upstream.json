@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/radio-group/**",
     "docs/src/app/(docs)/react/components/radio-group/**"
@@ -307,6 +307,27 @@
             "item removal"
           ],
           "title": "moves the tab stop to the checked radio when the highlighted radio is removed"
+        },
+        {
+          "describe": [
+            "<RadioGroup />",
+            "prop: value"
+          ],
+          "title": "moves the tab stop to the checked radio when the value changes from outside the group"
+        },
+        {
+          "describe": [
+            "<RadioGroup />",
+            "prop: value"
+          ],
+          "title": "moves the tab stop to a newly mounted checked radio that replaces the $name radio"
+        },
+        {
+          "describe": [
+            "<RadioGroup />",
+            "prop: value"
+          ],
+          "title": "keeps the tab stop on the focused radio when the value changes"
         },
         {
           "describe": [

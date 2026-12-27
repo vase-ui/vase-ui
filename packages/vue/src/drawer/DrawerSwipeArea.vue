@@ -3,7 +3,15 @@ import { computed, mergeProps, onScopeDispose, useAttrs, useId, watch } from 'vu
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { injectDrawer } from './root';
-import { along, axisOf, oppositeOf, opensAtRelease, toward, useSwipeTracker } from './swipe';
+import {
+  along,
+  axisOf,
+  isOnAxis,
+  oppositeOf,
+  opensAtRelease,
+  toward,
+  useSwipeTracker,
+} from './swipe';
 import type { DrawerSwipeAreaProps, DrawerSwipeAreaState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -80,9 +88,11 @@ function finish() {
 
 const enabled = computed(() => !props.disabled && (!root.open || tracker.swiping.value));
 
+// The `touch-action` of the area keeps its axis from each scroller around it, so no `claim` reads one
+// (test/measurements/drawer.test.ts).
 const tracker = useSwipeTracker({
   axis: () => axisOf(direction.value),
-  captureAtPress: true,
+  fromPress: true,
   press(event) {
     if (props.disabled || root.open) return false;
     // The focus stays where it was. WebKit still selects text, so the area has `user-select: none`
@@ -97,7 +107,7 @@ const tracker = useSwipeTracker({
   },
   move(x, y, event) {
     movement = along(direction.value, x, y);
-    if (!opened && movement >= 1) {
+    if (!opened && movement >= 1 && isOnAxis(axisOf(direction.value), x, y)) {
       opened = !root.request(true, 'swipe', event, element.value).isCanceled;
       if (opened && root.open) {
         drawer.setSwiping(true);

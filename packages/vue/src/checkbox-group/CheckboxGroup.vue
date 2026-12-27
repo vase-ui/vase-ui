@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, shallowReactive, useAttrs } from 'vue';
+import { computed, mergeProps, provide, shallowReactive, useAttrs, watch } from 'vue';
 import type { ChangeEventDetails } from '../common/changeEventDetails';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
@@ -35,9 +35,15 @@ const { value, setOwn, resetValue } = useModel<readonly string[]>(
   [...(props.modelValue ?? props.defaultValue ?? [])],
 );
 const checkboxes = shallowReactive<GroupCheckbox[]>([]);
-// The selection that a press on the parent gives back: the value after the last press on a
-// child, or the first value.
-let selection = value.value;
+// The checked children that a press on the parent checkbox gives back: the last ones that did not
+// come from such a press.
+let selection: string[] = [];
+// The last press on the parent checkbox: the checked children before it, the ones that it asked
+// for, and the ones that the parent component made of them.
+let lastPress: { from: string[]; asked: string[]; got?: string[] } | undefined;
+// The checked children that the last press on a child asked for, until the group has them. The
+// parent component can set them after a later press on the parent checkbox.
+let ofChild: string[] | undefined;
 // The last reset that the group followed. Each checkbox of the group tells the group a reset.
 let lastReset: Event | undefined;
 
@@ -68,11 +74,22 @@ const state = computed<CheckboxGroupState>(() => ({
   valid: field?.state.valid ?? null,
   filled: field?.state.filled ?? false,
 }));
+const checkedChildren = (values: readonly string[]) =>
+  values.filter((v) => childValues.value.includes(v));
 const parentChecked = computed(
   () => childValues.value.length > 0 && childValues.value.every((v) => value.value.includes(v)),
 );
 
 field?.watchValue(() => [[...value.value], value.value.length > 0]);
+
+watch(
+  () => checkedChildren(value.value),
+  (shown) => {
+    if (!sameValue(shown, ofChild)) return;
+    select(shown);
+    ofChild = undefined;
+  },
+);
 
 provide(checkboxGroupKey, {
   get value() {
@@ -98,9 +115,24 @@ provide(checkboxGroupKey, {
       return ids.join(' ') || undefined;
     },
   },
-  nextOfParent,
-  change,
-  onEdit: () => field?.onEdit(),
+  pressParent,
+  pressChild(child, checked) {
+    const others = value.value.filter((v: string) => v !== child);
+    const next = checked ? [...others, child] : others;
+    return {
+      checked,
+      change(details) {
+        if (!change(next, details)) return false;
+        lastPress = undefined;
+        ofChild = checkedChildren(next);
+        return true;
+      },
+    };
+  },
+  onEdit() {
+    if (lastPress) lastPress.got = checkedChildren(value.value);
+    field?.onEdit();
+  },
   onReset,
   addCheckbox(checkbox) {
     checkboxes.push(checkbox);
@@ -122,33 +154,49 @@ function elementProps() {
   );
 }
 
-function nextOfParent() {
+/** Keeps `shown` as the selection. All children and no child are no selection to give back. */
+function select(shown: string[]) {
+  selection = childValues.value.every((v) => shown.includes(v)) ? [] : shown;
+}
+
+function pressParent(indeterminate: boolean) {
   const current: readonly string[] = value.value;
+  const from = checkedChildren(current);
+  if (!lastPress || !(sameValue(from, lastPress.asked) || sameValue(from, lastPress.got)))
+    select(from);
   // A disabled child keeps its state.
   const keeps = (v: string) =>
     checkboxes.some((checkbox) => checkbox.value === v && checkbox.disabled);
-  const all = (v: string) => current.includes(v) || !keeps(v);
-  const none = (v: string) => current.includes(v) && keeps(v);
-  const given = (v: string) => (keeps(v) ? current.includes(v) : selection.includes(v));
-  const matches = (include: (v: string) => boolean) =>
-    childValues.value.every((v) => include(v) === current.includes(v));
-  const partial =
-    childValues.value.some((v) => selection.includes(v)) &&
-    !childValues.value.every((v) => selection.includes(v));
-  // A selection that changes nothing does not count.
-  const include = matches(all) ? none : matches(none) && partial && !matches(given) ? given : all;
-  // A value that is not in `allValues` stays.
-  const next = [
-    ...current.filter((v) => !childValues.value.includes(v) || include(v)),
-    ...childValues.value.filter((v) => include(v) && !current.includes(v)),
-  ];
-  return { value: next, checked: childValues.value.every((v) => next.includes(v)) };
+  const all = childValues.value.filter((v) => !keeps(v) || from.includes(v));
+  const none = from.filter(keeps);
+  const given = [...none, ...checkedChildren(selection).filter((v) => !keeps(v))];
+  // The group is at `target`, or the last press asked for it and the parent component made another
+  // value of it.
+  const isAt = (target: string[]) =>
+    sameValue(from, target) ||
+    (!!lastPress?.got &&
+      sameValue(lastPress.asked, target) &&
+      sameValue(lastPress.got, from) &&
+      !sameValue(lastPress.got, lastPress.from));
+  let next = all;
+  if (isAt(all)) next = none;
+  else if (isAt(none) && !indeterminate && !sameValue(given, none)) next = given;
+  return {
+    checked: childValues.value.every((v) => next.includes(v)),
+    change(details: ChangeEventDetails<'none'>) {
+      // A value that is not in `allValues` stays.
+      const others = current.filter((v) => !childValues.value.includes(v));
+      if (!change([...others, ...next], details)) return false;
+      if (indeterminate && next === all) select(from);
+      lastPress = { from, asked: next };
+      return true;
+    },
+  };
 }
 
-function change(next: string[], details: ChangeEventDetails<'none'>, byChild: boolean) {
+function change(next: string[], details: ChangeEventDetails<'none'>) {
   emit('valueChange', next, details);
   if (details.isCanceled) return false;
-  if (byChild) selection = next;
   setOwn(next);
   emit('update:modelValue', next);
   return true;
@@ -158,7 +206,8 @@ function onReset(event: Event) {
   if (event === lastReset) return;
   lastReset = event;
   const reset = [...resetValue(props.defaultValue ?? [])];
-  selection = reset;
+  lastPress = undefined;
+  ofChild = undefined;
   if (!sameValue(value.value, reset)) {
     setOwn(reset);
     emit('update:modelValue', [...reset]);

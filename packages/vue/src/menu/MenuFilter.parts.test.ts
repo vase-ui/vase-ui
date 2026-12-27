@@ -530,6 +530,19 @@ describe('the focus trap', () => {
 });
 
 describe('the list and the input', () => {
+  test('a press on the input of a submenu with no portal keeps its default', async () => {
+    const { trigger } = await mountTree({
+      entries: [submenu('Move', entries('Archive'), { portal: { disabled: true } })],
+    });
+    await openWithKey(trigger);
+    await userEvent.keyboard('{ArrowRight}');
+    await inSubmenu('Move');
+    expect(byTestId('list')).toContainElement(input('Move'));
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    input('Move')!.dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(false);
+  });
+
   test('a list that has the focus while the input does not keeps it', async () => {
     await mountTree({ root: { defaultOpen: true }, entries: entries('Rename') });
     await opened();

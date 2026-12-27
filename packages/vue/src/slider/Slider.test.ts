@@ -104,6 +104,21 @@ describe('the parts', () => {
     ]);
   });
 
+  test.each(['horizontal', 'vertical'])(
+    'in a %s slider, the box of the input is the box of its thumb, so a screen reader marks the thumb',
+    async (orientation) => {
+      for (const thumbAlignment of ['center', 'edge']) {
+        const { input, thumb } = await mountSlider({
+          root: { defaultValue: 30, orientation, thumbAlignment },
+        });
+        await settle();
+        const box = thumb().getBoundingClientRect().toJSON();
+        expect(box).toMatchObject({ width: 10, height: 10 });
+        expect(input().getBoundingClientRect().toJSON(), thumbAlignment).toEqual(box);
+      }
+    },
+  );
+
   test('autofocus of a thumb goes to its input', async () => {
     const { input, thumb } = await mountSlider({ thumbs: [{ autofocus: true }] });
     expect(input()).toHaveAttribute('autofocus');
@@ -777,7 +792,7 @@ describe('a part outside a root', () => {
     (part) => {
       const error = mountError(SliderPartAlone, { part });
       expect((error as Error).message).toBe(
-        `Vase UI: <Slider.${part}> must be inside <Slider.Root>. Without a root the part has no value to show or to change. Put the part inside <Slider.Root>.`,
+        `Vase UI error #62: <Slider.${part}> must be inside <Slider.Root>. Without a root the part has no value to show or to change. Put the part inside <Slider.Root>.`,
       );
       takeReportedMessages();
     },

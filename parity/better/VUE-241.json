@@ -1,0 +1,9 @@
+{
+  "id": "VUE-241",
+  "evidence": [
+    "https://www.w3.org/TR/pointerevents3/#the-touch-action-css-property",
+    "https://github.com/mui/base-ui/blob/37df60d928737a60a7068da7adf8e7513147ee25/packages/react/src/drawer/swipe-area/DrawerSwipeArea.test.tsx#L1703-L1827"
+  ],
+  "behavior": "A swipe on `Drawer.SwipeArea` opens the drawer at each place of a scroller around it, also where the scroller can still scroll with that swipe. The `touch-action` of the area keeps a drag on that axis from the browser, so a touch on the area does not scroll the scroller. In Base UI 1.10.0, the swipe opens the drawer only where the scroller can scroll no further with it. At each other place, it opens nothing and scrolls nothing.",
+  "dueWith": "packages/react/src/drawer/swipe-area/DrawerSwipeArea.tsx"
+}

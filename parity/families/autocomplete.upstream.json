@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/autocomplete/**",
     "docs/src/app/(docs)/react/components/autocomplete/**"
@@ -145,6 +145,13 @@
             "<Autocomplete.Root />",
             "keyboard interactions"
           ],
+          "title": "does not fill the input with the highlighted item on an Enter that commits IME text"
+        },
+        {
+          "describe": [
+            "<Autocomplete.Root />",
+            "keyboard interactions"
+          ],
           "title": "closes popup on Tab after selecting with Enter and typing again"
         },
         {
@@ -172,13 +179,19 @@
           "describe": [
             "<Autocomplete.Root />"
           ],
-          "title": "should handle browser autofill"
+          "title": "applies hidden-input autofill to the popup input value"
         },
         {
           "describe": [
             "<Autocomplete.Root />"
           ],
-          "title": "ignores hidden-input autofill when readOnly"
+          "title": "ignores hidden-input autofill when the visible input owns the form value"
+        },
+        {
+          "describe": [
+            "<Autocomplete.Root />"
+          ],
+          "title": "ignores hidden-input autofill when $name"
         },
         {
           "describe": [
@@ -208,12 +221,6 @@
           "describe": [
             "<Autocomplete.Root />"
           ],
-          "title": "ignores hidden-input autofill when disabled"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />"
-          ],
           "title": "should pass autoComplete to the visible input"
         },
         {
@@ -221,6 +228,41 @@
             "<Autocomplete.Root />"
           ],
           "title": "does not expose data-placeholder on Trigger or InputGroup"
+        },
+        {
+          "describe": [
+            "<Autocomplete.Root />",
+            "highlight when items change"
+          ],
+          "title": "preserves the typed input when a hovered item moves in $mode mode (keepHighlight=$keepHighlight)"
+        },
+        {
+          "describe": [
+            "<Autocomplete.Root />",
+            "highlight when items change"
+          ],
+          "title": "updates the $mode keyboard completion when a moved item changes its label"
+        },
+        {
+          "describe": [
+            "<Autocomplete.Root />",
+            "highlight when items change"
+          ],
+          "title": "accepts the first async result with $name"
+        },
+        {
+          "describe": [
+            "<Autocomplete.Root />",
+            "highlight when items change"
+          ],
+          "title": "resets a keyboard highlight when typing restarts autoHighlight under the same trimmed query"
+        },
+        {
+          "describe": [
+            "<Autocomplete.Root />",
+            "highlight when items change"
+          ],
+          "title": "$name when refreshed results reorder the matches"
         },
         {
           "describe": [
@@ -1776,9 +1818,14 @@
                 "name": "empty",
                 "optional": false,
                 "type": "boolean"
+              },
+              {
+                "name": "instant",
+                "optional": false,
+                "type": "'click' | 'dismiss' | undefined"
               }
             ],
-            "code": "type AutocompletePositionerState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    anchorHidden: boolean;\n    empty: boolean;\n};"
+            "code": "type AutocompletePositionerState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    anchorHidden: boolean;\n    empty: boolean;\n    instant: 'click' | 'dismiss' | undefined;\n};"
           },
           "actions": null,
           "changeEventReason": null,
@@ -1803,6 +1850,10 @@
             {
               "name": "data-empty",
               "type": null
+            },
+            {
+              "name": "data-instant",
+              "type": "'click' | 'dismiss'"
             },
             {
               "name": "data-side",
@@ -1899,9 +1950,14 @@
                 "name": "empty",
                 "optional": false,
                 "type": "boolean"
+              },
+              {
+                "name": "instant",
+                "optional": false,
+                "type": "'click' | 'dismiss' | undefined"
               }
             ],
-            "code": "type AutocompletePopupState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    anchorHidden: boolean;\n    transitionStatus: TransitionStatus;\n    empty: boolean;\n};"
+            "code": "type AutocompletePopupState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    anchorHidden: boolean;\n    transitionStatus: TransitionStatus;\n    empty: boolean;\n    instant: 'click' | 'dismiss' | undefined;\n};"
           },
           "actions": null,
           "changeEventReason": null,
@@ -1926,6 +1982,10 @@
             {
               "name": "data-empty",
               "type": null
+            },
+            {
+              "name": "data-instant",
+              "type": "'click' | 'dismiss'"
             },
             {
               "name": "data-side",
@@ -2744,7 +2804,7 @@
         },
         {
           "name": "AutocompletePopupDataAttributes",
-          "code": "declare namespace AutocompletePopupDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const side: 'data-side';\n    const align: 'data-align';\n    const anchorHidden: 'data-anchor-hidden';\n    const empty: 'data-empty';\n}",
+          "code": "declare namespace AutocompletePopupDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const side: 'data-side';\n    const align: 'data-align';\n    const anchorHidden: 'data-anchor-hidden';\n    const empty: 'data-empty';\n    const instant: 'data-instant';\n}",
           "constants": [
             {
               "name": "open",
@@ -2777,6 +2837,10 @@
             {
               "name": "empty",
               "value": "data-empty"
+            },
+            {
+              "name": "instant",
+              "value": "data-instant"
             }
           ]
         },
@@ -2808,7 +2872,7 @@
         },
         {
           "name": "AutocompletePositionerDataAttributes",
-          "code": "declare namespace AutocompletePositionerDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n    const empty: 'data-empty';\n}",
+          "code": "declare namespace AutocompletePositionerDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n    const empty: 'data-empty';\n    const instant: 'data-instant';\n}",
           "constants": [
             {
               "name": "open",
@@ -2833,6 +2897,10 @@
             {
               "name": "empty",
               "value": "data-empty"
+            },
+            {
+              "name": "instant",
+              "value": "data-instant"
             }
           ]
         },

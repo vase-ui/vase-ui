@@ -1,0 +1,9 @@
+{
+  "id": "VUE-246",
+  "evidence": [
+    "https://github.com/mui/base-ui/blob/37df60d928737a60a7068da7adf8e7513147ee25/packages/react/src/popover/root/PopoverRoot.test.tsx#L3707-L3754",
+    "https://html.spec.whatwg.org/multipage/interaction.html#close-requests-and-close-watchers"
+  ],
+  "behavior": "Escape closes one popup at a time, the one that opened last. So Escape in a popover closes a preview card that a hover opened in it, and the next Escape closes the popover. A tooltip in a popover does the same in both libraries. Base UI closes the popover and the preview card with one Escape.",
+  "dueWith": "packages/react/src/popover/root/PopoverRoot.tsx"
+}

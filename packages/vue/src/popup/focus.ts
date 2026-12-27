@@ -1,5 +1,6 @@
 import { nextTick, onScopeDispose, shallowRef, watch, watchPostEffect } from 'vue';
 import { addEventListener } from '../common/addEventListener';
+import { checkVisibility } from '../common/checkVisibility';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerDocument } from '../common/owner';
 import { activeElement } from '../common/shadowDom';
@@ -19,7 +20,12 @@ export type FocusTarget =
   | ((interaction: InteractionType) => HTMLElement | boolean | null | undefined | void);
 
 /** The element that had the focus before the open of each root. */
-const befores = new WeakMap<PopupRoot, Element | null>();
+const befores = new WeakMap<PopupRoot, HTMLElement | null>();
+
+/** The press on the trigger takes the focus from that element, which is then no target. */
+export function dropBefore(root: PopupRoot) {
+  befores.delete(root);
+}
 
 interface ReturnChain {
   readonly root: PopupRoot;
@@ -51,10 +57,11 @@ function resolve(
 /**
  * A focus by script takes the ring of the last key, also after a press whose `mousedown` the code
  * took over (`trigger.ts`), so a pointer needs `focusVisible: false`
- * (test/measurements/select.test.ts). Firefox shows the ring after a key only with
- * `focusVisible: true` (test/measurements/popup.test.ts). A field that takes text matches
- * `:focus-visible` at each focus, and `false` would hide its ring, so a pointer gives it nothing
- * (test/measurements/select.test.ts). A browser without the option ignores it.
+ * (test/measurements/select.test.ts). After a press, Firefox shows no ring at a focus from Escape,
+ * or from a later task than the key, without `focusVisible: true` (test/measurements/popup.test.ts).
+ * A field that takes text matches `:focus-visible` at each focus, and `false` would hide its ring,
+ * so a pointer gives it nothing (test/measurements/select.test.ts). A browser without the option
+ * ignores it.
  */
 export function focusAs(element: HTMLElement | null | undefined, input: InteractionType = '') {
   if (!element) return;
@@ -121,7 +128,6 @@ export function usePopupFocus(
     tabIntoPopup?: () => boolean;
   },
 ) {
-  let before: Element | null = null;
   // The element that had the focus at the open, for a child of the popup that takes the focus at
   // its mount, before `takeFocus`.
   let openedFrom: Element | null = null;
@@ -140,7 +146,7 @@ export function usePopupFocus(
   // After an open by code, the element that had the focus before comes before the trigger
   // (BUG-6037).
   function ownTargets() {
-    const own = [focusableTrigger(), before as HTMLElement | null];
+    const own = [focusableTrigger(), befores.get(root) ?? null];
     if (root.interaction === '') own.reverse();
     return own;
   }
@@ -187,7 +193,7 @@ export function usePopupFocus(
   function enter() {
     pending = null;
     const active = activeElement(ownerDocument(root.activeTrigger ?? root.popup));
-    openedFrom = active && root.popup?.contains(active) ? before : active;
+    openedFrom = active && root.popup?.contains(active) ? (befores.get(root) ?? null) : active;
     if (chain) {
       chain.closing = false;
       chain.returnsFocus = false;
@@ -311,8 +317,7 @@ export function usePopupFocus(
     const inside = !!active && (popup.contains(active) || isInPopup(layer, active));
     const origin = inside ? openedFrom : active;
     openedFrom = null;
-    before = origin === doc.body ? null : origin;
-    befores.set(root, before);
+    befores.set(root, origin === doc.body ? null : (origin as HTMLElement | null));
     took = true;
     const target = resolve(options.initialFocus(), root.interaction);
     // A child that mounted with the popup can already hold the focus; keep it (Base UI).
@@ -361,7 +366,7 @@ export function usePopupFocus(
       const current = activeElement(doc);
       let focused: Element | null = current && popup.contains(current) ? current : null;
       const restore = () => {
-        if (!focused || (focused.isConnected && focused.checkVisibility())) return;
+        if (!focused || (focused.isConnected && checkVisibility(focused))) return;
         const active = activeElement(doc);
         if (active && active !== doc.body) return;
         focused = null;
@@ -487,7 +492,7 @@ export function usePopupFocus(
         focusAs(place === 'before' ? last : first);
       } else if (place === 'before') {
         if (options.closeBefore) root.request(false, 'focus-out', event);
-        focusAs(options.beforeTarget?.() ?? focusableTrigger() ?? (before as HTMLElement | null));
+        focusAs(options.beforeTarget?.() ?? focusableTrigger() ?? befores.get(root));
       } else {
         // The root that the last sentinel closes, such as the menu of a submenu. With no trigger,
         // a menu gives the focus back to the element that had it before the open, as a context
@@ -495,7 +500,7 @@ export function usePopupFocus(
         // neither, the next Tab goes on in the order of the document.
         const exit = options.exit?.() ?? root;
         const trigger = exit.activeTrigger;
-        const earlier = exit === root ? before : (befores.get(exit) ?? null);
+        const earlier = befores.get(exit);
         const elements = [exit.popup, ...exit.portalElements, popup, ...root.portalElements];
         let next: Element | null | undefined;
         if (trigger) next = nextTabStop(trigger, elements);

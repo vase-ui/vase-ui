@@ -15,6 +15,7 @@ import { createChangeEventDetails } from '../common/changeEventDetails';
 import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
 import { f6Loops } from '../common/f6';
 import { useModel } from '../common/model';
+import { observeResize } from '../common/observeResize';
 import { warn } from '../common/warn';
 import { tabbable } from './tabbable';
 import {
@@ -722,25 +723,11 @@ watch(
   { immediate: true },
 );
 
-// Each new panel space changes the box of a panel or of the root. A measure during observer
-// delivery can resize panels or an observed ancestor and cause a ResizeObserver loop error
-// (test/measurements/resizable.test.ts, "a ResizeObserver callback that changes the size of the
-// items that it observes").
+// Each new panel space changes the box of a panel or of the root.
 watch(
   () => (mounted.value ? [element.value, ...panels.value.map((panel) => panel.element)] : []),
   (elements, _, onCleanup) => {
-    const [rootElement] = elements;
-    if (!rootElement) return;
-    let frame = 0;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => measure());
-    });
-    for (const observed of elements) if (observed) observer.observe(observed);
-    onCleanup(() => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    });
+    if (elements[0]) onCleanup(observeResize(elements, () => measure()));
   },
   { flush: 'post' },
 );

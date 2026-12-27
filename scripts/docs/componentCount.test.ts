@@ -7,11 +7,13 @@ import { countComponents } from './components.ts';
 const { upstream, families, problems } = readParityFiles(REPOSITORY_ROOT, { readExtracts: false });
 assert.ok(upstream, problems.join('\n'));
 const count = upstream.components.length;
-const claim = `All ${count} Base UI components`;
+const claim = `All ${count} stable Base UI components`;
 
 /** Each count of Base UI components that the text gives. */
 function countsIn(text: string): number[] {
-  return [...text.matchAll(/(\d+) Base UI components/g)].map(([, value]) => Number(value));
+  return [...text.matchAll(/(\d+) (?:stable )?Base UI components/g)].map(([, value]) =>
+    Number(value),
+  );
 }
 
 const features: Features = JSON.parse(

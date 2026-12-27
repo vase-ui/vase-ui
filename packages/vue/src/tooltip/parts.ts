@@ -86,6 +86,7 @@ export namespace Portal {
  * @selector `[data-side]` The side of the anchor that the popup is on: `top`, `bottom`, `left` or `right`, or `inline-start` or `inline-end` for a logical `side` prop.
  * @selector `[data-align]` The alignment of the popup on its side: `start`, `center` or `end`.
  * @selector `[data-anchor-hidden]` The anchor is out of view.
+ * @selector `[data-instant]` An animation must not run, with the values of the popup, or `tracking-cursor` while the popup follows the pointer.
  * @cssVariable `--anchor-width` The width of the anchor, in pixels.
  * @cssVariable `--anchor-height` The height of the anchor, in pixels.
  * @cssVariable `--available-width` The width that the popup can have before it goes over the edge of the collision boundary.

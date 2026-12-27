@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { useTemplateRef, type PropType } from 'vue';
 import { ContextMenu } from '../../src/context-menu';
+import { Menu } from '../../src/menu';
 
 type Props = Record<string, unknown>;
 
 // A trigger of 300 by 200 px at the top left of the view, with an input before it. With `inner`, a
-// second context menu has its trigger in the first one.
+// second context menu has its trigger in the first one. With `menu`, a menu with a button does.
 defineProps({
   root: Object as PropType<Props>,
   trigger: Object as PropType<Props>,
@@ -14,6 +15,7 @@ defineProps({
   backdrop: Object as PropType<Props>,
   portal: Object as PropType<Props>,
   inner: Object as PropType<Props>,
+  menu: Object as PropType<Props>,
   /** The parts that a test removes: `trigger`. */
   shown: { type: Object as PropType<{ trigger?: boolean }>, default: () => ({}) },
   /** The props of the submenu trigger. */
@@ -55,6 +57,16 @@ defineExpose({ root: rootPart, trigger: triggerPart, positioner: positionerPart 
           </ContextMenu.Positioner>
         </ContextMenu.Portal>
       </ContextMenu.Root>
+      <Menu.Root v-if="menu" v-bind="menu">
+        <Menu.Trigger data-testid="menu-trigger">Menu</Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner>
+            <Menu.Popup data-testid="menu-popup">
+              <Menu.Item data-key="menu-a">Menu a</Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
     </ContextMenu.Trigger>
     <ContextMenu.Portal v-bind="portal">
       <ContextMenu.Backdrop v-if="backdrop" data-testid="backdrop" v-bind="backdrop" />

@@ -12,23 +12,27 @@ import {
 } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { createError } from '../common/createError';
+import { firstId } from '../common/id';
 import { useModel } from '../common/model';
 import type { FieldForControl } from '../field/control';
 import { compareItemEquality, defaultItemEquality, removeItem } from '../common/itemEquality';
+import { ownerDocument } from '../common/owner';
 import { stringifyAsValue } from '../common/resolveValueLabel';
-import { useList, type List, type ListItem } from '../list/list';
+import { activeElement } from '../common/shadowDom';
+import { useList, type HighlightReason, type List, type ListItem } from '../list/list';
 import { listNameFromControl } from '../list/name';
 import { useTypeahead } from '../list/typeahead';
 import { usePopupFocus } from '../popup/focus';
 import { isInPopup, useLayer, type Layer } from '../popup/layer';
 import type { Align, Side, usePlacement } from '../popup/placement';
 import { usePopupPress } from '../popup/press';
-import { usePopupRoot, type PopupRoot } from '../popup/root';
+import { pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import { useScrollLock } from '../popup/useScrollLock';
 import type {
   SelectItems,
   SelectRootChangeEventDetails,
   SelectRootChangeEventReason,
+  SelectRootHighlightEventDetails,
   SelectRootOpenChangeEventDetails,
   SelectRootProps,
 } from './types';
@@ -92,7 +96,7 @@ export interface SelectContext {
   change(value: unknown, reason: SelectRootChangeEventReason, event: Event): boolean;
   /** The content stays in the DOM from now on. */
   keep(): void;
-  addLabel(label: { readonly id: string }): () => void;
+  addLabel(label: { readonly id: string | undefined }): () => void;
   addTriggerName(attrs: Record<string, unknown>): () => void;
   listName(attrs: Record<string, unknown>): { 'aria-labelledby'?: string; 'aria-label'?: string };
   /** The first item of the value, in the order of the document, shown or not. */
@@ -103,6 +107,7 @@ const selectKey: InjectionKey<SelectContext> = Symbol(
   process.env.NODE_ENV !== 'production' ? 'select root' : undefined,
 );
 const NO_VALUES: readonly unknown[] = Object.freeze([]);
+const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
 
 // A touch open locks the page only when the popup covers the view (as Popover).
 const FULL_WIDTH_TOLERANCE = 20;
@@ -125,6 +130,7 @@ export function useSelectRoot(
     (event: 'update:modelValue', value: any): void;
     (event: 'openChange', open: boolean, details: SelectRootOpenChangeEventDetails): void;
     (event: 'update:open', open: boolean): void;
+    (event: 'itemHighlighted', value: any, details: SelectRootHighlightEventDetails): void;
   },
 ) {
   const { field } = options;
@@ -165,6 +171,7 @@ export function useSelectRoot(
     },
     emitOpen: (open) => emit('update:open', open),
     emitTriggerId: () => {},
+    instantOf: pressPopupInstant,
   });
 
   const kept = shallowRef(false);
@@ -188,7 +195,7 @@ export function useSelectRoot(
   const arrows = shallowRef(0);
   const itemValues = shallowReactive(new Map<Element, unknown>());
   const itemTexts = shallowReactive(new Map<Element, HTMLElement>());
-  const labels = shallowReactive<{ readonly id: string }[]>([]);
+  const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
   const triggerNames = shallowReactive<Record<string, unknown>[]>([]);
   const container = () => listElement.value ?? root.popup;
 
@@ -226,7 +233,29 @@ export function useSelectRoot(
     container,
     interaction: () => root.interaction,
     hover: () => props.highlightItemOnHover,
+    onHighlight: (_, reason, event) => reportHighlight(reason, event),
   });
+
+  // The popup keeps its highlight while it leaves. An open with the same highlight reports it again.
+  let reported: ListItem | null = null;
+  function reportHighlight(reason: HighlightReason, event?: Event) {
+    const item = root.open ? list.highlighted : null;
+    if (item === reported) return;
+    reported = item;
+    const index = item ? list.items({ hidden: true }).indexOf(item) : -1;
+    emit('itemHighlighted', item ? itemValues.get(item.element) : undefined, {
+      reason,
+      event,
+      index,
+    });
+  }
+  watch(
+    () => root.open,
+    (open) => {
+      if (!open) reportHighlight('none');
+    },
+    { flush: 'post' },
+  );
 
   const selectedItem = () =>
     list.items({ hidden: true }).find((item) => isSelected(itemValues.get(item.element)));
@@ -251,6 +280,7 @@ export function useSelectRoot(
       }
       openKey = undefined;
       list.highlight(target ?? null, 'none');
+      reportHighlight('none');
       return target ? false : container();
     },
     finalFocus: () => root.popupFocus?.finalFocus,
@@ -264,7 +294,7 @@ export function useSelectRoot(
     current: () => (root.open ? list.highlighted : (selectedItem() ?? null)),
     onMatch(item, event) {
       const itemValue = itemValues.get(item.element);
-      if (root.open) list.highlight(item, 'keyboard');
+      if (root.open) list.highlight(item, 'keyboard', event);
       else if (!equal(itemValue, value.value)) change(itemValue, 'none', event);
     },
     get hidden() {
@@ -318,25 +348,46 @@ export function useSelectRoot(
     if (!multiple.value) root.request(false, 'item-press', event);
   }
 
-  // An item that leaves changes the value, as an option of a native select that leaves. A list that
-  // mounts for the first time changes nothing. The user did not edit the value, so the field keeps
-  // its errors.
-  let listMounted = false;
+  // An item that leaves changes the value, as an option of a native select that leaves. The user did
+  // not edit the value, so the field keeps its errors. This reads `itemValues` and not the list: a
+  // new element is in it at its render, and in the list only after this watcher.
+  const elementsOfObjects = new WeakMap<object, Element>();
   watch(
-    () => list.items({ hidden: true }).map((item) => itemValues.get(item.element)),
-    (present) => {
-      if (!listMounted) {
-        listMounted = present.length > 0;
-        return;
+    () => new Map(itemValues),
+    (present, previous) => {
+      const hasItem = (items: Map<Element, unknown>, each: unknown) =>
+        [...items.values()].some((itemValue) => equal(itemValue, each));
+      for (const [element, itemValue] of present) {
+        if (isObject(itemValue)) elementsOfObjects.set(itemValue, element);
       }
-      const has = (each: unknown) => present.some((itemValue) => equal(itemValue, each));
+      const left = (each: unknown) => {
+        if (hasItem(present, each)) return false;
+        // A refetch gives an item a new object. With no `isItemEqualToValue`, only the element tells
+        // that it is the same item.
+        const element =
+          isObject(each) && !props.isItemEqualToValue ? elementsOfObjects.get(each) : undefined;
+        return element ? previous.has(element) && !present.has(element) : hasItem(previous, each);
+      };
       const event = new Event('vase-ui');
       if (multiple.value) {
-        const next = values.value.filter(has);
+        const next = values.value.filter((each) => !left(each));
         if (next.length !== values.value.length) change(next, 'none', event, false);
-      } else if (value.value != null && !has(value.value)) {
-        change(firstValue != null && has(firstValue) ? firstValue : null, 'none', event, false);
+      } else if (value.value != null && left(value.value)) {
+        const first = firstValue != null && hasItem(present, firstValue) ? firstValue : null;
+        change(first, 'none', event, false);
       }
+    },
+    { flush: 'post' },
+  );
+
+  // In an open list, the item that comes to a value with no item gets the highlight, as at the open.
+  // A focus outside the popup stays there.
+  watch(
+    [selectedItem, value],
+    ([item, current], [earlier, before]) => {
+      if (!item || earlier || current !== before) return;
+      const { popup } = root;
+      if (popup?.contains(activeElement(ownerDocument(popup)))) list.highlight(item, 'none');
     },
     { flush: 'post' },
   );
@@ -385,7 +436,7 @@ export function useSelectRoot(
       return options.triggerId();
     },
     get labelId() {
-      return labels[0]?.id;
+      return firstId(labels);
     },
     get kept() {
       return kept.value;
@@ -430,7 +481,7 @@ export function useSelectRoot(
       return listNameFromControl(
         attrs,
         triggerNames.at(-1),
-        field?.labelId ?? labels[0]?.id,
+        field?.labelId ?? firstId(labels),
         field?.hasLabel ? field.labelId : undefined,
       );
     },
@@ -505,5 +556,5 @@ export const selectItemKey: InjectionKey<Readonly<Ref<HTMLElement | null>>> = Sy
 
 /** What `Select.Group` gives to its label. */
 export const selectGroupKey: InjectionKey<{
-  addLabel(label: { readonly id: string }): () => void;
+  addLabel(label: { readonly id: string | undefined }): () => void;
 }> = Symbol(process.env.NODE_ENV !== 'production' ? 'select group' : undefined);

@@ -1,5 +1,6 @@
 import { computed, onBeforeUpdate, shallowRef, useSlots, watch, type Ref } from 'vue';
 import { isHTMLElement } from '@floating-ui/utils/dom';
+import { checkVisibility } from '../common/checkVisibility';
 import { closest } from '../common/shadowDom';
 import type { ToastLabel } from './types';
 
@@ -98,7 +99,7 @@ function readRun(label: Element, visited: Set<Element>, reference?: Element): st
     }
 
     const svg = tag === 'svg' || tag === 'text';
-    if (!visible || svg || (direct && !element.checkVisibility({ visibilityProperty: true }))) {
+    if (!visible || svg || (direct && !checkVisibility(element, { visibilityProperty: true }))) {
       split = true;
     }
     if (element !== label && display.startsWith('inline-') && isHTMLElement(element)) {
@@ -119,8 +120,10 @@ function readRun(label: Element, visited: Set<Element>, reference?: Element): st
 
   // innerText includes aria-hidden text and joins adjacent inline boxes (test/measurements/toast.test.ts).
   const source = read(label);
-  if (split || !isHTMLElement(label)) return source;
-  let text = label.innerText;
+  if (split) return source;
+  // An SVG element has no `innerText`, and jsdom has none.
+  let { innerText: text } = label as Partial<HTMLElement>;
+  if (text === undefined) return source;
   let start = 0;
   let seen = 0;
   for (const { box, before } of boxes) {
@@ -142,7 +145,7 @@ function renderedText(label: HTMLElement): string {
   if (closest(label, hidden)) return '';
   let box = label;
   while (box.parentElement && getComputedStyle(box).display === 'contents') box = box.parentElement;
-  if (!box.checkVisibility()) return '';
+  if (!checkVisibility(box)) return '';
   return readRun(label, new Set()).replace(/\s+/g, ' ').trim();
 }
 

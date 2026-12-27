@@ -21,7 +21,7 @@ describe('without Temporal', () => {
       assertTemporal('Calendar.Root');
     }).toThrow(
       new Error(
-        'Vase UI: <Calendar.Root> needs the global `Temporal`, and this JavaScript engine does not have it. ' +
+        'Vase UI error #19: <Calendar.Root> needs the global `Temporal`, and this JavaScript engine does not have it. ' +
           'The part cannot make or compare a date without it. ' +
           'Load a Temporal polyfill, such as `temporal-polyfill/global`, before the app mounts.',
       ),

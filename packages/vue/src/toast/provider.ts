@@ -14,7 +14,9 @@ import {
   type InjectionKey,
   type Ref,
 } from 'vue';
+import { addEventListener } from '../common/addEventListener';
 import { createError } from '../common/createError';
+import { mergeCleanups } from '../common/mergeCleanups';
 import { activeElement, contains, parentElementOrShadowRoot } from '../common/shadowDom';
 import { focusAs } from '../popup/focus';
 import { shadowRootsOf, toastElements, toastPortalMoved } from '../popup/layer';
@@ -153,6 +155,12 @@ export function useToastProvider(
   let windowFocused = true;
   let hidden = false;
   let mounted = false;
+  /**
+   * The last input of the user was a key, not a press. `:focus-visible` does not tell the two apart:
+   * in WebKit on macOS, a press on a button keeps the keyboard focus on the root
+   * (test/measurements/toast.test.ts).
+   */
+  let lastInputIsKey = true;
   const viewport = shallowRef<ToastViewportOfProvider | null>(null);
   const roots = shallowReactive(new Set<ToastRoot>());
   const timers = new Map<string, Timer>();
@@ -220,7 +228,7 @@ export function useToastProvider(
     timer.start = Date.now();
     timer.handle = setTimeout(() => {
       timers.delete(id);
-      close(id);
+      close(id, false);
     }, timer.remaining);
   }
 
@@ -292,7 +300,7 @@ export function useToastProvider(
     }
   }
 
-  function close(id?: string) {
+  function close(id?: string, byKey = lastInputIsKey) {
     const before = current;
     const closing = id === undefined ? before : before.filter((toast) => toast.id === id);
     const [first] = closing;
@@ -319,26 +327,25 @@ export function useToastProvider(
     if (!current.length && region && contains(region, activeElement(region.ownerDocument))) {
       viewport.value?.returnFocus();
     } else {
-      moveFocus(element, id === undefined ? null : before.slice(index + 1));
+      moveFocus(element, id !== undefined && byKey ? before.slice(index + 1) : null);
     }
   }
 
   /**
-   * Moves a focus of the keyboard out of the closed toast: to the next older toast that is not
-   * inert, else to the next newer one, else out of the viewport, to the element that had the focus
-   * before. A close of each toast moves it there.
+   * Moves the focus out of the closed toast. After a close by a key, it goes to the next older toast
+   * that is not inert, else to the next newer one. With no such toast, and with `older` `null`, it
+   * goes out of the viewport, to the element that had the focus before.
    */
   function moveFocus(closed: Element | null | undefined, older: readonly ToastObject[] | null) {
     const active = closed && activeElement(closed.ownerDocument);
-    if (!closed || !active || !contains(closed, active) || !active.matches(':focus-visible'))
-      return;
+    if (!closed || !active || !contains(closed, active)) return;
     const olderIds = new Set(older?.map((toast) => toast.id));
     const newer = current.filter((toast) => !olderIds.has(toast.id)).reverse();
-    const next = older
-      ? [...current.filter((toast) => olderIds.has(toast.id)), ...newer]
-          .map((toast) => rootElement(toast.id))
-          .find((element) => element && !element.inert)
-      : null;
+    const next =
+      older &&
+      [...current.filter((toast) => olderIds.has(toast.id)), ...newer]
+        .map((toast) => rootElement(toast.id))
+        .find((element) => element && !element.inert);
     if (next) next.focus();
     else viewport.value?.returnFocus();
   }
@@ -434,6 +441,21 @@ export function useToastProvider(
     syncTimers();
   }
 
+  function trackInput(doc: Document) {
+    return mergeCleanups(
+      addEventListener(doc, 'pointerdown', () => (lastInputIsKey = false), true),
+      addEventListener(
+        doc,
+        'keydown',
+        (event) => {
+          // A copy of the text or a change of the window is no use of the toast with a key.
+          if (!event.ctrlKey && !event.metaKey) lastInputIsKey = true;
+        },
+        true,
+      ),
+    );
+  }
+
   function onManagerEvent({ action, options }: ToastManagerEvent) {
     // The manager waits for the promise of each provider.
     if (action === 'promise') void promise(options.promise, options);
@@ -511,7 +533,8 @@ export function useToastProvider(
     },
     add,
     update,
-    close,
+    // A caller can give more arguments, as in `ids.forEach(close)`.
+    close: (id) => close(id),
     promise,
     place: (id) => places.value.get(id) ?? { index: -1, offsetY: 0 },
     setHeight(id, height) {
@@ -537,7 +560,9 @@ export function useToastProvider(
     },
     setViewport(next) {
       viewport.value = next;
+      const stop = next.element && trackInput(next.element.ownerDocument);
       return () => {
+        stop?.();
         if (viewport.value !== next) return;
         viewport.value = null;
         batches.clear();

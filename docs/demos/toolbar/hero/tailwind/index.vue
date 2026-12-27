@@ -66,7 +66,7 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
         </template>
       </Toolbar.Button>
       <Select.Portal>
-        <Select.Positioner class="z-10 outline-none select-none" :side-offset="4">
+        <Select.Positioner class="z-10 outline-none" :side-offset="4">
           <Transition :enter-from-class="popupHiddenClass" :leave-to-class="popupHiddenClass">
             <Select.Popup
               class="group max-h-[var(--available-height)] min-w-[var(--anchor-width)] origin-[var(--transform-origin)] overflow-y-auto border border-neutral-950 bg-white bg-clip-padding text-neutral-950 shadow-[0.25rem_0.25rem_0] shadow-black/12 outline-none transition-[scale,opacity] duration-100 ease-out data-[side=none]:min-w-[calc(var(--anchor-width)+1.75rem)] data-[side=none]:translate-y-px data-[side=none]:scale-100 data-[side=none]:opacity-100 data-[side=none]:transition-none dark:border-white dark:bg-neutral-950 dark:text-white dark:shadow-none"

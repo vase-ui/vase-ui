@@ -23,11 +23,12 @@ async function mountGroup(props: {
   field?: Record<string, unknown>;
   form?: Record<string, unknown>;
 }) {
-  const { root, exposed } = mount(RadioChoices, props);
+  const { root, exposed, unmount } = mount(RadioChoices, props);
   await nextTick();
   return {
     root,
     exposed,
+    unmount,
     group: root.querySelector<HTMLElement>('[role=radiogroup]')!,
     radio: (key: string) => root.querySelector<HTMLInputElement>(`#${key}`)!,
     checked: () => root.querySelector<HTMLInputElement>('input:checked')?.id ?? null,
@@ -211,6 +212,31 @@ describe('the keyboard', () => {
     },
   );
 
+  test.each(['display: none', 'visibility: hidden'])(
+    'the arrow keys skip a radio with `%s`, in each direction and across each end, and never select it',
+    async (style) => {
+      const log: string[] = [];
+      const { radio, checked, focused } = await mountGroup({
+        group: groupModel(log, 'b'),
+        items: ['a', 'b', 'c', 'd', 'e'].map((key) => ({
+          key,
+          attrs: 'ace'.includes(key) ? { style } : {},
+        })),
+      });
+      radio('b').focus();
+      const steps: string[] = [];
+      for (const key of ['{ArrowDown}', '{ArrowDown}', '{ArrowUp}', '{ArrowUp}']) {
+        await userEvent.keyboard(key);
+        await nextTick();
+        steps.push(`${focused()}:${checked()}`);
+      }
+      expect(steps).toEqual(['d:d', 'b:b', 'd:d', 'b:b']);
+      expect(log.filter((entry) => entry.startsWith('valueChange'))).toEqual(
+        ['d', 'b', 'd', 'b'].map((value) => `valueChange ${value}`),
+      );
+    },
+  );
+
   test('with Shift, an arrow key moves the focus and selects, as with no modifier', async () => {
     const { radio, checked, focused } = await mountGroup({ items: choices('ssd', 'hdd') });
     radio('ssd').focus();
@@ -269,6 +295,7 @@ describe('the keyboard', () => {
     expect(focused()).toBe('a');
     items.unshift({ key: 'z' });
     await settle();
+    root.querySelector<HTMLElement>('#before')!.focus();
     radio('c').click();
     await settle();
     expect(stops()).toEqual(['c']);
@@ -276,6 +303,85 @@ describe('the keyboard', () => {
     await settle();
     expect(stops()).toEqual([]);
   });
+
+  test('the tab stop goes to the radio of a new modelValue, also to a radio that mounts with it', async () => {
+    const group = groupModel([], 'a');
+    const items = reactive<Item[]>(choices('a', 'c'));
+    const { root, focused } = await mountGroup({ group, items });
+    const tabIn = async () => {
+      root.querySelector<HTMLElement>('#before')!.focus();
+      await userEvent.keyboard('{Tab}');
+      return focused();
+    };
+    group.modelValue = 'c';
+    await settle();
+    expect(await tabIn()).toBe('c');
+    group.modelValue = 'b';
+    items.splice(1, 1, { key: 'b' });
+    await settle();
+    expect(await tabIn()).toBe('b');
+  });
+
+  test.each([
+    { place: 'first', from: ['a', 'c'], to: ['b', 'c'] },
+    { place: 'last', from: ['c', 'a'], to: ['c', 'b'] },
+  ])(
+    'the tab stop goes to a checked radio that mounts in place of the $place radio',
+    async ({ from, to }) => {
+      const group = groupModel([], 'a');
+      const items = reactive<Item[]>(choices(...from));
+      const { root, focused } = await mountGroup({ group, items });
+      items.splice(0, items.length, ...choices(...to));
+      group.modelValue = 'b';
+      await settle();
+      root.querySelector<HTMLElement>('#before')!.focus();
+      await userEvent.keyboard('{Tab}');
+      expect(focused()).toBe('b');
+    },
+  );
+
+  test('the tab stop follows the radios that become enabled or disabled', async () => {
+    const items = reactive<Item[]>(['a', 'b'].map((key) => ({ key, attrs: { disabled: true } })));
+    const { root, focused } = await mountGroup({ group: { defaultValue: 'b' }, items });
+    for (const [enabled, stop] of [
+      ['a', 'a'],
+      ['ab', 'b'],
+      ['a', 'a'],
+    ] as const) {
+      for (const item of items) item.attrs = { disabled: !enabled.includes(item.key) };
+      await settle();
+      root.querySelector<HTMLElement>('#before')!.focus();
+      await userEvent.keyboard('{Tab}');
+      expect(focused(), enabled).toBe(stop);
+      await userEvent.keyboard('{Tab}');
+      expect(focused(), enabled).toBe('after');
+    }
+  });
+
+  test.each([{ name: 'storage' }, {}])(
+    'a Tab key from a focused radio leaves the group after a new modelValue (%o)',
+    async (props) => {
+      for (const [from, to] of [
+        ['b', 'a'],
+        ['a', 'b'],
+      ]) {
+        const group = Object.assign(groupModel([], from), props);
+        const { radio, focused, unmount } = await mountGroup({
+          group,
+          items: choices('a', 'b'),
+        });
+        radio(from!).focus();
+        group.modelValue = to;
+        await settle();
+        await userEvent.keyboard('{Tab}');
+        expect(focused()).toBe('after');
+        radio(from!).focus();
+        await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+        expect(focused()).toBe('before');
+        unmount();
+      }
+    },
+  );
 
   test('while the checked radio is disabled, the first enabled radio is the tab stop, and the checked radio has no name', async () => {
     const { root, radio, focused } = await mountGroup({
@@ -295,6 +401,38 @@ describe('the keyboard', () => {
     expect(focused()).toBe('after');
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     expect(focused()).toBe('a');
+  });
+
+  // A native group does the same (test/measurements/radio.test.ts).
+  test.each([
+    { name: 'no radio is checked and CSS hides the first one', group: {}, hidden: 'a', stop: 'b' },
+    { name: 'CSS hides the checked radio', group: { defaultValue: 'b' }, hidden: 'b', stop: 'a' },
+    {
+      name: 'CSS hides the checked radio in a hidden group',
+      group: { defaultValue: 'b', hidden: true },
+      hidden: 'b',
+      stop: 'a',
+    },
+    {
+      name: 'CSS hides the group and no radio of its own',
+      group: { defaultValue: 'b', hidden: true },
+      hidden: undefined,
+      stop: 'b',
+    },
+  ])('while $name, the tab stop is $stop', async ({ group, hidden, stop }) => {
+    const { root, radio, focused } = await mountGroup({
+      group,
+      items: ['a', 'b', 'c'].map((key) => ({
+        key,
+        attrs: key === hidden ? { style: 'display: none' } : {},
+      })),
+    });
+    const stops = ['a', 'b', 'c'].filter((key) => !radio(key).hasAttribute('tabindex'));
+    expect(stops).toEqual([stop]);
+    if ('hidden' in group) return;
+    root.querySelector<HTMLElement>('#before')!.focus();
+    await userEvent.keyboard('{Tab}');
+    expect(focused()).toBe(stop);
   });
 
   test('a required group whose checked radio is disabled passes the native check, as with native radios', async () => {

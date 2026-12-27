@@ -3,7 +3,7 @@
     "packages/react/src/switch/**",
     "docs/src/app/(docs)/react/components/switch/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/switch/index.parts.ts",

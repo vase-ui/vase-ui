@@ -65,7 +65,7 @@ export type LayerRules = Omit<Layer, 'root'>;
 export const toastElements = shallowReactive(new Set<Element>());
 // A portal can move without a change to the set of regions.
 export const toastPortalMoved = shallowRef<void>();
-export const LIVE = '[aria-live]:not([aria-live="off"]), [role="alert"]';
+export const LIVE = '[aria-live]:not([aria-live="off" i]), [role="alert"]';
 
 interface Entry {
   readonly layer: Layer;
@@ -498,8 +498,9 @@ function onPointerup(event: PointerEvent) {
     return;
   }
   pressing = false;
-  // A press on a scrollbar sends no `click` (test/measurements/popup.test.ts).
-  const outside = outsideEntries(event);
+  // A press on a scrollbar sends no `click` (test/measurements/popup.test.ts). A press that the
+  // browser cancels has no release.
+  const outside = event.type === 'pointerup' ? outsideEntries(event) : [];
   for (const entry of stack) {
     if (entry.pressOutside !== undefined) entry.releaseOutside = outside.includes(entry);
   }

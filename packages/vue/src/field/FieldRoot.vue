@@ -15,6 +15,7 @@ import {
   watch,
 } from 'vue';
 import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import { firstId } from '../common/id';
 import { sameValue } from '../common/values';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { formKey, type FormField } from '../form/field';
@@ -88,7 +89,9 @@ const { element, setElement } = useElement<HTMLDivElement>();
 
 // A swap of controls removes the old one before the new one registers.
 const control = shallowRef<FieldControl>();
-const describers = shallowReactive<{ readonly id: string; readonly shown: boolean }[]>([]);
+const describers = shallowReactive<{ readonly id: string | undefined; readonly shown: boolean }[]>(
+  [],
+);
 const labels = shallowReactive<FieldLabel[]>([]);
 const { givenControlId, setGivenId } = usePendingControlId(labels, controlId);
 
@@ -216,7 +219,7 @@ provide(fieldKey, {
     triggerRef(control);
   },
   get labelId() {
-    return labels[0]?.id;
+    return firstId(labels);
   },
   get labelledBy() {
     if (!labelable.value) return undefined;

@@ -12,6 +12,7 @@ import {
 import { clamp } from '../common/clamp';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { getNumberFormat } from '../common/formatNumber';
+import { firstId } from '../common/id';
 import { visuallyHidden } from '../common/visuallyHidden';
 import { useLocale } from '../locale-provider/part';
 import { progressKey, statusAttributes } from './root';
@@ -33,7 +34,7 @@ const attrs = useAttrs();
 const labelId = useId();
 const { element, setElement } = useElement<HTMLDivElement>();
 const textLocale = useLocale(() => props.locale);
-const labels = shallowReactive<{ readonly id: string }[]>([]);
+const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
 const mounted = shallowRef(false);
 onMounted(() => (mounted.value = true));
 
@@ -95,7 +96,7 @@ function percentOf(value: number) {
 function labelledBy() {
   // An `aria-labelledby` of the developer wins in the merge.
   if (attrs['aria-label'] != null) return undefined;
-  return labels[0]?.id ?? (mounted.value ? undefined : labelId);
+  return firstId(labels) ?? (mounted.value ? undefined : labelId);
 }
 
 function elementProps() {

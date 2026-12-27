@@ -3,7 +3,7 @@
     "packages/react/src/context-menu/**",
     "docs/src/app/(docs)/react/components/context-menu/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/context-menu/positioner/ContextMenuPositionerCssVars.ts",
@@ -30,13 +30,13 @@
       "upstream": "packages/react/src/context-menu/root/ContextMenuRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/context-menu/ContextMenu.test.ts",
-      "reason": "`ContextMenu.test.ts` tests the root: the open at the pointer, the release of the drag on an item and outside before and after 500 ms, the focus back to the element that had it, Tab and Shift+Tab, a disabled root and a submenu at the inline end of its trigger."
+      "reason": "`ContextMenu.test.ts` tests the root: the open at the pointer, the release of the drag on an item and outside before and after 500 ms, the focus back to the element that had it, Tab and Shift+Tab, a disabled root, a submenu at the inline end of its trigger, and the arrow key that closes only a submenu."
     },
     {
       "upstream": "packages/react/src/context-menu/trigger/ContextMenuTrigger.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/context-menu/ContextMenu.test.ts",
-      "reason": "`ContextMenu.test.ts` tests the trigger: the open at a right press, its attributes, the native menu that it stops, a second right press in the open menu and in the leave of a backdrop, a long press of a touch and of a pen, and a trigger in a trigger."
+      "reason": "`ContextMenu.test.ts` tests the trigger: the open at a right press, its attributes, the native menu that it stops, a second right press in the open menu and in the leave of a backdrop, a long press of a touch and of a pen, a trigger in a trigger, and a menu in a trigger."
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/context-menu/types.md",
@@ -192,6 +192,12 @@
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/context-menu/types.md",
+      "entry": "ContextMenuRadioGroupDataAttributes",
+      "kind": "not-applicable",
+      "reason": "The parts write the attribute and variable names that the API reference lists, and CSS selects them as text. The family has no namespace of constants."
+    },
+    {
+      "upstream": "docs/src/app/(docs)/react/components/context-menu/types.md",
       "entry": "ContextMenuRadioItemDataAttributes",
       "kind": "not-applicable",
       "reason": "The parts write the attribute and variable names that the API reference lists, and CSS selects them as text. The family has no namespace of constants."
@@ -276,7 +282,16 @@
     }
   ],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "47af3741b7893ce16ec7035a7ed4f755d618d39c",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "03fb4c0c2bacd0c847a39a1c3b563333801ee6fe",
+      "reason": "It moves tests of Base UI into shared suites. Each popup family tests the same behavior in its own test file."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/context-menu/index.parts.ts",

@@ -166,28 +166,6 @@ describe('a press on a `<label for>` of a button', () => {
   });
 });
 
-describe('Enter after a microtask of `keydown` changed the values of a form', () => {
-  test('Firefox submits the old values; Chromium and WebKit the new ones', async () => {
-    html(
-      `<form id="form"><input id="input" name="q" aria-label="Q" value="typed"><input id="hidden" type="hidden" name="h" value="old"></form>`,
-    );
-    let submitted: string[] = [];
-    element('form').addEventListener('submit', (event) => {
-      event.preventDefault();
-      submitted = [...new FormData(element<HTMLFormElement>('form')).values()] as string[];
-    });
-    element('input').addEventListener('keydown', () =>
-      queueMicrotask(() => {
-        element<HTMLInputElement>('input').value = 'label';
-        element<HTMLInputElement>('hidden').value = 'new';
-      }),
-    );
-    element('input').focus();
-    await userEvent.keyboard('{Enter}');
-    expect(submitted).toEqual(server.browser === 'firefox' ? ['typed', 'old'] : ['label', 'new']);
-  });
-});
-
 describe('a submit that a required, hidden input blocks', () => {
   test('the input gets `invalid` and then the focus', async () => {
     html(

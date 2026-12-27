@@ -981,6 +981,138 @@ describe('the offset parent of an open popup', () => {
   });
 });
 
+describe('the device pixels of an open popup', () => {
+  const sides = ['top', 'bottom', 'left', 'right'] as const;
+  const edgeAtAnchor = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+
+  /**
+   * Opens a popup with a viewport. The place of the anchor and the size of the popup have a fraction
+   * of a pixel.
+   */
+  async function open(
+    side: (typeof sides)[number],
+    props: { portal?: { to: HTMLElement }; positioner?: PlacementProps } = {},
+  ) {
+    const anchor = document.body.appendChild(document.createElement('button'));
+    onTestFinished(() => anchor.remove());
+    anchor.style.cssText =
+      'position: fixed; left: 200.3px; top: 150.3px; width: 60px; height: 24px';
+    mount(PopoverViewportParts, {
+      root: { defaultOpen: true },
+      portal: props.portal,
+      positioner: {
+        anchor,
+        side,
+        align: 'start',
+        collisionAvoidance: { side: 'none' },
+        ...props.positioner,
+      },
+      popup: { style: 'box-sizing: border-box; width: 83.3px; height: 40.3px' },
+    });
+    await waitFor(() => expect(byTestId('popup')).toBeVisible());
+    await frames(3);
+    const popup = byTestId('popup').getBoundingClientRect();
+    return {
+      popup,
+      edge: popup[edgeAtAnchor[side]],
+      anchorEdge: anchor.getBoundingClientRect()[side],
+    };
+  }
+
+  it.each([1, 1.25, 1.5, 2].flatMap((ratio) => sides.map((side) => ({ ratio, side }))))(
+    'at a device pixel ratio of $ratio, a popup with a viewport on the side $side has its edge at the device pixel of its anchor, and keeps its size',
+    async ({ ratio, side }) => {
+      const spy = vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(ratio);
+      onTestFinished(() => spy.mockRestore());
+      const { popup, edge, anchorEdge } = await open(side);
+      expect(edge).toBeCloseTo(Math.round(anchorEdge * ratio) / ratio, 1);
+      expect(popup.width).toBeCloseTo(83.3, 1);
+      expect(popup.height).toBeCloseTo(40.3, 1);
+    },
+  );
+
+  it.each(
+    [
+      {
+        // A window has such a size at a device pixel ratio of 1.25 or 1.5.
+        box: 'a window with a fraction of a pixel',
+        setUp() {
+          const { style } = window.frameElement as HTMLElement;
+          const { width, height } = style;
+          onTestFinished(() => {
+            Object.assign(style, { width, height });
+          });
+          Object.assign(style, { width: '700.5px', height: '500.5px' });
+          return {};
+        },
+      },
+      {
+        box: 'a zoomed window, with `position: fixed`',
+        setUp() {
+          const descriptor = Object.getOwnPropertyDescriptor(window, 'visualViewport')!;
+          onTestFinished(() => {
+            Object.defineProperty(window, 'visualViewport', descriptor);
+          });
+          const visual = { width: 300, height: 300, offsetLeft: 0, offsetTop: 0, scale: 1.3 };
+          Object.defineProperty(window, 'visualViewport', {
+            configurable: true,
+            value: Object.assign(new EventTarget(), visual),
+          });
+          return { positioner: { positionMethod: 'fixed' as const } };
+        },
+      },
+      {
+        box: 'an offset parent with a border',
+        setUp() {
+          const to = document.body.appendChild(document.createElement('div'));
+          onTestFinished(() => to.remove());
+          to.style.cssText = 'position: relative; border: 10px solid; width: 400px; height: 300px';
+          return { portal: { to } };
+        },
+      },
+    ].flatMap((box) => (['top', 'left'] as const).map((side) => ({ ...box, side }))),
+  )(
+    'in $box, a popup with a viewport on the side $side is at its anchor',
+    async ({ setUp, side }) => {
+      const { edge, anchorEdge } = await open(side, setUp());
+      expect(edge).toBeCloseTo(Math.round(anchorEdge), 1);
+    },
+  );
+
+  it.each([
+    { popup: 'a popup', fixture: PopoverParts },
+    { popup: 'a popup with a viewport', fixture: PopoverViewportParts },
+  ])(
+    'the rounding errors of the rectangle of the anchor do not move $popup from one device pixel to another, and do not change `--anchor-width`',
+    async ({ fixture }) => {
+      let error = 0;
+      const anchor = {
+        getBoundingClientRect: () =>
+          DOMRect.fromRect({ x: 200.5 + error, y: 100, width: 60.25, height: 24 }),
+      };
+      mount(fixture, {
+        root: { defaultOpen: true },
+        positioner: { anchor, align: 'start' },
+      });
+      await waitFor(() => expect(byTestId('popup')).toBeVisible());
+      const places: unknown[] = [];
+      for (error of [-1e-5, 1e-5]) {
+        window.dispatchEvent(new Event('scroll'));
+        await frames(2);
+        const positioner = byTestId('positioner');
+        places.push([
+          positioner.getBoundingClientRect().left,
+          positioner.style.getPropertyValue('--anchor-width'),
+        ]);
+      }
+      expect(places).toEqual([
+        [201, '60px'],
+        [201, '60px'],
+      ]);
+    },
+  );
+});
+
 describe('the places of an open popup', () => {
   /** Opens a popup, and gives a function that counts its places from the call on. */
   async function openAndCount(

@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/global.d.ts",
     "packages/react/src/index.test.tsx",
@@ -45,6 +45,7 @@
     "packages/react/src/internals/composite/item/useCompositeItem.ts",
     "packages/react/src/internals/composite/list/CompositeList.tsx",
     "packages/react/src/internals/composite/list/CompositeListContext.ts",
+    "packages/react/src/internals/composite/list/CompositeListModel.ts",
     "packages/react/src/internals/composite/list/useCompositeListItem.ts",
     "packages/react/src/internals/composite/listIndex.ts",
     "packages/react/src/internals/composite/root/CompositeRoot.tsx",
@@ -266,7 +267,7 @@
             "Composite",
             "scrollIntoViewIfNeeded"
           ],
-          "title": "uses the left scroll margin when checking left overflow in RTL"
+          "title": "$name"
         }
       ]
     },
@@ -300,6 +301,13 @@
             "prop: elementsRef"
           ],
           "title": "registers explicitly indexed items in their index-addressed slots"
+        },
+        {
+          "describe": [
+            "<CompositeList />",
+            "prop: elementsRef"
+          ],
+          "title": "gives every item sharing a node its index with $name"
         },
         {
           "describe": [
@@ -425,6 +433,20 @@
             "<CompositeList />",
             "prop: elementsRef"
           ],
+          "title": "keeps the observer when a re-registration leaves the order unchanged"
+        },
+        {
+          "describe": [
+            "<CompositeList />",
+            "prop: elementsRef"
+          ],
+          "title": "does not re-render an item whose index is unchanged when it has pending work"
+        },
+        {
+          "describe": [
+            "<CompositeList />",
+            "prop: elementsRef"
+          ],
           "title": "updates indexes when keyed groups reorder"
         },
         {
@@ -500,9 +522,44 @@
         {
           "describe": [
             "<CompositeList />",
+            "useCompositeList"
+          ],
+          "title": "lets a consumer provide the context itself"
+        },
+        {
+          "describe": [
+            "<CompositeList />",
+            "subscribeMapChange"
+          ],
+          "title": "notifies subscribers before onMapChange"
+        },
+        {
+          "describe": [
+            "<CompositeList />",
+            "CompositeListModel"
+          ],
+          "title": "lets an owner drive the list and items register without a provider"
+        },
+        {
+          "describe": [
+            "<CompositeList />",
+            "CompositeListModel"
+          ],
+          "title": "publishes an empty list once and settles it on later flushes"
+        },
+        {
+          "describe": [
+            "<CompositeList />",
+            "CompositeListModel"
+          ],
+          "title": "empties a replacement ref that arrives with content while the list is empty"
+        },
+        {
+          "describe": [
+            "<CompositeList />",
             "without a parent list"
           ],
-          "title": "renders an item that is not wrapped in a list"
+          "title": "keeps items that are not wrapped in a list inert"
         }
       ]
     },
@@ -595,6 +652,13 @@
             "Composite",
             "list"
           ],
+          "title": "ignores focus and arrow keys from children portaled outside the root"
+        },
+        {
+          "describe": [
+            "Composite",
+            "list"
+          ],
           "title": "keeps native input behavior when the native target differs from the synthetic target"
         },
         {
@@ -620,6 +684,16 @@
             "list"
           ],
           "title": "updates the order of items when their containers are reordered",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "Composite",
+            "list"
+          ],
+          "title": "scrolls the active item into view on mount when the root is not positioned",
           "conditions": [
             "skipIf(isJSDOM)"
           ]
@@ -792,6 +866,58 @@
             "prop: disabledIndices"
           ],
           "title": "allows navigating items disabled in the DOM when their index is excluded"
+        },
+        {
+          "describe": [
+            "Composite",
+            "tab stop"
+          ],
+          "title": "keeps the tab stop on an item focused $name"
+        },
+        {
+          "describe": [
+            "Composite",
+            "tab stop"
+          ],
+          "title": "moves the initial tab stop from a disabled active item to the first enabled item"
+        },
+        {
+          "describe": [
+            "Composite",
+            "tab stop"
+          ],
+          "title": "keeps the initial tab stop on a disabled active item when every item is disabled"
+        },
+        {
+          "describe": [
+            "Composite",
+            "tab stop"
+          ],
+          "title": "resolves the initial tab stop by explicit index when the $active item is active"
+        },
+        {
+          "describe": [
+            "Composite",
+            "tab stop"
+          ],
+          "title": "finds a focusable item for the initial tab stop when the root has no box"
+        },
+        {
+          "describe": [
+            "Composite",
+            "tab stop"
+          ],
+          "title": "skips disabled and `hidden` items for the initial tab stop while an ancestor hides the composite",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "Composite",
+            "tab stop"
+          ],
+          "title": "moves the tab stop to an item that mounts later with autoFocus"
         },
         {
           "describe": [
@@ -1244,6 +1370,12 @@
         },
         {
           "describe": [
+            "resolveValueLabel"
+          ],
+          "title": "stops at the first matching item even when its label is null"
+        },
+        {
+          "describe": [
             "resolveValueLabel",
             "hasNullItemLabel"
           ],
@@ -1418,6 +1550,20 @@
             "param: focusableWhenDisabled"
           ],
           "title": "prevents interactions except focus and blur"
+        },
+        {
+          "describe": [
+            "useButton",
+            "param: disabled"
+          ],
+          "title": "prevents the default action of a $name on the button"
+        },
+        {
+          "describe": [
+            "useButton",
+            "param: disabled"
+          ],
+          "title": "allows the default action of a $name on an element portaled out of the button, without calling the handler"
         },
         {
           "describe": [
@@ -1629,6 +1775,12 @@
           "describe": [
             "useAnchorPositioning"
           ],
+          "title": "updates per-side padding without applying the flip bias to shift"
+        },
+        {
+          "describe": [
+            "useAnchorPositioning"
+          ],
           "title": "uses the configured shift options"
         },
         {
@@ -1663,6 +1815,15 @@
             "useAnchorPositioning"
           ],
           "title": "flips back to the preferred side without lazy flipping",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "useAnchorPositioning"
+          ],
+          "title": "computes an arrowless origin without measuring a detached element",
           "conditions": [
             "skipIf(isJSDOM)"
           ]
@@ -2080,6 +2241,17 @@
             "prop: render",
             "lazy-wrapped render element (Flight shape)"
           ],
+          "title": "keeps $name element mounted when it alternates with the plain element",
+          "conditions": [
+            "skipIf(reactMajor < 19)"
+          ]
+        },
+        {
+          "describe": [
+            "useRenderElement",
+            "prop: render",
+            "lazy-wrapped render element (Flight shape)"
+          ],
           "title": "does not unwrap a pending element when disabled",
           "conditions": [
             "skipIf(reactMajor < 19)"
@@ -2394,6 +2566,15 @@
             "Positioner conformance"
           ],
           "title": "places the popup on the default side when it fits",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "Positioner conformance"
+          ],
+          "title": "marks the anchor hidden while a scrolling ancestor clips it",
           "conditions": [
             "skipIf(isJSDOM)"
           ]

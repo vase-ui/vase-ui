@@ -2,10 +2,12 @@
   "id": "BUG-6367",
   "evidence": [
     "https://github.com/mui/base-ui/issues/6367",
+    "https://github.com/mui/base-ui/blob/37df60d928737a60a7068da7adf8e7513147ee25/packages/react/src/autocomplete/root/AutocompleteRoot.test.tsx#L994-L1015",
+    "https://github.com/mui/base-ui/blob/37df60d928737a60a7068da7adf8e7513147ee25/packages/react/src/combobox/root/ComboboxRoot.test.tsx#L8927-L8993",
     "https://www.w3.org/TR/wai-aria-1.2/#aria-activedescendant",
     "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
   ],
-  "behavior": "The highlight of `Combobox` and `Autocomplete` belongs to an item, not to an index of the list. When items come or go before the highlighted item, the highlight stays on its item. `aria-activedescendant` of the input keeps the id of that item, and `itemHighlighted` reports its new index. When the highlighted item goes, `autoHighlight: 'always'` gives the highlight to the first item. With another value of `autoHighlight`, no item has the highlight. Base UI 1.9.0 keeps the highlight as an index. After a change of the items, the item at that index gets the highlight. Base UI removes the highlight only when the list has no item at that index. With `autoHighlight: 'always'`, the first item then gets the highlight.",
+  "behavior": "The highlight that a key or the pointer makes in `Combobox` and `Autocomplete` belongs to an item, not to an index of the list. When items come or go before the highlighted item, the highlight stays on its item. `aria-activedescendant` of the input keeps the id of that item, and `itemHighlighted` reports its new index. When the highlighted item goes, `autoHighlight: 'always'` gives the highlight to the first item. With another value of `autoHighlight`, no item has the highlight. A highlight that `autoHighlight` made goes to the first item of the new list. All this also holds when the parent changes the text and the items in one update. Base UI keeps the highlight on its item only while the text stays the same. With a new text in the same update, the item at the old index gets the highlight, and Enter then takes an item that the user did not choose.",
   "dueWith": "packages/react/src/combobox/root/AriaCombobox.tsx",
   "families": ["autocomplete"]
 }

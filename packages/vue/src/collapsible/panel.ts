@@ -1,5 +1,5 @@
-import { computed, mergeProps, onScopeDispose, useId, watch, type Ref } from 'vue';
-import { givenId } from '../common/id';
+import { computed, mergeProps, onScopeDispose, watch, type Ref } from 'vue';
+import { useElementId } from '../common/id';
 import type { CollapsiblePart } from './part';
 
 // With `normal`, no alignment moves the content out of a box of height 0, so the scroll size is the
@@ -18,14 +18,8 @@ export function useCollapsiblePanel(
     variables: readonly [height: string, width: string];
   },
 ) {
-  const generatedId = useId();
-  const id = computed(() => givenId(options.id()) ?? generatedId);
-  const unregister = part.addPanel({
-    get id() {
-      return id.value;
-    },
-  });
-  onScopeDispose(unregister);
+  const ids = useElementId(options.element, options.id);
+  onScopeDispose(part.addPanel(ids));
 
   watch(() => part.open, writeSize);
   // A new element, and a kept element that shows, get the size that they have at their closed style.
@@ -72,7 +66,7 @@ export function useCollapsiblePanel(
       const untilFound = options.hiddenUntilFound();
       return mergeProps(
         {
-          id: id.value,
+          id: ids.ownId,
           // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
           hidden: closed ? (untilFound ? 'until-found' : true) : undefined,
           // The CSS of a developer can show a closed panel to animate it. Find-in-page does not

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, useAttrs, useId } from 'vue';
+import { computed, onScopeDispose, useAttrs } from 'vue';
 import { useCollapsibleTrigger } from '../collapsible/trigger';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { givenId } from '../common/id';
+import { useElementId } from '../common/id';
 import { injectAccordionItem } from './part';
 import type { AccordionTriggerProps, AccordionTriggerState } from './types';
 
@@ -16,9 +16,8 @@ defineSlots<{
 
 const item = injectAccordionItem();
 const attrs = useAttrs();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
-const elementId = computed(() => givenId(props.id) ?? generatedId);
+const ids = useElementId(element, () => props.id);
 const { disabled: isDisabled, elementProps: triggerProps } = useCollapsibleTrigger(item, {
   element,
   disabled: () => props.disabled,
@@ -28,18 +27,12 @@ const state = computed<AccordionTriggerState>(() => ({
   ...item.state,
   disabled: isDisabled.value,
 }));
-
-const unregister = item.addTrigger({
-  get id() {
-    return elementId.value;
-  },
-});
-onScopeDispose(unregister);
+onScopeDispose(item.addTrigger(ids));
 
 defineExpose({ element });
 
 function elementProps() {
-  return triggerProps({ id: elementId.value }, attrs);
+  return triggerProps({ id: ids.ownId }, attrs);
 }
 </script>
 

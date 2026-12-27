@@ -58,9 +58,10 @@ export function isTemporalCalendar(calendar: string): boolean {
 
 /**
  * The calendar of a locale, such as `gregory`, `buddhist` or `persian`: its `-u-ca-` keyword, else
- * its default. `Intl` and `Temporal` do not have the same calendars. Chromium resolves
- * `ar-SA-u-ca-islamic` to `islamic`, which `Temporal` refuses, and `temporal-polyfill` without its
- * `full` entry has only `iso8601` and `gregory`. For such a calendar the result is `gregory`.
+ * its default. `Intl` and `Temporal` do not have the same calendars. Node.js and Chromium before
+ * version 161 resolve `ar-SA-u-ca-islamic` to `islamic`, which `Temporal` refuses, and
+ * `temporal-polyfill` without its `full` entry has only `iso8601` and `gregory`. For such a calendar
+ * the result is `gregory`.
  */
 export function localeCalendar(locale: Intl.LocalesArgument): string {
   const calendar = getDateTimeFormat(locale, {}).resolvedOptions().calendar;

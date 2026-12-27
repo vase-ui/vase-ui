@@ -37,7 +37,7 @@ pnpm --filter @vase-ui/vue exec playwright install chromium firefox webkit
 | `pnpm parity:track <sha> --upstream <path>` | Writes `parity/upstream.json` for a Base UI commit. The commit is the tracked commit or a descendant of it. |
 | `pnpm docs:demos --upstream <path> [family]` | Writes the demo style sheets and the record `docs/demos/<family>/upstream.json` of a family from a local clone of Base UI. With no family, it does this for each family with a page or a demo folder. With `--check`, it writes nothing and fails when a file is absent or differs. |
 | `pnpm thanks:render` | Writes `THANKS.md` from the contributor lists of Base UI, Floating UI and aria-hidden on GitHub. It uses your `gh` login. |
-| `pnpm check:package` | Builds the package with the fixture families and packs it through `prepack`. It runs publint, Are the Types Wrong and a consumer project. It fails when the pack lacks the license, the notices, the readme or `dist/module.json`. |
+| `pnpm check:package` | Builds the package with the fixture families and packs it through `prepack`. It runs publint, Are the Types Wrong and a consumer project. It fails when the pack lacks the license, the notices, the readme or `dist/module.json`, or when Vue refuses a value that the declared type of a prop allows. |
 | `pnpm release:check-tag <tag>` | Fails when the tag is not `v` and the version in `packages/vue/package.json`, or when that version does not have the form `YYYY.M.MICRO`. |
 | `pnpm docs:typecheck` | Runs vue-tsc on the site, its data loaders, the samples and the demos. Then it compiles with the SFC compiler each Vue file of `docs` outside `.vitepress`, and each Vue file that a page shows from another folder. |
 | `pnpm docs:build` | Builds the site into `docs/.vitepress/dist`. It fails when `pnpm parity:check` fails. `pnpm docs:preview` serves the built site. |
@@ -107,7 +107,9 @@ Code that comes from another project keeps its "License:" comment. `THIRD_PARTY_
 
 ### To port a Base UI change
 
-1. Run `pnpm parity:track <sha> --upstream <path>` for the new Base UI commit. A new Base UI component needs its complete family in the same pull request, because `pnpm test:docs` checks the count ([Pages and navigation](#pages-and-navigation)).
+Vase UI adds a Base UI preview only when it becomes stable, because its API can change. The filter of Menu is the one exception.
+
+1. Read which parts are previews at the new Base UI commit. Give each preview that Vase UI leaves out a `notPorted` row in `parity/scope.json`, and remove the row when the part becomes stable. Then run `pnpm parity:track <sha> --upstream <path>`, which leaves out a component that such a row names. A new stable component needs its complete family in the same pull request, because `pnpm test:docs` checks the count ([Pages and navigation](#pages-and-navigation)).
 2. The parity report of the site then shows each family that a new commit changes as queued. Read each such commit.
 3. Port each change that a user or a developer can see, with a test that fails without it. Write it in the form of Vue, as [Parts](#parts) says.
 4. Give a commit that does not apply to Vue a row of `notApplicableCommits` in the family file, with the reason.
@@ -192,7 +194,7 @@ The package is `@vase-ui/vue`, in `packages/vue`. It is ESM only.
 - The vocabulary is that of the `GLOSSARY.md` of Base UI: Popup, Root, Trigger, Anchor, Positioner.
 - A state attribute and a CSS variable of a part have the name and the values of Base UI, such as `data-open`. [The public form](#the-public-form) says which state attributes a part writes.
 - A component of Vase UI's own names a state attribute `data-` and the state in kebab case: `data-dragging`. It names a CSS variable `--`, the family, the part and the value, in kebab case: `--resizable-panel-size`.
-- A marker of the library has `vase-ui` in the place of `base-ui`, such as `data-vase-ui-swipe-ignore`. A page can then hold the two libraries. A message starts with `Vase UI:`.
+- A marker of the library has `vase-ui` in the place of `base-ui`, such as `data-vase-ui-swipe-ignore`. A page can then hold the two libraries. A message of `console.warn` or `console.error` starts with `Vase UI:`. The message of an error starts with `Vase UI error #N:`, where N is its code.
 
 The entry points:
 
@@ -315,6 +317,7 @@ A part handles the events that the browser sends. It detects no value that an el
 - `usePlacement` of `placement.ts` places a positioner beside its anchor with `useFloating` of Floating UI. At each open, it ends each CSS transition that starts in the positioner from the first place to the update that shows the popup: an open shows the popup at its place. A place that the caller gives, such as the item alignment of Select, can show the popup some updates after the first place. A transition that started before the first place continues. A later place of the open, such as at another trigger, keeps its transitions. A resize notice of the anchor, of the positioner or of its offset parent places the popup again in the frame of the notice. It does this only when a rectangle that a place reads changed. A move of the offset parent with no resize, and a new offset parent, give no resize notice. An `IntersectionObserver` then sees the move of the positioner, and the next frame places the popup. A resize of an observed element in the delivery of a notice is a resize loop error. A place can resize the positioner and its offset parent, so the place of a notice stops the observation of both until the next frame. A notice with no entry of these two can come from an anchor that is deeper than the content of the popup. Until the next frame, a place then keeps its size variables, and that frame writes them. So an element of the popup that another observer watches does not resize in the delivery.
 - `focus.ts` moves the focus into a popup at the open and returns it at the close. `hover.ts` opens a popup for a hover of its trigger. `press.ts` handles the press, the drag and the release of a popup that a press opens.
 - `portal.ts` renders the portal of a popup, and `viewport.ts` gives the sizes of a popup that moves to another trigger.
+- `Menu.Popup` renders its content in `PopupContent.vue`, so a close renders no item of a `v-for` again. Its slot gets a `state` object with getters: the content then follows only the values that it reads.
 - A developer animates a popup with `<Transition>`. The popup and the backdrop of Dialog, Popover, Menu, Tooltip, Preview Card, Combobox, Navigation Menu and Drawer hide their own element with `v-show` through `usePopupPart` of `portal.ts`. The portal removes them after their leave. An open during the leave keeps the same element, so its `<Transition>` goes back from where it is. Such a part renders its content in the update after the one that shows the element. Vue runs the `mounted` hook of a child before the `updated` hook of `v-show`, so a child that mounts in the update that shows the element is in an element with `display: none` and takes no focus. The content renders once. `Select.Popup` and `Select.Backdrop` do the same when they mount open, and render their content at once when they mount closed. `usePopupSizes` of `viewport.ts` makes its first measure after the update that mounts the content, because the popup shows before it has content. A positioner hides its popup with `opacity: 0` and `pointer-events: none` at `position: fixed; left: 0; top: 0` until the first place, so a focus in `onMounted` of the content lands and does not scroll the page. `usePopupFocus` of `focus.ts` keeps a focus that is already in the popup or in a layer above it. The root is `leaving` until each element of the closed popup is hidden, out of the document, or shown again by an open, or until the root unmounts.
 - The JSDoc of each export of `src/popup` gives its contract.
 
@@ -407,14 +410,15 @@ Each error message of the package says three things:
 Example:
 
 ```text
-Vase UI: <Dialog.Trigger> must be inside <Dialog.Root>, or it must have a `handle`. Without a root the trigger has no dialog to open. Put the trigger inside <Dialog.Root>, or pass a `handle`.
+Vase UI error #25: <Dialog.Trigger> must be inside <Dialog.Root>, or it must have a `handle`. Without a root the trigger has no dialog to open. Put the trigger inside <Dialog.Root>, or pass a `handle`.
 ```
 
 A production build has no error texts:
 
 - `errorMessages` in `src/common/createError.ts` holds the text of each error, by its code. Throw `createError(code, ...values)`. ESLint refuses `new Error` in the source.
 - A text writes each value as `{0}`, `{1}` and so on, in order. `createError` takes one value for each.
-- In a production build, the error gives the code, the values and the address of the text: `Vase UI error #3 ["Image"]: https://vase-ui.com/errors#3`. The page `docs/errors.md` shows `errorMessages`.
+- A text has no prefix. In a development build, `createError` writes `Vase UI error #N: ` before it.
+- In a production build, the error gives the code, the values and the address of the text: `Vase UI error #3 ["Image"]: https://vase-ui.com/errors#3`. The page `docs/errors.md` shows each text as a development build gives it.
 - Give a new text the next code. Do not give a code to another text, because an error of an earlier release links to it.
 
 ## Comments
@@ -539,13 +543,13 @@ Each page has the page template, and `pnpm test:docs` checks the sequence of its
 ### Demos and samples
 
 - A demo is `docs/demos/<family>/<demo>/<variant>/index.vue`, with one folder for each variant that Base UI has: `css-modules` and `tailwind`. It keeps the elements and the attributes of its Base UI file.
-- The demos of a family of Base UI are the demo folders of Base UI at the `matchedCommit` of the family. `docs/demos/<family>/upstream.json` records them with the SHA-256 of each file. `pnpm docs:demos` writes the record and the style sheets. Do not edit them.
+- The demos of a family of Base UI are the demo folders of Base UI at the `matchedCommit` of the family. `docs/demos/<family>/upstream.json` records them with the SHA-256 of each file. `pnpm docs:demos` writes the record and the style sheets. Do not edit the record. The sheets of a family in `RESTYLED_FAMILIES` of `scripts/docs/upstreamDemos.ts`, and of a demo that imports such a family, differ from those of Base UI: discard what the command writes over them, and port each change by hand.
 - In a Tailwind demo, write `class` in place of `className`, and an array in `:class` in place of `clsx`. A constant that holds class names ends with `Class`, `ClassName` or `Classes`.
 - The text and the links of a demo are about Vase UI. A link to a page of this site starts with `import.meta.env.BASE_URL`, because VitePress does not add the base to a link in a demo.
 - Give each landmark of one role on a page its own name with `aria-label`. The viewport of a toast is such a landmark. The name says what the demo shows: "Undo notifications".
 - A popup with the role `dialog` and no title part has `aria-label`. A scroll container that holds no control has `tabindex="0"`, because WebKit gives it no keyboard focus.
 - A demo of a date or time component sets `locale="en-US"` and gives a calendar no `today`. A value that follows today is an empty `shallowRef` that `onMounted` sets. Make each `Temporal` value in the script, because a template cannot read `Temporal`.
-- A demo of a component of Vase UI's own has the two variants. Its class strings follow the Tailwind demos of Base UI and the colors of `docs/demos/tailwind.css`. `packages/vue/test/demos.ownVariants.test.tsx` compares the two variants.
+- A demo of Vase UI's own has the two variants. `OWN_DEMOS` in `scripts/docs/upstreamDemos.ts` names each own demo in a family of Base UI, and `DEMOS_NOT_PORTED` each demo of Base UI that Vase UI does not have. Its class strings follow the Tailwind demos of Base UI and the colors of `docs/demos/tailwind.css`. `packages/vue/test/demos.ownVariants.test.tsx` compares the two variants.
 - A Base UI demo can import a library from npm. The Vue demo imports the same library or its Vue counterpart, at an exact version in the `devDependencies` of `docs/package.json`. Add each library that renders on the server to `demoDependencies.inline` in `packages/vue/test/server/demoDependencies.ts`.
 - On the page, a demo is in `<DemoFrame>`. A demo with two variants gives its Tailwind component to the slot `#tailwind`. Show the source of each variant in its own `<DemoSource>` with one `code-group`. `docs/components/button.md` is the model.
 - Each demo is a test fixture. `packages/vue/test/demos.test.tsx` mounts each demo of both variants, checks it with axe and hydrates its server render. `packages/vue/test/demos.popups.test.tsx` opens the popup of each demo whose folder names a `Portal` part. A new demo needs no new test.

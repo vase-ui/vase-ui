@@ -15,7 +15,7 @@ defineSlots<{
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const state: SelectGroupState = {};
-const labels = shallowReactive<{ readonly id: string }[]>([]);
+const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
 provide(selectGroupKey, {
   addLabel(label) {
     labels.push(label);

@@ -3,7 +3,7 @@
     "packages/react/src/dialog/**",
     "docs/src/app/(docs)/react/components/dialog/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/dialog/backdrop/DialogBackdropDataAttributes.ts",
@@ -39,6 +39,11 @@
       "upstream": "packages/react/src/dialog/utils/stateAttributesMapping.ts",
       "kind": "not-applicable",
       "reason": "The parts write `data-nested` and `data-nested-dialog-open` in their own attributes. They map no state object to attributes."
+    },
+    {
+      "upstream": "packages/react/src/dialog/popup/useDialogPopupKeyDown.ts",
+      "kind": "not-applicable",
+      "reason": "A key in a dialog is a DOM event that goes up to the document. A toolbar and a menu take no key from a popup that they hold, so the popup stops no key (`VUE-227`)."
     },
     {
       "upstream": "packages/react/src/dialog/backdrop/DialogBackdrop.test.tsx",
@@ -80,7 +85,7 @@
       "upstream": "packages/react/src/dialog/root/DialogRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/dialog/Dialog.test.ts",
-      "reason": "`Dialog.test.ts` tests the root through the parts: the open state with each reason, `v-model:open` and `v-model:trigger-id`, `cancel()`, the close action, each value of `modal`, the dismissal, the focus, nested dialogs and the stack. `Dialog.hydration.test.ts` tests the server render. `Dialog.layers.test.ts` tests nested dialogs and a press in a closed shadow root, also in one closed shadow root in another, sibling dialogs and the count of three levels. `Dialog.parts.test.ts` tests the open state and the dismissal with a menu or a select in the popup. `Dialog.scrollLock.test.ts` tests the scroll lock beside the lock of another overlay."
+      "reason": "`Dialog.test.ts` tests the root through the parts: the open state with each reason, `v-model:open` and `v-model:trigger-id`, `cancel()`, the close action, each value of `modal`, the dismissal, the focus, nested dialogs and the stack. `Dialog.hydration.test.ts` tests the server render. `Dialog.focus.test.ts` tests the focus after a dialog that a menu item opened, also with a popover in the dialog, and after a dialog that unmounts while it is open. `Dialog.layers.test.ts` tests nested dialogs and a press in a closed shadow root, also in one closed shadow root in another, sibling dialogs and the count of three levels. `Dialog.parts.test.ts` tests the open state and the dismissal with a menu or a select in the popup. `Dialog.scrollLock.test.ts` tests the scroll lock beside the lock of another overlay."
     },
     {
       "upstream": "packages/react/src/dialog/title/DialogTitle.test.tsx",
@@ -250,7 +255,36 @@
       "reason": "The return type names the class `DialogHandle`, which the namespace exports as `Dialog.Handle`."
     }
   ],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "3091332f8fc6d8945b7b0c54d3f1df8273a9f1b4",
+      "reason": "A Vue prop with the value `undefined` is an absent prop, so the part keeps its generated `id`."
+    },
+    {
+      "sha": "92d35f8ddacc4ba09f57dcafaa96899f6429baca",
+      "reason": "The stack of `popup/layer.ts` has one entry for each root. Vue has no popup tree in a context."
+    },
+    {
+      "sha": "47af3741b7893ce16ec7035a7ed4f755d618d39c",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "cec282cbd2a515d671dc398b054b6c4ce1296a63",
+      "reason": "A DOM event goes up the DOM tree one time. Vue has no second event tree."
+    },
+    {
+      "sha": "9999b74fe865e6479c8bbaf480e65217a6c37227",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "03fb4c0c2bacd0c847a39a1c3b563333801ee6fe",
+      "reason": "It moves tests of Base UI into shared suites. Each popup family tests the same behavior in its own test file."
+    },
+    {
+      "sha": "7e8f36dde5715304f1d8a7c93f4c4e4faf9f1a86",
+      "reason": "It is for React Server Components, which Vue does not have."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/dialog/root/DialogRoot.tsx",

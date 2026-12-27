@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
 import { arrowKeyTarget } from '../common/arrowKeyTarget';
-import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import { byDocumentOrder, firstShown, useElement, type ElementSlotProps } from '../common/element';
 import { ownerWindow } from '../common/owner';
 import { toolbarKey, type ToolbarItem } from './item';
 import type { ToolbarRootProps, ToolbarRootState } from './types';
@@ -27,11 +27,12 @@ const state = computed<ToolbarRootState>(() => ({
   orientation: props.orientation,
 }));
 
-// The item that had the focus last, while it can take the focus. Else the first item.
+// The item that had the focus last, while it can take the focus. Else the first item that CSS shows.
 const tabStop = computed(() => {
   const elements = sequence();
   const last = focused.value;
-  return last && elements.includes(last) ? last : elements[0];
+  if (last && elements.includes(last)) return last;
+  return firstShown(elements, (item) => item, element.value);
 });
 
 provide(toolbarKey, {

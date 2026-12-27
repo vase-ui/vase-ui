@@ -1,7 +1,7 @@
 {
-  "commit": "315eba7a3d8a0a53d47fe7b902cb75daa21f6814",
-  "describe": "v1.9.0-152-g315eba7a",
-  "release": "1.9.0",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
+  "describe": "v1.10.0",
+  "release": "1.10.0",
   "components": [
     "accordion",
     "alert-dialog",
@@ -88,6 +88,2474 @@
         "packages/react/src/popover/root/PopoverRoot.test.tsx",
         "packages/react/src/utils/popups/interactions/useDismiss.test.tsx",
         "packages/react/src/utils/popups/interactions/useDismiss.ts"
+      ]
+    },
+    {
+      "sha": "0c8b01b52b96f126b876de696d019a8e009c3ada",
+      "date": "2026-11-16T08:30:04+01:00",
+      "subject": "Bump vale-cli/vale to 3.27.0 (#6229)",
+      "paths": [
+        "package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "da678843fc42388cf14840a3b6c7de98f4900c97",
+      "date": "2026-11-16T08:30:49+01:00",
+      "subject": "Bump mui/mui-public digest to 66349fd (#6222)",
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/claude-flake-fix.yml",
+        ".github/workflows/claude-review.yml",
+        ".github/workflows/issue-status-label-handler.yml",
+        ".github/workflows/new-issue-triage.yml",
+        ".github/workflows/no-response.yml",
+        ".github/workflows/publish.yml"
+      ]
+    },
+    {
+      "sha": "eb0b15a8ca872856b90e3b669b6865d2b19da6e0",
+      "date": "2026-11-16T08:31:05+01:00",
+      "subject": "Bump @testing-library/user-event to 14.6.10 (#6232)",
+      "paths": [
+        "packages/react/package.json",
+        "packages/utils/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "ff087a18451964aaf7f85dc619e6d2a93897a24b",
+      "date": "2026-11-16T08:31:19+01:00",
+      "subject": "Bump remark-typography to 0.8.11 (#6226)",
+      "paths": [
+        "docs/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "f2862570424c4f85d364c542d876088047402e11",
+      "date": "2026-11-16T08:32:28+01:00",
+      "subject": "Bump Tailwind CSS to 4.3.5 (#6227)",
+      "paths": [
+        "docs/package.json",
+        "package.json",
+        "playground/vite-app/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "b4b0699bb238b3fb4897eca4beb90496f531f8df",
+      "date": "2026-11-16T08:32:42+01:00",
+      "subject": "Bump code-infra:patchUpdates (#6223)",
+      "paths": [
+        "docs/package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
+      ]
+    },
+    {
+      "sha": "94e5123c28fc121a5e9dcdedb00fc120529b38d5",
+      "date": "2026-11-16T08:32:48+01:00",
+      "subject": "Bump @mui/internal-docs-infra to 0.13.1-canary.33 (#6213)",
+      "paths": [
+        "docs/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "717e425776b05eca98028536edfe5157c8f5c686",
+      "date": "2026-11-16T08:33:08+01:00",
+      "subject": "Bump MUI infra packages (#6214)",
+      "paths": [
+        ".circleci/config.yml",
+        "package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "a42617775a144a34e54edc2aa12618e9a457a2c6",
+      "date": "2026-11-16T08:36:25+01:00",
+      "subject": "[docs][menu] Document missing data attributes (#6023)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/context-menu/types.md",
+        "docs/src/app/(docs)/react/components/menu/types.md",
+        "docs/src/app/(docs)/react/components/page.mdx",
+        "packages/react/src/context-menu/index.ts",
+        "packages/react/src/menu/checkbox-item-indicator/MenuCheckboxItemIndicatorDataAttributes.ts",
+        "packages/react/src/menu/index.ts",
+        "packages/react/src/menu/popup/MenuPopupDataAttributes.ts",
+        "packages/react/src/menu/positioner/MenuPositionerDataAttributes.ts",
+        "packages/react/src/menu/radio-group/MenuRadioGroupDataAttributes.ts",
+        "packages/react/src/menu/radio-item-indicator/MenuRadioItemIndicatorDataAttributes.ts"
+      ]
+    },
+    {
+      "sha": "2d07a2ec43bbcbbbf5b6e31a4e313dd0b965565c",
+      "date": "2026-11-16T10:50:53+01:00",
+      "subject": "Bump Vite & Vitest (#6230)",
+      "paths": [
+        "package.json",
+        "playground/vite-app/package.json",
+        "pnpm-lock.yaml",
+        "test/benchmark/package.json"
+      ]
+    },
+    {
+      "sha": "a386177413bca2f14234c44698f9c4ff4e777337",
+      "date": "2026-11-16T10:51:47+01:00",
+      "subject": "Bump nextjs monorepo to 16.4.6 (#6224)",
+      "paths": [
+        "docs/package.json",
+        "package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "8d501199f2b651de64bc8b8c050bd8327ff31100",
+      "date": "2026-11-16T11:21:21+01:00",
+      "subject": "Bump typescript-eslint to 8.72.2 (#6228)",
+      "paths": [
+        "playground/vite-app/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "a982c22dacbe8ad299aa740ac18a6e934a6743b3",
+      "date": "2026-11-16T11:32:40Z",
+      "subject": "[docs] Name preventBaseUIHandler in the native events caveat (#6237)",
+      "paths": [
+        "docs/src/app/(docs)/react/handbook/customization/page.mdx"
+      ]
+    },
+    {
+      "sha": "6dd2a6987b3a01d000da6745a45f4690941e7a13",
+      "date": "2026-11-16T12:06:34Z",
+      "subject": "[popups] Fall back to portal focus guards when the next or previous focusable ref is empty (#6258)",
+      "paths": [
+        "packages/react/src/utils/popups/focus/FloatingFocusManager.test.tsx",
+        "packages/react/src/utils/popups/focus/FloatingFocusManager.tsx"
+      ]
+    },
+    {
+      "sha": "cec7453104c6c827a2a16674f98082a56b63dcde",
+      "date": "2026-11-18T14:07:56+02:00",
+      "subject": "[code-infra] Pass the CircleCI token to flake-fix (#6281)",
+      "paths": [
+        ".github/workflows/claude-flake-fix.yml"
+      ]
+    },
+    {
+      "sha": "c951e8648f64e1de1793093998a6c04ee1bbef18",
+      "date": "2026-11-18T14:54:11+01:00",
+      "subject": "[code-infra] Call mui-public's renamed flake-fix workflow (#6283)",
+      "paths": [
+        ".github/workflows/claude-flake-fix.yml"
+      ]
+    },
+    {
+      "sha": "79d152a59738396cae616406fbe7c76a853d40fe",
+      "date": "2026-11-18T17:40:18+01:00",
+      "subject": "Bump code-infra-orb digest to 403aa0a (#6266)",
+      "paths": [
+        ".circleci/config.yml"
+      ]
+    },
+    {
+      "sha": "d095b096c91552c9a9efc25c711bf8b021ca633d",
+      "date": "2026-11-18T17:40:24+01:00",
+      "subject": "Bump node (#6225)",
+      "paths": [
+        ".circleci/config.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/publish.yml",
+        "netlify.toml",
+        "package.json"
+      ]
+    },
+    {
+      "sha": "04b0cabae64100d05a9138bf07bf1ff15f071224",
+      "date": "2026-11-18T17:57:52+01:00",
+      "subject": "[code-infra] Update development dependencies while retaining trusted setup (#6081)",
+      "paths": [
+        "docs/package.json",
+        "package.json",
+        "playground/vite-app/package.json",
+        "pnpm-lock.yaml",
+        "test/package.json"
+      ]
+    },
+    {
+      "sha": "f0061cb342ed2e54cdf2c50823c93077782d1a16",
+      "date": "2026-11-18T22:10:55+02:00",
+      "subject": "[code-infra] Enable pnpm dedupePeers (#6285)",
+      "paths": [
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
+      ]
+    },
+    {
+      "sha": "6c910a1a2baa3b6a31b3fe835de2e890fc4e14fc",
+      "date": "2026-11-19T13:56:47+01:00",
+      "subject": "[scroll area] Fix `Viewport` when `getAnimations` is not available (#6268)",
+      "paths": [
+        "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",
+        "packages/react/src/scroll-area/viewport/ScrollAreaViewport.tsx"
+      ]
+    },
+    {
+      "sha": "1aded19d9a6e145c3cc1a55c953cd2e08d8bc28c",
+      "date": "2026-11-19T14:07:21+01:00",
+      "subject": "[menu] Add generic value typing for Menu.RadioGroup (#6103)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/context-menu/types.md",
+        "docs/src/app/(docs)/react/components/menu/types.md",
+        "packages/react/src/menu/radio-group/MenuRadioGroup.spec.tsx",
+        "packages/react/src/menu/radio-group/MenuRadioGroup.tsx"
+      ]
+    },
+    {
+      "sha": "0f2f5123106c457b995c6c341ca5e1d5f6f06ad6",
+      "date": "2026-11-19T15:16:20+02:00",
+      "subject": "[code-infra] Revert pnpm dedupePeers (#6290)",
+      "paths": [
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
+      ]
+    },
+    {
+      "sha": "a27d850b0059924d494c13628ae617df69792c5f",
+      "date": "2026-11-19T15:45:08+01:00",
+      "subject": "Bump GitHub Actions (#6282)",
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/claude-flake-fix.yml",
+        ".github/workflows/claude-review.yml",
+        ".github/workflows/issue-status-label-handler.yml",
+        ".github/workflows/new-issue-triage.yml",
+        ".github/workflows/no-response.yml",
+        ".github/workflows/publish.yml",
+        ".github/workflows/scorecards.yml"
+      ]
+    },
+    {
+      "sha": "eb9e548bb930276f2dcac391a59f663ff7408f75",
+      "date": "2026-11-19T15:49:29+01:00",
+      "subject": "Bump nx to ~24.0.6 (#6147)",
+      "paths": [
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
+      ]
+    },
+    {
+      "sha": "97d6099bb7f6cd16152d294198f56cf3c14d1dfa",
+      "date": "2026-11-19T15:50:17+01:00",
+      "subject": "[code-infra] Remove redundant prebuild cleanup (#5977)",
+      "paths": [
+        "packages/react/package.json",
+        "packages/react/scripts/stagePublishedDocs.mjs",
+        "packages/utils/package.json"
+      ]
+    },
+    {
+      "sha": "35fb3007e948750601045d5b88404f5f49646b61",
+      "date": "2026-11-19T15:57:01+01:00",
+      "subject": "[combobox] Avoid an extra commit when the popup unmounts on close (#6238)",
+      "paths": [
+        "packages/react/src/combobox/root/AriaCombobox.tsx"
+      ]
+    },
+    {
+      "sha": "6ca0a934f2ae53b408f95954102659db7f8d45fc",
+      "date": "2026-11-20T13:03:55+01:00",
+      "subject": "Bump ws to ^8.23.0 (#6311)",
+      "paths": [
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
+      ]
+    },
+    {
+      "sha": "bfd3d9df13bb2b8e720be3b68a754e8cdcfdcdfb",
+      "date": "2026-11-20T13:03:59+01:00",
+      "subject": "Bump vale-cli/vale to 3.28.1 (#6310)",
+      "paths": [
+        "package.json"
+      ]
+    },
+    {
+      "sha": "e70e98a359058188a9f8368547150a34328fec30",
+      "date": "2026-11-20T13:04:04+01:00",
+      "subject": "Bump scroll-into-view-if-needed to 3.2.1 (#6309)",
+      "paths": [
+        "docs/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "98e0fc383d3806da0a4a14f4bb0f762afd61c3e4",
+      "date": "2026-11-20T13:04:08+01:00",
+      "subject": "Bump react-hook-form to ^7.92.0 (#6308)",
+      "paths": [
+        "docs/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "7c6426daae2b2b03132b090909a3a88f92ff3fff",
+      "date": "2026-11-20T13:04:12+01:00",
+      "subject": "Bump prettier to 3.10.1 (#6307)",
+      "paths": [
+        "docs/package.json",
+        "package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "41be3c5365551c28f1f5a8ec4a9c3c88b96d725d",
+      "date": "2026-11-20T13:04:17+01:00",
+      "subject": "Bump pnpm to 12.21.0 (#6306)",
+      "paths": [
+        "package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "b26ddab097b848a2169da1b52e8a6baeced66bf0",
+      "date": "2026-11-20T13:04:21+01:00",
+      "subject": "Bump lucide-react to ^1.74.0 (#6305)",
+      "paths": [
+        "docs/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "139fb129d05c853e07d308631c8ac985d58ef225",
+      "date": "2026-11-20T13:04:31+01:00",
+      "subject": "Bump lerna to 10.1.2 (#6301)",
+      "paths": [
+        "package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "7251bcdebc42b93ee8eaca61126f76b18f2e3698",
+      "date": "2026-11-20T13:04:35+01:00",
+      "subject": "Bump @testing-library/user-event to 14.6.12 (#6299)",
+      "paths": [
+        "packages/react/package.json",
+        "packages/utils/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "43ffb8258e97a884491ced78f373fa93fea7feb6",
+      "date": "2026-11-20T13:17:29+01:00",
+      "subject": "Bump eslint (#6304)",
+      "paths": [
+        "package.json",
+        "playground/vite-app/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "2cbe0bdac5e920a84c8a5c8b3555b5c1f3f7ea2f",
+      "date": "2026-11-20T13:17:38+01:00",
+      "subject": "Bump playwright monorepo (#6302)",
+      "paths": [
+        ".circleci/config.yml",
+        "package.json",
+        "pnpm-lock.yaml",
+        "test/benchmark/package.json",
+        "test/package.json"
+      ]
+    },
+    {
+      "sha": "43b8844c54027385a5d1f9749536073f696d53c2",
+      "date": "2026-11-20T13:23:31+01:00",
+      "subject": "Bump postcss to ^8.5.33 (#6303)",
+      "paths": [
+        "docs/package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
+      ]
+    },
+    {
+      "sha": "b97bdd834bbdcfb194c8c1f7677303a699a8c2a1",
+      "date": "2026-11-20T13:21:45Z",
+      "subject": "[docs] Replace scroll-into-view-if-needed with native scrollIntoView (#6313)",
+      "paths": [
+        "docs/package.json",
+        "docs/src/components/Header.tsx",
+        "docs/src/components/SideNav.css",
+        "docs/src/components/SideNav.tsx",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "52fac378e79c7eeccb38ae97adb9d33d9650b177",
+      "date": "2026-11-20T17:06:56-05:00",
+      "subject": "[composite] Reduce `CompositeList` overhead (#5827)",
+      "paths": [
+        "packages/react/src/internals/composite/index.ts",
+        "packages/react/src/internals/composite/list/CompositeList.test.tsx",
+        "packages/react/src/internals/composite/list/CompositeList.tsx",
+        "packages/react/src/internals/composite/list/CompositeListContext.ts",
+        "packages/react/src/internals/composite/list/CompositeListModel.ts",
+        "packages/react/src/internals/composite/list/useCompositeListItem.ts"
+      ]
+    },
+    {
+      "sha": "df283577954738d028f43629af7d50e96200dd82",
+      "date": "2026-11-24T10:02:17+01:00",
+      "subject": "[docs] Show the right search shortcut before hydration (#6326)",
+      "paths": [
+        "docs/public/_headers",
+        "docs/src/app/(docs)/layout.tsx",
+        "docs/src/app/(website)/layout.tsx",
+        "docs/src/components/PlatformScript.tsx",
+        "docs/src/components/SearchControls.tsx",
+        "docs/src/components/SearchTrigger.css"
+      ]
+    },
+    {
+      "sha": "3091332f8fc6d8945b7b0c54d3f1df8273a9f1b4",
+      "date": "2026-11-25T08:49:21+01:00",
+      "subject": "[dialog][popover][drawer] Keep generated ids when id is undefined (#6343)",
+      "paths": [
+        "packages/react/src/dialog/popup/DialogPopup.test.tsx",
+        "packages/react/src/dialog/popup/DialogPopup.tsx",
+        "packages/react/src/drawer/popup/DrawerPopup.test.tsx",
+        "packages/react/src/drawer/popup/DrawerPopup.tsx",
+        "packages/react/src/popover/description/PopoverDescription.test.tsx",
+        "packages/react/src/popover/description/PopoverDescription.tsx",
+        "packages/react/src/popover/popup/PopoverPopup.test.tsx",
+        "packages/react/src/popover/popup/PopoverPopup.tsx",
+        "packages/react/src/popover/title/PopoverTitle.test.tsx",
+        "packages/react/src/popover/title/PopoverTitle.tsx"
+      ]
+    },
+    {
+      "sha": "7cf1db8bb75025333679cd394e3bef2b226747a4",
+      "date": "2026-11-25T13:41:36+01:00",
+      "subject": "[code-infra] Fix Ahrefs Site Audit issues with mui-public's gh-aw workflow (#6345)",
+      "paths": [
+        ".github/workflows/ahrefs-audit.yml"
+      ]
+    },
+    {
+      "sha": "525382f5a27dec4dd9500dd71bf8f995f6e2a3e8",
+      "date": "2026-11-26T10:36:22+01:00",
+      "subject": "[code-infra] Validate built types as a consumer (#6296)",
+      "paths": [
+        ".circleci/config.yml",
+        "package.json",
+        "packages/react/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "7191b19147be24d2ad567acf92b30fa0babfa730",
+      "date": "2026-11-26T10:03:09Z",
+      "subject": "[select] Add filterable selects (#5741)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/combobox/demos/input-inside-popup/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/combobox/demos/input-inside-popup/css-modules/index.tsx",
+        "docs/src/app/(docs)/react/components/combobox/demos/input-inside-popup/index.ts",
+        "docs/src/app/(docs)/react/components/combobox/demos/input-inside-popup/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/components/combobox/page.mdx",
+        "docs/src/app/(docs)/react/components/menu/page.mdx",
+        "docs/src/app/(docs)/react/components/menu/types.md",
+        "docs/src/app/(docs)/react/components/page.mdx",
+        "docs/src/app/(docs)/react/components/select/demos/filter/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/select/demos/filter/css-modules/index.tsx",
+        "docs/src/app/(docs)/react/components/select/demos/filter/index.ts",
+        "docs/src/app/(docs)/react/components/select/demos/filter/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/components/select/demos/grouped/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/select/demos/grouped/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/components/select/demos/hero/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/select/demos/hero/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/components/select/demos/object-values/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/select/demos/object-values/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/components/select/page.mdx",
+        "docs/src/app/(docs)/react/components/select/types.md",
+        "docs/src/app/(docs)/react/components/toolbar/demos/hero/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/toolbar/demos/hero/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/handbook/animation/demos/animated-select-motion/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/handbook/forms/page.mdx",
+        "docs/src/error-codes.json",
+        "packages/react/src/filter-dropdown/input/FilterDropdownInput.tsx",
+        "packages/react/src/filter-dropdown/input/FilterDropdownInput.webkit.test.tsx",
+        "packages/react/src/filter-dropdown/list/FilterDropdownList.tsx",
+        "packages/react/src/filter-dropdown/popup/useFilterDropdownPopup.ts",
+        "packages/react/src/filter-dropdown/root/useKeyboardOpenReset.ts",
+        "packages/react/src/filter-dropdown/utils/getFilterKeyAction.test.ts",
+        "packages/react/src/filter-dropdown/utils/getFilterKeyAction.ts",
+        "packages/react/src/filter-dropdown/utils/isTypingKey.ts",
+        "packages/react/src/menu/filter-provider/MenuFilterProviderOptions.ts",
+        "packages/react/src/menu/filter-root/MenuFilterDropdown.tsx",
+        "packages/react/src/menu/filter-root/MenuFilterPopup.test.tsx",
+        "packages/react/src/menu/filter-root/MenuFilterPopup.tsx",
+        "packages/react/src/menu/filter-root/MenuFilterRoot.initialHighlight.test.tsx",
+        "packages/react/src/menu/filter-root/MenuFilterRoot.test.tsx",
+        "packages/react/src/menu/filter-root/useMenuFilterKeyDown.test.ts",
+        "packages/react/src/menu/filter-root/useMenuFilterKeyDown.ts",
+        "packages/react/src/menu/filter-root/useMenuFilterPopup.ts",
+        "packages/react/src/menu/filter-submenu-root/MenuFilterSubmenuRoot.tsx",
+        "packages/react/src/menu/store/MenuStore.ts",
+        "packages/react/src/menu/utils/isKeyboardOpen.ts",
+        "packages/react/src/select/clear/SelectClear.tsx",
+        "packages/react/src/select/clear/SelectClearDataAttributes.ts",
+        "packages/react/src/select/empty/SelectEmpty.tsx",
+        "packages/react/src/select/filter-provider/SelectFilterProvider.tsx",
+        "packages/react/src/select/filter-provider/SelectFilterProviderContext.ts",
+        "packages/react/src/select/filter-provider/SelectFilterProviderOptions.ts",
+        "packages/react/src/select/filter-root/SelectFilterContext.ts",
+        "packages/react/src/select/filter-root/SelectFilterDropdown.tsx",
+        "packages/react/src/select/filter-root/SelectFilterGroup.tsx",
+        "packages/react/src/select/filter-root/SelectFilterImpl.ts",
+        "packages/react/src/select/filter-root/SelectFilterItem.tsx",
+        "packages/react/src/select/filter-root/SelectFilterList.tsx",
+        "packages/react/src/select/filter-root/SelectFilterParts.test.tsx",
+        "packages/react/src/select/filter-root/SelectFilterPopup.tsx",
+        "packages/react/src/select/filter-root/SelectFilterRoot.screenReaderPress.test.tsx",
+        "packages/react/src/select/filter-root/SelectFilterRoot.test.tsx",
+        "packages/react/src/select/filter-root/SelectFilterRoot.tsx",
+        "packages/react/src/select/filter-root/useSelectFilterKeyDown.ts",
+        "packages/react/src/select/filter-root/useSelectFilterTriggerProps.ts",
+        "packages/react/src/select/group/SelectGroup.tsx",
+        "packages/react/src/select/index.parts.ts",
+        "packages/react/src/select/index.ts",
+        "packages/react/src/select/input/SelectInput.tsx",
+        "packages/react/src/select/input/SelectInputDataAttributes.ts",
+        "packages/react/src/select/item/SelectItem.tsx",
+        "packages/react/src/select/list/SelectList.tsx",
+        "packages/react/src/select/popup/SelectPopup.tsx",
+        "packages/react/src/select/positioner/SelectPositioner.tsx",
+        "packages/react/src/select/root/SelectRoot.test.tsx",
+        "packages/react/src/select/root/SelectRoot.tsx",
+        "packages/react/src/select/store.ts",
+        "packages/react/src/select/trigger/SelectTrigger.tsx",
+        "packages/react/src/utils/isKeyboardOpen.ts",
+        "packages/react/test/filterDropdown.tsx",
+        "packages/react/test/filterablePopupConformanceTests.tsx",
+        "packages/react/test/index.ts"
+      ]
+    },
+    {
+      "sha": "51148453cb6fe1b560260944fb5d686bddb7f551",
+      "date": "2026-11-27T18:20:12+05:30",
+      "subject": "Bump MUI infra packages (#6288)",
+      "paths": [
+        ".circleci/config.yml",
+        "docs/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "test/benchmark/package.json",
+        "test/bundle-size/package.json"
+      ]
+    },
+    {
+      "sha": "d35adb617e4f279c4ae93fdf927a7587aa71a847",
+      "date": "2026-11-30T07:25:15Z",
+      "subject": "[drawer] Apply the swipe release strength to `<Drawer.Backdrop>` (#6362)",
+      "paths": [
+        "packages/react/src/drawer/viewport/DrawerViewport.tsx"
+      ]
+    },
+    {
+      "sha": "2ea490a6350e106a8e78180bc8b7b231bed662d0",
+      "date": "2026-11-30T08:45:52+01:00",
+      "subject": "Bump vale-cli/vale to 3.29.0 (#6365)",
+      "paths": [
+        "package.json"
+      ]
+    },
+    {
+      "sha": "9a7037c5fbdb65429faeac3d3054182751040f80",
+      "date": "2026-11-30T08:49:29+01:00",
+      "subject": "Bump @testing-library/jest-dom to 8.0.0 (#6366)",
+      "paths": [
+        "package.json",
+        "pnpm-lock.yaml",
+        "test/package.json"
+      ]
+    },
+    {
+      "sha": "5956d0ecdd3dc16539637d0d0c56d3eadd594164",
+      "date": "2026-11-30T09:04:52+01:00",
+      "subject": "Bump npm non-major (#6364)",
+      "paths": [
+        "docs/package.json",
+        "docs/src/app/(private)/experiments/forms/button-controls.tsx",
+        "package.json",
+        "packages/react/package.json",
+        "packages/react/src/combobox/root/ComboboxRoot.tsx",
+        "packages/react/src/internals/composite/list/CompositeList.tsx",
+        "packages/react/src/menu/filter-root/MenuFilterRoot.tsx",
+        "packages/react/src/preview-card/root/PreviewCardRoot.tsx",
+        "packages/react/src/select/filter-root/SelectFilterRoot.tsx",
+        "packages/utils/package.json",
+        "playground/vite-app/package.json",
+        "playground/vite-app/src/experiments/perf/contained-triggers.tsx",
+        "playground/vite-app/src/experiments/perf/radix-triggers.tsx",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "test/benchmark/package.json",
+        "test/package.json"
+      ]
+    },
+    {
+      "sha": "92d35f8ddacc4ba09f57dcafaa96899f6429baca",
+      "date": "2026-11-30T10:24:55+01:00",
+      "subject": "[popups] Type the popup tree and its queries (#6122)",
+      "paths": [
+        "GLOSSARY.md",
+        "packages/react/src/combobox/root/ComboboxRoot.test.tsx",
+        "packages/react/src/dialog/root/DialogRoot.test.tsx",
+        "packages/react/src/internals/types.ts",
+        "packages/react/src/internals/useAnchorPositioning.ts",
+        "packages/react/src/menu/checkbox-item/MenuCheckboxItem.tsx",
+        "packages/react/src/menu/item/MenuItem.tsx",
+        "packages/react/src/menu/item/useMenuItemCommonProps.ts",
+        "packages/react/src/menu/link-item/MenuLinkItem.tsx",
+        "packages/react/src/menu/popup/MenuPopup.tsx",
+        "packages/react/src/menu/positioner/MenuPositioner.test.tsx",
+        "packages/react/src/menu/positioner/MenuPositioner.tsx",
+        "packages/react/src/menu/radio-item/MenuRadioItem.tsx",
+        "packages/react/src/menu/root/MenuRoot.detached-triggers.test.tsx",
+        "packages/react/src/menu/root/MenuRoot.test.tsx",
+        "packages/react/src/menu/root/MenuRoot.triggerless.test.tsx",
+        "packages/react/src/menu/root/MenuRoot.tsx",
+        "packages/react/src/menu/store/MenuStore.test.ts",
+        "packages/react/src/menu/store/MenuStore.ts",
+        "packages/react/src/menu/submenu-trigger/MenuSubmenuTrigger.tsx",
+        "packages/react/src/menu/trigger/MenuTrigger.tsx",
+        "packages/react/src/menu/utils/menuTreeEvents.spec.ts",
+        "packages/react/src/menu/utils/menuTreeEvents.test.ts",
+        "packages/react/src/menu/utils/menuTreeEvents.ts",
+        "packages/react/src/menu/utils/types.ts",
+        "packages/react/src/menubar/Menubar.tsx",
+        "packages/react/src/navigation-menu/content/NavigationMenuContent.tsx",
+        "packages/react/src/navigation-menu/link/NavigationMenuLink.tsx",
+        "packages/react/src/navigation-menu/list/NavigationMenuList.tsx",
+        "packages/react/src/navigation-menu/positioner/NavigationMenuPositioner.tsx",
+        "packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx",
+        "packages/react/src/navigation-menu/trigger/NavigationMenuTrigger.tsx",
+        "packages/react/src/navigation-menu/utils/isOutsideMenuEvent.ts",
+        "packages/react/src/popover/positioner/PopoverPositioner.tsx",
+        "packages/react/src/popover/root/PopoverRoot.test.tsx",
+        "packages/react/src/popover/root/PopoverRoot.tsx",
+        "packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx",
+        "packages/react/src/preview-card/root/PreviewCardRoot.test.tsx",
+        "packages/react/src/preview-card/root/PreviewCardRoot.tsx",
+        "packages/react/src/select/root/SelectRoot.test.tsx",
+        "packages/react/src/utils/popups/createEventEmitter.spec.ts",
+        "packages/react/src/utils/popups/createEventEmitter.ts",
+        "packages/react/src/utils/popups/floating-root/FloatingRootStore.ts",
+        "packages/react/src/utils/popups/floating-root/dispatchOpenChange.ts",
+        "packages/react/src/utils/popups/floating-root/getEmptyRootStore.ts",
+        "packages/react/src/utils/popups/floating-root/useFloatingRootStore.test.tsx",
+        "packages/react/src/utils/popups/floating-root/useFloatingRootStore.ts",
+        "packages/react/src/utils/popups/focus/FloatingFocusManager.test.tsx",
+        "packages/react/src/utils/popups/focus/FloatingFocusManager.tsx",
+        "packages/react/src/utils/popups/interactions/hoverIntent.ts",
+        "packages/react/src/utils/popups/interactions/safePolygon.test.ts",
+        "packages/react/src/utils/popups/interactions/safePolygon.ts",
+        "packages/react/src/utils/popups/interactions/useClientPoint.test.tsx",
+        "packages/react/src/utils/popups/interactions/useDismiss.test.tsx",
+        "packages/react/src/utils/popups/interactions/useDismiss.ts",
+        "packages/react/src/utils/popups/interactions/useFocus.ts",
+        "packages/react/src/utils/popups/interactions/useHoverPopupInteraction.test.tsx",
+        "packages/react/src/utils/popups/interactions/useHoverPopupInteraction.ts",
+        "packages/react/src/utils/popups/interactions/useHoverShared.ts",
+        "packages/react/src/utils/popups/interactions/useHoverTriggerInteraction.ts",
+        "packages/react/src/utils/popups/interactions/useListNavigation.ts",
+        "packages/react/src/utils/popups/popupRoot.tsx",
+        "packages/react/src/utils/popups/positioning/useFloating.test.tsx",
+        "packages/react/src/utils/popups/positioning/useFloating.ts",
+        "packages/react/src/utils/popups/store.test.ts",
+        "packages/react/src/utils/popups/store.ts",
+        "packages/react/src/utils/popups/tree/FloatingTree.tsx",
+        "packages/react/src/utils/popups/tree/FloatingTreeStore.ts",
+        "packages/react/src/utils/popups/tree/PopupTree.test.tsx",
+        "packages/react/src/utils/popups/tree/PopupTree.tsx",
+        "packages/react/src/utils/popups/tree/PopupTreeRegistry.test.ts",
+        "packages/react/src/utils/popups/tree/PopupTreeRegistry.ts",
+        "packages/react/src/utils/popups/tree/nodes.test.ts",
+        "packages/react/src/utils/popups/tree/nodes.ts",
+        "packages/react/src/utils/popups/types.ts",
+        "packages/react/test/floating-ui-tests/Menu.tsx",
+        "packages/react/test/floating-ui-tests/MenuOrientation.tsx",
+        "packages/react/test/floating-ui-tests/Navigation.tsx",
+        "packages/react/test/floating-ui-tests/Popover.tsx",
+        "packages/react/test/floating-ui-tests/useFixtureTree.ts",
+        "packages/react/test/floating-ui-tests/useFloating.ts"
+      ]
+    },
+    {
+      "sha": "8565f9303c3c86de714c09f9a8a25a639719eaa5",
+      "date": "2026-11-30T10:42:03+01:00",
+      "subject": "[select][combobox] Apply `data-instant` to the popup (#6117)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/autocomplete/types.md",
+        "docs/src/app/(docs)/react/components/combobox/types.md",
+        "docs/src/app/(docs)/react/components/page.mdx",
+        "docs/src/app/(docs)/react/components/select/types.md",
+        "packages/react/src/combobox/popup/ComboboxPopup.test.tsx",
+        "packages/react/src/combobox/popup/ComboboxPopup.tsx",
+        "packages/react/src/combobox/popup/ComboboxPopupDataAttributes.ts",
+        "packages/react/src/combobox/positioner/ComboboxPositioner.tsx",
+        "packages/react/src/combobox/positioner/ComboboxPositionerDataAttributes.ts",
+        "packages/react/src/combobox/store.ts",
+        "packages/react/src/menu/popup/MenuPopupEnterTransition.test.tsx",
+        "packages/react/src/menu/root/MenuRoot.test.tsx",
+        "packages/react/src/menu/store/MenuStore.ts",
+        "packages/react/src/popover/root/PopoverRoot.test.tsx",
+        "packages/react/src/popover/store/PopoverStore.ts",
+        "packages/react/src/select/item/SelectItem.tsx",
+        "packages/react/src/select/popup/SelectPopup.test.tsx",
+        "packages/react/src/select/popup/SelectPopup.tsx",
+        "packages/react/src/select/popup/SelectPopupDataAttributes.ts",
+        "packages/react/src/select/positioner/SelectPositioner.tsx",
+        "packages/react/src/select/positioner/SelectPositionerDataAttributes.ts",
+        "packages/react/src/select/root/SelectRoot.tsx",
+        "packages/react/src/select/store.ts",
+        "packages/react/src/utils/isKeyboardOpen.ts",
+        "packages/react/src/utils/popups/popupRoot.tsx",
+        "packages/react/src/utils/popups/store.test.ts",
+        "packages/react/src/utils/popups/store.ts",
+        "packages/react/src/utils/popups/value-popup/ValuePopupStore.ts"
+      ]
+    },
+    {
+      "sha": "00017914e6e1829d1141f1b5a2d55798087c5f50",
+      "date": "2026-11-30T14:39:49+02:00",
+      "subject": "[accordion][combobox][dialog][field][fieldset][menu][meter][popover][progress][select][slider][tabs][toast] Register the rendered id of labels, titles, and descriptions (#6358)",
+      "paths": [
+        "packages/react/src/accordion/trigger/AccordionTrigger.test.tsx",
+        "packages/react/src/accordion/trigger/AccordionTrigger.tsx",
+        "packages/react/src/combobox/group-label/ComboboxGroupLabel.test.tsx",
+        "packages/react/src/combobox/group-label/ComboboxGroupLabel.tsx",
+        "packages/react/src/combobox/label/ComboboxLabel.test.tsx",
+        "packages/react/src/combobox/label/ComboboxLabel.tsx",
+        "packages/react/src/dialog/description/DialogDescription.test.tsx",
+        "packages/react/src/dialog/description/DialogDescription.tsx",
+        "packages/react/src/dialog/title/DialogTitle.test.tsx",
+        "packages/react/src/dialog/title/DialogTitle.tsx",
+        "packages/react/src/field/description/FieldDescription.test.tsx",
+        "packages/react/src/field/description/FieldDescription.tsx",
+        "packages/react/src/field/error/FieldError.test.tsx",
+        "packages/react/src/field/error/FieldError.tsx",
+        "packages/react/src/field/label/FieldLabel.test.tsx",
+        "packages/react/src/field/label/FieldLabel.tsx",
+        "packages/react/src/fieldset/legend/FieldsetLegend.test.tsx",
+        "packages/react/src/fieldset/legend/FieldsetLegend.tsx",
+        "packages/react/src/internals/labelable-provider/useLabel.ts",
+        "packages/react/src/menu/group-label/MenuGroupLabel.test.tsx",
+        "packages/react/src/menu/group-label/MenuGroupLabel.tsx",
+        "packages/react/src/meter/label/MeterLabel.test.tsx",
+        "packages/react/src/meter/label/MeterLabel.tsx",
+        "packages/react/src/popover/description/PopoverDescription.test.tsx",
+        "packages/react/src/popover/description/PopoverDescription.tsx",
+        "packages/react/src/popover/title/PopoverTitle.test.tsx",
+        "packages/react/src/popover/title/PopoverTitle.tsx",
+        "packages/react/src/progress/label/ProgressLabel.test.tsx",
+        "packages/react/src/progress/label/ProgressLabel.tsx",
+        "packages/react/src/select/group-label/SelectGroupLabel.test.tsx",
+        "packages/react/src/select/group-label/SelectGroupLabel.tsx",
+        "packages/react/src/select/label/SelectLabel.test.tsx",
+        "packages/react/src/select/label/SelectLabel.tsx",
+        "packages/react/src/slider/label/SliderLabel.test.tsx",
+        "packages/react/src/slider/label/SliderLabel.tsx",
+        "packages/react/src/tabs/tab/TabsTab.test.tsx",
+        "packages/react/src/tabs/tab/TabsTab.tsx",
+        "packages/react/src/toast/description/ToastDescription.tsx",
+        "packages/react/src/toast/title/ToastTitle.tsx",
+        "packages/react/src/toast/utils/useToastLabelPart.test.tsx",
+        "packages/react/src/toast/utils/useToastLabelPart.ts",
+        "packages/react/src/utils/useRegisteredLabelId.test.tsx",
+        "packages/react/src/utils/useRegisteredLabelId.ts",
+        "packages/react/src/utils/useStoreIdSetter.ts"
+      ]
+    },
+    {
+      "sha": "04aaf3213f86f0019bde12f7a33681f4db186cf4",
+      "date": "2026-12-01T15:33:50+11:00",
+      "subject": "[menu][popover] Keep focus when tabbing out during the exit animation (#6337)",
+      "paths": [
+        "packages/react/src/utils/popups/focus/FloatingFocusManager.tsx",
+        "packages/react/src/utils/popups/useTriggerFocusGuards.test.tsx"
+      ]
+    },
+    {
+      "sha": "e725eb26c5dde39f0a59602099417808e2b7cdc3",
+      "date": "2026-12-01T15:42:21+11:00",
+      "subject": "[combobox][autocomplete] Keep input labels exposed while the popup is open (#6317)",
+      "paths": [
+        "packages/react/src/combobox/root/ComboboxRoot.test.tsx",
+        "packages/react/src/utils/popups/focus/FloatingFocusManager.tsx"
+      ]
+    },
+    {
+      "sha": "eafaf0befe8c9d7cdb9452d7383e09f8d32546f6",
+      "date": "2026-12-01T15:50:50+11:00",
+      "subject": "[popover][menu] Keep popover content tabbable after a nested menu closes (#6339)",
+      "paths": [
+        "packages/react/src/popover/root/PopoverRoot.test.tsx",
+        "packages/react/src/utils/popups/portal/FloatingPortal.test.tsx",
+        "packages/react/src/utils/popups/portal/FloatingPortal.tsx"
+      ]
+    },
+    {
+      "sha": "c22ac9f421dbbae0803ddd720d27b562acc4e427",
+      "date": "2026-12-01T15:59:19+11:00",
+      "subject": "[toolbar] Keep the tab stop on an item focused on mount (#6360)",
+      "paths": [
+        "packages/react/src/internals/composite/root/CompositeRoot.test.tsx",
+        "packages/react/src/internals/composite/root/useCompositeRoot.ts"
+      ]
+    },
+    {
+      "sha": "14de3c4b06f9f42ef0e2127f6d02429ce766b4f4",
+      "date": "2026-12-01T16:11:55+11:00",
+      "subject": "[popups] Hide aria-live=\"off\" content outside modal popups (#6312)",
+      "paths": [
+        "packages/react/src/utils/popups/focus/markOthers.test.ts",
+        "packages/react/src/utils/popups/focus/markOthers.ts"
+      ]
+    },
+    {
+      "sha": "68cdceda80ed07d54bf4970fb1a5a77cfefa8f1c",
+      "date": "2026-12-01T16:20:29+11:00",
+      "subject": "[popover] Close on leave after hovering another trigger following a click (#6218)",
+      "paths": [
+        "packages/react/src/popover/root/PopoverRoot.test.tsx",
+        "packages/react/src/utils/popups/floating-root/dispatchOpenChange.ts",
+        "packages/react/src/utils/popups/interactions/hoverIntent.ts",
+        "packages/react/src/utils/popups/store.ts"
+      ]
+    },
+    {
+      "sha": "db5820479e93c2a86ebe6571f5c4b9dcf1cebd61",
+      "date": "2026-12-01T10:05:02+01:00",
+      "subject": "[popups] Complete closing once when `unmount()` runs twice in one commit (#5898)",
+      "paths": [
+        "packages/react/src/internals/useUnmountAfterClose.ts",
+        "packages/react/src/popover/root/PopoverRoot.test.tsx"
+      ]
+    },
+    {
+      "sha": "fe537d4c919bf0fcb3bf2ed8b653034ce047d140",
+      "date": "2026-12-01T10:48:45+01:00",
+      "subject": "[code-infra] Replace rimraf with node:fs (#5976)",
+      "paths": [
+        "docs/package.json",
+        "package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "956e3baa8ce746aa733a7add9aa92632efc68b73",
+      "date": "2026-12-01T18:20:05+05:30",
+      "subject": "Bump GitHub Actions non-major (#6363)",
+      "paths": [
+        ".github/workflows/ahrefs-audit.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/claude-flake-fix.yml",
+        ".github/workflows/claude-review.yml",
+        ".github/workflows/codeql.yml",
+        ".github/workflows/issue-status-label-handler.yml",
+        ".github/workflows/new-issue-triage.yml",
+        ".github/workflows/no-response.yml",
+        ".github/workflows/publish.yml",
+        ".github/workflows/scorecards.yml"
+      ]
+    },
+    {
+      "sha": "9b1193133f966edad22a1b370023d8a8a5cc5ab8",
+      "date": "2026-12-01T14:03:23Z",
+      "subject": "[utils] Avoid duplicate React 17 ids with `@mui/utils/useId` (#6130)",
+      "paths": [
+        "packages/utils/src/useId.react17.test.tsx",
+        "packages/utils/src/useId.ts"
+      ]
+    },
+    {
+      "sha": "009527887cbe8c40b709dca36bd39dbd5c7167f2",
+      "date": "2026-12-01T19:44:20+05:30",
+      "subject": "[code-infra] Generate changelog with own code (#6354)",
+      "paths": [
+        "package.json",
+        "pnpm-lock.yaml",
+        "scripts/README.md",
+        "scripts/changelog.config.mjs",
+        "scripts/changelog.mts",
+        "scripts/releaseChangelog.mts"
+      ]
+    },
+    {
+      "sha": "ecd391a1e65ed44f4dc837ae8d5ddba03fb08601",
+      "date": "2026-12-01T20:57:06+05:30",
+      "subject": "[code-infra] Bump claude-review workflow to fix fork PR reviews (#6382)",
+      "paths": [
+        ".github/workflows/claude-review.yml"
+      ]
+    },
+    {
+      "sha": "c5719bd25cc479c58bdf572c972e1a3cd6e3a39f",
+      "date": "2026-12-02T22:46:23+11:00",
+      "subject": "[password field] Create new PasswordField component (#5114)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/page.mdx",
+        "docs/src/app/(docs)/react/components/password-field/demos/animate-between-icons/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/password-field/demos/animate-between-icons/css-modules/index.tsx",
+        "docs/src/app/(docs)/react/components/password-field/demos/animate-between-icons/index.ts",
+        "docs/src/app/(docs)/react/components/password-field/demos/animate-between-icons/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/components/password-field/demos/animate-icon-path/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/password-field/demos/animate-icon-path/css-modules/index.tsx",
+        "docs/src/app/(docs)/react/components/password-field/demos/animate-icon-path/index.ts",
+        "docs/src/app/(docs)/react/components/password-field/demos/animate-icon-path/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/components/password-field/demos/hero/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/password-field/demos/hero/css-modules/index.tsx",
+        "docs/src/app/(docs)/react/components/password-field/demos/hero/index.ts",
+        "docs/src/app/(docs)/react/components/password-field/demos/hero/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/components/password-field/page.mdx",
+        "docs/src/app/(docs)/react/components/password-field/types.md",
+        "docs/src/app/(docs)/react/components/password-field/types.ts",
+        "docs/src/app/(docs)/react/handbook/forms/page.mdx",
+        "docs/src/app/(docs)/react/page.mdx",
+        "docs/src/app/(docs)/react/utils/csp-provider/page.mdx",
+        "docs/src/app/(private)/experiments/password-field/controlled-visibility.module.css",
+        "docs/src/app/(private)/experiments/password-field/controlled-visibility.tsx",
+        "docs/src/app/(private)/experiments/password-field/forms.module.css",
+        "docs/src/app/(private)/experiments/password-field/forms.tsx",
+        "docs/src/error-codes.json",
+        "docs/src/utils/typeOrder.mjs",
+        "packages/react/package.json",
+        "packages/react/src/csp-provider/CSPProvider.test.tsx",
+        "packages/react/src/field/control/FieldControl.test.tsx",
+        "packages/react/src/field/control/FieldControl.tsx",
+        "packages/react/src/field/control/FieldControlOwnerContext.ts",
+        "packages/react/src/field/control/useFieldControl.ts",
+        "packages/react/src/field/root/FieldRoot.tsx",
+        "packages/react/src/index.ts",
+        "packages/react/src/input/Input.test.tsx",
+        "packages/react/src/internals/createBaseUIEventDetails.ts",
+        "packages/react/src/internals/reason-parts.ts",
+        "packages/react/src/password-field/group/PasswordFieldGroup.test.tsx",
+        "packages/react/src/password-field/group/PasswordFieldGroup.tsx",
+        "packages/react/src/password-field/group/PasswordFieldGroupDataAttributes.ts",
+        "packages/react/src/password-field/index.parts.ts",
+        "packages/react/src/password-field/index.ts",
+        "packages/react/src/password-field/input/PasswordFieldInput.test.tsx",
+        "packages/react/src/password-field/input/PasswordFieldInput.tsx",
+        "packages/react/src/password-field/input/PasswordFieldInputDataAttributes.ts",
+        "packages/react/src/password-field/root/PasswordFieldRoot.spec.tsx",
+        "packages/react/src/password-field/root/PasswordFieldRoot.test.tsx",
+        "packages/react/src/password-field/root/PasswordFieldRoot.tsx",
+        "packages/react/src/password-field/root/PasswordFieldRootContext.ts",
+        "packages/react/src/password-field/toggle-indicator/PasswordFieldToggleIndicator.test.tsx",
+        "packages/react/src/password-field/toggle-indicator/PasswordFieldToggleIndicator.tsx",
+        "packages/react/src/password-field/toggle-indicator/PasswordFieldToggleIndicatorDataAttributes.ts",
+        "packages/react/src/password-field/toggle/PasswordFieldToggle.test.tsx",
+        "packages/react/src/password-field/toggle/PasswordFieldToggle.tsx",
+        "packages/react/src/password-field/toggle/PasswordFieldToggleContext.ts",
+        "packages/react/src/password-field/toggle/PasswordFieldToggleDataAttributes.ts",
+        "packages/react/src/utils/styles.tsx",
+        "packages/react/test/fieldControlConformanceTests.tsx",
+        "packages/react/test/index.ts"
+      ]
+    },
+    {
+      "sha": "85f10bfb516773a9d7de36d4b123e5e77324d040",
+      "date": "2026-12-02T12:49:21+01:00",
+      "subject": "[popups] Mark arrow-key open and close as instant (#5957)",
+      "paths": [
+        "packages/react/src/combobox/popup/ComboboxPopup.test.tsx",
+        "packages/react/src/menu/popup/MenuPopup.test.tsx",
+        "packages/react/src/menubar/Menubar.test.tsx",
+        "packages/react/src/select/popup/SelectPopup.test.tsx",
+        "packages/react/src/utils/popups/store.test.ts",
+        "packages/react/src/utils/popups/store.ts"
+      ]
+    },
+    {
+      "sha": "486295afd919e11dd48ad4ad224c4292cc8092d5",
+      "date": "2026-12-02T14:19:19+01:00",
+      "subject": "[docs] Resolve experiment imports whose name contains a dot (#6148)",
+      "paths": [
+        "docs/src/app/(private)/experiments/_components/EditPanel.tsx"
+      ]
+    },
+    {
+      "sha": "1fa660f54c03fe2e6cbd16e1dcc7946daabc19d4",
+      "date": "2026-12-02T14:38:10Z",
+      "subject": "[popover][preview card] Reset the browser pointer before each trigger test (#6380)",
+      "paths": [
+        "packages/react/src/popover/root/PopoverRoot.test.tsx",
+        "packages/react/src/preview-card/trigger/PreviewCardTrigger.test.tsx"
+      ]
+    },
+    {
+      "sha": "25b908527620c983ba6f19df749409b66bec4046",
+      "date": "2026-12-03T15:28:31+11:00",
+      "subject": "[context menu] Keep the menu open when pressing the submenu close key on a top-level item (#6391)",
+      "paths": [
+        "packages/react/src/context-menu/root/ContextMenuRoot.test.tsx",
+        "packages/react/src/menu/root/MenuRoot.tsx"
+      ]
+    },
+    {
+      "sha": "5cec189ae845b239ad80d72ce2b0caef6ae949ad",
+      "date": "2026-12-03T15:34:46+11:00",
+      "subject": "[menu][select] Reset filter input keyboard modality on reopen (#6401)",
+      "paths": [
+        "packages/react/src/filter-dropdown/root/FilterDropdownRoot.test.tsx",
+        "packages/react/src/filter-dropdown/root/FilterDropdownRoot.tsx",
+        "packages/react/src/menu/filter-root/MenuFilterRoot.test.tsx",
+        "packages/react/src/select/filter-root/SelectFilterRoot.test.tsx"
+      ]
+    },
+    {
+      "sha": "ff9ec3ce48e6e63229d55b3e62accd7ee014c86c",
+      "date": "2026-12-03T17:04:27+11:00",
+      "subject": "[internal] Simplify shared internals and utils (#6394)",
+      "paths": [
+        "packages/react/src/internals/composite/composite.test.ts",
+        "packages/react/src/internals/composite/composite.ts",
+        "packages/react/src/internals/composite/item/CompositeItem.tsx",
+        "packages/react/src/internals/composite/list/CompositeListModel.ts",
+        "packages/react/src/internals/composite/listIndex.ts",
+        "packages/react/src/internals/composite/root/CompositeRoot.tsx",
+        "packages/react/src/internals/composite/root/CompositeRootContext.ts",
+        "packages/react/src/internals/composite/root/useCompositeRoot.ts",
+        "packages/react/src/internals/getStateAttributesProps.ts",
+        "packages/react/src/internals/resolveValueLabel.tsx",
+        "packages/react/src/internals/use-button/useButton.ts",
+        "packages/react/src/internals/useAnchorPositioning.ts",
+        "packages/react/src/internals/useAnimationsFinished.ts",
+        "packages/react/src/internals/useOpenChangeComplete.tsx",
+        "packages/react/src/internals/usePressAndHold.ts",
+        "packages/react/src/internals/useRenderElement.tsx",
+        "packages/react/src/internals/useTransitionStatus.ts",
+        "packages/utils/src/useMergedRefs.ts",
+        "packages/utils/src/useScrollLock.ts"
+      ]
+    },
+    {
+      "sha": "9b72c3f0721898933f20ff8726659580c8f48b68",
+      "date": "2026-12-03T10:05:18+01:00",
+      "subject": "[toast] Fix flaky React.Activity auto-dismiss test (#6335)",
+      "paths": [
+        "packages/react/src/toast/provider/ToastProvider.test.tsx"
+      ]
+    },
+    {
+      "sha": "d3f620a729b6c428f4872b4830a7daffac82f047",
+      "date": "2026-12-03T10:16:37+01:00",
+      "subject": "[internals] Accept SVG elements in `useOpenChangeComplete` and `useAnimationsFinished` (#6349)",
+      "paths": [
+        "packages/react/src/internals/useAnimationsFinished.ts",
+        "packages/react/src/internals/useOpenChangeComplete.tsx",
+        "packages/react/src/utils/resolveRef.ts"
+      ]
+    },
+    {
+      "sha": "542269e409002e973fa2368b5fe3059a12c3243a",
+      "date": "2026-12-03T21:36:12+11:00",
+      "subject": "[slider] Simplify range thumb collisions (#6402)",
+      "paths": [
+        "packages/react/src/slider/utils/getPushedThumbValues.ts",
+        "packages/react/src/slider/utils/resolveThumbCollision.test.ts",
+        "packages/react/src/slider/utils/resolveThumbCollision.ts"
+      ]
+    },
+    {
+      "sha": "c004e7aee151d3486d993d5ad85d30306ff9e94b",
+      "date": "2026-12-03T21:47:11+11:00",
+      "subject": "[scroll area] Fix slow scrolling in Safari with large content (#6390)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/page.mdx",
+        "docs/src/app/(docs)/react/components/scroll-area/demos/scroll-fade/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/scroll-area/demos/scroll-fade/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/components/scroll-area/page.mdx",
+        "docs/src/app/(docs)/react/utils/csp-provider/page.mdx",
+        "packages/react/src/scroll-area/content/ScrollAreaContent.test.tsx",
+        "packages/react/src/scroll-area/content/ScrollAreaContent.tsx",
+        "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",
+        "packages/react/src/scroll-area/viewport/ScrollAreaViewport.tsx",
+        "packages/react/src/utils/styles.tsx"
+      ]
+    },
+    {
+      "sha": "02d0e2276357c0d8f9cf4246940bf410f87e26be",
+      "date": "2026-12-03T21:54:09+11:00",
+      "subject": "[popups] Simplify shared internals (#6404)",
+      "paths": [
+        "packages/react/src/tooltip/root/TooltipRoot.tsx",
+        "packages/react/src/utils/popups/constants.ts",
+        "packages/react/src/utils/popups/focus/FloatingFocusManager.tsx",
+        "packages/react/src/utils/popups/focus/enqueueFocus.ts",
+        "packages/react/src/utils/popups/focus/markOthers.ts",
+        "packages/react/src/utils/popups/focus/tabbable.ts",
+        "packages/react/src/utils/popups/inlineRect.ts",
+        "packages/react/src/utils/popups/interactions/hoverIntent.ts",
+        "packages/react/src/utils/popups/interactions/safePolygon.test.ts",
+        "packages/react/src/utils/popups/interactions/safePolygon.ts",
+        "packages/react/src/utils/popups/interactions/useClientPoint.test.tsx",
+        "packages/react/src/utils/popups/interactions/useClientPoint.ts",
+        "packages/react/src/utils/popups/interactions/useDismiss.test.tsx",
+        "packages/react/src/utils/popups/interactions/useDismiss.ts",
+        "packages/react/src/utils/popups/interactions/useFocus.ts",
+        "packages/react/src/utils/popups/interactions/useHoverShared.ts",
+        "packages/react/src/utils/popups/interactions/useHoverTriggerInteraction.ts",
+        "packages/react/src/utils/popups/interactions/useListNavigation.ts",
+        "packages/react/src/utils/popups/popupRoot.tsx",
+        "packages/react/src/utils/popups/popupStoreUtils.ts",
+        "packages/react/src/utils/popups/portal/FloatingPortal.tsx",
+        "packages/react/src/utils/popups/positioning/arrow.ts",
+        "packages/react/src/utils/popups/positioning/useFloating.test.tsx",
+        "packages/react/src/utils/popups/positioning/useFloating.ts",
+        "packages/react/src/utils/popups/store.ts",
+        "packages/react/src/utils/popups/types.ts",
+        "packages/react/src/utils/popups/viewport/usePopupAutoResize.ts",
+        "packages/react/src/utils/popups/viewport/usePopupViewport.tsx",
+        "packages/react/test/floating-ui-tests/useFloating.ts",
+        "packages/react/test/useTestInteractions.ts"
+      ]
+    },
+    {
+      "sha": "47af3741b7893ce16ec7035a7ed4f755d618d39c",
+      "date": "2026-12-03T21:54:55+11:00",
+      "subject": "[popups] Simplify internals (#6408)",
+      "paths": [
+        "packages/react/src/autocomplete/value/AutocompleteValue.tsx",
+        "packages/react/src/combobox/chip-remove/ComboboxChipRemove.tsx",
+        "packages/react/src/combobox/chip/ComboboxChip.tsx",
+        "packages/react/src/combobox/chip/ComboboxChipContext.ts",
+        "packages/react/src/combobox/chips/ComboboxChips.tsx",
+        "packages/react/src/combobox/chips/ComboboxChipsContext.ts",
+        "packages/react/src/combobox/collection/ComboboxCollection.tsx",
+        "packages/react/src/combobox/collection/GroupCollectionContext.tsx",
+        "packages/react/src/combobox/group-label/ComboboxGroupLabel.tsx",
+        "packages/react/src/combobox/group/ComboboxGroup.tsx",
+        "packages/react/src/combobox/group/ComboboxGroupContext.ts",
+        "packages/react/src/combobox/input/ComboboxInput.tsx",
+        "packages/react/src/combobox/item-indicator/ComboboxItemIndicator.test.tsx",
+        "packages/react/src/combobox/item-indicator/ComboboxItemIndicator.tsx",
+        "packages/react/src/combobox/item/ComboboxItem.tsx",
+        "packages/react/src/combobox/item/ComboboxItemContext.ts",
+        "packages/react/src/combobox/popup/ComboboxPopup.tsx",
+        "packages/react/src/combobox/root/AriaCombobox.tsx",
+        "packages/react/src/context-menu/trigger/ContextMenuTrigger.tsx",
+        "packages/react/src/dialog/portal/DialogPortal.tsx",
+        "packages/react/src/dialog/root/useDialogRoot.ts",
+        "packages/react/src/dialog/store/DialogStore.ts",
+        "packages/react/src/dialog/viewport/DialogViewport.tsx",
+        "packages/react/src/drawer/indent/DrawerIndent.tsx",
+        "packages/react/src/drawer/popup/DrawerPopup.tsx",
+        "packages/react/src/drawer/root/DrawerRoot.tsx",
+        "packages/react/src/drawer/root/useDrawerSnapPoints.ts",
+        "packages/react/src/drawer/swipe-area/DrawerSwipeArea.tsx",
+        "packages/react/src/drawer/viewport/DrawerViewport.tsx",
+        "packages/react/src/drawer/virtual-keyboard-provider/DrawerVirtualKeyboardProvider.tsx",
+        "packages/react/src/filter-dropdown/input/FilterDropdownInput.tsx",
+        "packages/react/src/filter-dropdown/item/useFilterDropdownItem.ts",
+        "packages/react/src/filter-dropdown/root/FilterDropdownRoot.tsx",
+        "packages/react/src/filter-dropdown/root/FilterDropdownRootContext.ts",
+        "packages/react/src/filter-dropdown/store.ts",
+        "packages/react/src/filter-dropdown/utils/getFilterKeyAction.ts",
+        "packages/react/src/menu/checkbox-item-indicator/MenuCheckboxItemIndicator.tsx",
+        "packages/react/src/menu/checkbox-item/MenuCheckboxItem.tsx",
+        "packages/react/src/menu/item/MenuItem.tsx",
+        "packages/react/src/menu/item/useMenuItem.ts",
+        "packages/react/src/menu/item/useMenuItemCommonProps.ts",
+        "packages/react/src/menu/link-item/MenuLinkItem.tsx",
+        "packages/react/src/menu/popup/MenuPopup.tsx",
+        "packages/react/src/menu/positioner/MenuPositioner.tsx",
+        "packages/react/src/menu/positioner/MenuPositionerContext.ts",
+        "packages/react/src/menu/radio-item-indicator/MenuRadioItemIndicator.tsx",
+        "packages/react/src/menu/radio-item/MenuRadioItem.tsx",
+        "packages/react/src/menu/root/MenuRoot.tsx",
+        "packages/react/src/menu/submenu-root/MenuSubmenuRoot.tsx",
+        "packages/react/src/menu/submenu-trigger/MenuSubmenuTrigger.tsx",
+        "packages/react/src/menu/trigger/MenuTrigger.tsx",
+        "packages/react/src/menu/trigger/useMixedToggleClickHandler.ts",
+        "packages/react/src/menu/utils/useMenuItemIndicator.ts",
+        "packages/react/src/menu/viewport/MenuViewport.tsx",
+        "packages/react/src/menubar/Menubar.tsx",
+        "packages/react/src/navigation-menu/arrow/NavigationMenuArrow.tsx",
+        "packages/react/src/navigation-menu/backdrop/NavigationMenuBackdrop.tsx",
+        "packages/react/src/navigation-menu/icon/NavigationMenuIcon.tsx",
+        "packages/react/src/navigation-menu/link/NavigationMenuLink.tsx",
+        "packages/react/src/navigation-menu/list/NavigationMenuList.tsx",
+        "packages/react/src/navigation-menu/popup/NavigationMenuPopup.tsx",
+        "packages/react/src/navigation-menu/portal/NavigationMenuPortal.tsx",
+        "packages/react/src/navigation-menu/positioner/NavigationMenuPositioner.tsx",
+        "packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx",
+        "packages/react/src/navigation-menu/trigger/NavigationMenuTrigger.tsx",
+        "packages/react/src/navigation-menu/utils/constants.ts",
+        "packages/react/src/navigation-menu/utils/isOutsideMenuEvent.ts",
+        "packages/react/src/navigation-menu/utils/setSharedFixedSize.ts",
+        "packages/react/src/navigation-menu/utils/useFocusOutClose.ts",
+        "packages/react/src/navigation-menu/viewport/NavigationMenuViewport.tsx",
+        "packages/react/src/popover/popup/PopoverPopup.tsx",
+        "packages/react/src/popover/portal/PopoverPortal.tsx",
+        "packages/react/src/popover/store/PopoverStore.ts",
+        "packages/react/src/popover/trigger/PopoverTrigger.tsx",
+        "packages/react/src/popover/utils/closePart.tsx",
+        "packages/react/src/popover/viewport/PopoverViewport.tsx",
+        "packages/react/src/preview-card/backdrop/PreviewCardBackdrop.tsx",
+        "packages/react/src/preview-card/portal/PreviewCardPortal.tsx",
+        "packages/react/src/preview-card/root/PreviewCardRoot.tsx",
+        "packages/react/src/preview-card/store/PreviewCardStore.ts",
+        "packages/react/src/preview-card/viewport/PreviewCardViewport.tsx",
+        "packages/react/src/select/backdrop/SelectBackdrop.tsx",
+        "packages/react/src/select/group-label/SelectGroupLabel.tsx",
+        "packages/react/src/select/icon/SelectIcon.tsx",
+        "packages/react/src/select/item-text/SelectItemText.tsx",
+        "packages/react/src/select/item/SelectItem.tsx",
+        "packages/react/src/select/popup/SelectPopup.tsx",
+        "packages/react/src/select/popup/utils.ts",
+        "packages/react/src/select/positioner/SelectPositioner.tsx",
+        "packages/react/src/select/positioner/SelectPositionerContext.ts",
+        "packages/react/src/select/root/SelectRoot.tsx",
+        "packages/react/src/select/scroll-arrow/SelectScrollArrow.tsx",
+        "packages/react/src/select/store.ts",
+        "packages/react/src/select/trigger/SelectTrigger.tsx",
+        "packages/react/src/select/value/SelectValue.tsx",
+        "packages/react/src/tooltip/provider/TooltipProviderContext.ts",
+        "packages/react/src/tooltip/store/TooltipStore.ts",
+        "packages/react/src/tooltip/trigger/TooltipTrigger.tsx",
+        "packages/react/src/tooltip/viewport/TooltipViewport.tsx",
+        "packages/react/src/utils/useSwipeDismiss.test.tsx",
+        "packages/react/src/utils/useSwipeDismiss.ts"
+      ]
+    },
+    {
+      "sha": "80b600a88562f8743c6b4114ea00c6f93ca59873",
+      "date": "2026-12-04T13:56:08+11:00",
+      "subject": "[navigation menu] Fix top-level menus inside popups (#6424)",
+      "paths": [
+        "packages/react/src/navigation-menu/root/NavigationMenuRoot.test.tsx",
+        "packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx"
+      ]
+    },
+    {
+      "sha": "adfa5911d9fe73bd9b2608d6029f67cbbcce89bb",
+      "date": "2026-12-04T16:20:15+11:00",
+      "subject": "[scroll area][tabs][accordion][collapsible][toast][avatar][meter][toolbar] Simplify internals (#6409)",
+      "paths": [
+        "packages/react/src/accordion/item/AccordionItem.tsx",
+        "packages/react/src/accordion/panel/AccordionPanel.tsx",
+        "packages/react/src/avatar/image/AvatarImage.tsx",
+        "packages/react/src/collapsible/panel/CollapsiblePanel.tsx",
+        "packages/react/src/collapsible/panel/useCollapsiblePanel.ts",
+        "packages/react/src/collapsible/root/CollapsibleRoot.tsx",
+        "packages/react/src/collapsible/root/CollapsibleRootContext.ts",
+        "packages/react/src/collapsible/root/useCollapsibleRoot.ts",
+        "packages/react/src/collapsible/trigger/CollapsibleTrigger.tsx",
+        "packages/react/src/meter/root/MeterRoot.tsx",
+        "packages/react/src/scroll-area/content/ScrollAreaContent.tsx",
+        "packages/react/src/scroll-area/root/ScrollAreaRoot.tsx",
+        "packages/react/src/scroll-area/root/ScrollAreaRootContext.ts",
+        "packages/react/src/scroll-area/scrollbar/ScrollAreaScrollbar.tsx",
+        "packages/react/src/scroll-area/viewport/ScrollAreaViewport.tsx",
+        "packages/react/src/scroll-area/viewport/ScrollAreaViewportContext.ts",
+        "packages/react/src/tabs/indicator/TabsIndicator.tsx",
+        "packages/react/src/tabs/panel/TabsPanel.tsx",
+        "packages/react/src/tabs/root/TabsRoot.tsx",
+        "packages/react/src/tabs/tab/TabsTab.tsx",
+        "packages/react/src/toast/description/ToastDescription.tsx",
+        "packages/react/src/toast/root/ToastRoot.tsx",
+        "packages/react/src/toast/store.ts",
+        "packages/react/src/toast/title/ToastTitle.tsx",
+        "packages/react/src/toast/utils/resolvePromiseOptions.ts",
+        "packages/react/src/toast/utils/useToastLabelPart.ts",
+        "packages/react/src/toast/viewport/ToastViewport.tsx",
+        "packages/react/src/toolbar/button/ToolbarButton.tsx",
+        "packages/react/src/toolbar/input/ToolbarInput.tsx"
+      ]
+    },
+    {
+      "sha": "ebe8291e66fdf6fc9b650d103681a4ee618c1d2c",
+      "date": "2026-12-04T16:52:50+11:00",
+      "subject": "[drawer] Resolve and deduplicate snap points in one pass (#6422)",
+      "paths": [
+        "packages/react/src/drawer/root/DrawerSnapPoints.test.tsx",
+        "packages/react/src/drawer/root/useDrawerSnapPoints.ts"
+      ]
+    },
+    {
+      "sha": "cec282cbd2a515d671dc398b054b6c4ce1296a63",
+      "date": "2026-12-04T16:58:07+11:00",
+      "subject": "[popups] Fix events from portaled popups reaching React ancestors twice (#6198)",
+      "paths": [
+        "packages/react/src/dialog/root/DialogRoot.test.tsx",
+        "packages/react/src/menu/root/MenuRoot.test.tsx",
+        "packages/react/src/utils/popups/focus/FloatingFocusManager.test.tsx",
+        "packages/react/src/utils/popups/focus/FloatingFocusManager.tsx",
+        "packages/react/src/utils/popups/portal/FloatingPortal.test.tsx",
+        "packages/react/src/utils/popups/portal/FloatingPortal.tsx",
+        "packages/react/src/utils/popups/portal/FloatingPortalLite.tsx"
+      ]
+    },
+    {
+      "sha": "37875b2980b4161f780ea306d31cbf428020eb1d",
+      "date": "2026-12-04T17:04:34+11:00",
+      "subject": "[form controls] Simplify internals (#6405)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/field/types.md",
+        "packages/react/src/checkbox-group/useCheckboxGroupParent.ts",
+        "packages/react/src/checkbox/indicator/CheckboxIndicator.tsx",
+        "packages/react/src/field/control/useFieldControl.ts",
+        "packages/react/src/field/description/FieldDescription.tsx",
+        "packages/react/src/field/error/FieldError.tsx",
+        "packages/react/src/field/label/FieldLabel.tsx",
+        "packages/react/src/field/root/FieldRoot.tsx",
+        "packages/react/src/field/root/useFieldValidation.ts",
+        "packages/react/src/field/utils/getFormError.ts",
+        "packages/react/src/field/utils/useFieldMessageId.ts",
+        "packages/react/src/number-field/group/NumberFieldGroup.tsx",
+        "packages/react/src/number-field/input/NumberFieldInput.tsx",
+        "packages/react/src/number-field/root/NumberFieldRoot.tsx",
+        "packages/react/src/number-field/root/NumberFieldRootContext.ts",
+        "packages/react/src/number-field/root/useNumberFieldStepperButton.ts",
+        "packages/react/src/number-field/scrub-area/NumberFieldScrubArea.tsx",
+        "packages/react/src/number-field/utils/parse.ts",
+        "packages/react/src/number-field/utils/types.ts",
+        "packages/react/src/number-field/utils/validate.ts",
+        "packages/react/src/otp-field/input/OTPFieldInput.tsx",
+        "packages/react/src/otp-field/root/OTPFieldRoot.tsx",
+        "packages/react/src/otp-field/root/OTPFieldRootContext.ts",
+        "packages/react/src/otp-field/utils/otp.ts",
+        "packages/react/src/radio/indicator/RadioIndicator.tsx",
+        "packages/react/src/radio/root/RadioRoot.tsx",
+        "packages/react/src/slider/control/SliderControl.tsx",
+        "packages/react/src/slider/indicator/SliderIndicator.tsx",
+        "packages/react/src/slider/root/SliderRoot.tsx",
+        "packages/react/src/slider/root/SliderRootContext.ts",
+        "packages/react/src/slider/thumb/SliderThumb.tsx",
+        "packages/react/src/slider/track/SliderTrack.tsx",
+        "packages/react/src/slider/utils/resolveThumbCollision.ts",
+        "packages/react/src/slider/value/SliderValue.tsx",
+        "packages/react/src/toggle-group/ToggleGroup.tsx",
+        "packages/react/src/toggle/Toggle.tsx"
+      ]
+    },
+    {
+      "sha": "c431a3bda3322f283e8e5e69697f84096d58db83",
+      "date": "2026-12-04T19:11:41+11:00",
+      "subject": "[select][combobox] Stop scanning grouped items once the selected label is found (#6412)",
+      "paths": [
+        "packages/react/src/internals/resolveValueLabel.test.ts",
+        "packages/react/src/internals/resolveValueLabel.tsx"
+      ]
+    },
+    {
+      "sha": "f34af0f420052dc95c2836b5b3f7c8aab17bad6e",
+      "date": "2026-12-04T08:25:24Z",
+      "subject": "[menu][popover] Keep the trigger mounted on React 17 (#6359)",
+      "paths": [
+        "packages/react/src/combobox/root/ComboboxRoot.test.tsx",
+        "packages/react/src/menu/trigger/MenuTrigger.react17.test.tsx",
+        "packages/react/src/menu/trigger/MenuTrigger.tsx",
+        "packages/react/src/popover/trigger/PopoverTrigger.react17.test.tsx",
+        "packages/react/src/popover/trigger/PopoverTrigger.tsx",
+        "packages/react/test/popupConformanceTests.tsx"
+      ]
+    },
+    {
+      "sha": "9999b74fe865e6479c8bbaf480e65217a6c37227",
+      "date": "2026-12-04T10:17:03+01:00",
+      "subject": "[popups] Deduplicate popup store and handle helpers (#6155)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/alert-dialog/types.md",
+        "docs/src/app/(docs)/react/components/dialog/types.md",
+        "docs/src/app/(docs)/react/components/drawer/types.md",
+        "docs/src/app/(docs)/react/components/menu/types.md",
+        "docs/src/app/(docs)/react/components/popover/types.md",
+        "docs/src/app/(docs)/react/components/preview-card/types.md",
+        "docs/src/app/(docs)/react/components/tooltip/types.md",
+        "packages/react/src/alert-dialog/root/AlertDialogRoot.spec.tsx",
+        "packages/react/src/dialog/root/DialogRoot.spec.tsx",
+        "packages/react/src/dialog/store/DialogHandle.ts",
+        "packages/react/src/dialog/store/DialogStore.ts",
+        "packages/react/src/drawer/root/DrawerRoot.spec.tsx",
+        "packages/react/src/menu/root/MenuRoot.spec.tsx",
+        "packages/react/src/menu/store/MenuHandle.ts",
+        "packages/react/src/menu/store/MenuStore.ts",
+        "packages/react/src/popover/root/PopoverRoot.spec.tsx",
+        "packages/react/src/popover/store/PopoverHandle.ts",
+        "packages/react/src/popover/store/PopoverStore.ts",
+        "packages/react/src/preview-card/root/PreviewCardRoot.spec.tsx",
+        "packages/react/src/preview-card/store/PreviewCardHandle.ts",
+        "packages/react/src/preview-card/store/PreviewCardStore.ts",
+        "packages/react/src/tooltip/store/TooltipHandle.ts",
+        "packages/react/src/tooltip/store/TooltipStore.ts",
+        "packages/react/src/tooltip/trigger/TooltipTrigger.spec.tsx",
+        "packages/react/src/utils/popups/NullStore.test.ts",
+        "packages/react/src/utils/popups/NullStore.ts",
+        "packages/react/src/utils/popups/popupHandle.test.ts",
+        "packages/react/src/utils/popups/popupHandle.ts"
+      ]
+    },
+    {
+      "sha": "5ff08eabbbd43f842eda75b34b90ac8f2b79f85f",
+      "date": "2026-12-04T22:06:41+11:00",
+      "subject": "[radio group] Skip a disabled checked radio for the tab stop (#6193)",
+      "paths": [
+        "packages/react/src/internals/composite/listIndex.ts",
+        "packages/react/src/internals/composite/root/CompositeRoot.test.tsx",
+        "packages/react/src/internals/composite/root/CompositeRoot.tsx",
+        "packages/react/src/internals/composite/root/CompositeRootContext.ts",
+        "packages/react/src/internals/composite/root/useCompositeRoot.ts",
+        "packages/react/src/radio-group/RadioGroup.test.tsx",
+        "packages/react/src/radio/root/RadioRoot.test.tsx",
+        "packages/react/src/radio/root/RadioRoot.tsx",
+        "packages/react/src/toolbar/button/ToolbarButton.test.tsx",
+        "packages/react/src/toolbar/group/ToolbarGroup.test.tsx",
+        "packages/react/src/toolbar/input/ToolbarInput.test.tsx",
+        "packages/react/src/toolbar/link/ToolbarLink.test.tsx"
+      ]
+    },
+    {
+      "sha": "1df37e7b9f4dd14eb760b9cb4e9ddfeca616da24",
+      "date": "2026-12-04T12:25:50+01:00",
+      "subject": "Bump npm non-major (#6431)",
+      "paths": [
+        "docs/package.json",
+        "package.json",
+        "playground/vite-app/package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
+      ]
+    },
+    {
+      "sha": "52b14eada7f2ce6564ba043c8fd8bb6baae9222d",
+      "date": "2026-12-04T22:52:31+11:00",
+      "subject": "[code-infra] Gate review skill blockers on realism and a master check (#6416)",
+      "paths": [
+        ".agents/skills/base-ui-review/SKILL.md",
+        ".agents/skills/base-ui-review/references/comment-and-fix.md",
+        ".agents/skills/base-ui-review/references/subagents.md"
+      ]
+    },
+    {
+      "sha": "9a540ddda36552aba5cc787032b60c56ec52c2cb",
+      "date": "2026-12-04T12:55:37+01:00",
+      "subject": "[toast] Exclude `transitionStatus` from `add()` options (#6433)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/toast/types.md",
+        "packages/react/src/toast/createToastManager.spec.tsx",
+        "packages/react/src/toast/store.ts",
+        "packages/react/src/toast/useToastManager.spec.tsx",
+        "packages/react/src/toast/useToastManager.test.tsx",
+        "packages/react/src/toast/useToastManager.ts"
+      ]
+    },
+    {
+      "sha": "c0212bf95e12c259a068f10d43dae6863c7a559b",
+      "date": "2026-12-04T13:00:07+01:00",
+      "subject": "Bump GitHub Actions non-major (#6430)",
+      "paths": [
+        ".github/workflows/ahrefs-audit.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/claude-flake-fix.yml",
+        ".github/workflows/claude-review.yml",
+        ".github/workflows/issue-status-label-handler.yml",
+        ".github/workflows/new-issue-triage.yml",
+        ".github/workflows/no-response.yml",
+        ".github/workflows/publish.yml"
+      ]
+    },
+    {
+      "sha": "3d69457498f8b227a68fa6aad3649b11516291d5",
+      "date": "2026-12-04T13:23:14+01:00",
+      "subject": "Bump @types/node to 22.20.7 (#6429)",
+      "paths": [
+        "docs/package.json",
+        "package.json",
+        "playground/vite-app/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "1313606f500a6d09f35a676a08e94312bcf37375",
+      "date": "2026-12-04T14:19:46+01:00",
+      "subject": "Bump MUI infra packages (#6375)",
+      "paths": [
+        ".circleci/config.yml",
+        "package.json",
+        "pnpm-lock.yaml",
+        "test/benchmark/package.json",
+        "test/bundle-size/package.json"
+      ]
+    },
+    {
+      "sha": "c89b31306bca4e6fd1dd6d48366294bf43b68225",
+      "date": "2026-12-04T14:44:25+01:00",
+      "subject": "Lock file maintenance (#6428)",
+      "paths": [
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "a62226626f8a848568cb127b1c57fe058fdbd33e",
+      "date": "2026-12-07T15:21:57+11:00",
+      "subject": "[all components] Keep a lazy render element's key when unwrapping it (#6439)",
+      "paths": [
+        "packages/react/src/internals/useRenderElement.test.tsx",
+        "packages/react/src/internals/useRenderElement.tsx"
+      ]
+    },
+    {
+      "sha": "8f50823a18ffcdc0c45a6c074d518d98591ec6da",
+      "date": "2026-12-07T15:43:59+11:00",
+      "subject": "[combobox] Show all options on open when selected label has surrounding spaces (#6445)",
+      "paths": [
+        "packages/react/src/combobox/root/AriaCombobox.tsx",
+        "packages/react/src/combobox/root/ComboboxRoot.test.tsx",
+        "packages/react/src/combobox/root/utils/index.test.ts",
+        "packages/react/src/combobox/root/utils/index.ts"
+      ]
+    },
+    {
+      "sha": "0f67e0e15f0d592bb024d8a906e8be7a536fb846",
+      "date": "2026-12-07T16:00:57+11:00",
+      "subject": "[combobox] Highlight the first item when ArrowDown reopens during the exit transition (#6447)",
+      "paths": [
+        "packages/react/src/combobox/root/AriaCombobox.tsx",
+        "packages/react/src/combobox/root/ComboboxRoot.test.tsx"
+      ]
+    },
+    {
+      "sha": "c69610143ea1b9cbed968938439b0d0f4a215b95",
+      "date": "2026-12-07T16:01:24+11:00",
+      "subject": "[drawer] Ignore pointerdown events from portaled descendants (#6450)",
+      "paths": [
+        "packages/react/src/drawer/viewport/DrawerViewport.test.tsx",
+        "packages/react/src/drawer/viewport/DrawerViewport.tsx"
+      ]
+    },
+    {
+      "sha": "7b6f3b7f9c577f212b0b7dd4cb6c127283b34184",
+      "date": "2026-12-07T16:10:20+11:00",
+      "subject": "[combobox][autocomplete] Preserve keyboard and pointer highlights when results refresh (#6376)",
+      "paths": [
+        "packages/react/src/autocomplete/root/AutocompleteRoot.test.tsx",
+        "packages/react/src/autocomplete/root/AutocompleteRoot.tsx",
+        "packages/react/src/combobox/root/AriaCombobox.tsx",
+        "packages/react/src/combobox/root/ComboboxRoot.test.tsx",
+        "packages/react/src/combobox/root/utils/constants.ts",
+        "packages/react/src/internals/itemEquality.ts"
+      ]
+    },
+    {
+      "sha": "d6abbb8eef53853a55c60a932114f78c978d41d8",
+      "date": "2026-12-07T17:09:58+11:00",
+      "subject": "[checkbox group] Fix parent checkbox cycle with disabled children and outside value changes (#6414)",
+      "paths": [
+        "packages/react/src/checkbox-group/CheckboxGroup.test.tsx",
+        "packages/react/src/checkbox-group/useCheckboxGroupParent.test.tsx",
+        "packages/react/src/checkbox-group/useCheckboxGroupParent.ts",
+        "packages/react/src/checkbox/root/CheckboxRoot.test.tsx",
+        "packages/react/src/checkbox/root/CheckboxRoot.tsx"
+      ]
+    },
+    {
+      "sha": "abb553d655deefb20d704276c28f64b718d4cc91",
+      "date": "2026-12-07T17:21:45+11:00",
+      "subject": "[toast] Restore focus after closing a toast with the pointer (#6352)",
+      "paths": [
+        "packages/react/src/toast/store.ts",
+        "packages/react/src/toast/viewport/ToastViewport.test.tsx",
+        "packages/react/src/toast/viewport/ToastViewport.tsx"
+      ]
+    },
+    {
+      "sha": "0b6efb03d8a66456cfaec5b2c5726bb4eae6e94c",
+      "date": "2026-12-07T17:47:52+11:00",
+      "subject": "[composite] Ignore keys from portaled popups (#6070)",
+      "paths": [
+        "packages/react/src/internals/composite/root/CompositeRoot.test.tsx",
+        "packages/react/src/internals/composite/root/useCompositeRoot.ts",
+        "packages/react/src/menu/popup/MenuPopup.test.tsx",
+        "packages/react/src/menu/popup/MenuPopup.tsx",
+        "packages/react/src/menu/root/MenuRoot.tsx",
+        "packages/react/src/menu/trigger/MenuTrigger.test.tsx",
+        "packages/react/src/menu/trigger/MenuTrigger.tsx",
+        "packages/react/src/navigation-menu/content/NavigationMenuContent.test.tsx",
+        "packages/react/src/popover/popup/PopoverPopup.test.tsx",
+        "packages/react/src/popover/popup/PopoverPopup.tsx"
+      ]
+    },
+    {
+      "sha": "64e6cdfbf3f6d2147f303637244c9cc4f34e2b07",
+      "date": "2026-12-07T18:14:57+11:00",
+      "subject": "[dialog][drawer] Let portaled popup keys reach document listeners (#6426)",
+      "paths": [
+        "packages/react/src/dialog/popup/DialogPopup.test.tsx",
+        "packages/react/src/dialog/popup/DialogPopup.tsx",
+        "packages/react/src/dialog/popup/useDialogPopupKeyDown.ts",
+        "packages/react/src/drawer/popup/DrawerPopup.test.tsx",
+        "packages/react/src/drawer/popup/DrawerPopup.tsx",
+        "packages/react/src/internals/composite/constants.ts",
+        "packages/react/src/internals/composite/root/useCompositeRoot.ts",
+        "packages/react/test/dialogPopupKeyTests.tsx",
+        "packages/react/test/index.ts"
+      ]
+    },
+    {
+      "sha": "0baeb5bcba07c37e2a7d59f1413fd727402eddbe",
+      "date": "2026-12-07T20:29:19+11:00",
+      "subject": "[number field] Fix decimal stepping and grouped number parsing (#6432)",
+      "paths": [
+        "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
+        "packages/react/src/number-field/input/NumberFieldInput.tsx",
+        "packages/react/src/number-field/root/NumberFieldRoot.test.tsx",
+        "packages/react/src/number-field/root/NumberFieldRoot.tsx",
+        "packages/react/src/number-field/root/NumberFieldRootContext.ts",
+        "packages/react/src/number-field/scrub-area/NumberFieldScrubArea.test.tsx",
+        "packages/react/src/number-field/scrub-area/NumberFieldScrubArea.tsx",
+        "packages/react/src/number-field/utils/parse.test.ts",
+        "packages/react/src/number-field/utils/parse.ts",
+        "packages/react/src/number-field/utils/types.ts",
+        "packages/react/src/number-field/utils/validate.test.ts",
+        "packages/react/src/number-field/utils/validate.ts",
+        "packages/react/src/slider/thumb/SliderThumb.tsx",
+        "packages/react/src/slider/utils/roundValueToStep.ts",
+        "packages/react/src/utils/decimal.ts",
+        "packages/react/test/numberFormatLocales.ts"
+      ]
+    },
+    {
+      "sha": "9285b21ef4ed6c996af97805558c79e0acad3321",
+      "date": "2026-12-07T12:15:23Z",
+      "subject": "[combobox][popups] Scope interactive element checks to boundary (#6395)",
+      "paths": [
+        "packages/react/src/combobox/input-group/ComboboxInputGroup.test.tsx",
+        "packages/react/src/combobox/utils/handleInputPress.ts",
+        "packages/react/src/utils/popups/element.test.ts",
+        "packages/react/src/utils/popups/element.ts",
+        "packages/react/src/utils/popups/interactions/hoverIntent.ts",
+        "packages/react/src/utils/popups/interactions/useHoverPopupInteraction.test.tsx"
+      ]
+    },
+    {
+      "sha": "675dcfc46892297c593cc729f64e5bfa955dcf5a",
+      "date": "2026-12-07T23:28:09+11:00",
+      "subject": "[number field] Read a space between digits as grouping in every locale (#6453)",
+      "paths": [
+        "packages/react/src/number-field/root/NumberFieldRoot.test.tsx",
+        "packages/react/src/number-field/utils/parse.test.ts",
+        "packages/react/src/number-field/utils/parse.ts"
+      ]
+    },
+    {
+      "sha": "8b8989e3f73faff52e90f54523c844cc73e7a098",
+      "date": "2026-12-08T17:36:00+11:00",
+      "subject": "[select][combobox][menu] Enable the trigger in the commit that re-enables the root (#6465)",
+      "paths": [
+        "packages/react/src/combobox/input/ComboboxInput.tsx",
+        "packages/react/src/combobox/root/AriaCombobox.tsx",
+        "packages/react/src/combobox/root/ComboboxRoot.test.tsx",
+        "packages/react/src/combobox/root/ComboboxRootContext.tsx",
+        "packages/react/src/combobox/trigger/ComboboxTrigger.tsx",
+        "packages/react/src/menu/root/MenuRoot.detached-triggers.test.tsx",
+        "packages/react/src/menu/root/MenuRoot.test.tsx",
+        "packages/react/src/menu/root/MenuRoot.tsx",
+        "packages/react/src/menu/root/MenuRootContext.ts",
+        "packages/react/src/menu/trigger/MenuTrigger.tsx",
+        "packages/react/src/select/root/SelectRoot.test.tsx",
+        "packages/react/src/select/root/SelectRoot.tsx",
+        "packages/react/src/select/root/SelectRootContext.ts",
+        "packages/react/src/select/trigger/SelectTrigger.tsx"
+      ]
+    },
+    {
+      "sha": "c39bc993259b90e7327751b25d1ffb44dbf88dad",
+      "date": "2026-12-08T17:55:00+11:00",
+      "subject": "[navigation menu] Make the popup the single owner of its size transitions (#6463)",
+      "paths": [
+        "packages/react/src/navigation-menu/content/NavigationMenuContent.tsx",
+        "packages/react/src/navigation-menu/popup/NavigationMenuPopup.test.tsx",
+        "packages/react/src/navigation-menu/popup/NavigationMenuPopup.tsx",
+        "packages/react/src/navigation-menu/popup/useNavigationMenuPopupSize.ts",
+        "packages/react/src/navigation-menu/positioner/NavigationMenuPositioner.tsx",
+        "packages/react/src/navigation-menu/positioner/NavigationMenuPositionerContext.ts",
+        "packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx",
+        "packages/react/src/navigation-menu/root/NavigationMenuRootContext.ts",
+        "packages/react/src/navigation-menu/trigger/NavigationMenuTrigger.tsx"
+      ]
+    },
+    {
+      "sha": "e21960db2fabb9d2ba8513eb3bbce8800d870f50",
+      "date": "2026-12-08T17:55:04+11:00",
+      "subject": "[select] Derive the selected index from the published item list (#6462)",
+      "paths": [
+        "packages/react/src/internals/composite/list/CompositeListModel.ts",
+        "packages/react/src/select/filter-root/SelectFilterList.tsx",
+        "packages/react/src/select/item-text/SelectItemText.tsx",
+        "packages/react/src/select/item/SelectItem.tsx",
+        "packages/react/src/select/item/SelectItemContext.ts",
+        "packages/react/src/select/popup/SelectPopup.test.tsx",
+        "packages/react/src/select/popup/SelectPopup.tsx",
+        "packages/react/src/select/positioner/SelectPositioner.tsx",
+        "packages/react/src/select/root/SelectRoot.test.tsx",
+        "packages/react/src/select/root/SelectRoot.tsx",
+        "packages/react/src/select/store.ts"
+      ]
+    },
+    {
+      "sha": "7f8b45fd7ca91d983e832e2319d3b930d9a90c89",
+      "date": "2026-12-08T17:55:09+11:00",
+      "subject": "[drawer] Give useSwipeDismiss sole ownership of touch arbitration and the release decision (#6461)",
+      "paths": [
+        "packages/react/src/drawer/swipe-area/DrawerSwipeArea.test.tsx",
+        "packages/react/src/drawer/viewport/DrawerViewport.tsx",
+        "packages/react/src/utils/useSwipeDismiss.test.tsx",
+        "packages/react/src/utils/useSwipeDismiss.ts"
+      ]
+    },
+    {
+      "sha": "ca7a6c6b605b24269cf8743770933d54eaf1774a",
+      "date": "2026-12-08T18:35:44+11:00",
+      "subject": "[menu] Preserve focus when a dialog opens in Strict Mode (#6435)",
+      "paths": [
+        "packages/react/src/combobox/root/ComboboxRoot.test.tsx",
+        "packages/react/src/menu/item/MenuItem.test.tsx",
+        "packages/react/src/select/root/SelectRoot.test.tsx",
+        "packages/react/src/utils/popups/focus/FloatingFocusManager.tsx"
+      ]
+    },
+    {
+      "sha": "320a778b6be0bff5ccb0711a9f704f2423de577c",
+      "date": "2026-12-08T12:53:49+01:00",
+      "subject": "[docs] Fix redirecting TanStack Form link (#6475)",
+      "paths": [
+        "docs/src/app/(docs)/react/handbook/forms/page.mdx"
+      ]
+    },
+    {
+      "sha": "2aa2e5818ee39d33dc4a1b652af4f6b2583317f2",
+      "date": "2026-12-08T14:00:19+01:00",
+      "subject": "[select][combobox] Document data-selected on ItemIndicator (#6470)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/combobox/types.md",
+        "docs/src/app/(docs)/react/components/page.mdx",
+        "docs/src/app/(docs)/react/components/select/types.md",
+        "packages/react/src/combobox/item-indicator/ComboboxItemIndicatorDataAttributes.ts",
+        "packages/react/src/select/item-indicator/SelectItemIndicatorDataAttributes.ts"
+      ]
+    },
+    {
+      "sha": "f2d1b483b37d9ec4ab6f9d182e44f434edfcfc64",
+      "date": "2026-12-09T20:45:43+11:00",
+      "subject": "[scroll area] Avoid forcing layout inside content-visibility: hidden on mount (#6485)",
+      "paths": [
+        "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",
+        "packages/react/src/scroll-area/viewport/ScrollAreaViewport.tsx"
+      ]
+    },
+    {
+      "sha": "ddfc99a93ae05c8e28db703a999e013089ffc4ea",
+      "date": "2026-12-09T12:57:28+01:00",
+      "subject": "[code-infra] Bump jsdom to v31 and remove renovate's `allowedVersions` entry for jsdom (#6490)",
+      "paths": [
+        "package.json",
+        "pnpm-lock.yaml",
+        "renovate.json"
+      ]
+    },
+    {
+      "sha": "9639c4b5ced046b052bb1e125edc29320338e8fc",
+      "date": "2026-12-10T10:24:56+01:00",
+      "subject": "[docs][experiments] Add a link that opens the experiment in VS Code (#6502)",
+      "paths": [
+        "docs/src/app/(private)/experiments/_components/EditPanel.tsx"
+      ]
+    },
+    {
+      "sha": "fe3d38b6bb6108b937add13f5129f0f01ffdf4a8",
+      "date": "2026-12-10T10:34:18Z",
+      "subject": "[select] Send focus to the trigger when shift-tabbing out of a closing popup (#6480) (#6491)",
+      "paths": [
+        "packages/react/src/select/popup/SelectPopup.test.tsx",
+        "packages/react/src/select/popup/SelectPopup.tsx"
+      ]
+    },
+    {
+      "sha": "574321dec8ee3c0b6cc2baab760abb76b6620503",
+      "date": "2026-12-10T22:06:31+11:00",
+      "subject": "[scroll area] Register CSS properties before layout effects read styles (#6486)",
+      "paths": [
+        "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",
+        "packages/react/src/scroll-area/viewport/ScrollAreaViewport.tsx"
+      ]
+    },
+    {
+      "sha": "03fb4c0c2bacd0c847a39a1c3b563333801ee6fe",
+      "date": "2026-12-10T23:38:08+11:00",
+      "subject": "[popups] Move shared popup tests into conformance suites (#6488)",
+      "paths": [
+        "AGENTS.md",
+        "packages/react/src/alert-dialog/root/AlertDialogRoot.test.tsx",
+        "packages/react/src/autocomplete/root/AutocompleteRoot.test.tsx",
+        "packages/react/src/combobox/item-indicator/ComboboxItemIndicator.test.tsx",
+        "packages/react/src/combobox/popup/ComboboxPopup.test.tsx",
+        "packages/react/src/combobox/portal/ComboboxPortal.test.tsx",
+        "packages/react/src/combobox/root/ComboboxRoot.test.tsx",
+        "packages/react/src/context-menu/root/ContextMenuRoot.test.tsx",
+        "packages/react/src/context-menu/trigger/ContextMenuTrigger.test.tsx",
+        "packages/react/src/dialog/popup/DialogPopup.test.tsx",
+        "packages/react/src/dialog/portal/DialogPortal.test.tsx",
+        "packages/react/src/dialog/root/DialogRoot.test.tsx",
+        "packages/react/src/menu/popup/MenuPopup.test.tsx",
+        "packages/react/src/menu/portal/MenuPortal.test.tsx",
+        "packages/react/src/menu/root/MenuRoot.test.tsx",
+        "packages/react/src/menu/submenu-trigger/MenuSubmenuTrigger.test.tsx",
+        "packages/react/src/popover/popup/PopoverPopup.test.tsx",
+        "packages/react/src/popover/portal/PopoverPortal.test.tsx",
+        "packages/react/src/popover/root/PopoverRoot.test.tsx",
+        "packages/react/src/preview-card/portal/PreviewCardPortal.test.tsx",
+        "packages/react/src/preview-card/root/PreviewCardRoot.test.tsx",
+        "packages/react/src/select/item-indicator/SelectItemIndicator.test.tsx",
+        "packages/react/src/select/popup/SelectPopup.test.tsx",
+        "packages/react/src/select/portal/SelectPortal.test.tsx",
+        "packages/react/src/select/root/SelectRoot.test.tsx",
+        "packages/react/src/tooltip/portal/TooltipPortal.test.tsx",
+        "packages/react/src/tooltip/root/TooltipRoot.test.tsx",
+        "packages/react/src/utils/popups/focus/FloatingFocusManager.test.tsx",
+        "packages/react/src/utils/popups/interactions/useDismiss.test.tsx",
+        "packages/react/src/utils/popups/portal/FloatingPortal.test.tsx",
+        "packages/react/test/detachedTriggersConformanceTests.tsx",
+        "packages/react/test/floating-ui-tests/Navigation.module.css",
+        "packages/react/test/floating-ui-tests/Navigation.tsx",
+        "packages/react/test/floating-ui-tests/Popover.module.css",
+        "packages/react/test/floating-ui-tests/Popover.tsx",
+        "packages/react/test/index.ts",
+        "packages/react/test/pointer.ts",
+        "packages/react/test/popupConformanceTests.tsx",
+        "packages/react/test/popupDismissConformanceTests.tsx",
+        "packages/react/test/popupFocusConformanceTests.tsx",
+        "packages/react/test/popupFocusPropsTests.tsx",
+        "packages/react/test/portalConformanceTests.tsx",
+        "packages/react/test/positionerConformanceTests.tsx"
+      ]
+    },
+    {
+      "sha": "411f032ae02a2ab5b9e39f8461e8ff6b9de5dbf6",
+      "date": "2026-12-11T07:26:31+01:00",
+      "subject": "Bump vale-cli/vale to 3.30.0 (#6523)",
+      "paths": [
+        "package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "40b4402dc1247de86ed9bd7127e94caeca2fe959",
+      "date": "2026-12-11T07:26:53+01:00",
+      "subject": "Bump GitHub Actions non-major (#6520)",
+      "paths": [
+        ".github/workflows/ahrefs-audit.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/claude-flake-fix.yml",
+        ".github/workflows/claude-review.yml",
+        ".github/workflows/codeql.yml",
+        ".github/workflows/issue-status-label-handler.yml",
+        ".github/workflows/new-issue-triage.yml",
+        ".github/workflows/no-response.yml",
+        ".github/workflows/publish.yml",
+        ".github/workflows/scorecards.yml"
+      ]
+    },
+    {
+      "sha": "47f5dd51a1fb11e8fdc116aa3ab9ed8c682bc504",
+      "date": "2026-12-11T07:27:07+01:00",
+      "subject": "Bump motion to 15.0.1 (#6524)",
+      "paths": [
+        "docs/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "a01720cdfcb65d57aff0c0f226aac01c57c7a6e4",
+      "date": "2026-12-11T07:27:41+01:00",
+      "subject": "Bump MUI infra packages (#6440)",
+      "paths": [
+        ".circleci/config.yml",
+        "package.json",
+        "pnpm-lock.yaml",
+        "test/benchmark/package.json",
+        "test/bundle-size/package.json"
+      ]
+    },
+    {
+      "sha": "f53b2223384a892c67feceb41a018c32f1e576db",
+      "date": "2026-12-11T09:41:37Z",
+      "subject": "[tooltip][preview card] Simplify the delay group and inline rect (#6509)",
+      "paths": [
+        "GLOSSARY.md",
+        "packages/react/src/tooltip/provider/TooltipProvider.test.tsx",
+        "packages/react/src/tooltip/provider/TooltipProvider.tsx",
+        "packages/react/src/tooltip/provider/TooltipProviderContext.ts",
+        "packages/react/src/tooltip/store/TooltipStore.ts",
+        "packages/react/src/tooltip/trigger/TooltipTrigger.tsx",
+        "packages/react/src/utils/popups/delay-group/FloatingDelayGroup.test.tsx",
+        "packages/react/src/utils/popups/delay-group/FloatingDelayGroup.tsx",
+        "packages/react/src/utils/popups/inlineRect.ts"
+      ]
+    },
+    {
+      "sha": "a887eb15ab5f22c9cab3ed8f0d8e7108caa2e25f",
+      "date": "2026-12-11T20:54:38+11:00",
+      "subject": "[autocomplete] Ignore hidden input autofill when the input owns the form value (#6507)",
+      "paths": [
+        "packages/react/src/autocomplete/root/AutocompleteRoot.test.tsx",
+        "packages/react/src/combobox/root/AriaCombobox.tsx"
+      ]
+    },
+    {
+      "sha": "212b3932fd7395db803f476560d4a98d549bab12",
+      "date": "2026-12-11T20:57:01+11:00",
+      "subject": "[tabs] Fix mount scroll of scrollable Tabs.List with a static list (#6526)",
+      "paths": [
+        "packages/react/src/internals/composite/composite.test.ts",
+        "packages/react/src/internals/composite/composite.ts",
+        "packages/react/src/internals/composite/root/CompositeRoot.test.tsx",
+        "packages/react/src/tabs/indicator/TabsIndicator.tsx"
+      ]
+    },
+    {
+      "sha": "088c2c730dfb8741d91f301a42c86ffeb9e7c063",
+      "date": "2026-12-11T10:03:05Z",
+      "subject": "[code-infra] Bundle the error codes with the docs (#6525)",
+      "paths": [
+        ".gitignore",
+        "docs/scripts/generateLlmTxt/index.mjs",
+        "package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "19b7d18e0f9c7eade1a13db9e14c1a0ac218af6d",
+      "date": "2026-12-11T21:08:43+11:00",
+      "subject": "[docs][combobox] Document data attributes on List, Chip, and ChipRemove (#6489)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/combobox/types.md",
+        "docs/src/app/(docs)/react/components/page.mdx",
+        "packages/react/src/combobox/chip-remove/ComboboxChipRemoveDataAttributes.ts",
+        "packages/react/src/combobox/chip/ComboboxChipDataAttributes.ts",
+        "packages/react/src/combobox/index.ts",
+        "packages/react/src/combobox/list/ComboboxListDataAttributes.ts"
+      ]
+    },
+    {
+      "sha": "f9d31b5432c32b88ad9ec47d93bb255618439158",
+      "date": "2026-12-14T10:28:33+11:00",
+      "subject": "[combobox] Remove aria-readonly from Combobox.Chip (#6544)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/combobox/types.md",
+        "docs/src/app/(docs)/react/components/page.mdx",
+        "packages/react/src/combobox/chip/ComboboxChip.test.tsx",
+        "packages/react/src/combobox/chip/ComboboxChip.tsx",
+        "packages/react/src/combobox/chip/ComboboxChipDataAttributes.ts",
+        "packages/react/src/combobox/root/ComboboxRoot.test.tsx"
+      ]
+    },
+    {
+      "sha": "510fa2cf34618901b2fde5dc5b084ccf039b8931",
+      "date": "2026-12-14T08:35:43+01:00",
+      "subject": "[mergeProps] Share the event wrapper for single and chained handlers (#6543)",
+      "paths": [
+        "packages/react/src/merge-props/mergeProps.test.ts",
+        "packages/react/src/merge-props/mergeProps.ts"
+      ]
+    },
+    {
+      "sha": "0d80f132410048f688a2e5491519c9067aed4fdc",
+      "date": "2026-12-14T22:12:12+11:00",
+      "subject": "[select] Fix controlled filterable select keyboard handling (#6527)",
+      "paths": [
+        "packages/react/src/select/filter-root/SelectFilterDropdown.tsx",
+        "packages/react/src/select/filter-root/SelectFilterRoot.test.tsx",
+        "packages/react/src/select/filter-root/useSelectFilterKeyDown.ts",
+        "packages/react/src/select/filter-root/useSelectFilterTriggerProps.ts"
+      ]
+    },
+    {
+      "sha": "3d8f614aced4bd130e7e7b96934605ea56006084",
+      "date": "2026-12-14T22:33:06+11:00",
+      "subject": "[popups] Avoid detached arrow measurements and share placement calculations (#6553)",
+      "paths": [
+        "packages/react/src/internals/useAnchorPositioning.test.tsx",
+        "packages/react/src/internals/useAnchorPositioning.ts",
+        "packages/react/src/utils/popups/positioning/arrow.ts"
+      ]
+    },
+    {
+      "sha": "a56f1c592997d833106d1e32fcbe95d444ad88ca",
+      "date": "2026-12-14T22:33:11+11:00",
+      "subject": "[menu] Keep Menubar trigger behavior out of standalone menus (#6550)",
+      "paths": [
+        "packages/react/src/menu/filter-root/MenuFilterDropdown.tsx",
+        "packages/react/src/menu/root/MenuRoot.spec.tsx",
+        "packages/react/src/menu/root/MenuRoot.tsx",
+        "packages/react/src/menu/trigger/MenuTrigger.test.tsx",
+        "packages/react/src/menu/trigger/MenuTrigger.tsx",
+        "packages/react/src/menu/trigger/useMixedToggleClickHandler.ts",
+        "packages/react/src/menubar/Menubar.test.tsx",
+        "packages/react/src/menubar/Menubar.tsx",
+        "packages/react/src/menubar/MenubarContext.ts",
+        "packages/react/src/menubar/MenubarTrigger.tsx"
+      ]
+    },
+    {
+      "sha": "6dbf15825f5b2d06bf13d5bf334eeb27e8a9b90e",
+      "date": "2026-12-14T22:33:15+11:00",
+      "subject": "[drawer] Keep the flick velocity of a SwipeArea swipe inside a scroller (#6548)",
+      "paths": [
+        "packages/react/src/drawer/swipe-area/DrawerSwipeArea.test.tsx",
+        "packages/react/src/drawer/viewport/DrawerViewport.test.tsx",
+        "packages/react/src/utils/useSwipeDismiss.ts"
+      ]
+    },
+    {
+      "sha": "d6befee0c1995cac1245217887704d44ca57a66a",
+      "date": "2026-12-15T15:03:15+05:30",
+      "subject": "Bump node (#6522)",
+      "paths": [
+        ".circleci/config.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/publish.yml",
+        "docs/package.json",
+        "netlify.toml",
+        "package.json",
+        "playground/vite-app/package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "sha": "8eb009f27b72fbc73c889a25b6f9089051f459ec",
+      "date": "2026-12-15T23:10:33+11:00",
+      "subject": "[slider] Keep the hidden input aligned with the thumb (#6561)",
+      "paths": [
+        "packages/react/src/slider/thumb/SliderThumb.test.tsx",
+        "packages/react/src/slider/thumb/SliderThumb.tsx"
+      ]
+    },
+    {
+      "sha": "ef6103ab2ea0422a36194c745f9bcab842761e1e",
+      "date": "2026-12-15T23:16:51+11:00",
+      "subject": "[code-infra] Stop publishing the luxon temporal adapter (#6528)",
+      "paths": [
+        ".circleci/config.yml",
+        "packages/react/package.json",
+        "packages/react/tsconfig.build.json",
+        "packages/react/tsconfig.typecheck.json"
+      ]
+    },
+    {
+      "sha": "87da078d5bf21c4745bc0518949ea4158d70d333",
+      "date": "2026-12-15T23:16:55+11:00",
+      "subject": "[select] Open on the value set as the popup opens (#6549)",
+      "paths": [
+        "packages/react/src/select/root/SelectRoot.test.tsx",
+        "packages/react/src/select/store.ts"
+      ]
+    },
+    {
+      "sha": "1164b6400af0dac6b725558fc55a79eadf7ca669",
+      "date": "2026-12-15T23:58:24+11:00",
+      "subject": "[number field] Read a dot after the decimal comma as the decimal in ungrouped fields (#6562)",
+      "paths": [
+        "packages/react/src/number-field/root/NumberFieldRoot.test.tsx",
+        "packages/react/src/number-field/utils/parse.test.ts",
+        "packages/react/src/number-field/utils/parse.ts"
+      ]
+    },
+    {
+      "sha": "3ebe8c56004ebe8b17e47839adaddce54bb1affb",
+      "date": "2026-12-15T14:50:22+01:00",
+      "subject": "[code-infra] Fill in the message template in formatErrorMessage during development (#6572)",
+      "paths": [
+        "packages/utils/src/formatErrorMessage.test.ts",
+        "packages/utils/src/formatErrorMessage.ts"
+      ]
+    },
+    {
+      "sha": "b6f173d1f5b2b2ee0987cb4966dec5b02cd176c8",
+      "date": "2026-12-16T08:40:47+11:00",
+      "subject": "[drawer] Fix swipes at fractional and reversed horizontal scroll edges (#6559)",
+      "paths": [
+        "packages/react/src/drawer/swipe-area/DrawerSwipeArea.test.tsx",
+        "packages/react/src/utils/useSwipeDismiss.ts"
+      ]
+    },
+    {
+      "sha": "e6db2cbad96cc7ddc6ea0ee06b91a84e7fafcfad",
+      "date": "2026-12-16T08:48:02+11:00",
+      "subject": "[menu] Park the browser pointer before the React 17 trigger hydration test (#6556)",
+      "paths": [
+        "packages/react/src/menu/trigger/MenuTrigger.react17.test.tsx"
+      ]
+    },
+    {
+      "sha": "f4b2a21c6fd872ac9577b124934d8bd27ea7894c",
+      "date": "2026-12-16T11:24:05+11:00",
+      "subject": "[popups] Round Viewport popup positions to device pixels (#6535)",
+      "paths": [
+        "packages/react/src/internals/useAnchorPositioning.ts",
+        "packages/react/src/utils/popups/positioning/adaptiveOriginConstants.ts",
+        "packages/react/src/utils/popups/positioning/adaptiveOriginMiddleware.test.ts",
+        "packages/react/src/utils/popups/positioning/adaptiveOriginMiddleware.ts",
+        "packages/react/test/viewportConformanceTests.tsx"
+      ]
+    },
+    {
+      "sha": "6313cd6f9202eeaa306e214ea7848e97156cb3ad",
+      "date": "2026-12-16T16:53:43+11:00",
+      "subject": "[drawer] Avoid re-rendering when a swipe picks a direction (#6545)",
+      "paths": [
+        "packages/react/src/utils/useSwipeDismiss.test.tsx",
+        "packages/react/src/utils/useSwipeDismiss.ts"
+      ]
+    },
+    {
+      "sha": "596d64186bb4ad3142a892eeb236700e6dde8a37",
+      "date": "2026-12-16T11:38:09+01:00",
+      "subject": "[docs] Sort release pages by version in llms.txt (#6580)",
+      "paths": [
+        "docs/scripts/generateLlmTxt/index.mjs"
+      ]
+    },
+    {
+      "sha": "2c47af57d5437f31f1fa40efd3b268006c2a458f",
+      "date": "2026-12-16T16:47:44+01:00",
+      "subject": "[code-infra] Add the error code to development error messages (#6574)",
+      "paths": [
+        "docs/scripts/generateLlmTxt/index.mjs",
+        "docs/src/app/(docs)/production-error/ErrorDisplay.tsx",
+        "docs/src/app/(private)/experiments/[...slug]/page.tsx",
+        "docs/src/error-codes.json",
+        "package.json",
+        "packages/react/src/accordion/header/AccordionHeader.test.tsx",
+        "packages/react/src/accordion/item/AccordionItem.test.tsx",
+        "packages/react/src/accordion/item/AccordionItemContext.ts",
+        "packages/react/src/accordion/root/AccordionRootContext.ts",
+        "packages/react/src/avatar/root/AvatarRootContext.ts",
+        "packages/react/src/checkbox/indicator/CheckboxIndicator.test.tsx",
+        "packages/react/src/checkbox/root/CheckboxRootContext.ts",
+        "packages/react/src/collapsible/root/CollapsibleRootContext.ts",
+        "packages/react/src/collapsible/trigger/CollapsibleTrigger.test.tsx",
+        "packages/react/src/combobox/chip-remove/ComboboxChipRemove.test.tsx",
+        "packages/react/src/combobox/chip/ComboboxChipContext.ts",
+        "packages/react/src/combobox/group/ComboboxGroupContext.test.tsx",
+        "packages/react/src/combobox/group/ComboboxGroupContext.ts",
+        "packages/react/src/combobox/item/ComboboxItemContext.test.tsx",
+        "packages/react/src/combobox/item/ComboboxItemContext.ts",
+        "packages/react/src/combobox/portal/ComboboxPortalContext.test.tsx",
+        "packages/react/src/combobox/portal/ComboboxPortalContext.tsx",
+        "packages/react/src/combobox/positioner/ComboboxPositionerContext.test.tsx",
+        "packages/react/src/combobox/positioner/ComboboxPositionerContext.tsx",
+        "packages/react/src/combobox/root/AriaCombobox.tsx",
+        "packages/react/src/combobox/root/ComboboxRootContext.test.tsx",
+        "packages/react/src/combobox/root/ComboboxRootContext.tsx",
+        "packages/react/src/context-menu/root/ContextMenuRootContext.ts",
+        "packages/react/src/context-menu/trigger/ContextMenuTrigger.test.tsx",
+        "packages/react/src/dialog/popup/DialogPopup.test.tsx",
+        "packages/react/src/dialog/portal/DialogPortal.test.tsx",
+        "packages/react/src/dialog/portal/DialogPortalContext.ts",
+        "packages/react/src/dialog/root/DialogRootContext.ts",
+        "packages/react/src/dialog/trigger/DialogTrigger.test.tsx",
+        "packages/react/src/dialog/trigger/DialogTrigger.tsx",
+        "packages/react/src/drawer/root/DrawerRoot.test.tsx",
+        "packages/react/src/drawer/root/DrawerRootContext.ts",
+        "packages/react/src/fieldset/legend/FieldsetLegend.test.tsx",
+        "packages/react/src/fieldset/root/FieldsetRootContext.ts",
+        "packages/react/src/filter-dropdown/root/FilterDropdownRootContext.ts",
+        "packages/react/src/internals/composite/root/CompositeRootContext.ts",
+        "packages/react/src/internals/field-root-context/FieldRootContext.ts",
+        "packages/react/src/menu/checkbox-item-indicator/MenuCheckboxItemIndicator.test.tsx",
+        "packages/react/src/menu/checkbox-item/MenuCheckboxItemContext.ts",
+        "packages/react/src/menu/filter-root/MenuFilterContext.ts",
+        "packages/react/src/menu/filter-root/MenuFilterParts.test.tsx",
+        "packages/react/src/menu/filter-root/MenuFilterRoot.scoping.test.tsx",
+        "packages/react/src/menu/group-label/MenuGroupLabel.test.tsx",
+        "packages/react/src/menu/group/MenuGroupContext.ts",
+        "packages/react/src/menu/item/MenuItem.test.tsx",
+        "packages/react/src/menu/popup/MenuPopup.test.tsx",
+        "packages/react/src/menu/portal/MenuPortalContext.ts",
+        "packages/react/src/menu/positioner/MenuPositioner.test.tsx",
+        "packages/react/src/menu/positioner/MenuPositionerContext.ts",
+        "packages/react/src/menu/radio-group/MenuRadioGroupContext.ts",
+        "packages/react/src/menu/radio-item-indicator/MenuRadioItemIndicator.test.tsx",
+        "packages/react/src/menu/radio-item/MenuRadioItem.test.tsx",
+        "packages/react/src/menu/radio-item/MenuRadioItemContext.ts",
+        "packages/react/src/menu/root/MenuRootContext.ts",
+        "packages/react/src/menu/submenu-trigger/MenuSubmenuTrigger.test.tsx",
+        "packages/react/src/menu/submenu-trigger/MenuSubmenuTrigger.tsx",
+        "packages/react/src/menu/trigger/MenuTrigger.test.tsx",
+        "packages/react/src/menu/trigger/MenuTrigger.tsx",
+        "packages/react/src/meter/label/MeterLabel.test.tsx",
+        "packages/react/src/meter/root/MeterRootContext.ts",
+        "packages/react/src/navigation-menu/arrow/NavigationMenuArrow.test.tsx",
+        "packages/react/src/navigation-menu/icon/NavigationMenuIcon.test.tsx",
+        "packages/react/src/navigation-menu/item/NavigationMenuItemContext.ts",
+        "packages/react/src/navigation-menu/list/NavigationMenuList.test.tsx",
+        "packages/react/src/navigation-menu/portal/NavigationMenuPortalContext.ts",
+        "packages/react/src/navigation-menu/positioner/NavigationMenuPositioner.test.tsx",
+        "packages/react/src/navigation-menu/positioner/NavigationMenuPositionerContext.ts",
+        "packages/react/src/navigation-menu/root/NavigationMenuRootContext.ts",
+        "packages/react/src/number-field/input/NumberFieldInput.test.tsx",
+        "packages/react/src/number-field/root/NumberFieldRootContext.ts",
+        "packages/react/src/number-field/scrub-area-cursor/NumberFieldScrubAreaCursor.test.tsx",
+        "packages/react/src/number-field/scrub-area/NumberFieldScrubArea.tsx",
+        "packages/react/src/number-field/scrub-area/NumberFieldScrubAreaContext.ts",
+        "packages/react/src/otp-field/input/OTPFieldInput.test.tsx",
+        "packages/react/src/otp-field/root/OTPFieldRootContext.ts",
+        "packages/react/src/password-field/root/PasswordFieldRootContext.ts",
+        "packages/react/src/password-field/toggle-indicator/PasswordFieldToggleIndicator.test.tsx",
+        "packages/react/src/popover/popup/PopoverPopup.test.tsx",
+        "packages/react/src/popover/portal/PopoverPortalContext.ts",
+        "packages/react/src/popover/positioner/PopoverPositioner.test.tsx",
+        "packages/react/src/popover/positioner/PopoverPositionerContext.ts",
+        "packages/react/src/popover/root/PopoverRootContext.ts",
+        "packages/react/src/popover/trigger/PopoverTrigger.test.tsx",
+        "packages/react/src/popover/trigger/PopoverTrigger.tsx",
+        "packages/react/src/preview-card/popup/PreviewCardPopup.test.tsx",
+        "packages/react/src/preview-card/portal/PreviewCardPortalContext.ts",
+        "packages/react/src/preview-card/positioner/PreviewCardPositioner.test.tsx",
+        "packages/react/src/preview-card/positioner/PreviewCardPositionerContext.ts",
+        "packages/react/src/preview-card/root/PreviewCardContext.ts",
+        "packages/react/src/preview-card/trigger/PreviewCardTrigger.test.tsx",
+        "packages/react/src/preview-card/trigger/PreviewCardTrigger.tsx",
+        "packages/react/src/preview-card/viewport/PreviewCardViewport.test.tsx",
+        "packages/react/src/progress/label/ProgressLabel.test.tsx",
+        "packages/react/src/progress/root/ProgressRootContext.tsx",
+        "packages/react/src/radio/root/RadioRootContext.ts",
+        "packages/react/src/scroll-area/content/ScrollAreaContent.test.tsx",
+        "packages/react/src/scroll-area/root/ScrollAreaRootContext.ts",
+        "packages/react/src/scroll-area/scrollbar/ScrollAreaScrollbarContext.ts",
+        "packages/react/src/scroll-area/thumb/ScrollAreaThumb.test.tsx",
+        "packages/react/src/scroll-area/viewport/ScrollAreaViewport.test.tsx",
+        "packages/react/src/scroll-area/viewport/ScrollAreaViewportContext.ts",
+        "packages/react/src/select/filter-root/SelectFilterContext.ts",
+        "packages/react/src/select/filter-root/SelectFilterParts.test.tsx",
+        "packages/react/src/select/group-label/SelectGroupLabel.test.tsx",
+        "packages/react/src/select/group/SelectGroupContext.ts",
+        "packages/react/src/select/item-text/SelectItemText.test.tsx",
+        "packages/react/src/select/item/SelectItemContext.ts",
+        "packages/react/src/select/popup/SelectPopup.test.tsx",
+        "packages/react/src/select/positioner/SelectPositionerContext.ts",
+        "packages/react/src/select/root/SelectRootContext.ts",
+        "packages/react/src/select/trigger/SelectTrigger.test.tsx",
+        "packages/react/src/slider/control/SliderControl.test.tsx",
+        "packages/react/src/slider/root/SliderRootContext.ts",
+        "packages/react/src/switch/root/SwitchRootContext.ts",
+        "packages/react/src/switch/thumb/SwitchThumb.test.tsx",
+        "packages/react/src/tabs/list/TabsListContext.ts",
+        "packages/react/src/tabs/panel/TabsPanel.test.tsx",
+        "packages/react/src/tabs/root/TabsRootContext.ts",
+        "packages/react/src/tabs/tab/TabsTab.test.tsx",
+        "packages/react/src/toast/arrow/ToastArrow.test.tsx",
+        "packages/react/src/toast/positioner/ToastPositioner.test.tsx",
+        "packages/react/src/toast/positioner/ToastPositionerContext.ts",
+        "packages/react/src/toast/provider/ToastProviderContext.ts",
+        "packages/react/src/toast/root/ToastRootContext.ts",
+        "packages/react/src/toast/utils/useToastLabelPart.test.tsx",
+        "packages/react/src/toast/viewport/ToastViewport.test.tsx",
+        "packages/react/src/toolbar/root/ToolbarRootContext.ts",
+        "packages/react/src/toolbar/separator/ToolbarSeparator.test.tsx",
+        "packages/react/src/tooltip/popup/TooltipPopup.test.tsx",
+        "packages/react/src/tooltip/portal/TooltipPortalContext.ts",
+        "packages/react/src/tooltip/positioner/TooltipPositioner.test.tsx",
+        "packages/react/src/tooltip/positioner/TooltipPositionerContext.ts",
+        "packages/react/src/tooltip/root/TooltipRootContext.ts",
+        "packages/react/src/tooltip/trigger/TooltipTrigger.test.tsx",
+        "packages/react/src/tooltip/trigger/TooltipTrigger.tsx",
+        "packages/react/src/utils/popups/element.ts",
+        "packages/react/src/utils/popups/popupHandle.test.ts",
+        "packages/react/src/utils/popups/popupHandle.ts",
+        "packages/utils/src/formatErrorMessage.test.ts",
+        "packages/utils/src/formatErrorMessage.ts",
+        "pnpm-lock.yaml",
+        "test/e2e/index.test.ts"
+      ]
+    },
+    {
+      "sha": "3ab18a727f8d5812136a4aba022722dce3d84062",
+      "date": "2026-12-17T11:19:56+11:00",
+      "subject": "[number field] Share data attributes across parts (#6577)",
+      "paths": [
+        "packages/react/src/number-field/decrement/NumberFieldDecrementDataAttributes.ts",
+        "packages/react/src/number-field/group/NumberFieldGroupDataAttributes.ts",
+        "packages/react/src/number-field/increment/NumberFieldIncrementDataAttributes.ts",
+        "packages/react/src/number-field/input/NumberFieldInputDataAttributes.ts",
+        "packages/react/src/number-field/scrub-area-cursor/NumberFieldScrubAreaCursorDataAttributes.ts",
+        "packages/react/src/number-field/scrub-area/NumberFieldScrubAreaDataAttributes.ts"
+      ]
+    },
+    {
+      "sha": "7e8f36dde5715304f1d8a7c93f4c4e4faf9f1a86",
+      "date": "2026-12-17T11:20:06+11:00",
+      "subject": "[popups] Fix imports in Vite React Server Components (#6579)",
+      "paths": [
+        "packages/react/src/dialog/store/DialogStore.ts",
+        "packages/react/src/menu/store/MenuStore.ts",
+        "packages/react/src/preview-card/store/PreviewCardStore.ts",
+        "packages/react/src/tooltip/store/TooltipStore.ts"
+      ]
+    },
+    {
+      "sha": "95ec4b4778dac8506cf2f6d50bf63f11b6ae20ba",
+      "date": "2026-12-17T15:24:22+01:00",
+      "subject": "[otp field] Tokenize accessible description IDs in one pass (#6421)",
+      "paths": [
+        "packages/react/src/otp-field/root/OTPFieldRoot.test.tsx",
+        "packages/react/src/otp-field/root/OTPFieldRoot.tsx"
+      ]
+    },
+    {
+      "sha": "f694f1f0e01af1ca29ccf175c867d0767bc6fa16",
+      "date": "2026-12-17T15:26:59+01:00",
+      "subject": "[select] Remove the trigger's mouseup listener on close and unmount (#5951)",
+      "paths": [
+        "packages/react/src/select/trigger/SelectTrigger.test.tsx",
+        "packages/react/src/select/trigger/SelectTrigger.tsx"
+      ]
+    },
+    {
+      "sha": "b1e93fb2e23045f60a5e2924e4ccb567229adc5a",
+      "date": "2026-12-17T16:44:27Z",
+      "subject": "[test] Remove unused dependencies (#6592)",
+      "paths": [
+        "pnpm-lock.yaml",
+        "test/bundle-size/package.json",
+        "test/package.json"
+      ]
+    },
+    {
+      "sha": "67e690bb2fab54434794f66cbbe88258de581b81",
+      "date": "2026-12-18T12:24:37+01:00",
+      "subject": "[listbox] Create the Listbox component (#5115)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/listbox/demos/grouped/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/listbox/demos/grouped/css-modules/index.tsx",
+        "docs/src/app/(docs)/react/components/listbox/demos/grouped/index.ts",
+        "docs/src/app/(docs)/react/components/listbox/demos/grouped/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/components/listbox/demos/hero/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/listbox/demos/hero/css-modules/index.tsx",
+        "docs/src/app/(docs)/react/components/listbox/demos/hero/index.ts",
+        "docs/src/app/(docs)/react/components/listbox/demos/hero/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/components/listbox/demos/multi-selection/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/listbox/demos/multi-selection/css-modules/index.tsx",
+        "docs/src/app/(docs)/react/components/listbox/demos/multi-selection/index.ts",
+        "docs/src/app/(docs)/react/components/listbox/demos/multi-selection/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/components/listbox/demos/opt-in-selection/css-modules/index.module.css",
+        "docs/src/app/(docs)/react/components/listbox/demos/opt-in-selection/css-modules/index.tsx",
+        "docs/src/app/(docs)/react/components/listbox/demos/opt-in-selection/index.ts",
+        "docs/src/app/(docs)/react/components/listbox/demos/opt-in-selection/tailwind/index.tsx",
+        "docs/src/app/(docs)/react/components/listbox/page.mdx",
+        "docs/src/app/(docs)/react/components/listbox/types.md",
+        "docs/src/app/(docs)/react/components/listbox/types.ts",
+        "docs/src/app/(docs)/react/components/page.mdx",
+        "docs/src/app/(docs)/react/page.mdx",
+        "docs/src/app/(private)/experiments/listbox/_components/FilePicker.tsx",
+        "docs/src/app/(private)/experiments/listbox/_components/ValueControls.tsx",
+        "docs/src/app/(private)/experiments/listbox/_components/data-shapes/DemoProps.ts",
+        "docs/src/app/(private)/experiments/listbox/_components/data-shapes/FlatListbox.tsx",
+        "docs/src/app/(private)/experiments/listbox/_components/data-shapes/FlatWithGroupsListbox.tsx",
+        "docs/src/app/(private)/experiments/listbox/_components/data-shapes/NestedListbox.tsx",
+        "docs/src/app/(private)/experiments/listbox/_components/data-shapes/TrackItem.tsx",
+        "docs/src/app/(private)/experiments/listbox/_components/data-shapes/data.ts",
+        "docs/src/app/(private)/experiments/listbox/listbox-data-shapes.module.css",
+        "docs/src/app/(private)/experiments/listbox/listbox-data-shapes.tsx",
+        "docs/src/app/(private)/experiments/listbox/listbox-examples.module.css",
+        "docs/src/app/(private)/experiments/listbox/listbox-examples.tsx",
+        "docs/src/app/(private)/experiments/listbox/listbox.module.css",
+        "docs/src/app/(private)/experiments/listbox/listbox.tsx",
+        "docs/src/error-codes.json",
+        "packages/react/package.json",
+        "packages/react/src/combobox/trigger/ComboboxTrigger.tsx",
+        "packages/react/src/index.ts",
+        "packages/react/src/internals/composite/list/CompositeListModel.ts",
+        "packages/react/src/internals/labelable-provider/useLabel.ts",
+        "packages/react/src/internals/use-button/useButton.test.tsx",
+        "packages/react/src/internals/use-button/useButton.ts",
+        "packages/react/src/listbox/group-label/ListboxGroupLabel.test.tsx",
+        "packages/react/src/listbox/group-label/ListboxGroupLabel.tsx",
+        "packages/react/src/listbox/group/ListboxGroup.test.tsx",
+        "packages/react/src/listbox/group/ListboxGroup.tsx",
+        "packages/react/src/listbox/group/ListboxGroupContext.ts",
+        "packages/react/src/listbox/index.parts.ts",
+        "packages/react/src/listbox/index.ts",
+        "packages/react/src/listbox/item-indicator/ListboxItemIndicator.test.tsx",
+        "packages/react/src/listbox/item-indicator/ListboxItemIndicator.tsx",
+        "packages/react/src/listbox/item-indicator/ListboxItemIndicatorDataAttributes.ts",
+        "packages/react/src/listbox/item/ListboxItem.mac.test.tsx",
+        "packages/react/src/listbox/item/ListboxItem.screenReaderPress.test.tsx",
+        "packages/react/src/listbox/item/ListboxItem.test.tsx",
+        "packages/react/src/listbox/item/ListboxItem.tsx",
+        "packages/react/src/listbox/item/ListboxItemContext.ts",
+        "packages/react/src/listbox/item/ListboxItemDataAttributes.ts",
+        "packages/react/src/listbox/label/ListboxLabel.test.tsx",
+        "packages/react/src/listbox/label/ListboxLabel.tsx",
+        "packages/react/src/listbox/list/ListboxList.test.tsx",
+        "packages/react/src/listbox/list/ListboxList.tsx",
+        "packages/react/src/listbox/list/ListboxListDataAttributes.ts",
+        "packages/react/src/listbox/root/ListboxRoot.spec.tsx",
+        "packages/react/src/listbox/root/ListboxRoot.test.tsx",
+        "packages/react/src/listbox/root/ListboxRoot.tsx",
+        "packages/react/src/listbox/root/ListboxRootContext.ts",
+        "packages/react/src/listbox/store.ts",
+        "packages/react/src/listbox/utils/itemReference.ts",
+        "packages/react/src/listbox/utils/listFocus.test.ts",
+        "packages/react/src/listbox/utils/listFocus.ts",
+        "packages/react/src/listbox/utils/listKeyCommand.test.ts",
+        "packages/react/src/listbox/utils/listKeyCommand.ts",
+        "packages/react/src/listbox/utils/listSelection.ts",
+        "packages/react/src/listbox/utils/renderedItems.test.ts",
+        "packages/react/src/listbox/utils/renderedItems.ts",
+        "packages/react/src/listbox/utils/useHighlightChangeNotifier.ts",
+        "packages/react/src/menu/root/MenuRoot.tsx",
+        "packages/react/src/password-field/toggle/PasswordFieldToggle.tsx",
+        "packages/react/src/select/root/SelectRoot.tsx",
+        "packages/react/src/utils/popups/element.ts",
+        "packages/react/src/utils/popups/event.ts",
+        "packages/react/src/utils/popups/interactions/useListNavigation.ts",
+        "packages/react/src/utils/popups/interactions/usePopupTypeahead.test.tsx",
+        "packages/react/src/utils/popups/interactions/usePopupTypeahead.ts",
+        "packages/react/src/utils/popups/interactions/useTypeahead.test.tsx",
+        "packages/react/src/utils/popups/interactions/useTypeahead.ts",
+        "packages/react/src/utils/useFocusableWhenDisabled.ts",
+        "packages/react/test/floating-ui-tests/ListboxFocus.tsx",
+        "packages/react/test/floating-ui-tests/Menu.tsx",
+        "packages/react/test/floating-ui-tests/MenuOrientation.tsx",
+        "packages/utils/src/shadowDom.test.ts",
+        "packages/utils/src/shadowDom.ts"
+      ]
+    },
+    {
+      "sha": "4d6cc2518d814d9518861b58f2e9d28d09617d6c",
+      "date": "2026-12-18T13:34:08+01:00",
+      "subject": "[Listbox] Remove element hiding usage guideline (#6607)",
+      "paths": [
+        "docs/src/app/(docs)/react/components/listbox/page.mdx"
+      ]
+    },
+    {
+      "sha": "37df60d928737a60a7068da7adf8e7513147ee25",
+      "date": "2026-12-18T13:42:07+01:00",
+      "subject": "[release] v1.10.0 (#6576)",
+      "paths": [
+        "CHANGELOG.md",
+        "docs/src/app/(docs)/react/overview/releases/v1-10-0/page.mdx",
+        "docs/src/data/releases.ts",
+        "package.json",
+        "packages/react/package.json",
+        "packages/utils/CHANGELOG.md",
+        "packages/utils/package.json"
       ]
     }
   ]

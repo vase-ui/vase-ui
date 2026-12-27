@@ -48,6 +48,16 @@ export type SelectRootOpenChangeEventReason =
 export type SelectRootOpenChangeEventDetails =
   PopupChangeEventDetails<SelectRootOpenChangeEventReason>;
 
+export type SelectRootHighlightEventReason = 'keyboard' | 'pointer' | 'none';
+
+export interface SelectRootHighlightEventDetails {
+  reason: SelectRootHighlightEventReason;
+  /** The event of the change. A change with no event of the user has none. */
+  event: Event | undefined;
+  /** The index of the item, or -1 for no item. */
+  index: number;
+}
+
 /** The value that a root takes: an array of values with `multiple`. */
 export type SelectValue<Value, Multiple extends boolean | undefined> = Multiple extends true
   ? readonly Value[]
@@ -152,6 +162,8 @@ export interface SelectRootEmits<Value = any, Multiple extends boolean | undefin
   openChange: [open: boolean, details: SelectRootOpenChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */
   'update:open': [open: boolean];
+  /** An item gets the highlight, or no item has it (`undefined`, with the index -1). */
+  itemHighlighted: [value: Value | undefined, details: SelectRootHighlightEventDetails];
 }
 
 export interface SelectRootState {}
@@ -253,6 +265,7 @@ export interface SelectPositionerState {
   align: Align;
   /** The anchor is out of view. */
   anchorHidden: boolean;
+  instant: 'click' | 'dismiss' | undefined;
 }
 
 export interface SelectPopupProps
@@ -271,6 +284,11 @@ export interface SelectPopupState {
   open: boolean;
   side: Side | 'none';
   align: Align;
+  /**
+   * Why a style should skip its animation: `'click'` (a key on the trigger or an arrow key opened
+   * the popup, or a key picked the item that closed it) or `'dismiss'` (Escape closed it).
+   */
+  instant: 'click' | 'dismiss' | undefined;
 }
 
 export interface SelectArrowProps extends AsProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as'> {}

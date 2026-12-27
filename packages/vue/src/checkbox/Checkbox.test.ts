@@ -9,6 +9,7 @@ import CheckboxInSlot from '../../test/fixtures/CheckboxInSlot.vue';
 import CheckboxInTransition from '../../test/fixtures/CheckboxInTransition.vue';
 import AppleGroup from '../../test/fixtures/AppleGroup.vue';
 import Checkboxes from '../../test/fixtures/Checkboxes.vue';
+import FieldSpanLabel from '../../test/fixtures/FieldSpanLabel.vue';
 import { mount, settle } from '../../test/render';
 
 /** Attributes of a checkbox that write each event in `log`. */
@@ -460,6 +461,21 @@ describe('in a field', () => {
     expect(box).toHaveAttribute('aria-invalid', 'true');
     expect(field).not.toHaveAttribute('data-filled');
     expect(validated).toEqual([true, false]);
+  });
+
+  test('a label that is a `<span>` names it; an `aria-label` of the developer that is not blank wins', async () => {
+    const attrs = reactive<Record<string, unknown>>({});
+    const { root } = mount(FieldSpanLabel, { control: 'checkbox', attrs });
+    const input = root.querySelector('input')!;
+    const names: Record<string, string> = { '': 'Storage', ' \n\t': 'Storage', Files: 'Files' };
+    for (const [label, name] of Object.entries(names)) {
+      attrs['aria-label'] = label;
+      await nextTick();
+      expect(input).toHaveAccessibleName(name);
+    }
+    delete attrs['aria-label'];
+    await nextTick();
+    expect(input).toHaveAccessibleName('Storage');
   });
 
   test('in blur mode, a press after an error makes the field valid at once', async () => {

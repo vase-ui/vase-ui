@@ -1,5 +1,5 @@
 {
-  "commit": "315eba7a3d8a0a53d47fe7b902cb75daa21f6814",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/popover/**",
     "docs/src/app/(docs)/react/components/popover/**"
@@ -147,6 +147,48 @@
             "<Popover.Description />"
           ],
           "title": "describes the popup element with its id"
+        },
+        {
+          "describe": [
+            "<Popover.Description />",
+            "prop: id"
+          ],
+          "title": "describes the popup element with a custom id"
+        },
+        {
+          "describe": [
+            "<Popover.Description />",
+            "prop: id"
+          ],
+          "title": "keeps the generated id when undefined"
+        },
+        {
+          "describe": [
+            "<Popover.Description />",
+            "prop: render"
+          ],
+          "title": "describes the popup with the id of the render element"
+        },
+        {
+          "describe": [
+            "<Popover.Description />",
+            "prop: render"
+          ],
+          "title": "does not reference a missing id when the render element removes it"
+        },
+        {
+          "describe": [
+            "<Popover.Description />",
+            "with two descriptions"
+          ],
+          "title": "does not let an older description without an id clear the newer description"
+        },
+        {
+          "describe": [
+            "<Popover.Description />",
+            "with two descriptions"
+          ],
+          "title": "does not let an older description that unmounts clear the newer description"
         }
       ]
     },
@@ -179,9 +221,42 @@
         },
         {
           "describe": [
-            "<Popover.Popup />"
+            "<Popover.Popup />",
+            "prop: id"
           ],
-          "suite": "popupFocusPropsTests"
+          "title": "keeps the generated id when undefined"
+        },
+        {
+          "describe": [
+            "<Popover.Popup />",
+            "$name"
+          ],
+          "suite": "popupFocusConformanceTests"
+        },
+        {
+          "describe": [
+            "<Popover.Popup />",
+            "focus return"
+          ],
+          "title": "shows the focus ring of the trigger after a keyboard close when a keepMounted popup reopens before focus returns"
+        },
+        {
+          "describe": [
+            "<Popover.Popup />",
+            "Tab order"
+          ],
+          "title": "skips the content of a closed keepMounted popup"
+        },
+        {
+          "describe": [
+            "<Popover.Popup />",
+            "Tab order",
+            "inside an iframe"
+          ],
+          "title": "$name",
+          "conditions": [
+            "skipIf(!isJSDOM)"
+          ]
         },
         {
           "describe": [
@@ -204,7 +279,7 @@
             "<Popover.Popup />",
             "inside a toolbar"
           ],
-          "title": "does not relay composite keys from the popup to the toolbar"
+          "title": "does not relay composite keys from the popup to the toolbar when $name"
         },
         {
           "describe": [
@@ -237,6 +312,12 @@
             "<Popover.Portal />"
           ],
           "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "<Popover.Portal />"
+          ],
+          "suite": "portalConformanceTests"
         }
       ]
     },
@@ -736,9 +817,60 @@
         },
         {
           "describe": [
+            "<Popover.Root />",
+            "hover intent across opens",
+            "with multiple triggers"
+          ],
+          "title": "keeps a click-opened popup open when the pointer leaves its trigger"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "hover intent across opens",
+            "with multiple triggers"
+          ],
+          "title": "closes on leave when hovering another trigger takes over a click-opened popup"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "hover intent across opens",
+            "with multiple triggers"
+          ],
+          "title": "does not move back to a clicked trigger when its pending hover delay elapses after another trigger takes over"
+        },
+        {
+          "describe": [
             "<Popover.Root />"
           ],
           "suite": "popupConformanceTests"
+        },
+        {
+          "describe": [
+            "<Popover.Root />"
+          ],
+          "suite": "popupDismissConformanceTests"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "focus after an outside press"
+          ],
+          "title": "$name when the browser supports focus({ preventScroll }): $supported"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "dismissal across open sessions"
+          ],
+          "title": "ignores a mouse press from before a close and reopen through $name"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "dismissal across open sessions"
+          ],
+          "title": "keeps a mouse press across an open call while already open"
         },
         {
           "describe": [
@@ -818,6 +950,14 @@
             "nested menu interactions"
           ],
           "title": "keeps the popover open when a nested menu opens via pointer using a shared container"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "when using $name",
+            "nested menu interactions"
+          ],
+          "title": "keeps the popover content tabbable after closing a nested menu with $name using a shared container"
         },
         {
           "describe": [
@@ -1032,17 +1172,9 @@
           "describe": [
             "<Popover.Root />",
             "when using $name",
-            "outside press event with backdrops"
+            "non-modal focus transitions"
           ],
-          "title": "closing via outside press: works when clicking another element inside the same shadow root"
-        },
-        {
-          "describe": [
-            "<Popover.Root />",
-            "when using $name",
-            "outside press event with backdrops"
-          ],
-          "title": "closing via outside press: works when clicking outside the shadow root"
+          "title": "closes as soon as focus leaves the popup on pointer down outside"
         },
         {
           "describe": [
@@ -1050,7 +1182,7 @@
             "when using $name",
             "non-modal focus transitions"
           ],
-          "title": "closes as soon as focus leaves the popup on pointer down outside"
+          "title": "closes as soon as focus leaves the popup on pointer down outside after a nested trigger was pressed"
         },
         {
           "describe": [
@@ -1188,6 +1320,30 @@
             "when using $name",
             "prop: actionsRef"
           ],
+          "title": "completes closing once when a popup descendant calls `unmount` on a controlled close"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "when using $name",
+            "prop: actionsRef"
+          ],
+          "title": "completes closing once when a popup descendant calls `unmount` in the commit that applies a pending `unmount`"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "when using $name",
+            "prop: actionsRef"
+          ],
+          "title": "drops `unmount` when a controlled close is declined"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "when using $name",
+            "prop: actionsRef"
+          ],
           "title": "closes the popover when the `close` method is called"
         },
         {
@@ -1212,7 +1368,7 @@
             "when using $name",
             "prop: modal"
           ],
-          "title": "should render an internal backdrop when `true`"
+          "title": "renders an internal backdrop when `true` and opened by $name"
         },
         {
           "describe": [
@@ -1340,6 +1496,13 @@
             "<Popover.Root />",
             "preventUnmountOnClose()"
           ],
+          "title": "does not close again on focus out after the popup closed"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "preventUnmountOnClose()"
+          ],
           "title": "does not leak from a canceled close into a synchronous second close"
         },
         {
@@ -1348,6 +1511,27 @@
             "preventUnmountOnClose()"
           ],
           "title": "unmounts on a normal close after a prevented close and initially open remount"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "data-instant with a controlled `open` prop"
+          ],
+          "title": "keeps the instant type of a close request the parent accepts"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "data-instant with a controlled `open` prop"
+          ],
+          "title": "drops the instant type of the open request when the prop closes the popup"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "data-instant with a controlled `open` prop"
+          ],
+          "title": "drops the instant type of a dismissal when the prop reopens the popup"
         },
         {
           "describe": [
@@ -1390,6 +1574,90 @@
             "after a close from a trigger"
           ],
           "title": "returns focus to that trigger when a later open started from the body"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "nested popups from other families"
+          ],
+          "title": "closes only a tooltip open inside it on the first Escape, and itself on the next"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "nested popups from other families"
+          ],
+          "title": "currently closes the popover along with a hover-opened preview card inside it on Escape from the popover"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "nested popups from other families"
+          ],
+          "title": "currently closes a hover-opened popover when the pointer leaves it for a tooltip popup opened inside it"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "nested popups from other families"
+          ],
+          "title": "currently closes a hover-opened popover when the pointer leaves it for a select popup opened inside it"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "nested popups from other families"
+          ],
+          "title": "keeps the popover open while pressing between the triggers of a nested menu"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "nested popups from other families"
+          ],
+          "title": "closes on Escape after a nested menu that switched triggers has closed"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "popup tree membership"
+          ],
+          "title": "knows its tree, node and parent from the first render, and registers its node under that id"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "popup tree membership"
+          ],
+          "title": "closes on Escape and on an outside press while a kept-mounted popover nested in it is closed"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "popup tree membership"
+          ],
+          "title": "closes on Escape after a nested popover closes once its portal unmounted while open"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "popup tree membership"
+          ],
+          "title": "closes a hover-opened popover on leave while a kept-mounted popover nested in it is closed"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "popup tree membership"
+          ],
+          "title": "keeps a hover-opened popover open when the pointer leaves it for an open popover nested in it"
+        },
+        {
+          "describe": [
+            "<Popover.Root />",
+            "popup tree membership"
+          ],
+          "title": "closes only a kept-mounted nested popover on Escape from the parent while it is open, then the parent"
         }
       ]
     },
@@ -1407,6 +1675,65 @@
             "<Popover.Title />"
           ],
           "title": "labels the popup element with its id"
+        },
+        {
+          "describe": [
+            "<Popover.Title />",
+            "prop: id"
+          ],
+          "title": "labels the popup element with a custom id"
+        },
+        {
+          "describe": [
+            "<Popover.Title />",
+            "prop: id"
+          ],
+          "title": "keeps the generated id when undefined"
+        },
+        {
+          "describe": [
+            "<Popover.Title />",
+            "prop: render"
+          ],
+          "title": "labels the popup with the id of the render element"
+        },
+        {
+          "describe": [
+            "<Popover.Title />",
+            "prop: render"
+          ],
+          "title": "does not reference a missing id when the render element removes it"
+        },
+        {
+          "describe": [
+            "<Popover.Title />",
+            "with two titles"
+          ],
+          "title": "does not let an older title without an id clear the newer title"
+        },
+        {
+          "describe": [
+            "<Popover.Title />",
+            "with two titles"
+          ],
+          "title": "does not let an older title that unmounts clear the newer title"
+        }
+      ]
+    },
+    {
+      "file": "packages/react/src/popover/trigger/PopoverTrigger.react17.test.tsx",
+      "rows": [
+        {
+          "describe": [
+            "<Popover.Trigger /> with the React 17 id fallback"
+          ],
+          "title": "opens on hover"
+        },
+        {
+          "describe": [
+            "<Popover.Trigger /> with the React 17 id fallback"
+          ],
+          "title": "keeps the server-rendered trigger and opens the popup on hover after hydration"
         }
       ]
     },

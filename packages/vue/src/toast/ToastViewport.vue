@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, mergeProps, onBeforeUnmount, shallowRef, useAttrs, watch } from 'vue';
+import { checkVisibility } from '../common/checkVisibility';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { f6Loops } from '../common/f6';
 import { useIsHydrated } from '../common/hydration';
@@ -139,7 +140,7 @@ let focusByF6 = false;
 let keyboardFocus: { target: Element; id: string } | null = null;
 
 function canKeepFocus(target: Element) {
-  return !target.matches(':disabled') && target.checkVisibility({ visibilityProperty: true });
+  return !target.matches(':disabled') && checkVisibility(target, { visibilityProperty: true });
 }
 
 function restoreFocus() {
@@ -342,8 +343,8 @@ watch(
   { immediate: true, flush: 'post' },
 );
 
-// WebKit sends no `mouseleave` when the toast under the pointer leaves the document
-// (test/measurements/toast.test.ts).
+// Older versions of WebKit send no `mouseleave` when the toast under the pointer leaves the document,
+// only a `mouseover` outside (test/measurements/toast.test.ts).
 watch(
   [element, () => provider.expanded],
   ([viewport, expanded], _, onCleanup) => {

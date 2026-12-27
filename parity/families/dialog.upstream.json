@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/dialog/**",
     "docs/src/app/(docs)/react/components/dialog/**"
@@ -15,6 +15,7 @@
     "packages/react/src/dialog/popup/DialogPopup.tsx",
     "packages/react/src/dialog/popup/DialogPopupCssVars.ts",
     "packages/react/src/dialog/popup/DialogPopupDataAttributes.ts",
+    "packages/react/src/dialog/popup/useDialogPopupKeyDown.ts",
     "packages/react/src/dialog/portal/DialogPortal.tsx",
     "packages/react/src/dialog/portal/DialogPortalContext.ts",
     "packages/react/src/dialog/root/DialogRoot.tsx",
@@ -130,12 +131,46 @@
             "<Dialog.Description />"
           ],
           "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "<Dialog.Description />",
+            "prop: render"
+          ],
+          "title": "describes the popup with the id of the render element"
+        },
+        {
+          "describe": [
+            "<Dialog.Description />",
+            "prop: render"
+          ],
+          "title": "does not reference a missing id when the render element removes it"
+        },
+        {
+          "describe": [
+            "<Dialog.Description />",
+            "with two descriptions"
+          ],
+          "title": "does not let an older description without an id clear the newer description"
+        },
+        {
+          "describe": [
+            "<Dialog.Description />",
+            "with two descriptions"
+          ],
+          "title": "does not let an older description that unmounts clear the newer description"
         }
       ]
     },
     {
       "file": "packages/react/src/dialog/popup/DialogPopup.test.tsx",
       "rows": [
+        {
+          "describe": [
+            "<Dialog.Popup />"
+          ],
+          "suite": "dialogPopupKeyTests"
+        },
         {
           "describe": [
             "<Dialog.Popup />"
@@ -165,23 +200,46 @@
         {
           "describe": [
             "<Dialog.Popup />",
+            "prop: id"
+          ],
+          "title": "keeps the generated id when undefined ($name)"
+        },
+        {
+          "describe": [
+            "<Dialog.Popup />",
             "modal"
           ],
-          "suite": "popupFocusPropsTests"
+          "suite": "popupFocusConformanceTests"
         },
         {
           "describe": [
             "<Dialog.Popup />",
             "non-modal"
           ],
-          "suite": "popupFocusPropsTests"
+          "suite": "popupFocusConformanceTests"
         },
         {
           "describe": [
             "<Dialog.Popup />",
-            "prop: initialFocus"
+            "non-modal",
+            "Tab order of the popup content after focus leaves it"
           ],
-          "title": "focuses the popup itself rather than inner content when opened by touch"
+          "title": "restores it when focus returns without a related target"
+        },
+        {
+          "describe": [
+            "<Dialog.Popup />",
+            "non-modal",
+            "Tab order of the popup content after focus leaves it"
+          ],
+          "title": "keeps it when focus leaves without a related target"
+        },
+        {
+          "describe": [
+            "<Dialog.Popup />",
+            "initial focus"
+          ],
+          "title": "focuses the popup and keeps focus on it on Tab when it has nothing tabbable"
         },
         {
           "describe": [
@@ -294,6 +352,12 @@
             "<Dialog.Portal />"
           ],
           "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "<Dialog.Portal />"
+          ],
+          "suite": "portalConformanceTests"
         },
         {
           "describe": [
@@ -622,6 +686,12 @@
           "describe": [
             "<Dialog.Root />"
           ],
+          "suite": "popupDismissConformanceTests"
+        },
+        {
+          "describe": [
+            "<Dialog.Root />"
+          ],
           "title": "ignores a native click whose pointerdown opened the dialog",
           "conditions": [
             "skipIf(isJSDOM || !platform.engine.blink)"
@@ -742,9 +812,9 @@
           "describe": [
             "<Dialog.Root />",
             "when using $name",
-            "outside press event with backdrops"
+            "prop: disablePointerDismissal"
           ],
-          "title": "uses intentional outside press with user backdrop (mouse): closes on click, not on mousedown"
+          "title": "$outcome a non-modal dialog when Tab moves focus out of it if disablePointerDismissal=$disablePointerDismissal"
         },
         {
           "describe": [
@@ -752,7 +822,7 @@
             "when using $name",
             "outside press event with backdrops"
           ],
-          "title": "uses intentional outside press with internal backdrop (modal=true): closes on click, not on mousedown"
+          "title": "uses intentional outside press with user backdrop (mouse): closes on click, not on mousedown"
         },
         {
           "describe": [
@@ -1066,6 +1136,64 @@
           "describe": [
             "<Dialog.Root />"
           ],
+          "title": "does not return focus when unmounting the popup also replaces a focused outside element with $name",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Dialog.Root />"
+          ],
+          "title": "does not return focus when the popup unmounts together with an unrelated popover that has focus, mounting $name",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Dialog.Root />",
+            "focus return to the menu trigger from $name"
+          ],
+          "title": "returns focus when an autofocused input has focus",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Dialog.Root />",
+            "focus return to the menu trigger from $name"
+          ],
+          "title": "returns focus when the dialog closes together with $name",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Dialog.Root />",
+            "focus return to the menu trigger from $name"
+          ],
+          "title": "returns focus after a nested popover that stays mounted closed first",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Dialog.Root />",
+            "focus return to the menu trigger from $name"
+          ],
+          "title": "returns focus when the dialog closes from a nested popover opened by hover",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Dialog.Root />"
+          ],
           "title": "keeps focus trapped when dialog content contains a non-scrollable scroll area",
           "conditions": [
             "skipIf(isJSDOM)"
@@ -1099,6 +1227,34 @@
             "<Dialog.Title />"
           ],
           "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "<Dialog.Title />",
+            "prop: render"
+          ],
+          "title": "labels the popup with the id of the render element"
+        },
+        {
+          "describe": [
+            "<Dialog.Title />",
+            "prop: render"
+          ],
+          "title": "does not reference a missing id when the render element removes it"
+        },
+        {
+          "describe": [
+            "<Dialog.Title />",
+            "with two titles"
+          ],
+          "title": "does not let an older title without an id clear the newer title"
+        },
+        {
+          "describe": [
+            "<Dialog.Title />",
+            "with two titles"
+          ],
+          "title": "does not let an older title that unmounts clear the newer title"
         }
       ]
     },
@@ -1777,8 +1933,8 @@
             }
           ],
           "code": [
-            "function open(triggerId: string | null): void;",
             "function openWithPayload(payload: Payload): void;",
+            "function open(triggerId: string | null): void;",
             "function close(): void;"
           ]
         }

@@ -74,7 +74,7 @@ describe('the clock with no Temporal', () => {
     vi.resetModules();
     const { TimeClock: TimeClockWithoutTemporal } = await import('@vase-ui/vue/time-clock');
     await expect(renderToString(<TimeClockWithoutTemporal.Root />)).rejects.toThrow(
-      'Vase UI: <TimeClock.Root> needs the global `Temporal`',
+      'Vase UI error #19: <TimeClock.Root> needs the global `Temporal`',
     );
     expect(takeReportedMessages()).toEqual([
       expect.stringContaining('Unhandled error during execution of setup function'),

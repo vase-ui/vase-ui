@@ -3,7 +3,7 @@
     "packages/react/src/navigation-menu/**",
     "docs/src/app/(docs)/react/components/navigation-menu/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/navigation-menu/arrow/NavigationMenuArrowDataAttributes.ts",
@@ -61,12 +61,17 @@
       "reason": "`NavigationMenu.Popup` takes its sizes in steps from `usePopupSizes` of the popup layer, and the positioner binds the size of the popup. Vue writes both styles."
     },
     {
+      "upstream": "packages/react/src/navigation-menu/popup/useNavigationMenuPopupSize.ts",
+      "kind": "not-applicable",
+      "reason": "`NavigationMenu.Popup` takes its sizes in steps from `usePopupSizes` of the popup layer, and the positioner binds the size of the popup. Vue writes both styles."
+    },
+    {
       "upstream": "packages/react/src/navigation-menu/utils/constants.ts",
       "kind": "not-applicable",
       "reason": "The file holds the marker of the triggers for the outside press of Base UI. The popup layer takes the root element as inside, so a trigger needs no marker."
     },
     {
-      "upstream": "packages/react/src/navigation-menu/utils/isOutsideMenuEvent.ts",
+      "upstream": "packages/react/src/navigation-menu/utils/useFocusOutClose.ts",
       "kind": "not-applicable",
       "reason": "The focus-out rule of the popup layer reads the inside elements of each layer: the popup, the root element and each layer above. A part needs no check of its own."
     },
@@ -327,7 +332,16 @@
     }
   ],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "92d35f8ddacc4ba09f57dcafaa96899f6429baca",
+      "reason": "The stack of `popup/layer.ts` has one entry for each root. Vue has no popup tree in a context."
+    },
+    {
+      "sha": "47af3741b7893ce16ec7035a7ed4f755d618d39c",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/navigation-menu/root/NavigationMenuRoot.tsx",

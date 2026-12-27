@@ -3,7 +3,7 @@
     "packages/react/src/preview-card/**",
     "docs/src/app/(docs)/react/components/preview-card/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/preview-card/arrow/PreviewCardArrowDataAttributes.ts",
@@ -78,7 +78,7 @@
       "upstream": "packages/react/src/preview-card/positioner/PreviewCardPositioner.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/preview-card/line.test.ts",
-      "reason": "`line.test.ts` tests the place of the card at the line of a wrapped link that the pointer was on: after the delay, while open, after a scroll, for a link of two parts, with a virtual anchor, with `positionMethod=\"fixed\"`, and the side rectangle after an open by the focus or the parent. `PreviewCard.test.ts` tests the error with no portal. The placement props are those of the popup layer, which `Popover.test.ts` tests."
+      "reason": "`line.test.ts` tests the place of the card at the line of a wrapped link that the pointer was on: after the delay, while open, after a scroll, for a link of two parts, with a virtual anchor, with `positionMethod=\"fixed\"`, and the side rectangle after an open by the focus or the parent. `PreviewCard.test.ts` tests `data-instant` and the error with no portal. The placement props are those of the popup layer, which `Popover.test.ts` tests."
     },
     {
       "upstream": "packages/react/src/preview-card/portal/PreviewCardPortal.test.tsx",
@@ -226,7 +226,36 @@
       "reason": "`PreviewCard.Handle` is the class `PreviewCardHandle`. The declaration of the function names the class, and Base UI documents the same class by its name in the namespace."
     }
   ],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "5956d0ecdd3dc16539637d0d0c56d3eadd594164",
+      "reason": "It moves the npm dependencies of Base UI."
+    },
+    {
+      "sha": "92d35f8ddacc4ba09f57dcafaa96899f6429baca",
+      "reason": "The stack of `popup/layer.ts` has one entry for each root. Vue has no popup tree in a context."
+    },
+    {
+      "sha": "1fa660f54c03fe2e6cbd16e1dcc7946daabc19d4",
+      "reason": "It changes only tests of Base UI."
+    },
+    {
+      "sha": "47af3741b7893ce16ec7035a7ed4f755d618d39c",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "9999b74fe865e6479c8bbaf480e65217a6c37227",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "03fb4c0c2bacd0c847a39a1c3b563333801ee6fe",
+      "reason": "It moves tests of Base UI into shared suites. Each popup family tests the same behavior in its own test file."
+    },
+    {
+      "sha": "7e8f36dde5715304f1d8a7c93f4c4e4faf9f1a86",
+      "reason": "It is for React Server Components, which Vue does not have."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/preview-card/root/PreviewCardRoot.tsx",

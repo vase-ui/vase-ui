@@ -1,8 +1,17 @@
 {
   "upstreamPaths": ["docs/src/app/(docs)/react/handbook/forms/**"],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [],
   "surfaceAdditions": [],
   "returnTypeDifferences": [],
-  "notApplicableCommits": []
+  "notApplicableCommits": [
+    {
+      "sha": "7191b19147be24d2ad567acf92b30fa0babfa730",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "sha": "c5719bd25cc479c58bdf572c972e1a3cd6e3a39f",
+      "reason": "`Password Field` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    }
+  ]
 }

@@ -7,10 +7,10 @@
     "packages/react/test/popupConformanceTests.tsx",
     "packages/react/test/detachedTriggersConformanceTests.tsx",
     "packages/react/test/dialogRootSharedTests.tsx",
-    "packages/react/test/popupFocusPropsTests.tsx",
-    "packages/react/test/popupListConformanceTests.tsx"
+    "packages/react/test/popupListConformanceTests.tsx",
+    "packages/react/test/dialogPopupKeyTests.tsx"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/test/dialogRootSharedTests.tsx",
@@ -55,6 +55,11 @@
       "reason": "Vase UI has no popup store. The root of a popup family holds its open state, its triggers and its popup as reactive state through `src/popup/root.ts`. Each popup family tests that state in its own test file."
     },
     {
+      "upstream": "packages/react/src/utils/popups/NullStore.test.ts",
+      "kind": "not-applicable",
+      "reason": "Vase UI has no popup store. The root of a popup family holds its open state, its triggers and its popup as reactive state through `src/popup/root.ts`. Each popup family tests that state in its own test file."
+    },
+    {
       "upstream": "packages/react/src/utils/popups/constants.ts",
       "kind": "not-applicable",
       "reason": "Vase UI has no popup store. The root of a popup family holds its open state, its triggers and its popup as reactive state through `src/popup/root.ts`. Each popup family tests that state in its own test file."
@@ -66,6 +71,11 @@
     },
     {
       "upstream": "packages/react/src/utils/popups/createEventEmitter.ts",
+      "kind": "not-applicable",
+      "reason": "Vase UI has no popup store. The root of a popup family holds its open state, its triggers and its popup as reactive state through `src/popup/root.ts`. Each popup family tests that state in its own test file."
+    },
+    {
+      "upstream": "packages/react/src/utils/popups/createEventEmitter.spec.ts",
       "kind": "not-applicable",
       "reason": "Vase UI has no popup store. The root of a popup family holds its open state, its triggers and its popup as reactive state through `src/popup/root.ts`. Each popup family tests that state in its own test file."
     },
@@ -221,11 +231,6 @@
       "reason": "The file is a suite that the popup families share. Each popup family tests the same behavior in its own test file, with no shared suite."
     },
     {
-      "upstream": "packages/react/test/popupFocusPropsTests.tsx",
-      "kind": "not-applicable",
-      "reason": "The file is a suite that the popup families share. Each popup family tests the same behavior in its own test file, with no shared suite."
-    },
-    {
       "upstream": "packages/react/test/popupListConformanceTests.tsx",
       "kind": "not-applicable",
       "reason": "The file is a suite that the popup families share. Each popup family tests the same behavior in its own test file, with no shared suite."
@@ -234,11 +239,49 @@
       "upstream": "packages/react/test/popupStoreTestUtils.tsx",
       "kind": "not-applicable",
       "reason": "The file is a suite that the popup families share. Each popup family tests the same behavior in its own test file, with no shared suite."
+    },
+    {
+      "upstream": "packages/react/test/dialogPopupKeyTests.tsx",
+      "kind": "not-applicable",
+      "reason": "The file is a suite that the popup families share. `Toolbar.compose.test.ts` tests an arrow key in the popup of a dialog, a popover and a menu in a toolbar. `Menu.test.ts` tests an arrow key in a dialog and a drawer that a submenu holds with no portal: the key reaches `document`, and the submenu stays open. Dialog and Drawer have no code for these keys."
+    },
+    {
+      "upstream": "packages/react/test/dialogPopupKeyTests.tsx",
+      "describe": ["composite key propagation"],
+      "title": "keeps focus in a popup portaled $name the toolbar",
+      "kind": "replaced",
+      "test": "packages/vue/src/toolbar/Toolbar.compose.test.ts",
+      "reason": "An arrow key in a dialog in the toolbar moves no focus of the toolbar, and it reaches the listeners of the document (`VUE-227`)."
     }
   ],
   "surfaceAdditions": [],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "92d35f8ddacc4ba09f57dcafaa96899f6429baca",
+      "reason": "The stack of `popup/layer.ts` has one entry for each root. Vue has no popup tree in a context."
+    },
+    {
+      "sha": "02d0e2276357c0d8f9cf4246940bf410f87e26be",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "f34af0f420052dc95c2836b5b3f7c8aab17bad6e",
+      "reason": "It is for React 17, which has no `useId`. A trigger takes `useId` of Vue."
+    },
+    {
+      "sha": "9999b74fe865e6479c8bbaf480e65217a6c37227",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "03fb4c0c2bacd0c847a39a1c3b563333801ee6fe",
+      "reason": "It moves tests of Base UI into shared suites. Each popup family tests the same behavior in its own test file."
+    },
+    {
+      "sha": "67e690bb2fab54434794f66cbbe88258de581b81",
+      "reason": "`Listbox` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/utils/popups/inlineRect.ts",

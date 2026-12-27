@@ -1,6 +1,7 @@
 import { describe, expect, onTestFinished, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
+import ToggleGroupFocusedAtMount from '../../test/fixtures/ToggleGroupFocusedAtMount.vue';
 import ToggleGroupInSlot from '../../test/fixtures/ToggleGroupInSlot.vue';
 import ToggleGroupInToolbar from '../../test/fixtures/ToggleGroupInToolbar.vue';
 import ToggleGroupParts from '../../test/fixtures/ToggleGroupParts.vue';
@@ -356,6 +357,35 @@ describe('the keys', () => {
     expect(focused()).toBe('a');
   });
 
+  test.each(['display: none', 'visibility: hidden'])(
+    'the arrow keys, Home and End skip a toggle with `%s`, in each direction and across each end',
+    async (style) => {
+      const list = items('a', 'b', 'c', 'd', 'e');
+      for (const at of [0, 2, 4]) list[at]!.attrs = { style };
+      const { toggle } = await mountGroup({}, list);
+      const pressFrom = async (start: string, key: string) => {
+        toggle(start).focus();
+        await userEvent.keyboard(`{${key}}`);
+        return `${start} ${key} ${focused()}`;
+      };
+      expect([
+        await pressFrom('b', 'ArrowRight'),
+        await pressFrom('d', 'ArrowRight'),
+        await pressFrom('b', 'ArrowLeft'),
+        await pressFrom('d', 'ArrowLeft'),
+        await pressFrom('b', 'End'),
+        await pressFrom('d', 'Home'),
+      ]).toEqual([
+        'b ArrowRight d',
+        'd ArrowRight b',
+        'b ArrowLeft d',
+        'd ArrowLeft b',
+        'b End d',
+        'd Home b',
+      ]);
+    },
+  );
+
   test('the arrow keys move on from a disabled toggle that has the focus', async () => {
     const list = items('a', 'b', 'c');
     list[1]!.attrs = { disabled: true, as: 'span' };
@@ -455,12 +485,49 @@ describe('the tab stop', () => {
     expect(tabindexes()).toEqual(['0', '-1']);
   });
 
+  test.each([
+    { name: 'shows', group: {} },
+    { name: 'is hidden', group: { hidden: true } },
+  ])('passes a toggle that CSS hides, while the group $name', async ({ group }) => {
+    const { tabindexes } = await mountGroup(group, [
+      { key: 'a', attrs: { style: 'display: none' } },
+      ...items('b', 'c'),
+    ]);
+    expect(tabindexes()).toEqual(['-1', '0', '-1']);
+  });
+
+  test('Tab reaches a disabled toggle with focusableWhenDisabled while CSS hides each enabled toggle', async () => {
+    const { before, tabindexes } = await mountGroup({}, [
+      { key: 'a', attrs: { style: 'display: none' } },
+      { key: 'b', attrs: { as: 'div', disabled: true, focusableWhenDisabled: true } },
+    ]);
+    expect(tabindexes()).toEqual(['-1', '0']);
+    before.focus();
+    await userEvent.keyboard('{Tab}');
+    expect(focused()).toBe('b');
+  });
+
   test('a toggle that mounts later before the others gets the tab stop by its place in the document', async () => {
     const { tabindexes, items: shown } = await mountGroup({}, items('b', 'c'));
     shown.unshift({ key: 'a' });
     await nextTick();
     await nextTick();
     expect(tabindexes()).toEqual(['0', '-1', '-1']);
+  });
+
+  test.each([
+    ['with the group', true],
+    ['later', false],
+  ])('is a toggle that mounts %s and takes the focus in a mount hook', async (_, b) => {
+    const scene = reactive({ b });
+    const byId = (id: string) => document.getElementById(id)!;
+    mount(ToggleGroupFocusedAtMount, { scene, focus: () => byId('b').focus() });
+    await nextTick();
+    scene.b = true;
+    await settle();
+    expect(byId('b')).toHaveFocus();
+    expect(byId('a')).toHaveAttribute('tabindex', '-1');
+    expect(byId('b')).toHaveAttribute('tabindex', '0');
   });
 
   test('a disabled group has no tab stop and data-disabled, and Tab passes it; a disabled group wins over disabled false of a toggle', async () => {

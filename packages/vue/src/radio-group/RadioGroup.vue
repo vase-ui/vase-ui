@@ -1,9 +1,23 @@
 <script setup lang="ts" generic="Value = any">
-import { computed, mergeProps, nextTick, provide, shallowReactive, useAttrs } from 'vue';
+import {
+  computed,
+  mergeProps,
+  nextTick,
+  provide,
+  shallowReactive,
+  shallowRef,
+  useAttrs,
+} from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { keepClickForChange } from '../common/checked';
 import { useDeferredServerRender } from '../common/deferredServerRender';
-import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import {
+  byDocumentOrder,
+  firstShown,
+  isHiddenIn,
+  useElement,
+  type ElementSlotProps,
+} from '../common/element';
 import { useModel } from '../common/model';
 import { fieldStateAttributes, joinDescribedBy } from '../field/control';
 import { useFieldGroup } from '../field/group';
@@ -41,10 +55,19 @@ const clicks = keepClickForChange();
 // task.
 let modifiedArrowFrom: HTMLInputElement | undefined;
 
+// The radio that has the focus. It keeps the tab stop when another radio becomes checked, so that
+// Shift+Tab leaves the group.
+const focused = shallowRef<EventTarget | null>(null);
+// The focused radio, else the checked one, else the first enabled one. When CSS hides that radio, the
+// first one that shows, as in a native group (test/measurements/radio.test.ts).
 const tabStop = computed(() => {
   const enabled = radios.filter((radio) => !radio.disabled);
   enabled.sort((a, b) => byDocumentOrder(a.element, b.element));
-  return enabled.find((radio) => radio.value === value.value) ?? enabled[0];
+  const first =
+    enabled.find((radio) => radio.element === focused.value) ??
+    enabled.find((radio) => radio.value === value.value);
+  const inTurn = first ? [first, ...enabled] : enabled;
+  return firstShown(inTurn, (radio) => radio.element, element.value);
 });
 const { field, labelledBy, onFocusout } = useFieldGroup({
   element,
@@ -132,7 +155,8 @@ function elementProps() {
       ...fieldStateAttributes(state.value),
       'data-invalid': undefined,
       onKeydown,
-      onFocusout,
+      onFocusin: (event: FocusEvent) => (focused.value = event.target),
+      onFocusout: [() => (focused.value = null), onFocusout],
     },
     joinDescribedBy(attrs, field),
   );
@@ -206,7 +230,9 @@ function onKeydown(event: KeyboardEvent) {
   event.preventDefault();
   const rtl = getComputedStyle(current.element).direction === 'rtl';
   const forward = step === 'next' || step === (rtl ? 'left' : 'right');
-  const choices = radios.filter((radio) => radio === current || !radio.disabled);
+  const choices = radios.filter(
+    (radio) => radio === current || (!radio.disabled && !isHiddenIn(radio.element, element.value)),
+  );
   choices.sort((a, b) => byDocumentOrder(a.element, b.element));
   const index = choices.indexOf(current) + (forward ? 1 : -1);
   // `at(-1)` is the last radio.

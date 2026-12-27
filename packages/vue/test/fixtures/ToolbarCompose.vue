@@ -38,6 +38,8 @@ defineProps({
       loopFocus?: boolean;
       /** The toolbar has no button after the part. */
       noLast?: boolean;
+      /** The popup renders in the toolbar, with no portal. */
+      inline?: boolean;
     }>,
     required: true,
   },
@@ -55,7 +57,7 @@ defineProps({
           <Menu.Trigger id="trigger" v-bind="props" :ref="elementRef">Menu</Menu.Trigger>
         </template>
       </Toolbar.Button>
-      <Menu.Portal>
+      <Menu.Portal :disabled="scene.inline">
         <Menu.Positioner>
           <Menu.Popup>
             <Menu.Item id="item-1">1</Menu.Item>
@@ -97,7 +99,7 @@ defineProps({
           <Dialog.Trigger id="trigger" v-bind="props" :ref="elementRef">Dialog</Dialog.Trigger>
         </template>
       </Toolbar.Button>
-      <Dialog.Portal>
+      <Dialog.Portal :disabled="scene.inline">
         <Dialog.Popup>
           <Dialog.Title>Title</Dialog.Title>
           <button id="inside" type="button">Inside</button>
@@ -115,7 +117,7 @@ defineProps({
           </AlertDialog.Trigger>
         </template>
       </Toolbar.Button>
-      <AlertDialog.Portal>
+      <AlertDialog.Portal :disabled="scene.inline">
         <AlertDialog.Popup>
           <AlertDialog.Title>Title</AlertDialog.Title>
         </AlertDialog.Popup>
@@ -128,7 +130,7 @@ defineProps({
             <Popover.Trigger id="trigger" v-bind="props" :ref="elementRef">Popover</Popover.Trigger>
           </template>
         </Toolbar.Button>
-        <Popover.Portal>
+        <Popover.Portal :disabled="scene.inline">
           <Popover.Positioner>
             <Popover.Popup id="popup">Content</Popover.Popup>
           </Popover.Positioner>

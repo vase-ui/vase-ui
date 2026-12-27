@@ -3,7 +3,7 @@
     "packages/react/src/autocomplete/**",
     "docs/src/app/(docs)/react/components/autocomplete/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/autocomplete/item/AutocompleteItem.test.tsx",
@@ -15,7 +15,7 @@
       "upstream": "packages/react/src/autocomplete/root/AutocompleteRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/autocomplete/Autocomplete.test.ts",
-      "reason": "`Autocomplete.test.ts` tests the root through its parts: the text as the value, a `null` model, `autoHighlight` with items that come later, a clear and a close that cancel their highlight, and an emptied text, `keepHighlight`, the modes and the inline text, a read-only root, the filter and the locale, the form, `submitOnItemClick`, `form` and the field. `Autocomplete.hydration.test.ts` tests the one name of the server HTML. The parts of Combobox, which Autocomplete exports, have their tests in the folder of Combobox. The parts have no transition status and no unmount action."
+      "reason": "`Autocomplete.test.ts` tests the root through its parts: the text as the value, a `null` model, `autoHighlight` with items that come later, a clear and a close that cancel their highlight, and an emptied text, `keepHighlight`, the modes and the inline text, a read-only root, the filter and the locale, the form, `submitOnItemClick`, `form` and the field. `Autocomplete.hydration.test.ts` tests the one name of the server HTML. The parts of Combobox, which Autocomplete exports, have their tests in the folder of Combobox. The parts have no transition status and no unmount action. The cases \"a new order of the items keeps a pointer highlight on its item\" and \"the inline text of a key highlight follows a new label of its item\" test the highlight and its text when the items change."
     },
     {
       "upstream": "packages/react/src/autocomplete/value/AutocompleteValue.test.tsx",
@@ -255,7 +255,16 @@
       "reason": "`setup` runs one time, so the composable returns a `ComputedRef` that follows each change of the filtered items. A plain array does not follow them."
     }
   ],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "47af3741b7893ce16ec7035a7ed4f755d618d39c",
+      "reason": "It changes only the internals of the parts of Base UI."
+    },
+    {
+      "sha": "03fb4c0c2bacd0c847a39a1c3b563333801ee6fe",
+      "reason": "It moves tests of Base UI into shared suites. Each popup family tests the same behavior in its own test file."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/autocomplete/index.parts.ts",

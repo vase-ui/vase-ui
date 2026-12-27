@@ -29,6 +29,18 @@ const TAILWIND_FOLDER = 'tailwind';
 // The Forms page teaches VeeValidate with the demo that uses React Hook Form upstream.
 const VUE_DEMO_NAMES = new Map([['handbook-forms/react-hook-form', 'vee-validate']]);
 
+/** The demos of Base UI that Vase UI does not have. The record leaves them out. */
+const DEMOS_NOT_PORTED = new Set([
+  // The filter of `Select` is a preview, whose API can change.
+  'select/filter',
+]);
+
+/** The demos of Vase UI's own in a family of Base UI. */
+const OWN_DEMOS = new Set([
+  // Base UI shows the filter of `Select`, a preview, for a select with a search field.
+  'combobox/input-inside-popup',
+]);
+
 /**
  * The families whose demos style a state with CSS in place of a data attribute of Base UI: the
  * selectors of native elements and ARIA attributes, such as `:checked` and
@@ -249,6 +261,9 @@ export function readUpstreamDemos(
     if (/^[^/]+\/index\.ts$/.test(local)) {
       continue;
     }
+    if (DEMOS_NOT_PORTED.has(`${name}/${local.split('/')[0]}`)) {
+      continue;
+    }
     const text = readFile(path);
     files[local] = sha256(text);
     if (local.endsWith('.css')) {
@@ -345,19 +360,26 @@ export async function expectedFiles(
 
 /**
  * Checks the records and the copied style sheets of the families against each other. It also
- * checks the class strings of each Vue folder and the two variants of each Vue demo. A component of
+ * checks the class strings of each Vue folder and the two variants of each Vue demo. A demo of
  * Vase UI's own has no record, so the check reads only its two variants. Each problem says what to
  * do. `entryPoints` holds the names of the entry points that Vase UI has. A demo with no Vue file
  * waits while an entry point that it imports is not among them.
  */
 export function checkDemos(families: DemoFamily[], entryPoints: ReadonlySet<string>): string[] {
   const problems: string[] = [];
-  for (const { name, own, matchedCommit, record, files, vueClasses, vueVariants } of families) {
+  for (const family of families) {
+    const { name, own, matchedCommit, record, vueClasses } = family;
     const folder = demosFolder(name);
+    const isOwnDemo = ([path]: [string, unknown]) =>
+      own || OWN_DEMOS.has(`${name}/${path.split('/')[0]}`);
+    problems.push(
+      ...checkOwnDemos(folder, new Map([...family.files].filter(isOwnDemo)), family.vueVariants),
+    );
     if (own) {
-      problems.push(...checkOwnDemos(folder, files, vueVariants));
       continue;
     }
+    const files = new Map([...family.files].filter((file) => !isOwnDemo(file)));
+    const vueVariants = [...family.vueVariants].filter((variant) => !isOwnDemo(variant));
     const rerun = `Run \`${command(name)}\`.`;
     if (matchedCommit === undefined) {
       problems.push(
@@ -460,7 +482,7 @@ export function checkDemos(families: DemoFamily[], entryPoints: ReadonlySet<stri
 }
 
 /**
- * The problems of the demos of a component of Vase UI's own. Each demo has the two variants, and
+ * The problems of the demos of Vase UI's own. Each demo has the two variants, and
  * the variants differ only in their classes.
  */
 function checkOwnDemos(
@@ -480,7 +502,7 @@ function checkOwnDemos(
     ] as const) {
       if (!files.has(`${demo}/${variant}/index.vue`)) {
         return [
-          `${folder}/${demo}/${variant}/index.vue does not exist. A demo of a component of Vase UI's own has the two variants. Add the ${kind} demo.`,
+          `${folder}/${demo}/${variant}/index.vue does not exist. A demo of Vase UI's own has the two variants. Add the ${kind} demo.`,
         ];
       }
     }

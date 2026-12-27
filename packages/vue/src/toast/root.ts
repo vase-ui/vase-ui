@@ -4,7 +4,7 @@ import type { usePlacement } from '../popup/placement';
 import type { ToastObject } from './types';
 
 export interface ToastLabelPart {
-  readonly id: string;
+  readonly id: string | undefined;
   readonly shown: boolean;
   refresh(observer: MutationObserver, root: HTMLElement): void;
   text(): string;

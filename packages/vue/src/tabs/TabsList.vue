@@ -91,8 +91,8 @@ function onKeydown(event: KeyboardEvent, from: RootTab) {
     .sort(byDocumentOrder);
   const focusedTab = focusFirstOf(candidates(elements, from.element, step));
   // The scroll of `focus()` differs in each browser and can leave the tab cut
-  // (test/measurements/tabs.test.ts).
-  focusedTab?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  // (test/measurements/tabs.test.ts). jsdom has no `scrollIntoView`.
+  focusedTab?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   const tab = root.tabs.find((candidate) => candidate.element === focusedTab);
   if (tab && !tab.disabled && props.activateOnFocus) root.select(tab.value, event);
 }

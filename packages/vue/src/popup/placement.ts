@@ -18,18 +18,17 @@ import {
   shift,
   size,
   useFloating,
-  type Dimensions,
   type ElementRects,
   type Middleware,
   type MiddlewareState,
   type Padding,
   type Placement,
   type Side as PhysicalSide,
-  type Strategy,
   type VirtualElement,
 } from '@floating-ui/vue';
 
 import { computed, nextTick, shallowRef, watch, type CSSProperties, type Ref } from 'vue';
+import { getAnimations } from '../common/getAnimations';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerWindow } from '../common/owner';
 import type { PopupRoot } from './root';
@@ -457,7 +456,7 @@ export function usePlacement(
           const ratio = ownerWindow(elements.floating).devicePixelRatio || 1;
           const { x, y, width, height } = rects.reference;
           const snap = (start: number, length: number) =>
-            (Math.round((start + length) * ratio) - Math.round(start * ratio)) / ratio;
+            (toDevicePixels(start + length, ratio) - toDevicePixels(start, ratio)) / ratio;
           const sizes = {
             available: { width: `${availableWidth}px`, height: `${availableHeight}px` },
             anchor: { width: `${snap(x, width)}px`, height: `${snap(y, height)}px` },
@@ -481,7 +480,7 @@ export function usePlacement(
         shiftsCrossAxis: props.sticky || shiftsSide,
       })),
       hide,
-      insets(options.insets),
+      edges(options.insets),
       {
         name: 'lastPlace',
         fn({ rects, placement: lastPlacement, middlewareData }) {
@@ -490,10 +489,7 @@ export function usePlacement(
             reference: Rect;
           };
           // `inline` replaces the rectangle of the anchor with one that a notice does not measure.
-          placedRects = rectsKey(
-            options.inline ? { ...rects, reference } : rects,
-            (middlewareData.insets as Insets | undefined)?.box,
-          );
+          placedRects = rectsKey(options.inline ? { ...rects, reference } : rects);
           if (!lazyFlip?.()) return {};
           // Only the last start gives the placement to keep: two places that each keep their own
           // side start each other with no end.
@@ -525,7 +521,8 @@ export function usePlacement(
         elementResize: false,
         layoutShift: tracks,
       });
-      if (!tracks) return stopMoves;
+      // jsdom has no `ResizeObserver`.
+      if (!tracks || typeof ResizeObserver === 'undefined') return stopMoves;
       // A notice places the popup only when a rectangle that a place reads changed. The notice of
       // the open comes in the frame after it, with the rectangles of the first place. A lock of the
       // page after the first place can make `<body>` the containing block of the positioner, and
@@ -562,17 +559,15 @@ export function usePlacement(
       let isStopped = false;
       const placeIfChanged = async () => {
         if (!isInDocument()) return;
-        const strategy = props.positionMethod;
         const parent = await platform.getOffsetParent(element);
         const rects = await platform.getElementRects({
           reference: anchor,
           floating: element,
-          strategy,
+          strategy: props.positionMethod,
         });
-        const box = options.insets() ? await insetsBox(element, strategy) : undefined;
         // A virtual anchor can close the popup when it gives its rectangle.
         if (isStopped) return;
-        const isChanged = rectsKey(rects, box) !== placedRects;
+        const isChanged = rectsKey(rects) !== placedRects;
         if (!isChanged && parent === offsetParent) return;
         for (const target of observed) resizeObserver.unobserve(target);
         offsetParent = parent;
@@ -678,7 +673,7 @@ export function usePlacement(
       if (!nextPlaceIsFirst || !element) return;
       nextPlaceIsFirst = false;
       // Vue renders the place after this watcher.
-      firstPlaceAnimations.value = new Set(element.getAnimations({ subtree: true }));
+      firstPlaceAnimations.value = new Set(getAnimations(element, { subtree: true }));
     },
     { flush: 'sync' },
   );
@@ -700,17 +695,20 @@ export function usePlacement(
 
   const style = computed<CSSProperties>(() => {
     const given = options.place?.();
-    const data = floating.middlewareData.value.insets as Insets | undefined;
     let place: CSSProperties = floating.floatingStyles.value;
     if (given !== undefined) {
       place = given === null ? { position: 'fixed', left: '0', top: '0' } : { position: 'fixed' };
     } else if (!placed.value && !measuring.value) {
       place = { position: 'fixed', left: '0', top: '0' };
-    } else if (data?.x) {
+    } else if (floating.middlewareData.value.edges?.hasInsets) {
+      // `100%` is the exact size of the containing block. `clientWidth` rounds the size of a window,
+      // and a pinch zoom changes the size of the visual viewport.
+      const x = `${floating.x.value}px`;
+      const y = `${floating.y.value}px`;
       place = {
         position: floating.strategy.value,
-        [data.x]: `${floating.x.value}px`,
-        [data.y]: `${floating.y.value}px`,
+        ...(placedSide.value === 'left' ? { right: `calc(100% - ${x})` } : { left: x }),
+        ...(placedSide.value === 'top' ? { bottom: `calc(100% - ${y})` } : { top: y }),
       };
     }
     return {
@@ -792,24 +790,27 @@ export function usePlacement(
  */
 function endTransitions(element: Element, kept: Set<Animation>) {
   for (;;) {
-    const started = element
-      .getAnimations({ subtree: true })
-      .filter((animation) => animation instanceof CSSTransition && !kept.has(animation));
+    const started = getAnimations(element, { subtree: true }).filter(
+      (animation) => animation instanceof CSSTransition && !kept.has(animation),
+    );
     if (started.length === 0) return;
     for (const animation of started) animation.cancel();
   }
 }
 
 /**
- * The rectangle of the anchor in the offset parent, the size of the positioner and the box of its
- * insets, as one value. The rectangle comes from two rectangles in the window, and their rounding
- * errors differ at each scroll. So the value has steps of 1/64 px.
+ * The rectangle of the anchor in the offset parent and the size of the positioner, as one value.
+ * The rectangle comes from two rectangles in the window, and their rounding errors differ at each
+ * scroll. So the value has steps of 1/64 px.
  */
-function rectsKey({ reference, floating }: ElementRects, box = { width: 0, height: 0 }) {
+function rectsKey({ reference, floating }: ElementRects) {
   return [
     reference.x,
     reference.y,
-    ...[reference, floating, box].flatMap(({ width, height }) => [width, height]),
+    reference.width,
+    reference.height,
+    floating.width,
+    floating.height,
   ]
     .map((length) => Math.round(length * 64))
     .join();
@@ -840,7 +841,8 @@ export function relativeZoom(element: Element, ancestor: Element) {
   const win = ownerWindow(ancestor);
   let zoom = 1;
   for (let node: Element | null = element; node && node !== ancestor; node = node.parentElement) {
-    zoom *= Number.parseFloat(win.getComputedStyle(node).zoom);
+    // jsdom computes no `zoom`.
+    zoom *= Number.parseFloat(win.getComputedStyle(node).zoom) || 1;
   }
   return zoom;
 }
@@ -1041,54 +1043,30 @@ export const hide: Middleware = {
   },
 };
 
-interface Insets {
-  x: 'left' | 'right';
-  y: 'top' | 'bottom';
-  box: Dimensions;
-}
-
-/** The box whose edges the insets of `floating` count from, in pixels of `floating`. */
-async function insetsBox(floating: HTMLElement, strategy: Strategy): Promise<Dimensions> {
-  const win = ownerWindow(floating);
-  const parent = await platform.getOffsetParent(floating);
-  if (parent !== win) return platform.getDimensions(parent as Element);
-  const { clientWidth, clientHeight } = floating.ownerDocument.documentElement;
-  const { width, height } = (strategy === 'fixed' && win.visualViewport) || {
-    width: clientWidth,
-    height: clientHeight,
-  };
-  // Floating UI gives `x` and `y` in pixels of the floating element, which a CSS `zoom` makes
-  // differ from the pixels of the view. Its conversion gives the size of one such pixel.
-  const pixel = await platform.convertOffsetParentRelativeRectToViewportRelativeRect({
-    elements: { reference: floating, floating },
-    rect: { x: 0, y: 0, width: 1, height: 1 },
-    offsetParent: win as unknown as Element,
-    strategy,
-  });
-  const scale = pixel.width || 1;
-  return { width: width / scale, height: height / scale };
+/**
+ * Rounds a length to a number of device pixels. The rectangle of an anchor has a rounding error that
+ * differs at each scroll. Half of 1/64 px, the smallest step of a layout, is more than that error.
+ * With it, a length in the middle of two device pixels goes to the same one at each place.
+ */
+function toDevicePixels(length: number, ratio: number) {
+  return Math.round(length * ratio + 1 / 128);
 }
 
 /**
- * Gives the place as insets from the edges of the offset parent that face the anchor, while
- * `enabled` gives `true`. A popup that changes its size then grows away from its anchor. The
- * middleware reads `enabled` when it places, because a popup part mounts its content, such as a
- * viewport, after the call that starts the first place.
+ * Rounds the place to device pixels. While `hasInsets` gives `true`, the place is the one of the
+ * edges of the positioner that face the anchor, so a popup that changes its size grows away from
+ * its anchor. The middleware reads `hasInsets` when it places, because a popup part mounts its
+ * content, such as a viewport, after the call that starts the first place.
  */
-const insets = (enabled: () => boolean): Middleware => ({
-  name: 'insets',
-  async fn({ x, y, rects, elements, strategy, placement }) {
-    if (!enabled()) return {};
-    const box = await insetsBox(elements.floating, strategy);
-    const side = getSide(placement);
-    const data: Insets = {
-      x: side === 'left' ? 'right' : 'left',
-      y: side === 'top' ? 'bottom' : 'top',
-      box,
-    };
+const edges = (hasInsets: () => boolean): Middleware => ({
+  name: 'edges',
+  fn({ x, y, rects, elements, placement }) {
+    const ratio = ownerWindow(elements.floating).devicePixelRatio || 1;
+    const data = { hasInsets: hasInsets() };
+    const side = data.hasInsets && getSide(placement);
     return {
-      x: side === 'left' ? box.width - (x + rects.floating.width) : x,
-      y: side === 'top' ? box.height - (y + rects.floating.height) : y,
+      x: toDevicePixels(side === 'left' ? x + rects.floating.width : x, ratio) / ratio,
+      y: toDevicePixels(side === 'top' ? y + rects.floating.height : y, ratio) / ratio,
       data,
     };
   },

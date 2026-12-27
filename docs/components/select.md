@@ -165,6 +165,10 @@ Add the `multiple` prop to `<Select.Root>` to allow more than one selected item.
 
 An item can have an object as its value. The default slot of `<Select.Value>` then gets the whole object, and the select needs no `items` for the lookup.
 
+When you can fetch the items again, pass `isItemEqualToValue`. A fetch makes new objects, and by default the select compares objects by identity. Without the function, no item shows as selected after a fetch. With `multiple`, a press on the same item then adds it a second time.
+
+When the items can change and you pass no `isItemEqualToValue`, give each item a stable `:key`, so that the select knows which item left.
+
 <DemoFrame>
   <DemoSelectObjectValues />
   <template #tailwind>
