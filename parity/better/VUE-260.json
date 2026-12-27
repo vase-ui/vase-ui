@@ -1,0 +1,10 @@
+{
+  "id": "VUE-260",
+  "evidence": [
+    "https://github.com/mui/base-ui/pull/6535",
+    "https://developer.mozilla.org/en-US/docs/Web/API/Window/devicePixelRatio"
+  ],
+  "behavior": "The edge of a popup with a viewport that faces the anchor is on the device pixel of the anchor, also when the size of the popup has a fraction of a pixel. A place in the middle of two device pixels goes to the same one at each scroll. Base UI rounds the top left corner, so on the sides `top` and `left` a fraction in the size moves the edge at the anchor. With a plain `Math.round`, a popup in a positioned element moves by one device pixel at some steps of a scroll, at a device pixel ratio of 1.25 and of 1.5.",
+  "dueWith": "packages/react/src/internals/useAnchorPositioning.ts",
+  "families": ["popover", "tooltip", "preview-card", "menu", "navigation-menu"]
+}
