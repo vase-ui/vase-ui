@@ -1,23 +1,19 @@
 import { afterAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { commands, server, userEvent } from 'vitest/browser';
-import { defineComponent, onMounted, onUnmounted, shallowRef } from 'vue';
-import type { CSSProperties } from 'vue';
-import {
-  createRenderer,
-  screen,
-  takeReportedMessages,
-  waitFor,
-  waitSingleFrame,
-} from '#test-utils';
+import { takeReportedMessages, waitFor, waitSingleFrame } from '#test-utils';
 import { wait } from './wait';
 
+/** Adds an element to `<body>` until the test ends. */
+function add<Name extends keyof HTMLElementTagNameMap>(name: Name, style = '') {
+  const element = document.body.appendChild(document.createElement(name));
+  element.style.cssText = style;
+  onTestFinished(() => element.remove());
+  return element;
+}
+
 describe('test setup', () => {
-  const { render } = createRenderer();
-
-  it('gives toBeVisible the meaning of @testing-library/jest-dom: an empty element in the document is visible', async () => {
-    await render(<div data-testid="empty" />);
-
-    expect(screen.getByTestId('empty')).toBeVisible();
+  it('gives toBeVisible the meaning of @testing-library/jest-dom: an empty element in the document is visible', () => {
+    expect(add('div')).toBeVisible();
   });
 });
 
@@ -26,39 +22,18 @@ describe('task boundary between tests', () => {
   // the second test reads.
 
   describe('a test that ends in a ResizeObserver callback', () => {
-    const { render } = createRenderer();
-
-    const ObservedBox = defineComponent(
-      (props: { onResize?: () => void }) => {
-        const element = shallowRef<HTMLDivElement | null>(null);
-        const observer = new ResizeObserver(() => props.onResize?.());
-
-        onMounted(() => {
-          if (element.value) {
-            observer.observe(element.value);
-          }
-        });
-        onUnmounted(() => {
-          observer.disconnect();
-        });
-
-        return () => <div ref={element} style={{ width: '100px', height: '100px' }} />;
-      },
-      { props: ['onResize'] },
-    );
+    function observeBox(onResize: () => void) {
+      const observer = new ResizeObserver(onResize);
+      observer.observe(add('div', 'width: 100px; height: 100px'));
+      onTestFinished(() => observer.disconnect());
+    }
 
     it('ends in the callback of the observer', async () => {
-      let resolveResize = () => {};
-      const resized = new Promise<void>((resolve) => {
-        resolveResize = resolve;
-      });
-
-      await render(<ObservedBox onResize={resolveResize} />);
-      await resized;
+      await new Promise<void>((resolve) => observeBox(resolve));
     });
 
     it('gets no loop error from the observer of the last test', async () => {
-      await render(<ObservedBox />);
+      observeBox(() => {});
       await waitSingleFrame();
 
       expect(takeReportedMessages()).toEqual([]);
@@ -137,26 +112,24 @@ describe('the page between tests', () => {
 describe('real pointer between tests', () => {
   // Vitest runs the tests of a file in order. In each pair, the first test puts the real pointer on
   // a point. The element of the second test is at that point.
-  const { render } = createRenderer();
-  const SPOT: CSSProperties = {
-    position: 'fixed',
-    left: '0px',
-    top: '0px',
-    width: '100px',
-    height: '100px',
-  };
+  const SPOT = 'position: fixed; left: 0; top: 0; width: 100px; height: 100px';
+
+  function addSpot() {
+    const onPointerover = vi.fn();
+    const spot = add('div', SPOT);
+    spot.addEventListener('pointerover', onPointerover);
+    return { spot, onPointerover };
+  }
 
   it('puts the real pointer on an element and ends', async () => {
-    const onPointerover = vi.fn();
-    await render(<div data-testid="spot" style={SPOT} onPointerover={onPointerover} />);
-    await userEvent.hover(screen.getByTestId('spot'));
+    const { spot, onPointerover } = addSpot();
+    await userEvent.hover(spot);
 
     expect(onPointerover).toHaveBeenCalled();
   });
 
   it('gets no hover event from the real pointer of the last test', async () => {
-    const onPointerover = vi.fn();
-    await render(<div style={SPOT} onPointerover={onPointerover} />);
+    const { onPointerover } = addSpot();
     // For a pointer that does not move, Chromium and Firefox send the hover events in two frames or
     // fewer. WebKit sends them later, so without the move this case fails only in the other two.
     await waitSingleFrame();
@@ -171,8 +144,7 @@ describe('real pointer between tests', () => {
   });
 
   it('gets no hover event from the pointer move of the last test', async () => {
-    const onPointerover = vi.fn();
-    await render(<div style={SPOT} onPointerover={onPointerover} />);
+    const { onPointerover } = addSpot();
     await waitSingleFrame();
     await waitSingleFrame();
 
@@ -182,58 +154,45 @@ describe('real pointer between tests', () => {
 
 // A probe for the popup would skip the first case if Firefox stopped opening it.
 describe.runIf(server.browser === 'firefox')('validation popup of Firefox between tests', () => {
-  const { render } = createRenderer();
-  const SPOT: CSSProperties = {
-    position: 'fixed',
-    left: '0px',
-    top: '0px',
-    width: '200px',
-    height: '100px',
-  };
+  const SPOT = 'position: fixed; left: 0; top: 0; width: 200px; height: 100px';
   // The next test presses below the input, where Firefox shows the popup.
   const PLACE_OF_POPUP = { position: { x: 50, y: 45 } };
 
-  async function reportInvalidForm(onPointerdown?: () => void) {
-    await render(
-      <form>
-        {/* A press on this element keeps the focus on the input, so it does not close the popup. */}
-        <div
-          data-testid="spot"
-          style={SPOT}
-          onPointerdown={onPointerdown}
-          onMousedown={(event: MouseEvent) => event.preventDefault()}
-        />
-        <input
-          required
-          data-testid="input"
-          style={{ position: 'fixed', left: '0px', top: '0px' }}
-        />
-        <button type="submit">Submit</button>
-      </form>,
-    );
-    screen.getByRole('button', { name: 'Submit' }).click();
+  function reportInvalidForm() {
+    const form = add('form');
+    const spot = form.appendChild(document.createElement('div'));
+    spot.style.cssText = SPOT;
+    // A press on this element keeps the focus on the input, so it does not close the popup.
+    spot.addEventListener('mousedown', (event) => event.preventDefault());
+    const input = form.appendChild(document.createElement('input'));
+    input.required = true;
+    input.style.cssText = 'position: fixed; left: 0; top: 0';
+    form.appendChild(document.createElement('button')).click();
 
-    expect(screen.getByTestId('input')).toHaveFocus();
+    expect(input).toHaveFocus();
+    return spot;
   }
 
   async function countLostPresses(pressCount: number) {
     const onPointerdown = vi.fn();
-    await render(<div data-testid="spot" style={SPOT} onPointerdown={onPointerdown} />);
+    const spot = add('div', SPOT);
+    spot.addEventListener('pointerdown', onPointerdown);
     for (let press = 0; press < pressCount; press += 1) {
-      await userEvent.click(screen.getByTestId('spot'), PLACE_OF_POPUP);
+      await userEvent.click(spot, PLACE_OF_POPUP);
     }
     return pressCount - onPointerdown.mock.calls.length;
   }
 
   it('reports an invalid form and ends after the popup opens', async () => {
     const onPointerdown = vi.fn();
-    await reportInvalidForm(onPointerdown);
+    const spot = reportInvalidForm();
+    spot.addEventListener('pointerdown', onPointerdown);
 
     // The page gets no press that the open popup takes.
     let isPopupOpen = false;
     for (let press = 0; press < 200 && !isPopupOpen; press += 1) {
       onPointerdown.mockClear();
-      await userEvent.click(screen.getByTestId('spot'), PLACE_OF_POPUP);
+      await userEvent.click(spot, PLACE_OF_POPUP);
       isPopupOpen = onPointerdown.mock.calls.length === 0;
     }
 
@@ -244,8 +203,8 @@ describe.runIf(server.browser === 'firefox')('validation popup of Firefox betwee
     expect(await countLostPresses(1)).toBe(0);
   });
 
-  it('ends as soon as it reports an invalid form', async () => {
-    await reportInvalidForm();
+  it('ends as soon as it reports an invalid form', () => {
+    reportInvalidForm();
   });
 
   // A pending popup can let the first press through and take a later one.
@@ -260,12 +219,11 @@ describe.runIf(server.browser === 'firefox')('validation popup of Firefox betwee
     }
     afterAll(() => window.removeEventListener('invalid', recordInvalid, true));
 
-    it('dispatches the event', async () => {
+    it('dispatches the event', () => {
       // A repeat of this case starts a new list.
       events.length = 0;
-      await render(<input data-testid="input" />);
       window.addEventListener('invalid', recordInvalid, true);
-      screen.getByTestId('input').dispatchEvent(new Event('invalid'));
+      add('input').dispatchEvent(new Event('invalid'));
     });
 
     it('starts without a validation report from the synthetic event', () => {
@@ -277,7 +235,6 @@ describe.runIf(server.browser === 'firefox')('validation popup of Firefox betwee
 describe('real keyboard between tests', () => {
   // Vitest runs the tests of a file in order. In each pair, the first test ends by a time-out while
   // the browser still does its key command.
-  const { render } = createRenderer();
 
   // The record starts with the test, so it also gets the keys of an earlier command.
   async function typeKeyInNewInput() {
@@ -289,8 +246,7 @@ describe('real keyboard between tests', () => {
     onTestFinished(() => {
       window.removeEventListener('keydown', recordKeydown, { capture: true });
     });
-    await render(<input data-testid="input" />);
-    screen.getByTestId('input').focus();
+    add('input').focus();
     await userEvent.keyboard('a');
     return keydowns;
   }
@@ -317,22 +273,16 @@ describe('real keyboard between tests', () => {
 
 describe('pointer lock', () => {
   // A browser can give a pointer lock to a request that comes in a real press.
-  const { render } = createRenderer();
-
   it('gets no pointer lock for a real press', async () => {
     let refusal: Promise<unknown> | undefined;
-    await render(
-      <button
-        data-testid="button"
-        onPointerdown={() => {
-          refusal = document.body.requestPointerLock().then(
-            () => null,
-            (error: unknown) => error,
-          );
-        }}
-      />,
-    );
-    await userEvent.click(screen.getByTestId('button'));
+    const button = add('button');
+    button.addEventListener('pointerdown', () => {
+      refusal = document.body.requestPointerLock().then(
+        () => null,
+        (error: unknown) => error,
+      );
+    });
+    await userEvent.click(button);
 
     expect(await refusal).toBeInstanceOf(DOMException);
     expect(document.pointerLockElement).toBe(null);
@@ -347,9 +297,8 @@ describe('real clipboard across parallel test files', () => {
     const stale = await commands.lockClipboard();
     await commands.unlockClipboard(stale);
 
-    const input = document.body.appendChild(document.createElement('input'));
+    const input = add('input');
     input.value = 'abc';
-    onTestFinished(() => input.remove());
     input.focus();
     input.select();
 

@@ -62,7 +62,7 @@ function setup(name: string, app: AppKind): TestProjectInlineConfiguration {
       sequence: { hooks: 'list' },
       retry: 0,
       setupFiles: ['./test/setup.ts'],
-      provide: { app, testApp: 'vdom', testParts: vaporParts ? 'vapor' : 'vdom' },
+      provide: { app, testParts: vaporParts ? 'vapor' : 'vdom' },
       browser: {
         ...browserOptions,
         instances: engineInstances(name),

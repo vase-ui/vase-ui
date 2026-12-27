@@ -9,7 +9,7 @@ import TabsInTransition from '../../test/fixtures/TabsInTransition.vue';
 import TabsPartOutside from '../../test/fixtures/TabsPartOutside.vue';
 import TabsParts from '../../test/fixtures/TabsParts.vue';
 import { screen } from '../../test/queries';
-import { waitForLaterMillisecond } from '../../test/createRenderer';
+import { waitForLaterMillisecond } from '../../test/wait';
 import { mount, mountError, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';

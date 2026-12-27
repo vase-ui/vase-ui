@@ -116,6 +116,11 @@
       "reason": "The helper flushes React before and after a move of the fake clock. A ported test calls `flushMicrotasks` and `vi.advanceTimersByTimeAsync`, which run the flushes of Vue."
     },
     {
+      "upstream": "packages/react/test/createRenderer.ts",
+      "kind": "not-applicable",
+      "reason": "The helper renders React elements. `mount` of `packages/vue/test/render.ts` mounts an SFC fixture in the virtual DOM app or the Vapor app of the test project."
+    },
+    {
       "upstream": "packages/react/test/mergeRefs.ts",
       "kind": "not-applicable",
       "reason": "The helper merges React ref objects and ref callbacks. A Vue element takes one `ref`, so a test component gives it one function that calls each setter."

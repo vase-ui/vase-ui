@@ -55,7 +55,7 @@ export function failOnReportedMessages(): void {
 
     // Vitest runs the `onTestFinished` hooks in reverse order. This is the first one that the test
     // registers, so it runs last. It then sees a message of the unmount in the `afterEach` hook of
-    // `createRenderer` and in the `onTestFinished` hook of `hydrate`.
+    // `mount` and in the `onTestFinished` hook of `hydrate`.
     onTestFinished(() => {
       messages = undefined;
       if (list.length > 0) {

@@ -1,7 +1,6 @@
-import { onTestFinished } from 'vitest';
-import { createApp, createSSRApp, nextTick } from 'vue';
-import type { App, Component } from 'vue';
-import { installPartsInterop } from './testApp';
+import { inject, onTestFinished } from 'vitest';
+import * as vue from 'vue';
+import type { App, Component, Plugin } from 'vue';
 import { recordVueWarnings, takeReportedMessages } from './reportedMessages';
 
 declare module 'vitest/browser' {
@@ -13,8 +12,15 @@ declare module 'vitest/browser' {
   }
 }
 
+const { createApp, createSSRApp, nextTick } = vue;
+// Vue 3.5 has no Vapor API. Only the projects that run with Vue 3.6 have Vapor parts.
+const { vaporInteropPlugin } = vue as unknown as { vaporInteropPlugin: Plugin };
+
+/** Creates a virtual DOM app that renders the parts of the project. */
 function createInteropApp(component: Component, props: Record<string, unknown>, hydrate: boolean) {
-  return installPartsInterop((hydrate ? createSSRApp : createApp)(component, props));
+  const app = (hydrate ? createSSRApp : createApp)(component, props);
+  if (inject('testParts') === 'vapor') app.use(vaporInteropPlugin);
+  return app;
 }
 
 export interface HydrateOptions {

@@ -3,7 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { reactive } from 'vue';
 import ToolbarCompose from '../../test/fixtures/ToolbarCompose.vue';
 import ToolbarKeptAlive from '../../test/fixtures/ToolbarKeptAlive.vue';
-import { waitForLaterMillisecond } from '../../test/createRenderer';
+import { waitForLaterMillisecond } from '../../test/wait';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 

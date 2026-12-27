@@ -1,33 +1,27 @@
-import { expect, describe, it, vi } from 'vitest';
-import { defineComponent } from 'vue';
-import { createRenderer, firePointer, penDrag, screen, touchDrag, waitFor } from '#test-utils';
+import { afterEach, expect, describe, it, vi } from 'vitest';
+import { firePointer, penDrag, touchDrag, waitFor } from '#test-utils';
 import { platform } from '../src/common/platform';
 
+/** Adds an element that gives `onEvent` each press, move and release. */
+function addTarget(onEvent: (event: PointerEvent) => void) {
+  const target = document.body.appendChild(document.createElement('div'));
+  target.style.cssText = 'width: 300px; height: 100px; touch-action: none';
+  for (const type of ['pointerdown', 'pointermove', 'pointerup'] as const) {
+    target.addEventListener(type, onEvent);
+  }
+  return target;
+}
+
+afterEach(() => document.body.replaceChildren());
+
 describe('firePointer', () => {
-  const { render } = createRenderer();
-
-  const Target = defineComponent(
-    (props: { onEvent: (event: PointerEvent) => void }) => {
-      return () => (
-        <div
-          data-testid="target"
-          onPointerdown={props.onEvent}
-          onPointermove={props.onEvent}
-          onPointerup={props.onEvent}
-        />
-      );
-    },
-    { props: ['onEvent'] },
-  );
-
   // `timeStamp` is read-only and not a valid `PointerEventInit` member, so `fireEvent` drops it and
   // the event gets the real monotonic clock of the browser. Every gesture test that asserts on
   // velocity depends on this helper putting the requested value back. Without it, such a test
   // reverts to real-clock timing and does not fail.
   it('reports the requested timeStamp to React handlers', async () => {
     const seen: number[] = [];
-    await render(<Target onEvent={(event) => seen.push(event.timeStamp)} />);
-    const target = screen.getByTestId('target');
+    const target = addTarget((event) => seen.push(event.timeStamp));
 
     await firePointer.down(target, { pointerId: 1, timeStamp: 1000 });
     await firePointer.move(target, { pointerId: 1, timeStamp: 1050 });
@@ -42,22 +36,18 @@ describe('firePointer', () => {
   // `'pen'`, so `undefined` falls the same way as `'mouse'`.
   it('delivers the rest of the init alongside the timeStamp', async () => {
     const seen: Record<string, unknown>[] = [];
-    await render(
-      <Target
-        onEvent={(event) =>
-          seen.push({
-            pointerId: event.pointerId,
-            pointerType: event.pointerType,
-            clientX: event.clientX,
-            clientY: event.clientY,
-            buttons: event.buttons,
-            timeStamp: event.timeStamp,
-          })
-        }
-      />,
+    const target = addTarget((event) =>
+      seen.push({
+        pointerId: event.pointerId,
+        pointerType: event.pointerType,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        buttons: event.buttons,
+        timeStamp: event.timeStamp,
+      }),
     );
 
-    await firePointer.move(screen.getByTestId('target'), {
+    await firePointer.move(target, {
       pointerId: 1,
       pointerType: 'mouse',
       clientX: 120,
@@ -78,10 +68,9 @@ describe('firePointer', () => {
     ]);
   });
 
-  it('rejects a non-positive timeStamp instead of falling back to the real clock', async () => {
+  it('rejects a non-positive timeStamp instead of falling back to the real clock', () => {
     const seen: number[] = [];
-    await render(<Target onEvent={(event) => seen.push(event.timeStamp)} />);
-    const target = screen.getByTestId('target');
+    const target = addTarget((event) => seen.push(event.timeStamp));
 
     expect(() => firePointer.down(target, { pointerId: 1, timeStamp: 0 })).toThrow(
       /timeStamp must be greater than 0/,
@@ -92,33 +81,22 @@ describe('firePointer', () => {
 
 // Only Chromium has the protocol that the two helpers use.
 describe('touchDrag and penDrag', () => {
-  const { render } = createRenderer();
-
-  async function renderTarget() {
+  function recordTarget() {
     const seen: { type: string; pointerType: string; clientX: number; clientY: number }[] = [];
-    const record = (event: PointerEvent) => {
+    const target = addTarget((event) => {
       seen.push({
         type: event.type,
         pointerType: event.pointerType,
         clientX: Math.round(event.clientX),
         clientY: Math.round(event.clientY),
       });
-    };
-    await render(
-      <div
-        data-testid="target"
-        style={{ width: '300px', height: '100px', touchAction: 'none' }}
-        onPointerdown={record}
-        onPointermove={record}
-        onPointerup={record}
-      />,
-    );
-    const rect = screen.getByTestId('target').getBoundingClientRect();
+    });
+    const rect = target.getBoundingClientRect();
     return { seen, from: { x: rect.left + 20, y: rect.top + 30 } };
   }
 
   it.skipIf(!platform.engine.blink)('drags a real touch between two client points', async () => {
-    const { seen, from } = await renderTarget();
+    const { seen, from } = recordTarget();
 
     await touchDrag(from, { x: from.x + 60, y: from.y + 20 }, 3);
 
@@ -135,7 +113,7 @@ describe('touchDrag and penDrag', () => {
     async () => {
       const stamps: { type: string; timeStamp: number }[] = [];
       let stall = true;
-      const record = (event: PointerEvent) => {
+      const target = addTarget((event) => {
         stamps.push({ type: event.type, timeStamp: event.timeStamp });
         if (stall && event.type === 'pointerdown') {
           stall = false;
@@ -144,17 +122,8 @@ describe('touchDrag and penDrag', () => {
             // Block the page between protocol calls.
           }
         }
-      };
-      await render(
-        <div
-          data-testid="target"
-          style={{ width: '300px', height: '100px', touchAction: 'none' }}
-          onPointerdown={record}
-          onPointermove={record}
-          onPointerup={record}
-        />,
-      );
-      const rect = screen.getByTestId('target').getBoundingClientRect();
+      });
+      const rect = target.getBoundingClientRect();
       const point = { x: rect.left + 20, y: rect.top + 30 };
 
       await touchDrag(point, point, 0);
@@ -226,7 +195,7 @@ describe('touchDrag and penDrag', () => {
   );
 
   it.skipIf(!platform.engine.blink)('drags a real pen between two client points', async () => {
-    const { seen, from } = await renderTarget();
+    const { seen, from } = recordTarget();
 
     await penDrag(from, { x: from.x + 60, y: from.y + 20 }, 3);
 

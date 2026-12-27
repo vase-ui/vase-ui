@@ -59,7 +59,7 @@ export default defineConfig({
         extends: true,
         test: {
           ...browserFiles,
-          provide: { testApp: 'vdom', testParts: 'vdom', app: 'vdom' },
+          provide: { testParts: 'vdom', app: 'vdom' },
           browser: {
             ...browserOptions,
             instances: engineInstances(),
@@ -73,7 +73,7 @@ export default defineConfig({
         plugins: [compileFixturesAsVapor(), compilePartsAsVapor()],
         test: {
           ...browserFiles,
-          provide: { testApp: 'vapor', testParts: 'vapor', app: 'vapor-interop' },
+          provide: { testParts: 'vapor', app: 'vapor-interop' },
           browser: {
             ...browserOptions,
             instances: engineInstances('vapor-parts'),
