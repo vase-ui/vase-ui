@@ -40,10 +40,8 @@ onScopeDispose(
 const state = computed<ToastCloseState>(() => ({ type: root.toast.type }));
 
 function elementProps() {
-  const skipTab = root.skipTab || (!root.expanded && !root.focusWithin);
   return button.mergeAttributes(
     {
-      ...(skipTab ? { tabindex: -1 } : {}),
       'data-type': state.value.type,
       onClick: () => provider.close(root.toast.id),
     },

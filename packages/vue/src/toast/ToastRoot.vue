@@ -15,7 +15,7 @@ import {
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
-import { closest, contains } from '../common/shadowDom';
+import { closest } from '../common/shadowDom';
 import { isComposing, shadowRootsOf } from '../popup/layer';
 import { hasContent } from './label';
 import { injectToastProvider } from './provider';
@@ -44,14 +44,6 @@ const { element, setElement } = useElement<HTMLElement>();
 
 const isOpen = () => provider.toasts.some((toast) => toast.id === props.toast.id);
 const place = computed(() => provider.place(props.toast.id));
-/**
- * The focus is in the root, from the keyboard or from a press. `provider.focused` stays `false` at a
- * press, so this state restores the tab stops of the parts for the next Tab.
- */
-const focusWithin = shallowRef(false);
-const skipTab = computed(
-  () => props.toast.priority === 'high' && !provider.focused && !focusWithin.value,
-);
 const swipe = useToastSwipe({
   directions: (): SwipeDirection[] =>
     props.toast.positionerProps?.anchor === undefined ? [props.swipeDirection].flat() : [],
@@ -104,12 +96,6 @@ const context: ToastRootForParts = {
   },
   get behind() {
     return place.value.index > 0;
-  },
-  get skipTab() {
-    return skipTab.value;
-  },
-  get focusWithin() {
-    return focusWithin.value;
   },
   labelId(kind) {
     return labels.value.some((entry) => entry.kind === kind) ? useId() : ids[kind];
@@ -167,15 +153,6 @@ onUnmounted(() => {
   }
 });
 
-function setFocusWithin(within: boolean) {
-  focusWithin.value = within;
-  if (within) provider.dismissAnnouncement(props.toast.id);
-}
-
-function onFocusout(event: FocusEvent) {
-  if (!contains(element.value, event.relatedTarget as Element | null)) setFocusWithin(false);
-}
-
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event) || !isOpen()) return;
   provider.close(props.toast.id);
@@ -210,7 +187,7 @@ function elementProps() {
     {
       // In browse mode NVDA reads a dialog as one object and skips its description.
       role: 'group',
-      tabindex: skipTab.value ? -1 : 0,
+      tabindex: 0,
       'aria-labelledby': byDescription ? descriptionId : titleId,
       'aria-describedby': byDescription ? undefined : descriptionId,
       inert: props.toast.limited ? '' : undefined,
@@ -226,8 +203,7 @@ function elementProps() {
         },
         swipe.style.value,
       ],
-      onFocusin: () => setFocusWithin(true),
-      onFocusout,
+      onFocusin: () => provider.dismissAnnouncement(props.toast.id),
       onKeydown,
       ...swipe.listeners,
     },

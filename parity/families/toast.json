@@ -88,7 +88,7 @@
       "upstream": "packages/react/src/toast/close/ToastClose.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/toast/Toast.test.ts",
-      "reason": "`Toast.test.ts` tests the close button: its `<button type=\"button\">`, the close at a press, and its presence in the accessibility tree even when the collapsed stack removes its tab stop (VUE-232)."
+      "reason": "`Toast.test.ts` tests the close button: its `<button type=\"button\">`, the close at a press, and its presence in the accessibility tree and in the tab order of a collapsed stack (VUE-232)."
     },
     {
       "upstream": "packages/react/src/toast/content/ToastContent.test.tsx",
@@ -166,7 +166,7 @@
       "upstream": "packages/react/src/toast/viewport/ToastViewport.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/toast/Toast.test.ts",
-      "reason": "`Toast.test.ts` tests the viewport: the region, F6, Tab and Shift+Tab with the sentinels, the tab stop of the viewport while a toast of high priority has none (VUE-232), Escape (VUE-130), the focus at a close, the hover, the window and the page (BUG-6174, VUE-76), and the temporary status and alert messages. The developer names the viewport with `aria-label` or `aria-labelledby`. `Toast.focus.test.ts` tests the focus after a close with the pointer."
+      "reason": "`Toast.test.ts` tests the viewport: the region, F6, Tab and Shift+Tab through the toasts, from outside the page too, and with the sentinels, the toasts of high priority in the accessibility tree (VUE-232), Escape (VUE-130), the focus at a close, the hover, the window and the page (BUG-6174, VUE-76), and the temporary status and alert messages. The developer names the viewport with `aria-label` or `aria-labelledby`. `Toast.focus.test.ts` tests the focus after a close with the pointer."
     },
     {
       "upstream": "packages/react/src/toast/createToastManager.spec.tsx",

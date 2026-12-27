@@ -344,30 +344,6 @@ describe('the focus of the window', () => {
     }
   });
 
-  test.each([
-    { key: 'Tab', reached: 'first' },
-    { key: 'Shift+Tab', reached: 'last' },
-  ])(
-    '$key into a page gives its window `focus`, then its $reached tab stop `focusin` with no related target; the page gets no `keydown`',
-    async ({ key, reached }) => {
-      html(
-        `<button id="before">Before</button><iframe id="frame" title="Frame" srcdoc="<button id='first'>First</button><button id='last'>Last</button>"></iframe><button id="after">After</button>`,
-      );
-      const frame = element<HTMLIFrameElement>('frame');
-      await new Promise((resolve) => frame.addEventListener('load', resolve));
-      const page = frame.contentWindow!;
-      const log: string[] = [];
-      page.addEventListener('keydown', () => log.push('keydown'));
-      page.addEventListener('focus', () => log.push('window focus'));
-      page.document.addEventListener('focusin', (event) =>
-        log.push(`${(event.target as Element).id} ${event.relatedTarget === null}`),
-      );
-      element(key === 'Tab' ? 'before' : 'after').focus();
-      await userEvent.keyboard(key === 'Tab' ? '{Tab}' : '{Shift>}{Tab}{/Shift}');
-      expect(log).toEqual(['window focus', `${reached} true`]);
-    },
-  );
-
   test('an element that loses the focus to a frame sends `focusout` before the window gets `blur`', async () => {
     html(
       `<button id="outer">Outer</button><iframe id="frame" title="Frame" srcdoc="<button>In</button>"></iframe>`,
@@ -418,27 +394,6 @@ describe('Tab and the sentinels', () => {
       expect(activeId()).toBe('s1');
     },
   );
-});
-
-describe('a container that has the tab stop of its content', () => {
-  test('Tab reaches it before its content, and Shift+Tab after; a `focus()` of a child in its `focusin` listener gives the child `:focus-visible`', async () => {
-    html(
-      '<input id="before" aria-label="Before"><div id="vp" tabindex="0"><div id="t1" tabindex="-1">1</div><div id="t2" tabindex="-1">2</div></div><input id="after" aria-label="After">',
-    );
-    const log: string[] = [];
-    element('vp').addEventListener('focusin', (event) => {
-      if (event.target !== element('vp')) return;
-      const from = (event.relatedTarget as Element | null)?.id;
-      log.push(`from ${from}`);
-      element(from === 'after' ? 't2' : 't1').focus();
-      log.push(`${activeId()} ${document.activeElement!.matches(':focus-visible')}`);
-    });
-    element('before').focus();
-    await userEvent.keyboard('{Tab}');
-    element('after').focus();
-    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-    expect(log).toEqual(['from before', 't1 true', 'from after', 't2 true']);
-  });
 });
 
 describe('a touch', () => {

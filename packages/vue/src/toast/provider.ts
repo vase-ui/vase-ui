@@ -99,8 +99,6 @@ export interface ToastProviderForParts extends Omit<UseToastManagerReturnValue, 
   readonly toasts: readonly ToastObject[];
   /** The pointer or the keyboard focus is in the viewport. */
   readonly expanded: boolean;
-  /** The keyboard focus is in the viewport. */
-  readonly focused: boolean;
   /** The number of roots in their leave. */
   readonly leaving: number;
   /** The index of the toast in the list, and the heights of the toasts before it. */
@@ -524,9 +522,6 @@ export function useToastProvider(
     },
     get expanded() {
       return hover.value || focus.value;
-    },
-    get focused() {
-      return focus.value;
     },
     get leaving() {
       return leaving.value;
