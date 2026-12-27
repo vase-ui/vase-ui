@@ -3,7 +3,6 @@ import {
   isLength,
   isViewportLength,
   normalizeLayout,
-  parsePixels,
   parseSize,
   toEventLayout,
   adjustLayout,
@@ -976,26 +975,6 @@ describe('sizes', () => {
     ])('gives nothing for $name', ({ value }) => {
       expect(parseSize(value, measurement)).toBeUndefined();
       expect(parseSize(value, undefined)).toBeUndefined();
-      expect(parsePixels(value, measurement)).toBeUndefined();
-    });
-  });
-
-  describe('parsePixels', () => {
-    it.each([
-      { name: 'pixels', value: '200px', expected: 200 },
-      { name: 'em', value: '10em', expected: 200 },
-      { name: 'rem', value: '10rem', expected: 160 },
-      { name: 'vw', value: '50vw', expected: 600 },
-      { name: 'vh', value: '25vh', expected: 200 },
-      { name: 'a number, which is percent', value: 25, expected: 250 },
-      { name: 'a string with a percent sign', value: '25%', expected: 250 },
-    ])('gives the pixels for a size in $name', ({ value, expected }) => {
-      expect(parsePixels(value, measurement)).toBe(expected);
-    });
-
-    it('gives nothing while there is no measurement', () => {
-      expect(parsePixels('200px', undefined)).toBeUndefined();
-      expect(parsePixels(25, undefined)).toBeUndefined();
     });
   });
 

@@ -33,8 +33,8 @@
     {
       "upstream": "packages/react/src/utils/popups/focus/tabbable.test.ts",
       "kind": "replaced",
-      "test": "packages/vue/src/resizable/tabbable.test.ts",
-      "reason": "Vase UI has no `getTabbableNearElement`: no part moves the focus to the tab stop beside an element. The cases of a negative tabindex and of a disabled radio keep the half that `tabbable` covers. Each browser of the floor has `checkVisibility()` (Baseline Widely available), so `tabbable` has no path for a browser without it."
+      "test": "packages/vue/src/common/tabbable.test.ts",
+      "reason": "`common/tabbable.test.ts` tests `tabbables` for each kind of control, a `details`, a group of radios, an open shadow root with its slots, and an element that is disabled, inert or hidden. `tabbables` gives no `details` that has no `<summary>` (`VUE-19`). Each browser of the floor has `checkVisibility()` (Baseline Widely available), so `tabbables` has no path for a browser without it. Vase UI has no `getTabbableNearElement`: `nextTabStop` in `popup/focus.ts` finds the tab stop after a trigger."
     },
     {
       "upstream": "packages/react/test/popupFocusConformanceTests.tsx",
@@ -72,18 +72,11 @@
   ],
   "relocations": [
     {
-      "upstream": "packages/react/src/utils/popups/focus/tabbable.test.ts",
-      "relation": "moved-test",
-      "destination": "packages/vue/src/resizable/tabbable.test.ts",
-      "behavior": "The tab stops in a container.",
-      "witness": "packages/vue/src/resizable/tabbable.test.ts"
-    },
-    {
       "upstream": "packages/react/src/utils/popups/focus/tabbable.ts",
       "relation": "merged-into",
-      "destination": "packages/vue/src/resizable/tabbable.ts",
-      "member": "tabbable",
-      "witness": "packages/vue/src/resizable/tabbable.test.ts"
+      "destination": "packages/vue/src/common/tabbable.ts",
+      "member": "tabbables",
+      "witness": "packages/vue/src/common/tabbable.test.ts"
     }
   ]
 }

@@ -61,7 +61,41 @@ describe('tabbables', () => {
       markup: '<div id="a" contenteditable="true">A</div><input id="b" type="hidden">',
       stops: ['a'],
     },
+    {
+      name: 'the peer of a disabled radio, also of a checked one',
+      markup:
+        '<input id="a" type="radio" name="x" aria-label="A" disabled checked><input id="b" type="radio" name="x" aria-label="B">',
+      stops: ['b'],
+    },
+    {
+      name: 'a media element with controls',
+      markup: '<audio id="a" controls></audio><video id="b" controls></video>',
+      stops: ['a', 'b'],
+    },
   ])('gives $name', ({ markup, stops }) => {
+    expect(ids(markup)).toEqual(stops);
+  });
+
+  test.each([
+    {
+      name: 'the first summary of an open details and its content, and no details with no summary',
+      markup:
+        '<details open><summary id="a">A</summary><summary id="b">B</summary><button id="c">C</button></details><details id="d">D</details>',
+      stops: ['a', 'c'],
+    },
+    {
+      name: 'no editable element and no media element with tabindex="-1"',
+      markup:
+        '<div id="a" contenteditable="true" tabindex="-1">A</div><audio id="b" controls tabindex="-1"></audio><video id="c" controls tabindex="-1"></video>',
+      stops: [],
+    },
+    {
+      name: 'an editable element with a tabindex that is not an integer',
+      markup:
+        '<div id="a" contenteditable="true" tabindex="">A</div><div id="b" contenteditable="true" tabindex="abc">B</div>',
+      stops: ['a', 'b'],
+    },
+  ])('VUE-19: gives $name', ({ markup, stops }) => {
     expect(ids(markup)).toEqual(stops);
   });
 
@@ -75,6 +109,32 @@ describe('tabbables', () => {
       },
     );
     expect(stops).toEqual(['a', 'b', 'c']);
+  });
+
+  test.each([
+    { name: 'the content of its slot', shadow: '<slot></slot>', stops: ['a'] },
+    { name: 'no content with no slot', shadow: '<button id="b">B</button>', stops: ['b'] },
+    { name: 'no content of an inert slot', shadow: '<div inert><slot></slot></div>', stops: [] },
+    {
+      name: 'no control in it when the host is inert',
+      shadow: '<slot></slot><button id="b">B</button>',
+      inert: true,
+      stops: [],
+    },
+  ])('gives, for an open shadow root, $name', ({ shadow, inert = false, stops }) => {
+    const found = ids('<div id="host"><button id="a">A</button></div>', (container) => {
+      const host = container.querySelector<HTMLElement>('#host')!;
+      host.inert = inert;
+      host.attachShadow({ mode: 'open' }).innerHTML = shadow;
+    });
+    expect(found).toEqual(stops);
+  });
+
+  test('gives the controls of the shadow root of the container', () => {
+    const stops = ids('<button id="a">A</button>', (container) => {
+      container.attachShadow({ mode: 'open' }).innerHTML = '<button id="b">B</button><slot></slot>';
+    });
+    expect(stops).toEqual(['b', 'a']);
   });
 });
 

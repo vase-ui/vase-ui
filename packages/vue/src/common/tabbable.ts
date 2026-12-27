@@ -1,4 +1,5 @@
 import { checkVisibility } from './checkVisibility';
+import { closest } from './shadowDom';
 
 export const CANDIDATES =
   'a[href],area[href],button,input:not([type="hidden"]),select,textarea,iframe,summary,details,audio[controls],video[controls],[tabindex],[contenteditable]:not([contenteditable="false"])';
@@ -27,6 +28,7 @@ export function hasTabStop(container: Element): boolean {
 
 // The content of an open shadow root takes the place of its host in the order.
 function* walk(container: Element | ShadowRoot): Generator<HTMLElement> {
+  if ('shadowRoot' in container && container.shadowRoot) yield* walk(container.shadowRoot);
   for (const element of container.querySelectorAll<HTMLElement>('*')) {
     if (element.matches(CANDIDATES) && isTabbable(element)) yield element;
     if (element.shadowRoot) yield* walk(element.shadowRoot);
@@ -34,10 +36,10 @@ function* walk(container: Element | ShadowRoot): Generator<HTMLElement> {
 }
 
 // A browser gives an editable element and a media element with controls the `tabIndex` -1, and its
-// Tab key reaches them.
+// Tab key reaches them. It takes a `tabindex` that is not an integer as no attribute.
 function tabIndexOf(element: HTMLElement) {
   const reached =
-    !element.hasAttribute('tabindex') &&
+    Number.isNaN(Number.parseInt(element.getAttribute('tabindex') ?? '', 10)) &&
     (element.isContentEditable || /^(?:audio|video)$/.test(element.localName));
   return reached ? 0 : element.tabIndex;
 }
@@ -47,7 +49,7 @@ export function isTabbable(element: HTMLElement) {
   return (
     tabIndexOf(element) >= 0 &&
     !element.matches(':disabled') &&
-    !element.closest('[inert]') &&
+    !closest(element, '[inert]') &&
     checkVisibility(element, { checkVisibilityCSS: true })
   );
 }

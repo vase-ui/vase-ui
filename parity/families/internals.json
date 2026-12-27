@@ -619,9 +619,9 @@
     {
       "upstream": "packages/react/src/internals/composite/listIndex.ts",
       "relation": "merged-into",
-      "destination": "packages/vue/src/resizable/tabbable.ts",
-      "member": "isElementVisible",
-      "witness": "packages/vue/src/resizable/tabbable.test.ts"
+      "destination": "packages/vue/src/common/checkVisibility.ts",
+      "member": "checkVisibility",
+      "witness": "packages/vue/src/common/tabbable.test.ts"
     },
     {
       "upstream": "packages/react/src/internals/filter.test.ts",

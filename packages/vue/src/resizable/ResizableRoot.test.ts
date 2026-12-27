@@ -1156,6 +1156,14 @@ describe('F6', () => {
     expect(focused()).toBe('B');
   });
 
+  test('passes over a details with no summary, which takes no focus', async () => {
+    const { root } = await mountLayout({ parts: panes() });
+    byKey(root, 'b').prepend(document.createElement('details'));
+    root.querySelector<HTMLElement>('#A')!.focus();
+    await userEvent.keyboard('{F6}');
+    expect(focused()).toBe('B');
+  });
+
   test('does not prevent the key when no pane has a control, nor with Ctrl, Alt or Meta, nor after a listener prevented it', async () => {
     const prevented = recordPrevented();
     const { root } = await mountLayout({ parts: panes({}) });
