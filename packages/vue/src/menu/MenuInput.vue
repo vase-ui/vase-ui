@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, shallowRef, useAttrs, useId, watch } from 'vue';
+import { useComposition } from '../common/composition';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { injectFilter } from './filter';
@@ -20,7 +21,6 @@ const generatedId = useId();
 const { element, setElement } = useElement<HTMLInputElement>();
 // A change that a listener cancels renders the input again, and Vue writes the query back.
 const revision = shallowRef(0);
-let composing = false;
 
 watch(
   element,
@@ -40,12 +40,14 @@ watch(
 
 const state = computed<MenuInputState>(() => ({ highlighted: filter.inputHighlighted }));
 
-function commit(event: Event) {
-  const value = (event.target as HTMLInputElement).value;
-  if (!filter.setQuery(value, value === '' ? 'input-clear' : 'input-change', event)) {
-    revision.value += 1;
-  }
-}
+const { composed, listeners } = useComposition(
+  () => filter.query,
+  (text, event) => {
+    if (!filter.setQuery(text, text === '' ? 'input-clear' : 'input-change', event)) {
+      revision.value += 1;
+    }
+  },
+);
 
 function elementProps() {
   void revision.value;
@@ -60,7 +62,7 @@ function elementProps() {
       // the query, and Enter does not submit it.
       form: '',
       role: 'searchbox',
-      value: filter.query,
+      value: composed.value ?? filter.query,
       disabled: props.disabled || menu.disabled ? '' : undefined,
       'aria-controls': controlled || undefined,
       'aria-activedescendant': menu.list.highlighted?.element.id || undefined,
@@ -73,17 +75,7 @@ function elementProps() {
       onKeydown: filter.onInputKeydown,
       onFocus: filter.onInputFocus,
       onBlur: filter.onInputBlur,
-      onInput(event: Event) {
-        // The query is the text before a composition until it ends.
-        if (!composing) commit(event);
-      },
-      onCompositionstart() {
-        composing = true;
-      },
-      onCompositionend(event: CompositionEvent) {
-        composing = false;
-        commit(event);
-      },
+      ...listeners,
     },
     attrs,
   );

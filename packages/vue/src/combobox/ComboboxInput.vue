@@ -1,21 +1,11 @@
 <script setup lang="ts">
-import {
-  computed,
-  inject,
-  mergeProps,
-  onScopeDispose,
-  provide,
-  shallowRef,
-  useAttrs,
-  useId,
-  watch,
-} from 'vue';
+import { computed, inject, mergeProps, onScopeDispose, provide, useAttrs, useId, watch } from 'vue';
 import { useAfterRender } from '../common/afterRender';
+import { useComposition } from '../common/composition';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { ownerWindow } from '../common/owner';
-import { platform } from '../common/platform';
 import { controlAttributes, fieldKey, joinDescribedBy, useControlId } from '../field/control';
 import { isComposing, isInPopup } from '../popup/layer';
 import {
@@ -108,10 +98,7 @@ const state = computed<ComboboxInputState>(() => ({
   filled: (isControl.value && field?.state.filled) || false,
 }));
 
-// While a composition runs, the input keeps the composed text and writes no text, so the list
-// does not filter half a word.
-const composed = shallowRef<string | null>(null);
-let compositionEnded = false;
+const { composed, listeners } = useComposition(() => context.shownText, write);
 
 const shown = () => (inPopup ? (context.keptText ?? context.shownText) : context.shownText);
 
@@ -141,40 +128,6 @@ function write(text: string, event: Event) {
     context.onFilled(text);
   }
 }
-
-function onInput(event: Event) {
-  const el = event.currentTarget as TextElement;
-  if (composed.value !== null) {
-    composed.value = el.value;
-    return;
-  }
-  // WebKit sends the last `input` of a composition after `compositionend`
-  // (https://bugs.webkit.org/show_bug.cgi?id=165004).
-  if (compositionEnded && /Composition/.test((event as InputEvent).inputType)) return;
-  write(el.value, event);
-}
-
-function onCompositionstart(event: CompositionEvent) {
-  // Some Android keyboards compose each word, and a part that waits for its end never filters.
-  if (platform.os.android) return;
-  composed.value = (event.currentTarget as TextElement).value;
-}
-
-function onCompositionend(event: CompositionEvent) {
-  if (composed.value === null) return;
-  composed.value = null;
-  compositionEnded = true;
-  setTimeout(() => (compositionEnded = false));
-  write((event.currentTarget as TextElement).value, event);
-}
-
-watch(
-  () => context.shownText,
-  () => {
-    // A pick while a composition runs replaces the composed text.
-    composed.value = null;
-  },
-);
 
 function onMousedown(event: MouseEvent) {
   if (event.button !== 0 || isDisabled.value || inPopup) return;
@@ -304,9 +257,7 @@ function elementProps() {
         .join(' ') || undefined,
     'data-popup-side': context.popupSide ?? undefined,
     'data-list-empty': context.empty ? '' : undefined,
-    onInput,
-    onCompositionstart,
-    onCompositionend,
+    ...listeners,
     onKeydown,
     onMousedown,
     onFocus,

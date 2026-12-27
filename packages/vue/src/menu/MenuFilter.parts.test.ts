@@ -399,6 +399,24 @@ describe('items that come and go', () => {
     await waitFor(() => expect(byTestId('empty')).toHaveTextContent('No actions found'));
   });
 
+  test('Empty is in the DOM one task before its text, so that a screen reader reads the text', async () => {
+    const mounted = new Promise<HTMLElement>((resolve) => {
+      const observer = new MutationObserver(() => {
+        const region = byTestId('empty');
+        if (!region) return;
+        observer.disconnect();
+        resolve(region);
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+    void mountTree({ root: { defaultOpen: true }, empty: 'No actions found', entries: [] });
+    const region = await mounted;
+    // Each update of Vue in the task of the mount.
+    for (let update = 0; update < 10; update += 1) await nextTick();
+    expect(region.matches(':empty')).toBe(true);
+    await waitFor(() => expect(region).toHaveTextContent('No actions found'));
+  });
+
   test('a group with no item stays while the query filters', async () => {
     await mountOpen({
       entries: [

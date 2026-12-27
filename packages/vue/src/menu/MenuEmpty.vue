@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, nextTick, onMounted, shallowRef, useAttrs } from 'vue';
+import { computed, mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { useLiveRegionReady } from '../common/liveRegion';
 import { injectFilter } from './filter';
 import { injectMenu } from './root';
 import type { MenuEmptyProps, MenuEmptyState } from './types';
@@ -17,10 +18,7 @@ const filter = injectFilter(injectMenu('Empty'), 'Empty');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const state = computed<MenuEmptyState>(() => ({}));
-// The items after this part mount in the same update.
-const ready = shallowRef(false);
-onMounted(() => nextTick(() => (ready.value = true)));
-// The region is in the DOM before its text, so that a screen reader reads the text.
+const ready = useLiveRegionReady();
 const empty = computed(() => ready.value && filter.shown === 0);
 
 function elementProps() {
