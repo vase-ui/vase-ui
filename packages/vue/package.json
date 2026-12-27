@@ -1,6 +1,6 @@
 {
   "name": "@vase-ui/vue",
-  "version": "2026.12.9",
+  "version": "2026.12.10",
   "description": "Unstyled Vue components from Base UI. Actively maintained. All 37 stable Base UI components, plus date, time and resizable panels.",
   "license": "MIT",
   "keywords": [
