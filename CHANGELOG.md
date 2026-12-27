@@ -39,7 +39,7 @@ Read these first. Each one can need a change in your app or in its tests.
 
 **Select, Combobox and Autocomplete**
 
-- `Select` keeps its value when a refetch gives its items new objects or new elements. In 2026.12.9, the value became `null`, or `[]` with `multiple`. For object values that you can fetch again, pass `isItemEqualToValue`. Without it, the value stays, but no item shows as selected. ([#987](https://github.com/vase-ui/vase-ui/pull/987), [#999](https://github.com/vase-ui/vase-ui/pull/999))
+- `Select` keeps its value when a refetch gives its items new objects or new elements. In 2026.12.9, the value became `null`, or `[]` with `multiple`. For object values that you can fetch again, pass `isItemEqualToValue`. Without it, the value stays, but no item shows as selected, and with `multiple`, a press on the item adds it a second time. ([#987](https://github.com/vase-ui/vase-ui/pull/987), [#999](https://github.com/vase-ui/vase-ui/pull/999))
 - `Select`: an item that comes to the value of an open list gets the highlight. ([#987](https://github.com/vase-ui/vase-ui/pull/987))
 - `Combobox` and `Autocomplete`: with `autoHighlight`, the first of the new results has the highlight, until a key or the pointer highlights an item. In 2026.12.9, the highlight stayed on the old first match, so Enter took the wrong item. ([#998](https://github.com/vase-ui/vase-ui/pull/998))
 - `Combobox` and `Autocomplete`: a highlight of the user stays on its item, or on an equal value, when the items change. ([#1005](https://github.com/vase-ui/vase-ui/pull/1005))
