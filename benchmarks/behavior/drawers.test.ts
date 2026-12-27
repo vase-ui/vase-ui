@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { largestMove, SETTLE_LONG_DRAG, verdictOfMove } from './drawers.ts';
+import { largestMove, SETTLE_LONG_DRAG } from './drawers.ts';
 import type { Frame } from './recorder.ts';
+import { verdictOfMove } from './samples.ts';
 
 const VIEWPORT_HEIGHT = 720;
 /** The top edge of drawer 1 at its place: the drawer is 400 px high. */

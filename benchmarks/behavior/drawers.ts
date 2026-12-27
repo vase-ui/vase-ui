@@ -15,8 +15,10 @@ import {
   DRAWER_TOLERANCE,
   isValid,
   largestFrameGap,
-  SETTLE_GAP_LIMIT,
+  largestMoveOfPlaces,
   SETTLE_JUMP_LIMIT,
+  verdictOfMove,
+  type Move,
 } from './samples.ts';
 import type { CaseResult, Group } from './types.ts';
 
@@ -79,34 +81,14 @@ function topOf(frame: Frame, marker: string, height: number): number | undefined
   return top === undefined || top >= height ? undefined : top;
 }
 
-/** A move of the top edge of a marker from one frame to a later one. */
-interface Move {
-  /** In pixels. */
-  distance: number;
-  /** The largest time between two frames from the one to the other, in milliseconds. */
-  gap: number;
-}
-
-/**
- * The verdict of a move. A move above the limit over a long gap can come from a smooth drawer or
- * from a jump, so it gives no pass and no fail.
- */
-export function verdictOfMove({ distance, gap }: Move): CaseResult['verdict'] {
-  if (distance <= SETTLE_JUMP_LIMIT) {
-    return 'pass';
-  }
-  return gap <= SETTLE_GAP_LIMIT ? 'fail' : 'not-valid';
-}
-
 /**
  * The largest move of the top edge of a marker that fails, or with no such move its largest move.
  * It is `undefined` when the first frame does not show the marker in the viewport. In a frame in
  * which the marker does not show in the viewport, the edge is at the bottom of the viewport, so a
  * removal while the drawer shows is a move too.
  *
- * A frame in which an animation of the marker is at its end is not read, and the move goes from the
- * frame before it to the frame after it. In WebKit, such a frame can give the place of the drawer
- * near the start of that animation.
+ * A frame after the first in which an animation of the marker is at its end is not read. In WebKit,
+ * such a frame can give the place of the drawer near the start of that animation.
  */
 export function largestMove(
   frames: readonly Frame[],
@@ -117,24 +99,14 @@ export function largestMove(
   if (first === undefined || topOf(first, marker, height) === undefined) {
     return undefined;
   }
-  let edge = topOf(first, marker, height) ?? height;
-  let gap = 0;
-  const moves: Move[] = [];
-  for (let index = 1; index < frames.length; index++) {
-    const frame = frames[index] as Frame;
-    gap = Math.max(gap, frame.time - (frames[index - 1] as Frame).time);
-    if (frame.elements[marker]?.some((element) => element.visible && element.ending)) {
-      continue;
-    }
-    const next = topOf(frame, marker, height) ?? height;
-    moves.push({ distance: Math.round(Math.abs(next - edge)), gap });
-    edge = next;
-    gap = 0;
-  }
-  const fails = moves.filter((move) => verdictOfMove(move) === 'fail');
-  return (fails.length > 0 ? fails : moves).reduce<Move>(
-    (largest, move) => (move.distance > largest.distance ? move : largest),
-    { distance: 0, gap: 0 },
+  return largestMoveOfPlaces(
+    frames,
+    (frame, index) =>
+      index > 0 && frame.elements[marker]?.some((element) => element.visible && element.ending)
+        ? undefined
+        : (topOf(frame, marker, height) ?? height),
+    (from, to) => Math.round(Math.abs(to - from)),
+    SETTLE_JUMP_LIMIT,
   );
 }
 

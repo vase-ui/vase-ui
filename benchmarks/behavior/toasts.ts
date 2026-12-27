@@ -3,7 +3,14 @@ import type { Library } from '../scenarios.ts';
 import { enterOn, flick, pressAt, type PointerKind } from './input.ts';
 import { isShown, read, readAfterInput, waitForFrame, waitUntilGone } from './layers.ts';
 import type { ElementSample, Frame, Recording } from './recorder.ts';
-import { isValid, largestFrameGap, LAYER_WAIT } from './samples.ts';
+import {
+  isValid,
+  largestFrameGap,
+  largestMoveOfPlaces,
+  LAYER_WAIT,
+  verdictOfMove,
+  type Move,
+} from './samples.ts';
 import type { CaseResult, Group } from './types.ts';
 
 const SCENARIO = 'Toasts';
@@ -422,22 +429,30 @@ function distance(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-/** The whole move of a toast and its largest move between two frames, while it shows. */
-function moveOf(recording: Recording, id: number): { move: number; largestStep: number } {
-  const points = recording.frames.flatMap((frame) =>
-    (frame.elements[TOAST] ?? [])
-      .filter((element) => element.id === id && element.visible)
-      .map(center),
-  );
-  let largestStep = 0;
-  for (let index = 1; index < points.length; index++) {
-    largestStep = Math.max(
-      largestStep,
-      distance(points[index] as Point, points[index - 1] as Point),
-    );
-  }
-  const [first, last] = [points[0], points.at(-1)];
-  return { move: first && last ? distance(first, last) : 0, largestStep };
+/**
+ * The whole move of a toast while it shows, its largest move between two frames, and the verdict of
+ * that move.
+ *
+ * A frame in which an animation of the toast is at its end is not read. In WebKit, such a frame can
+ * give a place of the toast near the start of that animation. The last frame is read in each case,
+ * so a toast that jumps to its end there has that move.
+ */
+export function moveOf(
+  { frames }: Recording,
+  id: number,
+): { move: number; step: Move; verdict: CaseResult['verdict'] } {
+  const placeOf = (frame: Frame, index: number): Point | undefined => {
+    const toast = frame.elements[TOAST]?.find((element) => element.id === id && element.visible);
+    return toast === undefined || (toast.ending && index < frames.length - 1)
+      ? undefined
+      : center(toast);
+  };
+  const places = frames.map(placeOf).filter((place) => place !== undefined);
+  const [first, last] = [places[0], places.at(-1)];
+  const move = first && last ? distance(first, last) : 0;
+  const limit = move * STACK_STEP_LIMIT;
+  const step = largestMoveOfPlaces(frames, placeOf, distance, limit);
+  return { move, step, verdict: move < STACK_MOVE_MIN ? 'pass' : verdictOfMove(step, limit) };
 }
 
 async function stackMoves(page: Page): Promise<CaseResult> {
@@ -493,19 +508,24 @@ async function stackMoves(page: Page): Promise<CaseResult> {
   }));
   const measure = moves
     .map(
-      ({ name, move, largestStep }) =>
-        `${name} moves ${String(Math.round(move))} px, ${String(Math.round(largestStep))} px at most in one frame.`,
+      ({ name, move, step }) =>
+        `${name} moves ${String(Math.round(move))} px, ${String(Math.round(step.distance))} px at most in one frame.`,
     )
     .join(' ');
-  const jump = moves.find(
-    ({ move, largestStep }) => move >= STACK_MOVE_MIN && largestStep > move * STACK_STEP_LIMIT,
-  );
+  const jump = moves.find(({ verdict }) => verdict === 'fail');
+  const slow = moves.find(({ verdict }) => verdict === 'not-valid');
+  if (jump === undefined && slow !== undefined) {
+    return {
+      verdict: 'not-valid',
+      measure: `A move of ${String(Math.round(slow.step.distance))} px over a gap of ${String(Math.round(slow.step.gap))} ms between two frames.`,
+    };
+  }
   return result(
     jump === undefined,
     measure,
     jump === undefined
       ? ''
-      : `${jump.name} moves ${String(Math.round(jump.largestStep))} of its ${String(Math.round(jump.move))} px in one frame.`,
+      : `${jump.name} moves ${String(Math.round(jump.step.distance))} of its ${String(Math.round(jump.move))} px in one frame.`,
   );
 }
 
