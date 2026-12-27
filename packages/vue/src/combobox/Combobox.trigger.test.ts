@@ -200,6 +200,63 @@ describe('a read-only root', () => {
   });
 });
 
+describe('the typeahead of a closed trigger', () => {
+  async function mountTrigger() {
+    const values: unknown[] = [];
+    await mountParts({
+      inputInPopup: true,
+      root: { onValueChange: (value: unknown) => values.push(value) },
+    });
+    trigger().focus();
+    return values;
+  }
+
+  function press(init: KeyboardEventInit) {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    trigger().dispatchEvent(event);
+    return event;
+  }
+
+  test('a character prevents its default, so it starts no search of the browser', async () => {
+    await mountTrigger();
+    for (const key of ['b', '/', "'"]) expect(press({ key }).defaultPrevented, key).toBe(true);
+  });
+
+  test('a letter of a composition, a letter with a modifier and a prevented letter do nothing', async () => {
+    const values = await mountTrigger();
+    for (const init of [
+      { key: 'b', isComposing: true },
+      { key: 'b', ctrlKey: true },
+      { key: 'b', altKey: true },
+      { key: 'b', metaKey: true },
+    ]) {
+      expect(press(init).defaultPrevented, JSON.stringify(init)).toBe(false);
+    }
+    const prevent = (event: Event) => event.preventDefault();
+    document.addEventListener('keydown', prevent, { capture: true, once: true });
+    press({ key: 'b' });
+    await settle();
+    expect(values).toEqual([]);
+    press({ key: 'b' });
+    await settle();
+    expect(values).toEqual(['Banana']);
+  });
+
+  test('a Space in a typed text goes on with the text and does not open the popup', async () => {
+    const values: unknown[] = [];
+    await mountParts({
+      inputInPopup: true,
+      items: ['Red', 'Red apple', 'Red pear'],
+      root: { onValueChange: (value: unknown) => values.push(value) },
+    });
+    trigger().focus();
+    await userEvent.keyboard('red p');
+    await settle();
+    expect(values).toEqual(['Red', 'Red apple', 'Red pear']);
+    expect(popup()).toBe(null);
+  });
+});
+
 describe('the trigger that is the control', () => {
   test('has `aria-required` while required; its ARIA attributes while closed and open', async () => {
     await mountParts({ inputInPopup: true, root: { required: true } });
