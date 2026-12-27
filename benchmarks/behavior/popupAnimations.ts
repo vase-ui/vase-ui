@@ -516,10 +516,9 @@ async function originAtAnchor(
   if (place === undefined) {
     return fail(CLOSES_BY_ITSELF);
   }
-  // In WebKit, a frame in which an animation ends can give a size near the start of the animation.
   const widths = recording.frames.flatMap((frame) =>
     (frame.elements[MARKER] ?? [])
-      .filter((element) => element.visible && !element.ending)
+      .filter((element) => element.visible)
       .map(({ rect }) => rect.width),
   );
   const growth = Math.min(...widths) / place.popup.width;
