@@ -421,6 +421,8 @@ describe('the highlight', () => {
     trigger().focus();
     await userEvent.keyboard('{ArrowUp}');
     expect(shown(popup())).toBe(false);
+    // A timer of the part drops the refused key. It can run after the command of the key ends.
+    await wait(0);
     applies = true;
     await userEvent.keyboard('{Enter}');
     await opened();
