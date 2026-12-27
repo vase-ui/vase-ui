@@ -278,6 +278,7 @@ export function usePopupHover(
   // or a rest of 40 ms ends it. A point equal to the apex, such as after a layout change under a
   // still pointer, is in the triangle.
   function approach(point: Point) {
+    if (enteredPopup && options.stayAfterEnter) return false;
     const popup = root()?.popup;
     if (!(options.hoverablePopup?.() ?? true) || !popup || over === 'popup') return false;
     const apex = over === 'trigger' ? last : from;
