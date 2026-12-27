@@ -6,9 +6,8 @@ import {
   type InjectionKey,
   type Ref,
 } from 'vue';
-import { arrowKeyTarget } from '../common/arrowKeyTarget';
 import { createError } from '../common/createError';
-import { byDocumentOrder } from '../common/element';
+import { focusFirst, keyTargets } from '../common/keys';
 import { addPopupFocusTarget, injectPopupElement } from '../common/picker/popup';
 import type { TimePickerColumnUnit, TimePickerColumnValue } from './columns';
 
@@ -82,23 +81,16 @@ export function useListbox(options: {
 
   function onKeydown(event: KeyboardEvent) {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
-    const elements = items
-      .filter((item) => enabled(item.key))
-      .map((item) => item.element)
-      .sort(byDocumentOrder);
-    const target =
-      event.key === 'Home'
-        ? elements[0]
-        : event.key === 'End'
-          ? elements.at(-1)
-          : arrowKeyTarget(event.key, event.target as HTMLElement, elements, {
-              orientation: 'vertical',
-              rtl: false,
-              loop: true,
-            });
-    if (!target) return;
+    const elements = items.filter((item) => enabled(item.key)).map((item) => item.element);
+    const targets = keyTargets(event.key, event.target as HTMLElement, elements, {
+      orientation: 'vertical',
+      rtl: false,
+      loop: true,
+      ends: true,
+    });
+    if (!targets) return;
     event.preventDefault();
-    target.focus({ preventScroll: true });
+    focusFirst(targets, { preventScroll: true });
   }
 
   // A focus with `preventScroll`, as the first focus of a popup, shows no item

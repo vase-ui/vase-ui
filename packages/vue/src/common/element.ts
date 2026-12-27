@@ -121,7 +121,7 @@ export function firstShown<T>(
  * Whether CSS hides `element` in `root`. Only the styles from `element` up to `root` count, so a
  * `root` that CSS hides hides no element.
  */
-export function isHiddenIn(element: Element, root: Element | null) {
+function isHiddenIn(element: Element, root: Element | null) {
   const styleOf = (node: Element) => ownerWindow(node).getComputedStyle(node);
   // An element inherits `visibility`, and not `display`.
   if (styleOf(element).visibility !== 'visible' && root && styleOf(root).visibility === 'visible') {

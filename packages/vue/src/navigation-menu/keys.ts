@@ -1,5 +1,5 @@
 import { inject, onScopeDispose, provide, type InjectionKey, type Ref } from 'vue';
-import { arrowKeyTarget } from '../common/arrowKeyTarget';
+import { focusFirst, keyTargets } from '../common/keys';
 import { ownerWindow } from '../common/owner';
 
 /** A `List` that is not nested, or a `Content`: the arrow keys move the focus between its items. */
@@ -34,33 +34,21 @@ export function useKeyGroup(options: { orientation: () => 'horizontal' | 'vertic
     const elements = items.map((item) => item()).filter((element) => !!element);
     if (!elements.includes(target)) return;
     const orientation = options.orientation();
-    const next =
-      orientation === 'both'
-        ? arrowKeyTarget(alongDocument(event.key), target, elements, {
-            orientation: 'vertical',
-            rtl: false,
-            loop: true,
-          })
-        : arrowKeyTarget(event.key, target, elements, {
-            orientation,
-            rtl:
-              ownerWindow(target).getComputedStyle(event.currentTarget as Element).direction ===
-              'rtl',
-            loop: false,
-          });
-    if (!next) return;
+    // In a content, the right and down keys go on, and the left and up keys go back.
+    const both = orientation === 'both';
+    const targets = keyTargets(event.key, target, elements, {
+      orientation,
+      rtl:
+        !both &&
+        ownerWindow(target).getComputedStyle(event.currentTarget as Element).direction === 'rtl',
+      loop: both,
+    });
+    if (!targets) return;
     event.stopPropagation();
-    if (next === target) return;
+    if (targets.length === 0) return;
     event.preventDefault();
-    next.focus();
+    focusFirst(targets);
   };
-}
-
-// In a content, the right and down keys go on, and the left and up keys go back.
-function alongDocument(key: string) {
-  if (key === 'ArrowRight' || key === 'ArrowDown') return 'ArrowDown';
-  if (key === 'ArrowLeft' || key === 'ArrowUp') return 'ArrowUp';
-  return key;
 }
 
 /** Adds the element of a trigger or a link to the nearest key group above it. */

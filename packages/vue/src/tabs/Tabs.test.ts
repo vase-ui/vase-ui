@@ -8,6 +8,7 @@ import TabsInPopups from '../../test/fixtures/TabsInPopups.vue';
 import TabsInTransition from '../../test/fixtures/TabsInTransition.vue';
 import TabsPartOutside from '../../test/fixtures/TabsPartOutside.vue';
 import TabsParts from '../../test/fixtures/TabsParts.vue';
+import TabsWithControls from '../../test/fixtures/TabsWithControls.vue';
 import { screen } from '../../test/queries';
 import { waitForLaterMillisecond } from '../../test/createRenderer';
 import { mount, mountError, settle } from '../../test/render';
@@ -869,6 +870,41 @@ describe('keys', () => {
     tab('a').focus();
     await press('{ArrowRight}');
     expect(focused()).toBe('c');
+  });
+
+  test('the arrows, Home and End pass an inert tab', async () => {
+    const { tab, focused } = await mountTabs({
+      root: { defaultValue: 'b' },
+      tabs: ['a', 'b', 'c', 'd', 'e'].map((key) => ({
+        key,
+        attrs: { inert: 'ace'.includes(key) },
+      })),
+    });
+    tab('b').focus();
+    const steps: (string | null)[] = [];
+    for (const key of ['{ArrowRight}', '{ArrowRight}', '{ArrowLeft}', '{Home}', '{End}']) {
+      await press(key);
+      steps.push(focused());
+    }
+    expect(steps).toEqual(['d', 'b', 'd', 'b', 'd']);
+  });
+
+  test('a text input in a tab keeps its keys', async () => {
+    mount(TabsWithControls);
+    await nextTick();
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Name' });
+    input.focus();
+    input.setSelectionRange(3, 3);
+    const carets: (number | null)[] = [];
+    for (const key of ['{ArrowLeft}', '{ArrowLeft}', '{ArrowRight}']) {
+      await press(key);
+      expect(document.activeElement).toBe(input);
+      carets.push(input.selectionStart);
+    }
+    expect(carets).toEqual([2, 1, 2]);
+    // The browsers of macOS and Linux move the caret in different ways at Home and End.
+    await press('{Home}', '{End}');
+    expect(document.activeElement).toBe(input);
   });
 
   test('a handled key reaches a keydown listener on the tab and on the list, and no ancestor', async () => {

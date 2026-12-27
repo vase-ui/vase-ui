@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
-import { arrowKeyTarget } from '../common/arrowKeyTarget';
 import { byDocumentOrder, firstShown, useElement, type ElementSlotProps } from '../common/element';
+import { focusFirst, keyTargets } from '../common/keys';
 import { ownerWindow } from '../common/owner';
 import { toolbarKey, type ToolbarItem } from './item';
 import type { ToolbarRootProps, ToolbarRootState } from './types';
@@ -104,31 +104,18 @@ function moveFocus(event: KeyboardEvent) {
   const target = event.target as HTMLElement;
   if (!root || !isItem(target) || hasModifier(event) || isComposing(event)) return false;
   if (!isDisabled(target) && keepsKey(target, event.key)) return false;
-  const candidates = sequence();
-  const options = {
+  const targets = keyTargets(event.key, target, sequence(), {
     orientation: props.orientation,
     rtl: ownerWindow(root).getComputedStyle(root).direction === 'rtl',
     loop: props.loopFocus,
-  };
-  const first = arrowKeyTarget(event.key, target, candidates, options);
-  if (!first) return false;
+  });
+  if (!targets) return false;
   // The key never reaches the control, also at an end of the toolbar.
   event.preventDefault();
   event.stopPropagation();
-  // The browser refuses the focus to an element that CSS hides or that is disabled, such as a
-  // button in a disabled fieldset. The next item then gets it. Each item gets one try: the focused
-  // element can be out of the sequence, and the loop then does not come back to it.
-  for (let next = first, tries = candidates.length; next !== target && tries > 0; tries -= 1) {
-    next.focus();
-    if ((next.getRootNode() as Document | ShadowRoot).activeElement === next) {
-      // Tab selects the text of an input, and `focus()` does not in Chromium and Firefox.
-      if (next instanceof ownerWindow(next).HTMLInputElement) next.select();
-      break;
-    }
-    const following: HTMLElement = arrowKeyTarget(event.key, next, candidates, options) ?? next;
-    if (following === next) break;
-    next = following;
-  }
+  const next = focusFirst(targets);
+  // Tab selects the text of an input, and `focus()` does not in Chromium and Firefox.
+  if (next instanceof ownerWindow(root).HTMLInputElement) next.select();
   return true;
 }
 
