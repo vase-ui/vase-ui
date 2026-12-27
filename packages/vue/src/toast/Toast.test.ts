@@ -275,13 +275,9 @@ describe('the API of each part', () => {
     expect(part('Root')).toHaveAttribute('role', 'group');
     expect(part('Root')).toHaveAttribute('aria-labelledby', part('Title').id);
     expect(part('Root')).toHaveAttribute('aria-describedby', part('Description').id);
-    // A collapsed stack takes Close out of the tab order.
-    for (const [name, tabindex] of [
-      ['Action', '0'],
-      ['Close', '-1'],
-    ] as const) {
+    for (const name of ['Action', 'Close'] as const) {
       expect(part(name), name).toHaveAttribute('role', 'button');
-      expect(part(name), name).toHaveAttribute('tabindex', tabindex);
+      expect(part(name), name).toHaveAttribute('tabindex', '0');
     }
     expect(part('Arrow')).toHaveAttribute('aria-hidden', 'true');
     expect(part('Positioner')).toHaveAttribute('data-side', 'top');
@@ -1531,30 +1527,52 @@ describe('the keys', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  test('VUE-232: while a toast of high priority has no tab stop, the viewport has one: Tab moves the focus to the first toast, Shift+Tab from after the viewport to the last, and F6 keeps it on the viewport', async () => {
-    const { manager } = await mountToasts({ inPlace: true });
-    await added(
+  /** Adds two toasts of high priority, each with an action. Gives their stops in the order of Tab. */
+  async function highPriorityStops(manager: Manager) {
+    await addedWithAction(
       manager,
-      { id: 'a', title: 'A', priority: 'high' },
-      { id: 'b', title: 'B', priority: 'high' },
+      { id: 'last', priority: 'high' },
+      { id: 'first', priority: 'high' },
     );
-    expect(viewport()).toHaveAttribute('tabindex', '0');
+    return ['first', 'last'].flatMap((id) => [
+      toastRoot(id)!,
+      ...toastRoot(id)!.querySelectorAll('button'),
+    ]);
+  }
+
+  test('Tab goes through each toast of high priority, its Action and its Close, and Shift+Tab goes back; the stack is expanded while the focus is in it', async () => {
+    const { manager } = await mountToasts({ inPlace: true });
+    const stops = await highPriorityStops(manager);
+    expect(stops).toHaveLength(6);
+    const walk = async (key: string, targets: Element[]) => {
+      for (const target of targets) {
+        await userEvent.keyboard(key);
+        expect(document.activeElement).toBe(target);
+        expect(target.matches(':focus-visible')).toBe(true);
+        await nextTick();
+        expect(viewport().hasAttribute('data-expanded')).toBe(
+          stops.includes(target as HTMLElement),
+        );
+      }
+    };
     byId('toast-before').focus();
-    await userEvent.keyboard('{Tab}');
-    expect(document.activeElement).toBe(toastRoot('b'));
-    expect(toastRoot('b')!.matches(':focus-visible')).toBe(true);
-    await waitFor(() => expect(viewport()).toHaveAttribute('tabindex', '-1'));
-    byId('toast-after').focus();
-    await waitFor(() => expect(viewport()).toHaveAttribute('tabindex', '0'));
-    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-    expect(document.activeElement).toBe(toastRoot('a'));
-    byId('toast-before').focus();
-    await waitFor(() => expect(viewport()).toHaveAttribute('tabindex', '0'));
-    await pressF6();
-    expect(document.activeElement).toBe(viewport());
+    await walk('{Tab}', [...stops, byId('toast-after')]);
+    await walk('{Shift>}{Tab}{/Shift}', [...stops.toReversed(), byId('toast-before')]);
   });
 
-  test('a press on the viewport gives the focus to it and to no toast of high priority; Shift+Tab from a pressed toast stops on the viewport', async () => {
+  test('after F6 and a focus outside the viewport, Shift+Tab goes to the last control of the last toast, and Tab to the first toast', async () => {
+    const { manager } = await mountToasts({ inPlace: true });
+    const stops = await highPriorityStops(manager);
+    await focusViewport();
+    byId('toast-after').focus();
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(document.activeElement).toBe(stops.at(-1));
+    byId('toast-before').focus();
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(stops[0]);
+  });
+
+  test('a press on the viewport gives the focus to it and to no toast of high priority; Shift+Tab from a pressed first toast leaves the viewport', async () => {
     // A press on a child of the root would start Shift+Tab from the child in WebKit.
     style('[data-testid="viewport"], [data-id] { padding: 40px }');
     const { manager } = await mountToasts({ inPlace: true });
@@ -1565,10 +1583,10 @@ describe('the keys', () => {
     await userEvent.click(toastRoot('b')!, { position: { x: 5, y: 5 } });
     expect(document.activeElement).toBe(toastRoot('b'));
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-    expect(document.activeElement).toBe(viewport());
+    expect(document.activeElement).toBe(byId('toast-before'));
   });
 
-  test('VUE-232: Tab after a press on a toast of high priority reaches its Action and its Close', async () => {
+  test('Tab after a press on a toast of high priority reaches its Action and its Close', async () => {
     style('[data-id] { padding: 40px }');
     const { manager } = await mountToasts({ inPlace: true });
     await added(manager, {
@@ -1589,24 +1607,17 @@ describe('the keys', () => {
     expect(document.activeElement).toBe(close);
   });
 
-  test('VUE-232: after F6, a focus of the viewport that comes from no element, as at the return of the window focus, stays on the viewport', async () => {
-    const { manager } = await mountToasts();
-    await added(manager, { id: 'a', title: 'A', priority: 'high' });
-    byId('toast-before').focus();
-    await pressF6();
-    expect(document.activeElement).toBe(viewport());
-    viewport().blur();
-    await waitFor(() => expect(viewport()).toHaveAttribute('tabindex', '0'));
-    viewport().focus();
-    expect(document.activeElement).toBe(viewport());
-    expect(viewport().matches(':focus-visible')).toBe(true);
-  });
-
-  describe('a focus of the viewport from no element', () => {
+  describe('Tab and Shift+Tab into the viewport from no element of the page', () => {
     const high = [
       { id: 'last', title: 'Last', priority: 'high' },
       { id: 'first', title: 'First', priority: 'high' },
     ] as const;
+
+    const firstToast = { reached: 'first toast', selector: '[data-id="first"]' };
+    const lastControl = {
+      reached: 'last control of the last toast',
+      selector: '[data-id="last"] button',
+    };
 
     const press = (key: 'Tab' | 'Shift+Tab') =>
       userEvent.keyboard(key === 'Tab' ? '{Tab}' : '{Shift>}{Tab}{/Shift}');
@@ -1648,48 +1659,24 @@ describe('the keys', () => {
     }
 
     test.each([
-      { key: 'Shift+Tab', button: 'before', reached: 'last' },
-      { key: 'Tab', button: 'after', reached: 'first' },
+      { key: 'Shift+Tab', button: 'before', page: 'a page', ...lastControl },
+      { key: 'Tab', button: 'after', page: 'a page', ...firstToast },
+      { key: 'Shift+Tab', button: null, page: 'a page with no other tab stop', ...lastControl },
+      { key: 'Tab', button: null, page: 'a page with no other tab stop', ...firstToast },
     ] as const)(
-      '$key from outside the page to the viewport moves the focus to the $reached toast',
-      async ({ key, button, reached }) => {
+      '$key from outside $page moves the focus to the $reached',
+      async ({ key, button, selector }) => {
         const { region, active } = await enterPage(key, button);
-        expect(active).toBe(region.querySelector(`[data-id="${reached}"]`));
+        expect(active).toBe(region.querySelector(selector));
       },
     );
-
-    test.each(['Shift+Tab', 'Tab'] as const)(
-      '%s from outside a page with no other tab stop keeps the focus on the viewport',
-      async (key) => {
-        const { region, active } = await enterPage(key, null);
-        expect(active).toBe(region);
-      },
-    );
-
-    test('the focus that the window gets back stays on the viewport', async () => {
-      const { manager } = await mountToasts({ inPlace: true });
-      await added(manager, ...high);
-      byId('toast-after').remove();
-      byId('toast-before').focus();
-      await userEvent.keyboard('{Tab}');
-      viewport().focus();
-      expect(viewport().matches(':focus-visible')).toBe(true);
-      // Chromium and Firefox send these events, and the viewport stays the active element
-      // (test/measurements/tooltip.test.ts).
-      viewport().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-      window.dispatchEvent(new FocusEvent('blur'));
-      await waitFor(() => expect(viewport()).toHaveAttribute('tabindex', '0'));
-      window.dispatchEvent(new FocusEvent('focus'));
-      viewport().dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-      expect(document.activeElement).toBe(viewport());
-    });
 
     test.each([
-      { key: 'Shift+Tab', place: 'after', reached: 'last' },
-      { key: 'Tab', place: 'before', reached: 'first' },
+      { key: 'Shift+Tab', place: 'after', ...lastControl },
+      { key: 'Tab', place: 'before', ...firstToast },
     ] as const)(
-      '$key from a frame $place the viewport moves the focus to the $reached toast',
-      async ({ key, place, reached }) => {
+      '$key from a frame $place the viewport moves the focus to the $reached',
+      async ({ key, place, selector }) => {
         const { manager } = await mountToasts({ inPlace: true });
         await added(manager, ...high);
         const frame = document.createElement('iframe');
@@ -1702,16 +1689,16 @@ describe('the keys', () => {
         // Firefox gives the frame as the active element one task after the `blur` of the window.
         await wait(0);
         await press(key);
-        expect(document.activeElement).toBe(toastRoot(reached));
+        expect(document.activeElement).toBe(viewport().querySelector(selector));
       },
     );
 
     test.each([
-      { key: 'Shift+Tab', place: 'after', reached: 'last' },
-      { key: 'Tab', place: 'before', reached: 'first' },
+      { key: 'Shift+Tab', place: 'after', ...lastControl },
+      { key: 'Tab', place: 'before', ...firstToast },
     ] as const)(
-      '$key after a press on plain text $place the viewport moves the focus to the $reached toast',
-      async ({ key, place, reached }) => {
+      '$key after a press on plain text $place the viewport moves the focus to the $reached',
+      async ({ key, place, selector }) => {
         const { manager } = await mountToasts({ inPlace: true });
         await added(manager, ...high);
         const text = document.createElement('p');
@@ -1720,7 +1707,7 @@ describe('the keys', () => {
         await userEvent.click(text);
         expect(document.activeElement).toBe(document.body);
         await press(key);
-        expect(document.activeElement).toBe(toastRoot(reached));
+        expect(document.activeElement).toBe(viewport().querySelector(selector));
       },
     );
   });
@@ -1973,7 +1960,7 @@ describe('the keys', () => {
     });
 
     test.each([
-      { name: 'Shift+Tab', enter: () => userEvent.keyboard('{Shift>}{Tab}{/Shift}') },
+      { name: 'Shift+Tab', enter: () => userEvent.keyboard('{Shift>}{Tab}{Tab}{/Shift}') },
       {
         name: 'a press on the root',
         enter: async () => {
@@ -2043,7 +2030,7 @@ describe('the keys', () => {
       origin.disabled = false;
       await addedWithAction(manager, { id: 'b' });
       byId('toast-after').focus();
-      await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+      await userEvent.keyboard('{Shift>}{Tab}{Tab}{/Shift}');
       expect(document.activeElement).toHaveTextContent('Undo');
       await userEvent.keyboard('{Enter}');
       expect(manager.toasts.value).toEqual([]);
@@ -2132,7 +2119,6 @@ describe('the keys', () => {
     test('gives the focus back to the element that had it before Tab to a toast of high priority', async () => {
       const { manager } = await mountToasts({ inPlace: true });
       await addedWithAction(manager, { id: 'a', priority: 'high' });
-      expect(viewport()).toHaveAttribute('tabindex', '0');
       byId('toast-before').focus();
       await userEvent.keyboard('{Tab}');
       expect(document.activeElement).toBe(toastRoot('a'));
@@ -3034,7 +3020,7 @@ describe('the names and the announcements', () => {
     origin.focus();
     await nextTick();
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-    expect(shadow.activeElement).toBe(shadow.querySelector('[data-id="last"]'));
+    expect(shadow.activeElement).toBe(shadow.querySelector('[data-id="last"] button'));
   });
 
   test.each(['another host', 'an ancestor', 'the same host by element'])(
@@ -3065,23 +3051,6 @@ describe('the names and the announcements', () => {
       expect(manager.toasts.value).toHaveLength(0);
     },
   );
-
-  test('a portal move just after the focus of the window keeps the focus on the viewport', async () => {
-    const from = portalHost();
-    // The hosts come before the inputs, so the viewport is the first tab stop after the move too.
-    const to = portalHost();
-    const portal = reactive({ to: from });
-    const { manager } = await mountToasts({ portal });
-    await added(manager, { id: 'file', title: 'Ready', priority: 'high' });
-    byId('toast-before').focus();
-    window.dispatchEvent(new FocusEvent('focus'));
-    window.dispatchEvent(f6Event());
-    expect(document.activeElement).toBe(viewport());
-    portal.to = to;
-    await flushMicrotasks();
-    expect(viewport().parentElement).toBe(to);
-    expect(document.activeElement).toBe(viewport());
-  });
 
   test('a portal move waits for the destination to connect before it restores focus and announces', async () => {
     const host = portalHost();
@@ -3805,7 +3774,9 @@ describe('the names and the announcements', () => {
       byId('toast-after').focus();
       // WebKit on macOS needs Option to include links in the tab order.
       await userEvent.keyboard(
-        server.browser === 'webkit' ? '{Alt>}{Shift>}{Tab}{/Shift}{/Alt}' : '{Shift>}{Tab}{/Shift}',
+        server.browser === 'webkit'
+          ? '{Alt>}{Shift>}{Tab}{Tab}{/Shift}{/Alt}'
+          : '{Shift>}{Tab}{Tab}{/Shift}',
       );
       expect(document.activeElement).toBe(link);
       expect(document.querySelectorAll('a')).toHaveLength(1);
@@ -3902,7 +3873,7 @@ describe('the names and the announcements', () => {
     );
   });
 
-  test('a high priority group stays readable outside the tab order and its alert is beside the viewport', async () => {
+  test('a high priority group and its controls stay readable and in the tab order, and its alert is beside the viewport', async () => {
     const { manager } = await mountToasts();
     await added(manager, {
       id: 'a',
@@ -3915,7 +3886,7 @@ describe('the names and the announcements', () => {
     const [action, close] = root.querySelectorAll('button');
     expect(root).toHaveAttribute('role', 'group');
     expect(root).not.toHaveAttribute('aria-hidden');
-    for (const element of [root, action, close]) expect(element).toHaveAttribute('tabindex', '-1');
+    for (const element of [root, action, close]) expect(element!.tabIndex).toBe(0);
     await waitFor(() => expect(document.querySelector('[role="alert"]')).not.toBe(null));
     const alert = document.querySelector('[role="alert"]')!;
     expect(alert.parentElement).toBe(viewport().parentElement);
@@ -3924,11 +3895,8 @@ describe('the names and the announcements', () => {
     byId('toast-before').focus();
     await pressF6();
     await userEvent.keyboard('{Tab}');
-    await waitFor(() => expect(root).not.toHaveAttribute('aria-hidden'));
-    expect(root).toHaveAttribute('tabindex', '0');
-    expect(action).not.toHaveAttribute('tabindex');
-    expect(close).not.toHaveAttribute('tabindex');
-    expect(document.querySelector('[role="alert"]')).toBe(null);
+    await waitFor(() => expect(document.querySelector('[role="alert"]')).toBe(null));
+    expect(root).not.toHaveAttribute('aria-hidden');
   });
 
   test('a close of a toast of high priority removes its alert', async () => {
@@ -4127,7 +4095,7 @@ describe('the names and the announcements', () => {
 
     async function leaveViewport() {
       byId('toast-after').focus();
-      await waitFor(() => expect(viewport()).toHaveAttribute('tabindex', '0'));
+      await nextTick();
     }
 
     test('a focus that comes into the viewport and goes out again announces no open toast again, each time', async () => {
@@ -4182,8 +4150,8 @@ describe('the names and the announcements', () => {
       const root = toastRoot(id)!;
       await userEvent.click(root, { position: { x: 5, y: 5 } });
       expect(document.activeElement).toBe(root);
-      await waitFor(() => expect(root).not.toHaveAttribute('aria-hidden'));
-      expect(viewport()).toHaveAttribute('tabindex', '0');
+      expect(root.matches(':focus-visible')).toBe(false);
+      expect(root).not.toHaveAttribute('aria-hidden');
     }
 
     test.each([
@@ -4342,23 +4310,19 @@ describe('the names and the announcements', () => {
     });
   });
 
-  test('Close stays readable with no tab stop while the stack is collapsed and the focus is not in its toast; Tab reaches it from its toast', async () => {
-    const { manager } = await mountToasts();
-    await added(manager, { id: 'a', title: 'A' });
+  test('in a collapsed stack, Close is readable and in the tab order; the focus of the keyboard on it expands the stack', async () => {
+    const { manager } = await mountToasts({ inPlace: true });
+    await added(manager, { id: 'a', title: 'A' }, { id: 'b', title: 'B' });
     const close = toastRoot('a')!.querySelector('button')!;
+    expect(viewport()).not.toHaveAttribute('data-expanded');
     expect(close).not.toHaveAttribute('aria-hidden');
-    expect(close).toHaveAttribute('tabindex', '-1');
-    close.focus();
-    await nextTick();
-    expect(close).not.toHaveAttribute('aria-hidden');
-    expect(close).not.toHaveAttribute('tabindex');
     byId('toast-after').focus();
-    await waitFor(() => expect(close).toHaveAttribute('tabindex', '-1'));
-    await userEvent.keyboard('{Tab}{Tab}');
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     expect(document.activeElement).toBe(close);
+    await waitFor(() => expect(viewport()).toHaveAttribute('data-expanded'));
   });
 
-  test('VUE-232: a press in a toast of a collapsed stack gives its Close a tab stop, so Tab reaches it', async () => {
+  test('Tab after a press in a toast of a collapsed stack reaches its Close', async () => {
     style('[data-id] { padding: 40px }');
     const { manager } = await mountToasts();
     await added(manager, { id: 'a', title: 'A' });
@@ -4369,7 +4333,6 @@ describe('the names and the announcements', () => {
     await userEvent.hover(byId('toast-before'));
     await waitFor(() => expect(viewport()).not.toHaveAttribute('data-expanded'));
     expect(close).not.toHaveAttribute('aria-hidden');
-    expect(close).not.toHaveAttribute('tabindex');
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(close);
   });

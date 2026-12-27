@@ -7,7 +7,7 @@ import { useIsHydrated } from '../common/hydration';
 import { activeElement, contains } from '../common/shadowDom';
 import { tabbables } from '../common/tabbable';
 import { sentinel } from '../common/visuallyHidden';
-import { isComposing, shadowRootsOf } from '../popup/layer';
+import { isComposing } from '../popup/layer';
 import { injectToastProvider, toastPortalKey, useToastRegion } from './provider';
 import type { ToastViewportProps, ToastViewportState } from './types';
 
@@ -35,10 +35,6 @@ let entry: Element | null = null;
  * focus does not come into the viewport from outside.
  */
 let activeAtWindowBlur: Element | null = null;
-/** The `timeStamp` of the last `focus` event of the window, until the viewport gets a focus. */
-let windowFocusTime = -Infinity;
-/** The Tab key that the page got in this task. */
-let tabKey: KeyboardEvent | null = null;
 
 /** Gives `true` when the focus is outside the viewport. The viewport then has no origin. */
 function hasLeft(viewport: HTMLElement) {
@@ -131,12 +127,6 @@ watch(
   },
 );
 
-// One tab stop leads to the stack while a toast of high priority has no tab stop of its own.
-const tabStop = computed(
-  () => !provider.focused && provider.toasts.some((toast) => toast.priority === 'high'),
-);
-/** F6 moves the focus to the viewport, and the focus stays there. */
-let focusByF6 = false;
 let keyboardFocus: { target: Element; id: string } | null = null;
 
 function canKeepFocus(target: Element) {
@@ -163,42 +153,6 @@ onBeforeUnmount(() => {
   if (!provider.returnFocusFromToasts(viewport)) returnFocus();
 });
 
-/**
- * The toast that a focus of the viewport from outside goes on to: the first one for Tab, and the
- * last one for Shift+Tab. Gives `null` when the focus stays, such as for a call of `focus()` with no
- * element focused before it.
- */
-function edgeFor(event: FocusEvent, viewport: HTMLElement) {
-  // A focus from outside the page follows the `focus` of the window, with no related target and no
-  // key in the page (test/measurements/toast.test.ts). Chromium sends the two to the page in two
-  // messages (`SetFocus` and `SetInitialFocus`), so the second one can come some tasks later.
-  const fromOutsidePage =
-    viewport !== activeAtWindowBlur && event.timeStamp - windowFocusTime < 100;
-  // The focus of a frame of the page comes back in the same way.
-  const frame =
-    fromOutsidePage && activeAtWindowBlur?.localName === 'iframe' ? activeAtWindowBlur : null;
-  const from = (event.relatedTarget as Element | null) ?? frame;
-  if (from) {
-    if (contains(viewport, from)) return null;
-    let start: Element = viewport;
-    for (const shadow of shadowRootsOf(viewport)) {
-      if (shadow === from.getRootNode()) break;
-      start = shadow.host;
-    }
-    const fromAfter = start.compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING;
-    return fromAfter ? 'last' : 'first';
-  }
-  // The page gets the key when no element has the focus, such as after a press on plain text.
-  if (tabKey) return tabKey.shiftKey ? 'last' : 'first';
-  if (!fromOutsidePage) return null;
-  // Tab enters the page at its first tab stop, and Shift+Tab at its last one.
-  const stops = tabbables(viewport.ownerDocument.body);
-  const isFirst = stops[0] === viewport;
-  const isLast = stops.at(-1) === viewport;
-  if (isFirst === isLast) return null;
-  return isFirst ? 'first' : 'last';
-}
-
 function onFocusin(event: FocusEvent) {
   const target = event.target as Element;
   const viewport = element.value;
@@ -210,12 +164,7 @@ function onFocusin(event: FocusEvent) {
   if (!provider.toasts.length || !target.matches(':focus-visible')) return;
   const toast = provider.toasts.find(({ id }) => contains(provider.rootElement(id), target));
   if (toast) keyboardFocus = { target, id: toast.id };
-  const edge = target === viewport && tabStop.value && !focusByF6 ? edgeFor(event, viewport) : null;
-  // A later focus, such as the one that a move of the portal restores, comes from the page.
-  windowFocusTime = -Infinity;
   provider.setInteraction({ focus: true });
-  // The toast then matches `:focus-visible` (test/measurements/toast.test.ts).
-  if (edge) focusToast(edge);
 }
 
 function onFocusout(event: FocusEvent) {
@@ -269,8 +218,7 @@ watch(
         provider.setInteraction({ windowFocused: true });
       });
     };
-    const onFocus = (event: FocusEvent) => {
-      windowFocusTime = event.timeStamp;
+    const onFocus = () => {
       clearTimeout(check);
       provider.setInteraction({ windowFocused: true });
     };
@@ -311,19 +259,12 @@ watch(
     const win = doc.defaultView;
     if (!win) return;
     const onWindowKeydown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      if (event.key === 'Tab') {
-        tabKey = event;
-        setTimeout(() => (tabKey = null));
-      }
-      if (event.key !== 'F6') return;
+      if (event.defaultPrevented || event.key !== 'F6') return;
       // A focus listener of the developer can close the toasts.
       const active = activeElement(doc);
       origin.value = active && { element: active, event };
       // The viewport then matches `:focus-visible` (test/measurements/toast.test.ts).
-      focusByF6 = true;
       viewport.focus({ preventScroll: true });
-      focusByF6 = false;
       event.preventDefault();
     };
     // A touch device sends `mouseleave` only at the next tap on another element
@@ -361,27 +302,28 @@ watch(
 const sentinels = computed(() => mounted.value && !!origin.value && provider.toasts.length > 0);
 
 /**
- * Moves the focus to the first or the last toast that is not inert. Gives `false` when no toast can
- * take it.
+ * Moves the focus to the first or the last tab stop of the toasts that are not inert. Gives `false`
+ * when no toast can take it.
  */
-function focusToast(edge: 'first' | 'last') {
-  const roots = provider.toasts
-    .map((toast) => provider.rootElement(toast.id))
-    .filter((root) => root && !root.inert);
-  const root = edge === 'first' ? roots[0] : roots.at(-1);
-  root?.focus();
-  return !!root;
+function focusToasts(edge: 'first' | 'last') {
+  const stops = provider.toasts.flatMap((toast) => {
+    const root = provider.rootElement(toast.id);
+    return root && !root.inert ? [root, ...tabbables(root)] : [];
+  });
+  const stop = edge === 'first' ? stops[0] : stops.at(-1);
+  stop?.focus();
+  return !!stop;
 }
 
 /**
  * A sentinel that gets the focus from a toast returns it to the origin. From another place, it
- * sends the focus to the first or the last toast that is not inert.
+ * sends the focus to the first or the last tab stop of the toasts.
  */
 function onSentinelFocus(edge: 'first' | 'last', event: FocusEvent) {
   const viewport = element.value;
   const related = event.relatedTarget as Element | null;
   const fromToast = !!related && related !== viewport && contains(viewport, related);
-  if (fromToast || !focusToast(edge)) returnFocus();
+  if (fromToast || !focusToasts(edge)) returnFocus();
 }
 
 const state = computed<ToastViewportState>(() => ({ expanded: provider.expanded }));
@@ -391,7 +333,7 @@ function elementProps() {
   return mergeProps(
     {
       role: 'region',
-      tabindex: tabStop.value ? 0 : -1,
+      tabindex: -1,
       'data-expanded': state.value.expanded ? '' : undefined,
       style: { '--toast-frontmost-height': height ? `${height}px` : undefined },
       onMouseenter: enter,

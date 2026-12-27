@@ -20,6 +20,8 @@ function change() {
     <Toast.Root v-for="toast in toasts" :key="toast.id" :toast="toast">
       <Toast.Title />
       <Toast.Description />
+      <Toast.Action>Retry</Toast.Action>
+      <Toast.Close>Dismiss</Toast.Close>
     </Toast.Root>
   </Toast.Viewport>
   <button type="button" @click="change">Change message</button>

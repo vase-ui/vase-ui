@@ -63,7 +63,7 @@ for (const priority of ['high', 'low']) {
         });
         await expect.soft(viewport).not.toHaveAttribute('data-visited');
         expect.soft(heard).toContain('file status');
-        once(heard, original);
+        once(heard, [...original, 'retry', 'dismiss']);
         expect.soft(heard).toContain('change message');
       }
 
@@ -88,8 +88,14 @@ for (const priority of ['high', 'low']) {
         });
         await test.step(`B-out. Leave with ${exit}`, async () => {
           if (exit === 'Tab') {
-            await speech('Tab to toast', () => nvda.press('Tab'));
-            await expect(viewport.locator(':focus')).toHaveCount(1);
+            for (const stop of [
+              viewport.getByRole('group'),
+              viewport.getByRole('button', { name: 'Retry' }),
+              viewport.getByRole('button', { name: 'Dismiss' }),
+            ]) {
+              await speech('Tab in the toast', () => nvda.press('Tab'));
+              await expect(stop).toBeFocused();
+            }
           }
           const heard = await speech(`B-out (${exit})`, () => nvda.press(exit));
           await expect(add).toBeFocused();

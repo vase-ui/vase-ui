@@ -6,6 +6,6 @@
     "https://github.com/mui/base-ui/blob/315eba7a3d8a0a53d47fe7b902cb75daa21f6814/packages/react/src/toast/useToastManager.test.tsx#L2069-L2109",
     "https://github.com/mui/base-ui/blob/315eba7a3d8a0a53d47fe7b902cb75daa21f6814/packages/react/src/toast/viewport/ToastViewport.test.tsx#L1660-L1665"
   ],
-  "behavior": "The toast group and its controls stay in the accessibility tree. A high-priority toast, `Toast.Action` and `Toast.Close` have no tab stop until keyboard focus enters the viewport or a press focuses the toast. The viewport takes the tab stop. Tab enters the first toast. Shift+Tab from after the viewport enters the last toast. In a collapsed stack, `Toast.Close` has no tab stop until its toast has focus. Base UI sets `aria-hidden` on the high-priority root and keeps its tab stop.",
+  "behavior": "The toast group and its controls stay in the accessibility tree, in a collapsed stack too, so no element with a tab stop is under `aria-hidden` and a screen reader reads an open toast in browse mode. Base UI sets `aria-hidden` on the high-priority root and keeps its tab stop.",
   "dueWith": "packages/react/src/toast/root/ToastRoot.tsx"
 }

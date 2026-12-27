@@ -446,7 +446,7 @@ The toast needs text, a root and a viewport by the end of that update. If the ro
 
 A slot can hide a manager edit that still triggers a message at first mount. A timeout change at remount can announce an edit that expired without a root.
 
-A high-priority toast, its `<Toast.Action>` and its `<Toast.Close>` have no tab stop until keyboard focus enters the viewport or a press focuses the toast. The viewport has the tab stop. <kbd>Tab</kbd> enters the first toast. <kbd>Shift</kbd>+<kbd>Tab</kbd> from after the viewport enters the last toast. Other controls keep their own tab stops.
+Each toast that is not `inert`, and each control in it, has its own tab stop, for low and high priority, also while the stack is collapsed. <kbd>Tab</kbd> enters the viewport at the first toast. <kbd>Shift</kbd>+<kbd>Tab</kbd> from after the viewport enters at the last control of the last toast. The keyboard focus expands the stack.
 
 `<Toast.Title>` gives the toast its accessible name, and `<Toast.Description>` gives its description. A toast with no title gets its name from `<Toast.Description>`. To give such a toast another name, set `aria-label` on `<Toast.Root>`. A toast with no title and no description needs that `aria-label`.
 
