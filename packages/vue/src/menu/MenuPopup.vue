@@ -2,7 +2,7 @@
 import { computed, mergeProps, provide, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
-import { withGivenName } from '../common/name';
+import { withGivenLabels } from '../common/name';
 import { layersAbove } from '../popup/layer';
 import { closedAttributes, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
@@ -101,7 +101,7 @@ function elementProps() {
         ? (event: PointerEvent) => menu.filter?.takePointer(event)
         : undefined,
     },
-    withGivenName(attrs),
+    withGivenLabels(attrs),
   );
 }
 

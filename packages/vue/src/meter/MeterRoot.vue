@@ -3,7 +3,7 @@ import { computed, mergeProps, provide, useAttrs, useId } from 'vue';
 import { clamp } from '../common/clamp';
 import { useElement } from '../common/element';
 import { getNumberFormat } from '../common/formatNumber';
-import { withGivenName } from '../common/name';
+import { withGivenLabels } from '../common/name';
 import { useRootLabel } from '../common/rootLabel';
 import { visuallyHidden } from '../common/visuallyHidden';
 import { useLocale } from '../locale-provider/part';
@@ -71,7 +71,7 @@ function elementProps() {
         : formattedValue.value,
       'aria-labelledby': labelledBy(),
     },
-    withGivenName(attrs),
+    withGivenLabels(attrs),
   );
 }
 </script>

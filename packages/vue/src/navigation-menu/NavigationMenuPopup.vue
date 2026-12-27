@@ -11,7 +11,7 @@ import {
   watch,
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { withGivenName } from '../common/name';
+import { withGivenLabels } from '../common/name';
 import { closedAttributes, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge, usePopupSizes } from '../popup/viewport';
@@ -100,7 +100,7 @@ function elementProps() {
       ...closedAttributes(popup),
       style: sizeVariables('popup', sizes.popup.value),
     },
-    withGivenName(attrs),
+    withGivenLabels(attrs),
   );
 }
 

@@ -14,7 +14,7 @@ import {
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useIsHydrated } from '../common/hydration';
 import { givenId } from '../common/id';
-import { withGivenName } from '../common/name';
+import { withGivenLabels } from '../common/name';
 import { useInDisabledFieldset } from '../fieldset/part';
 
 export interface FieldState {
@@ -168,7 +168,7 @@ export function givenAttributes(
   attrs: Record<string, unknown>,
   field: Pick<FieldForControl, 'describedBy'> | null,
 ) {
-  const given = withGivenName(attrs);
+  const given = withGivenLabels(attrs);
   const describedBy = given['aria-describedby'];
   if (!field || describedBy === null) return given;
   // Each id one time. Chromium reads the text of an id again for each time that the list names it

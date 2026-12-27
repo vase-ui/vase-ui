@@ -2,7 +2,7 @@
 import { computed, inject, mergeProps, provide, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { firstId } from '../common/id';
-import { withGivenName } from '../common/name';
+import { withGivenLabels } from '../common/name';
 import { useRootLabel } from '../common/rootLabel';
 import { fieldsetKey, useInDisabledFieldset } from './part';
 import { legendKey } from './root';
@@ -58,7 +58,7 @@ function elementProps() {
       'data-disabled': !isFieldset.value && state.value.disabled ? '' : undefined,
       'aria-labelledby': labelledBy(),
     },
-    withGivenName(attrs),
+    withGivenLabels(attrs),
   );
 }
 </script>

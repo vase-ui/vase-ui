@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { withGivenName } from '../common/name';
+import { withGivenLabels } from '../common/name';
 import { useGroupLabel } from '../common/registry';
 import { selectGroupKey } from './root';
 import type { SelectGroupProps, SelectGroupState } from './types';
@@ -20,7 +20,7 @@ const state: SelectGroupState = {};
 const labelId = useGroupLabel(selectGroupKey);
 
 function elementProps() {
-  return mergeProps({ role: 'group', 'aria-labelledby': labelId.value }, withGivenName(attrs));
+  return mergeProps({ role: 'group', 'aria-labelledby': labelId.value }, withGivenLabels(attrs));
 }
 
 defineExpose({ element });

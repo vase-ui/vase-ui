@@ -16,8 +16,9 @@ import { Select } from '../../src/select';
 import { Tabs } from '../../src/tabs';
 import { TimeClock } from '../../src/time-clock';
 import { TimePicker } from '../../src/time-picker';
+import { Toast } from '../../src/toast';
 
-// Each part that names itself, in the smallest tree that gives it its name. The part `part` has
+// Each part that names or describes itself, in the smallest tree that gives it both. The part `part` has
 // the attributes `given` and `data-named`.
 const props = defineProps({
   part: { type: String, required: true },
@@ -31,6 +32,7 @@ const calendarView = () =>
     : /^Calendar\.Month(Grid|Cell)$/.test(props.part)
       ? 'month'
       : 'day';
+const toast = { id: 'a' };
 </script>
 
 <template>
@@ -112,13 +114,19 @@ const calendarView = () =>
   </DateField.Root>
   <Dialog.Root v-else-if="isIn('Dialog')" default-open :modal="false">
     <Dialog.Portal>
-      <Dialog.Popup v-bind="of('Dialog.Popup')"><Dialog.Title>Title</Dialog.Title></Dialog.Popup>
+      <Dialog.Popup v-bind="of('Dialog.Popup')"
+        ><Dialog.Title>Title</Dialog.Title
+        ><Dialog.Description>Text</Dialog.Description></Dialog.Popup
+      >
     </Dialog.Portal>
   </Dialog.Root>
   <Drawer.Root v-else-if="isIn('Drawer')" default-open :modal="false">
     <Drawer.Portal>
       <Drawer.Viewport>
-        <Drawer.Popup v-bind="of('Drawer.Popup')"><Drawer.Title>Title</Drawer.Title></Drawer.Popup>
+        <Drawer.Popup v-bind="of('Drawer.Popup')"
+          ><Drawer.Title>Title</Drawer.Title
+          ><Drawer.Description>Text</Drawer.Description></Drawer.Popup
+        >
       </Drawer.Viewport>
     </Drawer.Portal>
   </Drawer.Root>
@@ -170,7 +178,7 @@ const calendarView = () =>
     <Popover.Portal>
       <Popover.Positioner>
         <Popover.Popup v-bind="of('Popover.Popup')">
-          <Popover.Title>Title</Popover.Title>
+          <Popover.Title>Title</Popover.Title><Popover.Description>Text</Popover.Description>
         </Popover.Popup>
       </Popover.Positioner>
     </Popover.Portal>
@@ -199,6 +207,14 @@ const calendarView = () =>
     <TimeClock.ViewTrigger view="hour" v-bind="of('TimeClock.ViewTrigger')" />
     <TimeClock.Face v-bind="of('TimeClock.Face')" />
   </TimeClock.Root>
+  <Toast.Provider v-else-if="isIn('Toast')">
+    <Toast.Viewport aria-label="Notifications">
+      <Toast.Root :toast="toast" v-bind="of(part)">
+        <Toast.Title v-if="part === 'Toast.Root'">Title</Toast.Title>
+        <Toast.Description>Text</Toast.Description>
+      </Toast.Root>
+    </Toast.Viewport>
+  </Toast.Provider>
   <TimePicker.Root v-else default-open locale="en-US">
     <TimePicker.Trigger>Trigger</TimePicker.Trigger>
     <Popover.Portal>
