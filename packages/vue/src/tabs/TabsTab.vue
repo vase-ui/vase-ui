@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="Value = any">
-import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
+import { computed, onScopeDispose, useAttrs } from 'vue';
+import { useButton } from '../common/button';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { useElementId } from '../common/id';
@@ -45,24 +46,27 @@ const tab: RootTab = {
   },
 };
 onScopeDispose(root.addTab(tab));
+const button = useButton({
+  element,
+  disabled: () => props.disabled,
+  focusableWhenDisabled: () => true,
+  type: 'button',
+  tag: asTag,
+});
 
 defineExpose({ element });
 
 function elementProps() {
-  const button = (element.value?.localName ?? asTag() ?? 'button') === 'button';
-  return mergeProps(
+  return button.mergeAttributes(
     {
       role: 'tab',
-      type: button ? 'button' : undefined,
       id: ids.ownId,
       'aria-selected': active.value ? 'true' : 'false',
       'aria-controls': root.panelId(props.value),
-      // A disabled tab keeps the focus, so it has no `disabled` attribute.
-      'aria-disabled': props.disabled ? 'true' : undefined,
       tabindex: list.tabStop === tab ? 0 : -1,
       ...rootStateAttributes(root.state),
       onClick,
-      onKeydown,
+      onKeydown: (event: KeyboardEvent) => list.onKeydown(event, tab),
       onFocus: () => list.onFocus(tab),
       onBlur: () => list.onBlur(),
     },
@@ -70,31 +74,11 @@ function elementProps() {
   );
 }
 
-// The listener runs before the listeners of the developer. HTML gives a disabled control no click.
-// So no listener of the developer on the tab runs, and the click does not bubble to an ancestor.
 function onClick(event: MouseEvent) {
-  if (props.disabled) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    return;
-  }
   // A click from a script or from an assistive technology moves no focus. The tabs example of the
   // Authoring Practices gives the tab the focus, so the arrow keys continue from it.
   element.value?.focus();
   root.select(props.value, event);
-}
-
-function onKeydown(event: KeyboardEvent) {
-  list.onKeydown(event, tab);
-  const target = element.value;
-  if (!target || target.localName === 'button') return;
-  // The browser activates a `<button>` with Enter and Space, and a link with Enter. The click of a
-  // link then has the modifier keys of the key, so a modifier opens the link in a new tab or window.
-  // The click listener stops the click of a disabled tab.
-  if (event.key === ' ' || (event.key === 'Enter' && !target.matches('a[href]'))) {
-    event.preventDefault();
-    target.click();
-  }
 }
 </script>
 

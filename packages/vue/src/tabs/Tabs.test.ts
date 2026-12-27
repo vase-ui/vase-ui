@@ -1613,6 +1613,19 @@ describe('a tab that is not a button', () => {
     expect(link).toHaveAttribute('aria-selected', 'true');
   });
 
+  test.each(['{Enter}', ' '])(
+    'the key "%s" on a button in a tab presses the button only',
+    async (key) => {
+      let presses = 0;
+      mount(TabsWithControls, { onPress: () => (presses += 1) });
+      await nextTick();
+      screen.getByRole('button', { name: 'Close' }).focus();
+      await press(key);
+      expect(presses).toBe(1);
+      expect(screen.getByRole('tab', { name: /^a/ })).toHaveAttribute('aria-selected', 'false');
+    },
+  );
+
   test('a disabled link tab does not navigate', async () => {
     const { root } = mount(TabsElements, {
       root: { defaultValue: 'button' },
