@@ -2765,7 +2765,7 @@ describe('the names and the announcements', () => {
     });
   });
 
-  test('VUE-99: a toast with no title takes the name of its description; a name of the developer wins', async () => {
+  test('VUE-99: a toast with no title takes the name of its description; a name of the developer wins, a blank aria-labelledby keeps the name, and null removes it', async () => {
     const root = reactive<Props>({});
     const { manager } = await mountToasts({ list: { root } });
     await added(manager, { id: 'a', description: 'Saved' });
@@ -2773,6 +2773,18 @@ describe('the names and the announcements', () => {
     const description = element.querySelector('p')!;
     expect(element).toHaveAttribute('aria-labelledby', description.id);
     expect(element).not.toHaveAttribute('aria-describedby');
+    for (const blank of ['', ' ', undefined]) {
+      root['aria-labelledby'] = blank;
+      await nextTick();
+      expect
+        .soft(element, JSON.stringify(blank))
+        .toHaveAttribute('aria-labelledby', description.id);
+    }
+    root['aria-labelledby'] = null;
+    await nextTick();
+    expect.soft(element).not.toHaveAttribute('aria-labelledby');
+    expect.soft(element).toHaveAttribute('aria-describedby', description.id);
+    delete root['aria-labelledby'];
     root['aria-label'] = 'File';
     await nextTick();
     expect(element).toHaveAttribute('aria-label', 'File');
@@ -2781,6 +2793,9 @@ describe('the names and the announcements', () => {
     manager.update('a', { title: 'Title' });
     await nextTick();
     expect(element).toHaveAttribute('aria-labelledby', element.querySelector('h2')!.id);
+    root['aria-labelledby'] = '';
+    await nextTick();
+    expect.soft(element).toHaveAttribute('aria-labelledby', element.querySelector('h2')!.id);
   });
 
   test.each([
