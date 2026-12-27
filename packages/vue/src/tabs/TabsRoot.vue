@@ -13,6 +13,7 @@ import { createChangeEventDetails } from '../common/changeEventDetails';
 import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { useModel } from '../common/model';
+import { register } from '../common/registry';
 import { rootStateAttributes, tabsRootKey, type RootPanel, type RootTab } from './root';
 import type {
   TabsRootChangeEventReason,
@@ -185,14 +186,8 @@ provide(tabsRootKey, {
   tabId: (searched) => tabOf(searched)?.id,
   panelId: (searched) => panels.findLast((panel) => panel.value === searched && panel.shown)?.id,
   select: (next, event) => select(next as Value, event),
-  addTab(tab) {
-    tabs.push(tab);
-    return () => tabs.splice(tabs.indexOf(tab), 1);
-  },
-  addPanel(panel) {
-    panels.push(panel);
-    return () => panels.splice(panels.indexOf(panel), 1);
-  },
+  addTab: (tab) => register(tabs, tab),
+  addPanel: (panel) => register(panels, panel),
 });
 
 defineExpose({ element });

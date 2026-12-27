@@ -18,6 +18,7 @@ import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/el
 import { useFormReset } from '../common/formEvents';
 import { submitAtEnter } from '../common/implicitSubmission';
 import { useModel } from '../common/model';
+import { register } from '../common/registry';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
 import { warn } from '../common/warn';
 import {
@@ -243,10 +244,7 @@ provide(otpFieldKey, {
   },
   claimIndex: () => claimed++,
   indexOf,
-  addSlot(slot) {
-    mountedSlots.push(slot);
-    return () => mountedSlots.splice(mountedSlots.indexOf(slot), 1);
-  },
+  addSlot: (slot) => register(mountedSlots, slot),
   enter,
   remove,
   focusSlot,

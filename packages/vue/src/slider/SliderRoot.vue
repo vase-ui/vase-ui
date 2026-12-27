@@ -20,6 +20,7 @@ import { useFormReset } from '../common/formEvents';
 import { getNumberFormat } from '../common/formatNumber';
 import { firstId } from '../common/id';
 import { useModel } from '../common/model';
+import { register, type Named } from '../common/registry';
 import { warn } from '../common/warn';
 import { fieldKey, fieldStateOf, useFieldControl } from '../field/control';
 import { fieldsetKey, useInDisabledFieldset } from '../fieldset/part';
@@ -77,7 +78,7 @@ const formatter = computed(() => getNumberFormat(textLocale.value, props.format)
 
 // The thumbs in the order of `setup`, and the labels.
 const entries = shallowReactive<SliderThumbEntry[]>([]);
-const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
+const labels = shallowReactive<Named[]>([]);
 const mounted = shallowRef(false);
 const dragging = shallowRef(false);
 const active = shallowRef<SliderThumbEntry>();
@@ -220,14 +221,8 @@ provide(sliderKey, {
   },
   text: (number) => formatter.value.format(number),
   readDirection,
-  addThumb(thumb) {
-    entries.push(thumb);
-    return () => entries.splice(entries.indexOf(thumb), 1);
-  },
-  addLabel(label) {
-    labels.push(label);
-    return () => labels.splice(labels.indexOf(label), 1);
-  },
+  addThumb: (thumb) => register(entries, thumb),
+  addLabel: (label) => register(labels, label),
   moveTo(index, target, reason, event) {
     if (!(props.max > props.min) || values.value[index] === undefined) return false;
     const next = moveThumb(values.value, index, target, grid.value, distance.value);

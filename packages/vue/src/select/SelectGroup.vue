@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { mergeProps, provide, shallowReactive, useAttrs } from 'vue';
+import { mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { useGroupLabel } from '../common/registry';
 import { selectGroupKey } from './root';
 import type { SelectGroupProps, SelectGroupState } from './types';
 
@@ -15,16 +16,10 @@ defineSlots<{
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const state: SelectGroupState = {};
-const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
-provide(selectGroupKey, {
-  addLabel(label) {
-    labels.push(label);
-    return () => labels.splice(labels.indexOf(label), 1);
-  },
-});
+const labelId = useGroupLabel(selectGroupKey);
 
 function elementProps() {
-  return mergeProps({ role: 'group', 'aria-labelledby': labels.at(-1)?.id }, attrs);
+  return mergeProps({ role: 'group', 'aria-labelledby': labelId.value }, attrs);
 }
 
 defineExpose({ element });

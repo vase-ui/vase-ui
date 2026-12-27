@@ -16,6 +16,7 @@ import {
 } from 'vue';
 import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
 import { firstId } from '../common/id';
+import { register } from '../common/registry';
 import { sameValue } from '../common/values';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { formKey, type FormField } from '../form/field';
@@ -312,14 +313,8 @@ provide(fieldPartsKey, {
   get formErrors() {
     return formErrors.value;
   },
-  addDescriber(describer) {
-    describers.push(describer);
-    return () => describers.splice(describers.indexOf(describer), 1);
-  },
-  addLabel(label) {
-    labels.push(label);
-    return () => labels.splice(labels.indexOf(label), 1);
-  },
+  addDescriber: (describer) => register(describers, describer),
+  addLabel: (label) => register(labels, label),
   focusControl() {
     // A group of controls gets the focus at the element that it names.
     const target = labelable.value ? control.value?.element : control.value?.focusElement;

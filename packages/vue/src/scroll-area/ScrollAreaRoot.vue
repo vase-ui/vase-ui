@@ -12,6 +12,7 @@ import {
 } from 'vue';
 import { checkVisibility } from '../common/checkVisibility';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { register } from '../common/registry';
 import StyleDisableScrollbar from './StyleDisableScrollbar.vue';
 import { useStyleDisableScrollbar } from '../common/styles';
 import { edgeDistances, thumbLength, thumbPlace } from './geometry';
@@ -46,10 +47,6 @@ const scrollbars = shallowReactive<ScrollAreaAxisPart[]>([]);
 const thumbs = shallowReactive<ScrollAreaAxisPart[]>([]);
 const corners = shallowReactive<object[]>([]);
 
-function add<Part>(list: Part[], part: Part) {
-  list.push(part);
-  return () => list.splice(list.indexOf(part), 1);
-}
 function serving(list: readonly ScrollAreaAxisPart[], vertical: boolean) {
   return list.findLast((part) => (part.orientation === 'vertical') === vertical)?.element ?? null;
 }
@@ -311,7 +308,7 @@ provide(scrollAreaKey, {
   },
   endPress,
   addViewport(part) {
-    const remove = add(viewports, part);
+    const remove = register(viewports, part);
     return () => {
       remove();
       // The thumb keeps the capture of a press whose viewport leaves.
@@ -321,15 +318,15 @@ provide(scrollAreaKey, {
       }
     };
   },
-  addScrollbar: (part) => add(scrollbars, part),
+  addScrollbar: (part) => register(scrollbars, part),
   addThumb(part) {
-    const remove = add(thumbs, part);
+    const remove = register(thumbs, part);
     return () => {
       remove();
       if (press.value?.vertical === (part.orientation === 'vertical')) endPress();
     };
   },
-  addCorner: () => add(corners, {}),
+  addCorner: () => register(corners, {}),
 });
 
 onUnmounted(() => {

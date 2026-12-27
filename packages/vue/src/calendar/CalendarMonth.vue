@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, onBeforeUnmount, provide, shallowReactive, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { register } from '../common/registry';
 import { monthKey } from './month';
 import { formatPage } from './pages';
 import { injectCalendar, stateAttributes } from './root';
@@ -34,10 +35,7 @@ provide(monthKey, {
   get captionId() {
     return captions[0]?.id;
   },
-  addCaption(caption) {
-    captions.push(caption);
-    return () => captions.splice(captions.indexOf(caption), 1);
-  },
+  addCaption: (caption) => register(captions, caption),
 });
 
 // A month that leaves in a `<Transition>` takes a click and the focus until its leave ends

@@ -9,6 +9,7 @@ import {
 } from '../common/element';
 import { focusFirst, keyTargets } from '../common/keys';
 import { ownerWindow } from '../common/owner';
+import { register } from '../common/registry';
 import { toolbarKey, type ToolbarItem } from './item';
 import type { ToolbarRootProps, ToolbarRootState } from './types';
 
@@ -51,10 +52,7 @@ provide(toolbarKey, {
   get tabStop() {
     return tabStop.value;
   },
-  addItem(item) {
-    items.push(item);
-    return () => items.splice(items.indexOf(item), 1);
-  },
+  addItem: (item) => register(items, item),
 });
 
 defineExpose({ element });

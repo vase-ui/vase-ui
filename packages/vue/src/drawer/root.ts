@@ -15,6 +15,7 @@ import type { EmitOf } from '../common/emit';
 import { useModel } from '../common/model';
 import { ownerWindow } from '../common/owner';
 import { platform } from '../common/platform';
+import { register } from '../common/registry';
 import { DialogHandle, useDialogRoot, type DialogForParts } from '../dialog/root';
 import {
   findSnapPoint,
@@ -390,10 +391,7 @@ export function useDrawerRoot<Payload>(props: RootProps<Payload>, emit: EmitOf<D
       swiping.value = next;
       swipingFar.value = next && far;
     },
-    addNested(child) {
-      children.push(child);
-      return () => children.splice(children.indexOf(child), 1);
-    },
+    addNested: (child) => register(children, child),
     markContentPress: (event) => contentPresses.add(event),
     isContentPress: (event) => contentPresses.has(event),
     write(next) {

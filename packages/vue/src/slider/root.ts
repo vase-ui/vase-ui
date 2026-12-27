@@ -1,5 +1,6 @@
 import { inject, type InjectionKey } from 'vue';
 import { createError } from '../common/createError';
+import type { Named } from '../common/registry';
 import { fieldStateAttributes } from '../field/control';
 import type { SliderRootState } from './types';
 
@@ -40,7 +41,7 @@ export interface SliderForParts {
   /** Adds a thumb. Returns the function that removes it. */
   addThumb(thumb: SliderThumbEntry): () => void;
   /** Adds a label. Returns the function that removes it. */
-  addLabel(label: { readonly id: string | undefined }): () => void;
+  addLabel(label: Named): () => void;
   /**
    * A key or an `input` event: the thumb goes to `target`, to its limit at most. Commits. Returns
    * `true` when the value changed.

@@ -21,6 +21,7 @@ import {
 import { useFormReset } from '../common/formEvents';
 import { focusFirst, keyTargets } from '../common/keys';
 import { useModel } from '../common/model';
+import { register } from '../common/registry';
 import { fieldStateAttributes, fieldStateOf, joinDescribedBy } from '../field/control';
 import { useFieldGroup } from '../field/group';
 import { useInDisabledFieldset } from '../fieldset/part';
@@ -138,10 +139,7 @@ provide(radioGroupKey, {
   },
   select: (next, event) => select(next as Value, event),
   onClick,
-  addRadio(radio) {
-    radios.push(radio);
-    return () => radios.splice(radios.indexOf(radio), 1);
-  },
+  addRadio: (radio) => register(radios, radio),
 });
 
 defineExpose({ element });

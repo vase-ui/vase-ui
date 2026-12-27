@@ -5,6 +5,7 @@ import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useFormReset } from '../common/formEvents';
 import { useModel } from '../common/model';
+import { register } from '../common/registry';
 import { sameValue } from '../common/values';
 import { fieldStateAttributes, fieldStateOf, joinDescribedBy } from '../field/control';
 import { useFieldGroup } from '../field/group';
@@ -145,10 +146,7 @@ provide(checkboxGroupKey, {
     if (lastPress) lastPress.got = checkedChildren(value.value);
     field?.onEdit();
   },
-  addCheckbox(checkbox) {
-    checkboxes.push(checkbox);
-    return () => checkboxes.splice(checkboxes.indexOf(checkbox), 1);
-  },
+  addCheckbox: (checkbox) => register(checkboxes, checkbox),
 });
 
 defineExpose({ element });
