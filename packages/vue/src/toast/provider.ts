@@ -17,7 +17,7 @@ import {
 import { addEventListener } from '../common/addEventListener';
 import { createError } from '../common/createError';
 import { mergeCleanups } from '../common/mergeCleanups';
-import { activeElement, contains, parentElementOrShadowRoot } from '../common/shadowDom';
+import { activeElement, closest, contains, parentElementOrShadowRoot } from '../common/shadowDom';
 import { closedToasts, focusAs } from '../popup/focus';
 import { shadowRootsOf, toastElements, toastPortalMoved } from '../popup/layer';
 import type { PortalTarget } from '../popup/portal';
@@ -61,10 +61,10 @@ export interface ToastViewportOfProvider {
   portal(): ToastPortal | null;
   readonly element: HTMLElement | null;
   /**
-   * Moves the focus out of the viewport: to the origin of F6, else to the element that had it before
-   * it came in, else to no element.
+   * Moves the focus out of the viewport: to the origin of F6, else with `toEntry`, else to no
+   * element.
    */
-  returnFocus(): void;
+  returnFocus(toEntry: () => boolean): void;
   restoreFocus(): void;
 }
 
@@ -123,6 +123,8 @@ export interface ToastProviderForParts extends Omit<UseToastManagerReturnValue, 
    * the focus moved.
    */
   returnFocusFromToasts(leaving: Element): boolean;
+  /** Call it when the focus comes into the viewport from no element. */
+  forgetEntry(): void;
 }
 
 interface Timer {
@@ -165,9 +167,10 @@ export function useToastProvider(
   /**
    * For each toast with `initialFocus` that took the focus: the element that had the focus before,
    * then the record of the toast whose root held that element. An element outside the toasts that
-   * gets the focus later comes first in each record.
+   * gets the focus later comes first in each record. The key `''`, which is the id of no toast, has
+   * the record for the toasts with no `initialFocus`.
    */
-  const focusRecords = new Map<string, Element[]>();
+  const focusRecords = new Map<string, Element[]>([['', []]]);
   let running = false;
   // Map order preserves writes across toasts. An add also announces unchanged text.
   const pending = new Map<string, 'add' | ToastObject>();
@@ -259,6 +262,8 @@ export function useToastProvider(
       write(id, options, true);
       return id;
     }
+    // As with `initialFocus`, one element from before the show counts.
+    if (!current.length) focusRecords.set('', focusRecords.get('')?.slice(0, 1) ?? []);
     const toast: ToastObject = { ...options, id, updateKey: 0 };
     pending.set(id, 'add');
     setList([toast, ...current]);
@@ -306,10 +311,11 @@ export function useToastProvider(
     if (!first) return;
     const older = id !== undefined && byKey ? before.slice(before.indexOf(first) + 1) : null;
     const closedRoots = closing.map((toast) => rootElement(toast.id));
+    const entries = focusRecords.get('') ?? [];
     for (const [index, toast] of closing.entries()) {
       const root = closedRoots[index];
       const record = focusRecords.get(toast.id);
-      if (root) closedToasts.set(root, (leaving) => moveFocus(record, older, leaving));
+      if (root) closedToasts.set(root, (leaving) => moveFocus(record, older, entries, leaving));
       clearTimer(toast.id);
       pending.delete(toast.id);
       dismiss(toast.id);
@@ -326,7 +332,7 @@ export function useToastProvider(
     const holder = closedRoots.find((root) => contains(root, active));
     if (holder) closedToasts.get(holder)?.();
     else if ((id === undefined || !current.length) && contains(region, active)) {
-      viewport.value?.returnFocus();
+      moveFocus(undefined, null, entries);
     }
   }
 
@@ -339,6 +345,7 @@ export function useToastProvider(
   function moveFocus(
     record: readonly Element[] | undefined,
     older: readonly ToastObject[] | null,
+    entries: readonly Element[],
     leaving?: Element,
   ) {
     if (record && focusRecord(record, leaving)) return;
@@ -350,7 +357,7 @@ export function useToastProvider(
         .map((toast) => rootElement(toast.id))
         .find((element) => element && !element.inert);
     if (next) next.focus();
-    else viewport.value?.returnFocus();
+    else viewport.value?.returnFocus(() => focusRecord(entries, leaving));
   }
 
   function takeFocus(id: string, target: HTMLElement) {
@@ -455,12 +462,16 @@ export function useToastProvider(
     const doc = region.ownerDocument;
     const onFocusin = () => {
       const active = activeElement(doc);
-      if (!active || [...toastElements].some((toasts) => contains(toasts, active))) return;
+      if (!active || active === doc.body || contains(region, active)) return;
+      const inToasts = [...toastElements].some((toasts) => contains(toasts, active));
       for (const [id, record] of focusRecords) {
+        // A toast of another provider counts only for the toasts with no `initialFocus`.
+        if (id && inToasts) continue;
         const earlier = record.filter((each) => each !== active && each.isConnected);
         focusRecords.set(id, [active, ...earlier]);
       }
     };
+    onFocusin();
     // The document gets no `focusin` for a move between two elements of one shadow root.
     return mergeCleanups(
       ...[doc, ...shadowRootsOf(region)].map((tree) =>
@@ -589,6 +600,12 @@ export function useToastProvider(
       const active = activeElement(leaving.ownerDocument);
       const holder = [...focusRecords].find(([id]) => contains(rootElement(id), active));
       return !!holder && focusRecord(holder[1], leaving);
+    },
+    forgetEntry() {
+      // A popup that closes is `inert` or leaves the document, and an element in it then loses the
+      // focus. The elements before it stay.
+      const last = focusRecords.get('')?.[0];
+      if (last?.isConnected && !closest(last, '[inert]')) focusRecords.set('', []);
     },
   };
   provide(providerKey, context);
