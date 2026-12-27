@@ -652,6 +652,19 @@ describe(':focus-visible', () => {
     );
     expect(document.activeElement!.matches(':focus-visible')).toBe(false);
   });
+
+  test('a mouse press on a button in a root that Tab focused gives the button the focus with no :focus-visible; in WebKit on macOS the root keeps the focus and :focus-visible', async () => {
+    html(
+      '<input id="before" aria-label="Before"><div id="root" tabindex="0"><button id="close">Close</button></div>',
+    );
+    element('before').focus();
+    await userEvent.keyboard('{Tab}');
+    expect(activeId()).toBe('root');
+    await userEvent.click(element('close'));
+    const staysOnRoot = engine === 'webkit' && navigator.platform.startsWith('Mac');
+    expect(activeId()).toBe(staysOnRoot ? 'root' : 'close');
+    expect(document.activeElement!.matches(':focus-visible')).toBe(staysOnRoot);
+  });
 });
 
 describe('a mouse drag on text', () => {
