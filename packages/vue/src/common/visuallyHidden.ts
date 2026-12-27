@@ -20,6 +20,9 @@ export const visuallyHidden: CSSProperties = {
   left: 0,
 };
 
+/** The attributes of a tab stop that moves the focus on at once. */
+export const sentinel = { tabindex: 0, 'aria-hidden': 'true', style: visuallyHidden } as const;
+
 export const visuallyHiddenInput: CSSProperties = {
   ...visuallyHiddenBase,
   position: 'absolute',

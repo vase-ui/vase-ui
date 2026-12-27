@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sentinel, visuallyHidden } from '../common/visuallyHidden';
 import { usePopupPortal, usePortalOwner } from '../popup/portal';
 import { injectPopoverRoot, providePortal } from './root';
 import type { PopoverPortalProps } from './types';
@@ -18,7 +19,7 @@ providePortal();
 </script>
 
 <template>
-  <span v-if="owner" :aria-owns="owner" :style="portal.sentinelStyle" />
+  <span v-if="owner" :aria-owns="owner" :style="visuallyHidden" />
   <Teleport
     v-if="portal.rendered.value"
     :to="portal.target.value"
@@ -35,18 +36,14 @@ providePortal();
     <span
       v-if="portal.sentinels.value"
       :ref="portal.setBefore"
-      tabindex="0"
-      aria-hidden="true"
-      :style="portal.sentinelStyle"
+      v-bind="sentinel"
       @focus="context.focus.onSentinelFocus('before', $event)"
     />
     <slot />
     <span
       v-if="portal.sentinels.value"
       :ref="portal.setAfter"
-      tabindex="0"
-      aria-hidden="true"
-      :style="portal.sentinelStyle"
+      v-bind="sentinel"
       @focus="context.focus.onSentinelFocus('after', $event)"
     />
   </Teleport>

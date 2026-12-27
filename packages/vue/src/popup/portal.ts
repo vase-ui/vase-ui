@@ -12,7 +12,6 @@ import {
   type Ref,
 } from 'vue';
 import { useIsHydrated } from '../common/hydration';
-import { visuallyHidden } from '../common/visuallyHidden';
 import type { Layer } from './layer';
 import type { PopupRoot } from './root';
 
@@ -162,7 +161,6 @@ export function usePopupPortal(
     sentinels,
     blocks,
     blockStyle,
-    sentinelStyle: visuallyHidden,
     before,
     after,
     onBlockMousedown: keepFocus,

@@ -3,7 +3,7 @@ import { computed, mergeProps, shallowRef, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { usePopupElement } from '../popup/root';
-import { visuallyHidden } from '../common/visuallyHidden';
+import { sentinel } from '../common/visuallyHidden';
 import { injectNavigationMenuRoot, injectPositionerIfAny } from './root';
 import type { NavigationMenuViewportProps, NavigationMenuViewportState } from './types';
 
@@ -74,18 +74,14 @@ defineExpose({ element });
       <span
         v-if="sentinels"
         :ref="setBefore"
-        tabindex="0"
-        aria-hidden="true"
-        :style="visuallyHidden"
+        v-bind="sentinel"
         @focus="root.onSentinelFocus('before', $event)"
       />
       <div :ref="setContents"><slot :state="state" /></div>
       <span
         v-if="sentinels"
         :ref="setAfter"
-        tabindex="0"
-        aria-hidden="true"
-        :style="visuallyHidden"
+        v-bind="sentinel"
         @focus="root.onSentinelFocus('after', $event)"
       />
     </template>
@@ -96,18 +92,14 @@ defineExpose({ element });
       <span
         v-if="sentinels"
         :ref="setBefore"
-        tabindex="0"
-        aria-hidden="true"
-        :style="visuallyHidden"
+        v-bind="sentinel"
         @focus="root.onSentinelFocus('before', $event)"
       />
       <div :ref="setContents"><slot :state="state" /></div>
       <span
         v-if="sentinels"
         :ref="setAfter"
-        tabindex="0"
-        aria-hidden="true"
-        :style="visuallyHidden"
+        v-bind="sentinel"
         @focus="root.onSentinelFocus('after', $event)"
       />
     </template>
