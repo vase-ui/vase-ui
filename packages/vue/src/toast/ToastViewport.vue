@@ -27,8 +27,6 @@ useToastRegion(element);
 const mounted = useIsHydrated();
 /** The element that had the focus before F6, and the event of that F6. */
 const origin = shallowRef<{ element: Element; event: KeyboardEvent } | null>(null);
-/** The element that had the focus before the focus came into the viewport from outside. */
-let entry: Element | null = null;
 /**
  * The active element when the window lost the focus. When the window gets the focus back, Chromium
  * and Firefox send it `focusin` with no related target (test/measurements/tooltip.test.ts). That
@@ -155,9 +153,7 @@ onBeforeUnmount(() => {
 
 function onFocusin(event: FocusEvent) {
   const target = event.target as Element;
-  const viewport = element.value;
-  const related = event.relatedTarget as Element | null;
-  if (related ? !contains(viewport, related) : target !== activeAtWindowBlur) entry = related;
+  if (!event.relatedTarget && target !== activeAtWindowBlur) provider.forgetEntry();
   // A press gives no `:focus-visible` focus, so it does not keep the stack expanded
   // (test/measurements/toast.test.ts).
   keyboardFocus = null;
@@ -195,9 +191,10 @@ watch(
         element: viewport,
         restoreFocus,
         portal,
-        returnFocus() {
-          const target = origin.value?.element ?? entry;
-          if (target === viewport.ownerDocument.body || !returnFocus(target)) dropFocus(viewport);
+        returnFocus(toEntry) {
+          const target = origin.value?.element;
+          const moved = (!!target && returnFocus(target)) || toEntry();
+          if (target === viewport.ownerDocument.body || !moved) dropFocus(viewport);
         },
       }),
     );
@@ -271,9 +268,8 @@ watch(
     // (test/measurements/toast.test.ts).
     const onPointerdown = (event: PointerEvent) => {
       const inside = event.composedPath().includes(viewport);
-      const active = activeElement(doc);
       // A press on the trigger of a popup can give the focus to the popup, and none to the viewport.
-      if (inside && !contains(viewport, active)) entry = active;
+      if (inside && activeElement(doc) === doc.body) provider.forgetEntry();
       if (event.pointerType === 'touch' && !inside) {
         provider.setInteraction({ hover: false, focus: false });
       }

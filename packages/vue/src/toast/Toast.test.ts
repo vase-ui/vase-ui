@@ -1912,8 +1912,9 @@ describe('the keys', () => {
       async ({ change }) => {
         const { manager } = await mountToasts({ inPlace: true });
         firstControl();
-        await addedWithAction(manager, { id: 'a' });
+        byId('toast-after').focus();
         byId('toast-before').focus();
+        await addedWithAction(manager, { id: 'a' });
         await userEvent.keyboard('{Tab}{Tab}');
         expect(document.activeElement).toHaveTextContent('Undo');
         change(byId('toast-before'));
@@ -1925,6 +1926,40 @@ describe('the keys', () => {
         expect(document.activeElement).toBe(byId('toast-after'));
       },
     );
+
+    test.each([
+      { name: 'F6', enter: pressF6 },
+      {
+        name: 'a call of `focus()`',
+        enter: () => {
+          toastRoot('a')!.focus();
+          return Promise.resolve();
+        },
+      },
+    ])(
+      'gives the focus to the element that had it earlier, with the toast open, when the element that had it before $name is removed',
+      async ({ enter }) => {
+        const { manager } = await mountToasts({ inPlace: true });
+        await added(manager, { id: 'a', title: 'A' });
+        byId('toast-before').focus();
+        byId('toast-after').focus();
+        await enter();
+        byId('toast-after').remove();
+        manager.close();
+        expect(document.activeElement).toBe(byId('toast-before'));
+      },
+    );
+
+    test('gives the focus back to the element that had it before the mount', async () => {
+      const button = document.body.appendChild(document.createElement('button'));
+      onTestFinished(() => button.remove());
+      button.focus();
+      const { manager } = await mountToasts({ inPlace: true });
+      await added(manager, { id: 'a', title: 'A' });
+      toastRoot('a')!.focus();
+      manager.close();
+      expect(document.activeElement).toBe(button);
+    });
 
     // Firefox can scroll to a focus from Tab later than the next key, so the case presses no key.
     test('leaves the focus on no element with no scroll', async () => {

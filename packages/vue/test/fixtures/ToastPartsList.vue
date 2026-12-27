@@ -9,11 +9,12 @@ type Props = Record<string, unknown>;
 // and a close button, in a `<TransitionGroup>` with the name `toast`. `titleText`,
 // `descriptionText` and `actionText` give the default slots. `teleportedInput` gives the
 // description an input in a `<Teleport>` to the body. `secondTitle` adds a second title after the
-// first. `menu` adds a menu before the close button, with an item that closes the toast.
-// `withoutViewport` unmounts the viewport, and the provider stays. `withoutRoots` unmounts the
-// roots, and the viewport stays. `withoutLabels` unmounts the titles and the description. `copies`
-// gives each root a copy of its toast object. `keyedByUpdate` puts `updateKey` in the key of each
-// root, so that a root mounts again at each update.
+// first. `menu` adds a menu before the close button, with an item that closes the toast. With
+// `menuLeave`, its popup leaves with the classes of the transition `toast-menu`. `withoutViewport`
+// unmounts the viewport, and the provider stays. `withoutRoots` unmounts the roots, and the
+// viewport stays. `withoutLabels` unmounts the titles and the description. `copies` gives each root
+// a copy of its toast object. `keyedByUpdate` puts `updateKey` in the key of each root, so that a
+// root mounts again at each update.
 defineProps({
   keyedByUpdate: Boolean,
   withoutViewport: Boolean,
@@ -30,6 +31,7 @@ defineProps({
   teleportedInput: Boolean,
   secondTitle: Boolean,
   menu: Boolean,
+  menuLeave: Boolean,
   action: Object as PropType<Props>,
   actionText: String,
   close: Object as PropType<Props>,
@@ -73,9 +75,11 @@ defineExpose({ manager });
             <Menu.Trigger>Remind me later</Menu.Trigger>
             <Menu.Portal>
               <Menu.Positioner>
-                <Menu.Popup>
-                  <Menu.Item @click="manager.close(toast.id)">In an hour</Menu.Item>
-                </Menu.Popup>
+                <Transition name="toast-menu" :css="menuLeave">
+                  <Menu.Popup>
+                    <Menu.Item @click="manager.close(toast.id)">In an hour</Menu.Item>
+                  </Menu.Popup>
+                </Transition>
               </Menu.Positioner>
             </Menu.Portal>
           </Menu.Root>
