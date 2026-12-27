@@ -16,8 +16,8 @@ import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/el
 import { f6Loops } from '../common/f6';
 import { useModel } from '../common/model';
 import { observeResize } from '../common/observeResize';
+import { tabbables } from '../common/tabbable';
 import { warn } from '../common/warn';
-import { tabbable } from './tabbable';
 import {
   adjustLayoutToSize,
   applyFixedSizes,
@@ -514,6 +514,17 @@ function updateForNewPanels(ids: readonly string[], previous: readonly string[])
   if (isNew) updateLayout(shown.value);
 }
 
+const ROOT_SIZES = ['step', 'largeStep', 'dragStep'] as const;
+const PANEL_SIZES = [
+  'defaultSize',
+  'minSize',
+  'maxSize',
+  'collapsedSize',
+  'collapseThreshold',
+  'snapTolerance',
+  'snapPoints',
+] as const;
+
 if (process.env.NODE_ENV !== 'production') {
   // A size that constrains the layout in a length: the window can be too small for it.
   const constraintsUseLengths = computed(() =>
@@ -521,48 +532,36 @@ if (process.env.NODE_ENV !== 'production') {
       [panel.minSize, panel.maxSize, panel.defaultSize, panel.collapsedSize].some(isLength),
     ),
   );
+  type SizeRow = [subject: string, size: unknown, result: string];
   watch(
     () => [constraints.value, given.value, props.step, props.largeStep, props.dragStep] as const,
     ([current, layout]) => {
-      for (const [id, size] of Object.entries(layout)) {
-        if (!isSize(size)) {
-          warn(
-            `The layout gives the panel "${id}" the size ${formatSize(size)}, which is not valid.`,
-            'The root ignores this size, so the panel takes its `defaultSize`, or an equal share of the space that is left.',
-            SIZE_FORMS,
-          );
-        }
-      }
-      const rootSizes = { step: props.step, largeStep: props.largeStep, dragStep: props.dragStep };
-      for (const [name, size] of Object.entries(rootSizes)) {
-        if (size !== undefined && !isSize(size)) {
-          warn(
-            `The root has the ${name} ${formatSize(size)}, which is not valid.`,
-            'The root ignores this prop.',
-            SIZE_FORMS,
-          );
-        }
-      }
-      for (const panel of panels.value) {
-        const panelSizes = {
-          defaultSize: panel.defaultSize,
-          minSize: panel.minSize,
-          maxSize: panel.maxSize,
-          collapsedSize: panel.collapsedSize,
-          collapseThreshold: panel.collapseThreshold,
-          snapTolerance: panel.snapTolerance,
-          snapPoints: panel.snapPoints,
-        };
-        for (const [name, value] of Object.entries(panelSizes)) {
-          for (const size of Array.isArray(value) ? value : [value]) {
-            if (size !== undefined && !isSize(size)) {
-              warn(
-                `The panel "${panel.id}" has the ${name} ${formatSize(size)}, which is not valid.`,
+      const rows: SizeRow[] = [
+        ...Object.entries(layout).map(([id, size]): SizeRow => [
+          `The layout gives the panel "${id}" the size`,
+          size,
+          'The root ignores this size, so the panel takes its `defaultSize`, or an equal share of the space that is left.',
+        ]),
+        ...ROOT_SIZES.map((name): SizeRow => [
+          `The root has the ${name}`,
+          props[name],
+          'The root ignores this prop.',
+        ]),
+        ...panels.value.flatMap((panel) =>
+          PANEL_SIZES.flatMap((name) =>
+            [panel[name]]
+              .flat()
+              .map((size): SizeRow => [
+                `The panel "${panel.id}" has the ${name}`,
+                size,
                 'The panel ignores this size.',
-                SIZE_FORMS,
-              );
-            }
-          }
+              ]),
+          ),
+        ),
+      ];
+      for (const [subject, size, result] of rows) {
+        if (size !== undefined && !isSize(size)) {
+          warn(`${subject} ${formatSize(size)}, which is not valid.`, result, SIZE_FORMS);
         }
       }
       const ids = current.map((panel) => panel.id);
@@ -610,7 +609,7 @@ if (process.env.NODE_ENV !== 'production') {
 function findControl(items: readonly Part[]) {
   for (const item of items) {
     const size = 'id' in item ? shown.value[item.id] : undefined;
-    const control = size && item.element ? tabbable(item.element)[0] : undefined;
+    const control = size && item.element ? tabbables(item.element)[0] : undefined;
     if (control) return control;
   }
   return undefined;
@@ -732,19 +731,11 @@ watch(
   { flush: 'post' },
 );
 
-const usesViewportLengths = computed(
-  () =>
-    panels.value.some((panel) =>
-      [
-        panel.minSize,
-        panel.maxSize,
-        panel.defaultSize,
-        panel.collapsedSize,
-        panel.collapseThreshold,
-        panel.snapTolerance,
-        ...(panel.snapPoints ?? []),
-      ].some(isViewportLength),
-    ) || [props.step, props.largeStep, props.dragStep].some(isViewportLength),
+const usesViewportLengths = computed(() =>
+  [
+    ...ROOT_SIZES.map((name) => props[name]),
+    ...panels.value.flatMap((panel) => PANEL_SIZES.flatMap((name) => panel[name] ?? [])),
+  ].some(isViewportLength),
 );
 
 // A root of a fixed size gets no delivery when the window changes size.

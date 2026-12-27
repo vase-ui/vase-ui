@@ -95,23 +95,6 @@ export function parseSize(
 }
 
 /**
- * The size in pixels of the panel space. It is `undefined` while there is no measurement, and for a
- * size that is not valid.
- */
-export function parsePixels(
-  value: unknown,
-  measurement: Measurement | undefined,
-): number | undefined {
-  const size = splitSize(value);
-  if (measurement === undefined || size === undefined) {
-    return undefined;
-  }
-  return isLengthUnit(size.unit)
-    ? toPixels(size.amount, size.unit, measurement)
-    : (size.amount / 100) * measurement.space;
-}
-
-/**
  * Whether the value is a size that `parseSize` accepts.
  */
 export function isSize(value: unknown): value is number | string {
@@ -155,10 +138,10 @@ export function normalizeLayout(
   return {
     layout: Object.fromEntries(entries.map(({ id, percent }) => [id, percent])),
     pins: Object.fromEntries(
-      lengths.flatMap(({ id, value, measurement }) => {
-        const pixels = fixedIds.has(id) ? parsePixels(value, measurement) : undefined;
-        return pixels === undefined ? [] : [[id, pixels]];
-      }),
+      lengths
+        .filter(({ id }) => fixedIds.has(id))
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- A length has a percent only with a measurement.
+        .map(({ id, percent, measurement }) => [id, (percent / 100) * measurement!.space]),
     ),
     lengths: new Set(lengths.map(({ id }) => id)),
   };
@@ -280,26 +263,31 @@ export function resolveSize(
 }
 
 /**
- * Puts each size inside its constraints, then gives the remainder to the panels that have room, in
- * their sequence. A collapsed panel takes none of it.
+ * Gives what `layout` lacks of 100, or has above it, to `takers` in their sequence, inside their
+ * constraints. A collapsed panel takes none of it.
  */
-export function validateLayout(panels: readonly PanelConstraints[], layout: Layout): Layout {
-  const entries = panels.map((panel) => ({
-    panel,
-    size: resolveSize(panel, sizeOf(layout, panel), 'shrink'),
-  }));
-  let remainder = 100 - sum(entries.map((entry) => entry.size));
-  for (const entry of entries) {
-    if (Math.abs(remainder) <= EPSILON) {
-      break;
-    }
-    const next = isCollapsed(entry.panel, entry.size)
-      ? entry.size
-      : clamp(entry.size + remainder, entry.panel.minSize, entry.panel.maxSize);
-    remainder -= next - entry.size;
-    entry.size = next;
+function giveRemainder(
+  panels: readonly PanelConstraints[],
+  layout: Layout,
+  takers: readonly PanelConstraints[],
+) {
+  let remainder = 100 - sum(panels.map((panel) => sizeOf(layout, panel)));
+  for (const panel of takers) {
+    const size = sizeOf(layout, panel);
+    if (Math.abs(remainder) <= EPSILON || isCollapsed(panel, size)) continue;
+    const next = clamp(size + remainder, panel.minSize, panel.maxSize);
+    remainder -= next - size;
+    layout[panel.id] = next;
   }
-  return toLayout(entries.map(({ panel, size }) => ({ id: panel.id, size })));
+}
+
+/** Puts each size inside its constraints, then gives the remainder to the panels that have room. */
+export function validateLayout(panels: readonly PanelConstraints[], layout: Layout): Layout {
+  const sizes: Layout = Object.fromEntries(
+    panels.map((panel) => [panel.id, resolveSize(panel, sizeOf(layout, panel), 'shrink')]),
+  );
+  giveRemainder(panels, sizes, panels);
+  return toLayout(panels.map((panel) => ({ id: panel.id, size: sizeOf(sizes, panel) })));
 }
 
 /**
@@ -591,18 +579,8 @@ export function applyFixedSizes(
       Math.max(100 - sum(fixed.map((panel) => sizeOf(wanted, panel))), 0),
     ),
   );
-  let remainder = 100 - sum(panels.map((panel) => sizeOf(wanted, panel)));
-  for (const panel of [...fixed].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))) {
-    if (Math.abs(remainder) <= EPSILON) {
-      break;
-    }
-    const size = sizeOf(wanted, panel);
-    const next = isCollapsed(panel, size)
-      ? size
-      : clamp(size + remainder, panel.minSize, panel.maxSize);
-    remainder -= next - size;
-    wanted[panel.id] = next;
-  }
+  const byPriority = [...fixed].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+  giveRemainder(panels, wanted, byPriority);
   return validateLayout(panels, wanted);
 }
 
