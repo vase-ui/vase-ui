@@ -329,7 +329,7 @@ The date and time families call `Temporal` and `Intl` directly, with the shared 
 - No render reads the clock. With no `today` prop, a part reads today after the mount.
 - Make the days of a list with a step of one day, never of 24 hours. A change of the clock in a time zone then does not repeat or skip a day.
 - Watch a `Temporal` prop by its text, not by its object. A consumer can make a new object for the same day in each render.
-- A picker root renders `Popover.Root` and no element. `usePicker` of `src/common/picker/root.ts` gives it the value, the template of a new value, today and the state of the picker.
+- A picker root renders `Popover.Root` and no element. `usePicker` of `src/common/picker/root.ts` gives it the value, the template of a new value, today, the state of the picker and the props of `Popover.Root`. The pickers share the parts `Trigger`, `Positioner` and `Popup` of `src/common/picker`, which take the nearest picker root with `injectPicker`.
 - A part that renders a part of another family is a wrapper in the form of the Vue guide. It declares only the props that it reads, sets `inheritAttrs: false`, and binds `mergeProps(attrs, owned)` to the inner part. `owned` comes last: the values that the wrapper gives, and `undefined` for each prop that it keeps out.
 
 ### Server render and hydration

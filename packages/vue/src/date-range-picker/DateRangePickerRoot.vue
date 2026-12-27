@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="Value extends DateValue = DateValue">
-import { computed, mergeProps, provide, shallowRef, useAttrs } from 'vue';
+import { computed, provide } from 'vue';
 import { displayCalendar } from '../common/date-time/displayCalendar';
 import { assertTemporal, type DateValue } from '../common/date-time/temporal';
+import { formatRangeText, fullOptions } from '../common/date-time/text';
 import { mergeGetters, usePicker } from '../common/picker/root';
 import { useLocale } from '../locale-provider/part';
 import PopoverRoot from '../popover/PopoverRoot.vue';
@@ -10,7 +11,6 @@ import type {
   DateRangePickerRootChangeEventDetails,
   DateRangePickerRootCommitEventDetails,
   DateRangePickerRootEmits,
-  DateRangePickerRootOpenChangeEventDetails,
   DateRangePickerRootProps,
   DateRangePickerRootValue,
 } from './types';
@@ -33,9 +33,8 @@ assertTemporal('DateRangePicker.Root');
 type Range = DateRangePickerRootValue;
 const EMPTY: Range = [null, null];
 
-const attrs = useAttrs();
 const shownLocale = useLocale(() => props.locale);
-const { picker, field, readClock } = usePicker<Range, DateValue>(props, {
+const { picker, field, setPopover, popoverProps, close } = usePicker<Range, DateValue>(props, {
   emitChange: (value, details) =>
     emit(
       'valueChange',
@@ -50,14 +49,19 @@ const { picker, field, readClock } = usePicker<Range, DateValue>(props, {
       (value ?? EMPTY) as DateRangePickerRootValue<Value>,
       details as DateRangePickerRootCommitEventDetails,
     ),
+  emitOpenChange: (open, details) => emit('openChange', open, details),
+  emitOpen: (open) => emit('update:open', open),
   templateOf: ([start, end]) => start ?? end,
   same: sameRange,
+  textOf: ([start, end]) =>
+    start && end ? formatRangeText(start, end, fullOptions(start), shownLocale.value) : undefined,
   fallback: (today) =>
     props.referenceDate ??
     (props.granularity === undefined || props.granularity === 'day'
       ? today
       : today.toPlainDateTime()),
   closes: () => true,
+  anchor: () => control.anchor,
 });
 const range = computed(() => picker.value ?? EMPTY);
 const control = useRangeControl(field, () => range.value, {
@@ -77,31 +81,9 @@ provide(
   }),
 );
 
-const popover = shallowRef<{ close(): void } | null>(null);
-function setPopover(value: unknown) {
-  popover.value = value as { close(): void } | null;
-}
-
-function popoverProps() {
-  return mergeProps(attrs, {
-    open: props.open,
-    defaultOpen: props.defaultOpen,
-    modal: props.modal,
-    handle: undefined,
-    triggerId: undefined,
-    defaultTriggerId: undefined,
-    onOpenChange: (open: boolean, details: DateRangePickerRootOpenChangeEventDetails) =>
-      emit('openChange', open, details),
-    'onUpdate:open': (open: boolean) => {
-      if (open) readClock();
-      emit('update:open', open);
-    },
-  });
-}
-
 defineExpose({
   /** Closes the popup with the reason `'imperative-action'`. */
-  close: () => popover.value?.close(),
+  close,
 });
 </script>
 

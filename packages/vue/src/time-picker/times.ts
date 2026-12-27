@@ -1,3 +1,7 @@
+import { isKind } from '../common/date-time/temporal';
+import { formatText } from '../common/date-time/text';
+import type { TimePickerRootProps, TimePickerRootValue } from './types';
+
 /** The distance between two times of a list, in minutes. */
 export const DEFAULT_LIST_STEP = 30;
 
@@ -34,4 +38,23 @@ export function listTimes(
 /** The `hourCycle` option of `Intl.DateTimeFormat` for an hour cycle prop, or none for the locale. */
 export function hourCycleOption(hourCycle: 12 | 24 | undefined): 'h12' | 'h23' | undefined {
   return hourCycle === undefined ? undefined : hourCycle === 12 ? 'h12' : 'h23';
+}
+
+/** The text of the slots of `TimePicker.Trigger`. */
+export function triggerText(
+  value: TimePickerRootValue,
+  root: Pick<TimePickerRootProps, 'granularity' | 'hourCycle'>,
+  locale: Intl.LocalesArgument,
+): string {
+  return formatText(
+    value,
+    {
+      hour: 'numeric',
+      minute: '2-digit',
+      second: root.granularity === 'second' ? '2-digit' : undefined,
+      hourCycle: hourCycleOption(root.hourCycle),
+      timeZoneName: isKind(value, 'zonedDateTime') ? 'short' : undefined,
+    },
+    locale,
+  );
 }

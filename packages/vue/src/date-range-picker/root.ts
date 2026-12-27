@@ -17,8 +17,6 @@ export interface DateRangePickerForPart extends PickerForPart<DateRangePickerRoo
   readonly calendar: string;
   /** The range, `[null, null]` with no value. */
   readonly range: DateRangePickerRootValue;
-  /** The first start field and the first end field in the document. */
-  readonly ends: readonly [HTMLElement | undefined, HTMLElement | undefined];
   /** The `id` of the label of the `Field` around the picker. */
   readonly labelId: string | undefined;
   addEnd(end: RangeEnd, element: HTMLElement): () => void;
@@ -52,13 +50,25 @@ export function useRangeControl(
   state: { disabled: () => boolean; readonly: () => boolean },
 ) {
   const ends = [shallowReactive<HTMLElement[]>([]), shallowReactive<HTMLElement[]>([])] as const;
-  const firstEnds = computed(
-    () =>
-      ends.map((list) => [...list].sort(byDocumentOrder)[0]) as [
-        HTMLElement | undefined,
-        HTMLElement | undefined,
-      ],
-  );
+  // The box around the first start field and the first end field, so that `align` lines the popup up
+  // with both. With one field, the popup is at that field, and with none at the trigger.
+  const anchor = computed(() => {
+    const [start, end] = ends.map((list) => [...list].sort(byDocumentOrder)[0]);
+    if (!start || !end) return start ?? end;
+    return {
+      contextElement: start,
+      getBoundingClientRect() {
+        const a = start.getBoundingClientRect();
+        const b = end.getBoundingClientRect();
+        return DOMRect.fromRect({
+          x: Math.min(a.left, b.left),
+          y: Math.min(a.top, b.top),
+          width: Math.max(a.right, b.right) - Math.min(a.left, b.left),
+          height: Math.max(a.bottom, b.bottom) - Math.min(a.top, b.top),
+        });
+      },
+    };
+  });
   const controls = shallowReactive<FieldControl[]>([]);
   const ordered = computed(() =>
     [...controls].sort((a, b) => byDocumentOrder(a.element, b.element)),
@@ -132,8 +142,8 @@ export function useRangeControl(
   }
 
   return {
-    get ends() {
-      return firstEnds.value;
+    get anchor() {
+      return anchor.value;
     },
     get labelId() {
       return field?.labelId;

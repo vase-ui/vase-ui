@@ -1,13 +1,13 @@
+import PickerPopup from '../common/picker/PickerPopup.vue';
+import PickerPositioner from '../common/picker/PickerPositioner.vue';
+import PickerTrigger from '../common/picker/PickerTrigger.vue';
 import TimePickerClock from './TimePickerClock.vue';
 import TimePickerColumn from './TimePickerColumn.vue';
 import TimePickerColumnItem from './TimePickerColumnItem.vue';
 import TimePickerField from './TimePickerField.vue';
 import TimePickerItem from './TimePickerItem.vue';
 import TimePickerList from './TimePickerList.vue';
-import TimePickerPopup from './TimePickerPopup.vue';
-import TimePickerPositioner from './TimePickerPositioner.vue';
 import TimePickerRoot from './TimePickerRoot.vue';
-import TimePickerTrigger from './TimePickerTrigger.vue';
 import type {
   TimePickerClockEmits,
   TimePickerClockProps,
@@ -86,7 +86,7 @@ export namespace Field {
  * @selector `:disabled` The trigger is a native button, and the trigger or the picker is disabled or read-only.
  * @selector `[aria-disabled="true"]` The trigger is another element, and the trigger or the picker is disabled or read-only.
  */
-export const Trigger: typeof TimePickerTrigger = TimePickerTrigger;
+export const Trigger: typeof PickerTrigger = PickerTrigger;
 export namespace Trigger {
   export type Props = TimePickerTriggerProps;
   export type State = TimePickerTriggerState;
@@ -104,7 +104,7 @@ export namespace Trigger {
  * @cssVariable `--available-height` The height that the popup has before it goes out of its collision boundary.
  * @cssVariable `--transform-origin` The point that the popup grows from, for the `transform-origin` of the popup. It is on the edge of the anchor, at the aligned edge of the popup or at the center of the anchor.
  */
-export const Positioner: typeof TimePickerPositioner = TimePickerPositioner;
+export const Positioner: typeof PickerPositioner = PickerPositioner;
 export namespace Positioner {
   export type Props = TimePickerPositionerProps;
   export type State = TimePickerPositionerState;
@@ -119,7 +119,7 @@ export namespace Positioner {
  * @selector `[data-instant]` The popup changes with no animation: `click` after a key opened it, `dismiss` after Escape closed it, or `focus` after the focus left it.
  * @selector `[hidden]` The popup is closed, and `keepMounted` of `Popover.Portal` keeps it in the DOM.
  */
-export const Popup: typeof TimePickerPopup = TimePickerPopup;
+export const Popup: typeof PickerPopup = PickerPopup;
 export namespace Popup {
   export type Props = TimePickerPopupProps;
   export type State = TimePickerPopupState;

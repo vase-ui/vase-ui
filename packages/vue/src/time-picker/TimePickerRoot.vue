@@ -1,16 +1,16 @@
 <script setup lang="ts" generic="Value extends TimePickerRootValue = Temporal.PlainTime">
-import { computed, mergeProps, provide, shallowRef, useAttrs } from 'vue';
+import { computed, provide } from 'vue';
 import { hourCycleOf } from '../common/date-time/format';
 import { assertTemporal, sameTemporal, toPlainTime } from '../common/date-time/temporal';
 import { mergeGetters, usePicker } from '../common/picker/root';
 import { useLocale } from '../locale-provider/part';
 import PopoverRoot from '../popover/PopoverRoot.vue';
 import { timePickerKey } from './root';
+import { triggerText } from './times';
 import type {
   TimePickerRootChangeEventDetails,
   TimePickerRootCommitEventDetails,
   TimePickerRootEmits,
-  TimePickerRootOpenChangeEventDetails,
   TimePickerRootProps,
   TimePickerRootValue,
 } from './types';
@@ -31,15 +31,17 @@ defineSlots<{ default?(): unknown }>();
 
 assertTemporal('TimePicker.Root');
 
-const attrs = useAttrs();
 const shownLocale = useLocale(() => props.locale);
-const { picker } = usePicker<TimePickerRootValue>(props, {
+const { picker, setPopover, popoverProps, close } = usePicker<TimePickerRootValue>(props, {
   emitChange: (value, details) =>
     emit('valueChange', value as Value | null, details as TimePickerRootChangeEventDetails),
   emitModel: (value) => emit('update:modelValue', value as Value | null),
   emitCommit: (value, details) =>
     emit('valueCommitted', value as Value | null, details as TimePickerRootCommitEventDetails),
+  emitOpenChange: (open, details) => emit('openChange', open, details),
+  emitOpen: (open) => emit('update:open', open),
   same: sameTemporal,
+  textOf: (value) => triggerText(value, props, shownLocale.value),
   fallback: () => props.referenceDate ?? new Temporal.PlainTime(),
   closes: () => true,
 });
@@ -64,28 +66,9 @@ provide(
   }),
 );
 
-const popover = shallowRef<{ close(): void } | null>(null);
-function setPopover(value: unknown) {
-  popover.value = value as { close(): void } | null;
-}
-
-function popoverProps() {
-  return mergeProps(attrs, {
-    open: props.open,
-    defaultOpen: props.defaultOpen,
-    modal: props.modal,
-    handle: undefined,
-    triggerId: undefined,
-    defaultTriggerId: undefined,
-    onOpenChange: (open: boolean, details: TimePickerRootOpenChangeEventDetails) =>
-      emit('openChange', open, details),
-    'onUpdate:open': (open: boolean) => emit('update:open', open),
-  });
-}
-
 defineExpose({
   /** Closes the popup with the reason `'imperative-action'`. */
-  close: () => popover.value?.close(),
+  close,
 });
 </script>
 

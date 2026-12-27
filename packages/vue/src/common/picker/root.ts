@@ -1,7 +1,21 @@
-import { computed, inject, nextTick, onMounted, shallowReactive, shallowRef, watch } from 'vue';
+import {
+  computed,
+  inject,
+  mergeProps,
+  nextTick,
+  onMounted,
+  provide,
+  shallowReactive,
+  shallowRef,
+  useAttrs,
+  watch,
+  type InjectionKey,
+} from 'vue';
 import { fieldKey } from '../../field/control';
 import { useInDisabledFieldset } from '../../fieldset/part';
+import type { PopoverPositionerProps, PopoverRootChangeEventDetails } from '../../popover/types';
 import type { ChangeEventDetails, GenericEventDetails } from '../changeEventDetails';
+import { createError } from '../createError';
 import { isKind } from '../date-time/temporal';
 import { byDocumentOrder } from '../element';
 import { useModel } from '../model';
@@ -12,6 +26,8 @@ import { usePickerLeave, type PickerPopover } from './focus';
 export interface PickerForPart<Value, Template = Value> {
   /** `null` while the picker has no value. */
   readonly value: Value | null;
+  /** The text of the value in the locale of the root, or `undefined` with no text. */
+  readonly text: string | undefined;
   /** The value that gives a new value its kind, calendar, zone, and the units that a part does not set. */
   readonly template: Template;
   /** `null` before the mount. */
@@ -22,6 +38,8 @@ export interface PickerForPart<Value, Template = Value> {
   readonly closeOnSelect: boolean;
   readonly firstField: HTMLElement | undefined;
   readonly firstTrigger: HTMLElement | undefined;
+  /** The default anchor of the popup. With `undefined`, the popup is at the trigger. */
+  readonly anchor: PopoverPositionerProps['anchor'];
   /**
    * A change of the user. The root emits `valueChange` with `details`, and then takes the value.
    * Returns `false` when a listener cancels the change.
@@ -47,10 +65,25 @@ export interface PickerForPart<Value, Template = Value> {
   addPart(element: HTMLElement, popover?: PickerPopover): () => void;
 }
 
+const pickerKey: InjectionKey<PickerForPart<unknown, unknown>> = Symbol(
+  process.env.NODE_ENV !== 'production' ? 'picker' : undefined,
+);
+
+/** The nearest picker, for a part that the pickers share. With no root, it throws an error. */
+export function injectPicker(part: string): PickerForPart<unknown, unknown> {
+  const picker = inject(pickerKey, null);
+  if (!picker) {
+    throw createError(76, part);
+  }
+  return picker;
+}
+
 export interface PickerProps<Value> {
   modelValue?: Value | null | undefined;
   defaultValue?: Value | null | undefined;
   open?: boolean | undefined;
+  defaultOpen?: boolean | undefined;
+  modal?: boolean | 'trap-focus' | undefined;
   closeOnSelect?: boolean | undefined;
   disabled?: boolean | undefined;
   readonly?: boolean | undefined;
@@ -62,8 +95,8 @@ export interface PickerProps<Value> {
 const FIXED_DAY = '1970-01-01';
 
 /**
- * The value, the template, today and the state of a picker. The root of each family calls it in
- * `setup`, and adds the props that its parts share.
+ * The value, the template, today, the state and the popover of a picker. The root of each family
+ * calls it in `setup`, and adds what only its own parts read.
  */
 export function usePicker<Value, Template = Value>(
   props: PickerProps<Value>,
@@ -71,13 +104,18 @@ export function usePicker<Value, Template = Value>(
     emitChange(value: Value | null, details: ChangeEventDetails): void;
     emitModel(value: Value | null): void;
     emitCommit(value: Value | null, details: GenericEventDetails): void;
+    emitOpenChange(open: boolean, details: PopoverRootChangeEventDetails): void;
+    emitOpen(open: boolean): void;
     /** The template that a value gives: the first end of a range that has a value. */
     templateOf?: (value: Value) => Template | null;
     same(a: Value | null, b: Value | null): boolean;
+    textOf(value: Value): string | undefined;
     /** The template of a picker that never had a value, from today. */
     fallback(today: Temporal.PlainDate): Template;
     /** `closeOnSelect` when the prop is absent. */
     closes(template: Template): boolean;
+    /** The default anchor of the popup. With no function, it is the first field. */
+    anchor?: () => PopoverPositionerProps['anchor'];
   },
 ) {
   const field = inject(fieldKey, null);
@@ -99,6 +137,7 @@ export function usePicker<Value, Template = Value>(
       lastValue.value ??
       options.fallback(today.value ?? Temporal.PlainDate.from(FIXED_DAY)),
   );
+  const text = computed(() => (value.value === null ? undefined : options.textOf(value.value)));
   function readClock() {
     const current = template.value;
     const zone = isKind(current, 'zonedDateTime') ? current.timeZoneId : undefined;
@@ -167,6 +206,9 @@ export function usePicker<Value, Template = Value>(
     get value() {
       return value.value;
     },
+    get text() {
+      return text.value;
+    },
     get template() {
       return template.value;
     },
@@ -188,6 +230,9 @@ export function usePicker<Value, Template = Value>(
     get firstTrigger() {
       return firstTrigger.value;
     },
+    get anchor() {
+      return options.anchor ? options.anchor() : firstField.value;
+    },
     commit,
     set,
     reset(event: Event) {
@@ -207,12 +252,35 @@ export function usePicker<Value, Template = Value>(
     addTrigger: (element: HTMLElement) => add(triggers, element),
     addPart,
   } satisfies PickerForPart<Value, Template>;
+  provide(pickerKey, picker);
+
+  const attrs = useAttrs();
+  const popover = shallowRef<{ close(): void } | null>(null);
 
   return {
     picker,
     field,
-    /** Reads today again. A root calls it at each `update:open` with `true`. */
-    readClock,
+    /** The ref of the `Popover.Root` that the root renders. */
+    setPopover: (value: unknown) => {
+      popover.value = value as { close(): void } | null;
+    },
+    /** The props of that `Popover.Root`. */
+    popoverProps: () =>
+      mergeProps(attrs, {
+        open: props.open,
+        defaultOpen: props.defaultOpen,
+        modal: props.modal,
+        handle: undefined,
+        triggerId: undefined,
+        defaultTriggerId: undefined,
+        onOpenChange: (open: boolean, details: PopoverRootChangeEventDetails) =>
+          options.emitOpenChange(open, details),
+        'onUpdate:open': (open: boolean) => {
+          if (open) readClock();
+          options.emitOpen(open);
+        },
+      }),
+    close: () => popover.value?.close(),
   };
 }
 

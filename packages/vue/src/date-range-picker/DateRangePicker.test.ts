@@ -106,7 +106,7 @@ async function fill(input: HTMLInputElement, value: string) {
 }
 
 describe('the parts', () => {
-  test.each(['StartField', 'EndField', 'Trigger', 'Positioner', 'Popup', 'Calendar'])(
+  test.each(['StartField', 'EndField', 'Calendar'])(
     'DateRangePicker.%s outside DateRangePicker.Root throws an error that names both',
     (part) => {
       expect(String(mountError(PickerPartAlone, { family: 'DateRangePicker', part }))).toMatch(

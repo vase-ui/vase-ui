@@ -1,5 +1,16 @@
 import { formatter } from './format';
-import type { TemporalValue } from './temporal';
+import { isKind, type TemporalValue } from './temporal';
+
+/** The full form of the date of `value`, with the time and the zone that `value` has. */
+export function fullOptions(value: TemporalValue): Intl.DateTimeFormatOptions {
+  if (isKind(value, 'yearMonth')) return { month: 'long', year: 'numeric' };
+  const timeStyle = isKind(value, 'date')
+    ? undefined
+    : isKind(value, 'zonedDateTime')
+      ? 'long'
+      : 'short';
+  return { dateStyle: 'full', timeStyle };
+}
 
 /** The text of `value` in `locale`. */
 export function formatText(

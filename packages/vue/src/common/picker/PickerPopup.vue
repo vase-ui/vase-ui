@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import { mergeProps, useAttrs } from 'vue';
-import { usePickerPart, usePopupFocusTargets } from '../common/picker/popup';
-import PopoverPopup from '../popover/PopoverPopup.vue';
-import { injectDatePicker } from './root';
-import type { DatePickerPopupProps, DatePickerPopupState } from './types';
-import type { ElementSlotProps } from '../common/element';
+import type { ElementSlotProps } from '../element';
+import PopoverPopup from '../../popover/PopoverPopup.vue';
+import type { PopoverPopupState } from '../../popover/types';
+import { usePickerPart, usePopupFocusTargets } from './popup';
+import { injectPicker } from './root';
+import type { PickerPopupProps } from './types';
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<DatePickerPopupProps>(), { initialFocus: undefined });
+const props = withDefaults(defineProps<PickerPopupProps>(), { initialFocus: undefined });
 defineSlots<{
-  default?(scope: { state: DatePickerPopupState }): unknown;
-  element?(scope: ElementSlotProps<DatePickerPopupState>): unknown;
+  default?(scope: { state: PopoverPopupState }): unknown;
+  element?(scope: ElementSlotProps<PopoverPopupState>): unknown;
 }>();
 
-const picker = injectDatePicker('Popup');
+const picker = injectPicker('Popup');
 const attrs = useAttrs();
 const part = usePickerPart();
 const focusTarget = usePopupFocusTargets(picker, () => props.initialFocus, part.element);

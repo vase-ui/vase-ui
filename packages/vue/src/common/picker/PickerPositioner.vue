@@ -1,28 +1,29 @@
 <script setup lang="ts">
 import { mergeProps, useAttrs } from 'vue';
-import { usePickerPart } from '../common/picker/popup';
-import PopoverPositioner from '../popover/PopoverPositioner.vue';
-import { injectTimePicker } from './root';
-import type { TimePickerPositionerProps, TimePickerPositionerState } from './types';
-import type { ElementSlotProps } from '../common/element';
+import type { ElementSlotProps } from '../element';
+import PopoverPositioner from '../../popover/PopoverPositioner.vue';
+import type { PopoverPositionerState } from '../../popover/types';
+import { usePickerPart } from './popup';
+import { injectPicker } from './root';
+import type { PickerPositionerProps } from './types';
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<TimePickerPositionerProps>(), {
+const props = withDefaults(defineProps<PickerPositionerProps>(), {
   anchor: undefined,
   align: 'start',
 });
 defineSlots<{
-  default?(scope: { state: TimePickerPositionerState }): unknown;
-  element?(scope: ElementSlotProps<TimePickerPositionerState>): unknown;
+  default?(scope: { state: PopoverPositionerState }): unknown;
+  element?(scope: ElementSlotProps<PopoverPositionerState>): unknown;
 }>();
 
-const picker = injectTimePicker('Positioner');
+const picker = injectPicker('Positioner');
 const attrs = useAttrs();
 const part = usePickerPart();
 
 function positionerProps() {
-  return mergeProps(attrs, { anchor: props.anchor ?? picker.firstField, align: props.align });
+  return mergeProps(attrs, { anchor: props.anchor ?? picker.anchor, align: props.align });
 }
 
 defineExpose({ element: part.element });
