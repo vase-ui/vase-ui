@@ -1,5 +1,5 @@
 {
-  "commit": "315eba7a3d8a0a53d47fe7b902cb75daa21f6814",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/toast/**",
     "docs/src/app/(docs)/react/components/toast/**"
@@ -1564,6 +1564,22 @@
             "<$name />",
             "prop: render"
           ],
+          "title": "`wires ${attribute} to the id of the render element`"
+        },
+        {
+          "describe": [
+            "useToastLabelPart",
+            "<$name />",
+            "prop: render"
+          ],
+          "title": "`does not add ${attribute} when the render element removes the id`"
+        },
+        {
+          "describe": [
+            "useToastLabelPart",
+            "<$name />",
+            "prop: render"
+          ],
           "title": "`renders the toast ${field} through a childless render prop`"
         },
         {
@@ -1595,6 +1611,13 @@
             "<$name />"
           ],
           "title": "does not let an older part cleanup clear a newer part"
+        },
+        {
+          "describe": [
+            "useToastLabelPart",
+            "<$name />"
+          ],
+          "title": "does not let an older part without an id clear a newer part"
         }
       ]
     },
@@ -1660,6 +1683,66 @@
             "<Toast.Viewport />"
           ],
           "title": "returns focus to previous element when F6 is pressed from inside the viewport"
+        },
+        {
+          "describe": [
+            "<Toast.Viewport />",
+            "closing with the pointer"
+          ],
+          "title": "returns focus to the previously focused element",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Toast.Viewport />",
+            "closing with the pointer"
+          ],
+          "title": "returns focus to the previously focused element after every close",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Toast.Viewport />",
+            "closing with the pointer"
+          ],
+          "title": "returns focus to the element focused before the toast was first pressed",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Toast.Viewport />",
+            "closing with the pointer"
+          ],
+          "title": "keeps focus in a pressed toast while another toast closes",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Toast.Viewport />",
+            "closing with the pointer"
+          ],
+          "title": "returns focus to the previously focused element when all toasts close",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Toast.Viewport />",
+            "closing with the pointer"
+          ],
+          "title": "returns focus to the F6 origin when a toast reached with F6 is closed with the pointer",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
         },
         {
           "describe": [
@@ -2883,7 +2966,7 @@
         },
         {
           "name": "ToastManagerAddOptions",
-          "code": "type ToastManagerAddOptions<Data extends {}> = {\n    id?: string;\n    title?: React.ReactNode;\n    type?: string;\n    description?: React.ReactNode;\n    timeout?: number;\n    priority?: 'low' | 'high';\n    transitionStatus?: 'starting' | 'ending';\n    onClose?: () => void;\n    onRemove?: () => void;\n    actionProps?: Omit<React.DetailedHTMLProps<React.ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, 'ref'>;\n    positionerProps?: ToastManagerPositionerProps;\n    data?: Data;\n};"
+          "code": "type ToastManagerAddOptions<Data extends {}> = {\n    id?: string;\n    title?: React.ReactNode;\n    type?: string;\n    description?: React.ReactNode;\n    timeout?: number;\n    priority?: 'low' | 'high';\n    onClose?: () => void;\n    onRemove?: () => void;\n    actionProps?: Omit<React.DetailedHTMLProps<React.ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, 'ref'>;\n    positionerProps?: ToastManagerPositionerProps;\n    data?: Data;\n};"
         },
         {
           "name": "ToastManagerEvent",

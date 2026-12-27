@@ -34,6 +34,16 @@ export function flattenLeafItems<Item>(
   return isGroupedItems(items) ? items.flatMap((group) => group.items) : items;
 }
 
+/** Reads no group after the first item with the value. */
+function findItem(items: readonly LabeledItem[] | readonly Group<LabeledItem>[], value: unknown) {
+  const groups = isGroupedItems(items) ? items : [{ items }];
+  for (const group of groups) {
+    const match = group.items.find((item) => item && item.value === value);
+    if (match) return match;
+  }
+  return undefined;
+}
+
 /**
  * Checks if the items array contains an item with a null value that has a non-null label.
  */
@@ -117,11 +127,10 @@ export function resolveSelectedLabel(
 
   // Items provided as array (flat or grouped)
   if (Array.isArray(items)) {
-    const arrayItems = items as readonly LabeledItem[] | readonly Group[];
-    const flatItems = flattenLeafItems<LabeledItem>(arrayItems);
+    const arrayItems = items as readonly LabeledItem[] | readonly Group<LabeledItem>[];
 
     if (value == null || typeof value !== 'object') {
-      const match = flatItems.find((item) => item.value === value);
+      const match = findItem(arrayItems, value);
       if (match?.label != null) {
         return match.label;
       }
@@ -130,7 +139,7 @@ export function resolveSelectedLabel(
 
     // Object without explicit label: try matching by its `value` property
     if ('value' in value) {
-      const match = flatItems.find((item) => item && item.value === value.value);
+      const match = findItem(arrayItems, value.value);
       if (match?.label != null) {
         return match.label;
       }

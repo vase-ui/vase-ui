@@ -1,5 +1,5 @@
 {
-  "commit": "315eba7a3d8a0a53d47fe7b902cb75daa21f6814",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/utils/*",
     "packages/react/src/utils/listbox-separator/**",
@@ -8,6 +8,7 @@
   "sources": [
     "packages/react/src/utils/ItemIndicator.tsx",
     "packages/react/src/utils/collapsibleOpenStateMapping.ts",
+    "packages/react/src/utils/decimal.ts",
     "packages/react/src/utils/dispatchClickWithModifiers.ts",
     "packages/react/src/utils/formatRangeValue.ts",
     "packages/react/src/utils/getCssDimensions.ts",
@@ -16,6 +17,7 @@
     "packages/react/src/utils/getFiniteAnimations.ts",
     "packages/react/src/utils/getHighlightReason.ts",
     "packages/react/src/utils/getPseudoElementBounds.ts",
+    "packages/react/src/utils/isKeyboardOpen.ts",
     "packages/react/src/utils/listbox-separator/ListboxSeparator.tsx",
     "packages/react/src/utils/popups/positioning/CommonPositionerCssVars.ts",
     "packages/react/src/utils/popups/positioning/adaptiveOriginConstants.ts",
@@ -35,6 +37,7 @@
     "packages/react/src/utils/useFormatLocale.ts",
     "packages/react/src/utils/useIsHydrating.ts",
     "packages/react/src/utils/useRegisteredLabelId.ts",
+    "packages/react/src/utils/useStoreIdSetter.ts",
     "packages/react/src/utils/useSwipeDismiss.ts",
     "packages/react/src/utils/valueToPercent.ts"
   ],
@@ -111,6 +114,23 @@
             "%s"
           ],
           "title": "exposes the listbox separator behavior"
+        }
+      ]
+    },
+    {
+      "file": "packages/react/src/utils/popups/positioning/adaptiveOriginMiddleware.test.ts",
+      "rows": [
+        {
+          "describe": [
+            "adaptiveOriginMiddleware"
+          ],
+          "title": "rounds the coordinates to device pixels at $name"
+        },
+        {
+          "describe": [
+            "adaptiveOriginMiddleware"
+          ],
+          "title": "positions a transitioning $name placement without measuring the offset parent"
         }
       ]
     },
@@ -223,6 +243,18 @@
             "useRegisteredLabelId"
           ],
           "title": "does not let an older label cleanup clear a newer label"
+        },
+        {
+          "describe": [
+            "useRegisteredLabelId"
+          ],
+          "title": "releases its id when the render element removes the id"
+        },
+        {
+          "describe": [
+            "useRegisteredLabelId"
+          ],
+          "title": "does not let an older label without an id clear a newer label"
         }
       ]
     },
@@ -255,6 +287,46 @@
         },
         {
           "describe": [
+            "useSwipeDismiss",
+            "touch arbitration over scroll containers"
+          ],
+          "title": "starts a vertical swipe over a horizontal scroller once the swipe axis passes the slop",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "useSwipeDismiss",
+            "touch arbitration over scroll containers"
+          ],
+          "title": "does not start a vertical swipe when a horizontal drag over a horizontal scroller wins the gesture",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "useSwipeDismiss",
+            "touch arbitration over scroll containers"
+          ],
+          "title": "starts the swipe from the start edge of a same-axis scroller on a move toward it",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "useSwipeDismiss",
+            "touch arbitration over scroll containers"
+          ],
+          "title": "does not start the swipe over a same-axis scroller away from its start edge",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
             "useSwipeDismiss"
           ],
           "title": "does not prevent touch scrolling during swipe interactions"
@@ -264,6 +336,12 @@
             "useSwipeDismiss"
           ],
           "title": "fires onProgress relative to the element size"
+        },
+        {
+          "describe": [
+            "useSwipeDismiss"
+          ],
+          "title": "reports the swipe direction without re-rendering on pointer move"
         },
         {
           "describe": [
@@ -342,6 +420,12 @@
             "useSwipeDismiss"
           ],
           "title": "allows onRelease to override dismissal"
+        },
+        {
+          "describe": [
+            "useSwipeDismiss"
+          ],
+          "title": "dismisses in the direction onRelease returns when the gesture has no attributed direction"
         },
         {
           "describe": [

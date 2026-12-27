@@ -543,7 +543,7 @@ Each page has the page template, and `pnpm test:docs` checks the sequence of its
 ### Demos and samples
 
 - A demo is `docs/demos/<family>/<demo>/<variant>/index.vue`, with one folder for each variant that Base UI has: `css-modules` and `tailwind`. It keeps the elements and the attributes of its Base UI file.
-- The demos of a family of Base UI are the demo folders of Base UI at the `matchedCommit` of the family. `docs/demos/<family>/upstream.json` records them with the SHA-256 of each file. `pnpm docs:demos` writes the record and the style sheets. Do not edit them.
+- The demos of a family of Base UI are the demo folders of Base UI at the `matchedCommit` of the family. `docs/demos/<family>/upstream.json` records them with the SHA-256 of each file. `pnpm docs:demos` writes the record and the style sheets. Do not edit the record. The sheets of a family in `RESTYLED_FAMILIES` of `scripts/docs/upstreamDemos.ts`, and of a demo that imports such a family, differ from those of Base UI: discard what the command writes over them, and port each change by hand.
 - In a Tailwind demo, write `class` in place of `className`, and an array in `:class` in place of `clsx`. A constant that holds class names ends with `Class`, `ClassName` or `Classes`.
 - The text and the links of a demo are about Vase UI. A link to a page of this site starts with `import.meta.env.BASE_URL`, because VitePress does not add the base to a link in a demo.
 - Give each landmark of one role on a page its own name with `aria-label`. The viewport of a toast is such a landmark. The name says what the demo shows: "Undo notifications".

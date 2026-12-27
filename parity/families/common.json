@@ -1,6 +1,6 @@
 {
   "upstreamPaths": ["packages/utils/src/**"],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/utils/src/generateId.ts",
@@ -225,7 +225,14 @@
     {
       "upstream": "packages/utils/src/formatErrorMessage.test.ts",
       "kind": "not-applicable",
-      "reason": "A Vase UI error has one prefix and one address, and gives its values in the message. The cases test the message form of Base UI and a factory for another prefix and address."
+      "reason": "The cases in production test the short message of Base UI, which has an address with the values, and a factory for another prefix and address. A Vase UI error has one prefix and one address, and its message gives the values."
+    },
+    {
+      "upstream": "packages/utils/src/formatErrorMessage.test.ts",
+      "describe": ["formatErrorMessage", "in development"],
+      "kind": "replaced",
+      "test": "packages/vue/src/common/createError.node.test.ts",
+      "reason": "`createError` fills the message of a code with its values, and the prefix `Vase UI error #` stands before it. `createError.node.test.ts` tests a message with its value and the text of a code with no value."
     },
     {
       "upstream": "packages/utils/src/formatNumber.test.ts",
@@ -325,6 +332,21 @@
       "reason": "No part of Vase UI uses `getTarget`, so `common/shadowDom.ts` has none. A part reads `event.composedPath()` where it needs the target in a shadow root."
     },
     {
+      "upstream": "packages/utils/src/shadowDom.test.ts",
+      "describe": ["shadow DOM utilities", "activeElement"],
+      "title": "follows open shadow roots from a document or an element in it",
+      "kind": "replaced",
+      "test": "packages/vue/src/common/shadowDom.test.ts",
+      "reason": "`activeElement` of `common/shadowDom.ts` takes a document only, because each caller has one. The case \"follows open shadow roots from a document\" tests it."
+    },
+    {
+      "upstream": "packages/utils/src/shadowDom.test.ts",
+      "describe": ["shadow DOM utilities", "activeElement"],
+      "title": "starts inside a closed shadow root and follows nested open shadow roots",
+      "kind": "not-applicable",
+      "reason": "`activeElement` of `common/shadowDom.ts` takes a document only, because each caller has one. A document shows only the host of a closed shadow root. Base UI tests the focus in such a root for `Listbox` and `Password Field`, two previews."
+    },
+    {
       "upstream": "packages/utils/src/platform/screen-reader.ts",
       "kind": "not-applicable",
       "reason": "No part has a workaround for one screen reader, so `common/platform/` has no group for it."
@@ -332,7 +354,20 @@
   ],
   "surfaceAdditions": [],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "9b1193133f966edad22a1b370023d8a8a5cc5ab8",
+      "reason": "The commit is about the ids of React 17. Vue `useId` gives the ids."
+    },
+    {
+      "sha": "ff9ec3ce48e6e63229d55b3e62accd7ee014c86c",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "67e690bb2fab54434794f66cbbe88258de581b81",
+      "reason": "`Listbox` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/utils/src/platform/index.ts",

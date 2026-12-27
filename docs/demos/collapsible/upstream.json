@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstream": "docs/src/app/(docs)/react/components/collapsible/demos",
   "files": {
     "hero/css-modules/index.module.css": "cc9f9668b74d801c912ca5a20bd3773b0f9e46f23dba66a47651f8648ec34707",

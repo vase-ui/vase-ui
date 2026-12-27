@@ -162,6 +162,26 @@ describe('one tab stop with no tabindex and tabindex="-1" on each other radio', 
       ]);
     },
   );
+
+  test.each([
+    { style: 'display: none', passes: ['webkit'] },
+    { style: 'visibility: hidden', passes: ['firefox', 'webkit'] },
+  ])(
+    'while the checked radio of a group has `$style`, Tab and Shift+Tab give the focus to the first shown radio, as with no tabindex; $passes: they pass the group',
+    async ({ style, passes }) => {
+      const isPassed = passes.includes(server.browser);
+      for (const hasTabindex of [false, true]) {
+        radios({ checked: 'b' });
+        root!.querySelector('#b')!.setAttribute('style', style);
+        if (hasTabindex) setTabStop('a');
+        expect(await press('before', ['{Tab}'])).toEqual([isPassed ? 'after:b' : 'a:b']);
+        expect(await press('after', ['{Shift>}{Tab}{/Shift}'])).toEqual([
+          isPassed ? 'before:b' : 'a:b',
+        ]);
+        root!.remove();
+      }
+    },
+  );
 });
 
 describe('native radios with no name', () => {

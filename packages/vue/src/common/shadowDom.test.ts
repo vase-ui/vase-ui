@@ -1,6 +1,6 @@
 import { expect, describe, it, afterEach, vi } from 'vitest';
 import { createSlotHost } from '../../test/fixtures/slotHost';
-import { closest, contains } from './shadowDom';
+import { activeElement, closest, contains } from './shadowDom';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -25,6 +25,20 @@ describe('shadow DOM utilities', () => {
     expect(contains(popup, field)).toBe(false);
     expect(closest(field, 'section')).toBeNull();
     expect(contains(other, field)).toBe(true);
+  });
+
+  describe('activeElement', () => {
+    it('follows open shadow roots from a document', () => {
+      const host = document.body.appendChild(document.createElement('div'));
+      const inner = document.createElement('div');
+      host.attachShadow({ mode: 'open' }).append(inner);
+      const input = document.createElement('input');
+      inner.attachShadow({ mode: 'open' }).append(input);
+      input.focus();
+
+      expect(document.activeElement).toBe(host);
+      expect(activeElement(document)).toBe(input);
+    });
   });
 
   describe('closest', () => {

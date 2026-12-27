@@ -1809,6 +1809,21 @@ describe('the arrow and the anchor', () => {
       spacer.remove();
     }
   });
+
+  test('the positioner has `data-anchor-hidden` while a scroller clips the trigger', async () => {
+    const { root, trigger } = await mountMenu({ root: { modal: false } });
+    // With the margin, the trigger stays in the viewport after the scroll.
+    root.style.cssText = 'height: 60px; margin-top: 250px; overflow: auto';
+    root.appendChild(document.createElement('div')).style.height = '300px';
+    await userEvent.click(trigger);
+    await placed();
+    const positioner = byTestId('positioner');
+    expect(positioner).not.toHaveAttribute('data-anchor-hidden');
+    root.scrollTop = 200;
+    await waitFor(() => expect(positioner).toHaveAttribute('data-anchor-hidden'));
+    root.scrollTop = 0;
+    await waitFor(() => expect(positioner).not.toHaveAttribute('data-anchor-hidden'));
+  });
 });
 
 describe('the viewport', () => {

@@ -1,41 +1,111 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/utils/popups/tree/**"
   ],
   "sources": [
-    "packages/react/src/utils/popups/tree/FloatingTree.tsx",
-    "packages/react/src/utils/popups/tree/FloatingTreeStore.ts",
-    "packages/react/src/utils/popups/tree/nodes.ts"
+    "packages/react/src/utils/popups/tree/PopupTree.tsx",
+    "packages/react/src/utils/popups/tree/PopupTreeRegistry.ts"
   ],
   "typeTests": [],
   "cases": [
     {
-      "file": "packages/react/src/utils/popups/tree/nodes.test.ts",
+      "file": "packages/react/src/utils/popups/tree/PopupTree.test.tsx",
       "rows": [
         {
-          "describe": [],
-          "title": "getNodeChildren returns an array of children, ignoring closed ones when onlyOpenChildren=true"
+          "describe": [
+            "PopupTree"
+          ],
+          "title": "provides its own tree and keeps it across renders"
+        }
+      ]
+    },
+    {
+      "file": "packages/react/src/utils/popups/tree/PopupTreeRegistry.test.ts",
+      "rows": [
+        {
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "leaves a removed node out of its queries"
         },
         {
-          "describe": [],
-          "title": "getNodeChildren returns an array of children, including closed ones when onlyOpenChildren=false"
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "descendants returns the descendants and $name"
         },
         {
-          "describe": [],
-          "title": "getNodeChildren handles deep parent structures correctly (onlyOpenChildren=true)"
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "descendants in a deep tree $name"
         },
         {
-          "describe": [],
-          "title": "getNodeChildren includes open descendants behind contextless intermediary nodes"
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "descendants includes open descendants behind contextless intermediary nodes"
         },
         {
-          "describe": [],
-          "title": "getNodeChildren handles deep parent structures correctly (onlyOpenChildren=false)"
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "ancestors returns an array of ancestors"
         },
         {
-          "describe": [],
-          "title": "getNodeAncestors returns an array of ancestors"
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "getNode returns the node with the given id"
+        },
+        {
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "hasBlockingChild is true for an open descendant that does not let the dismissal bubble"
+        },
+        {
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "hasBlockingChild ignores closed descendants and treats an unset flag as blocking"
+        },
+        {
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "hasBlockingChild finds an open blocking descendant below a closed child"
+        },
+        {
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "hasBlockingChild ignores a blocking node in a sibling subtree"
+        },
+        {
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "descendantContains checks open descendants, or all of them with includeClosed"
+        },
+        {
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "descendantContains checks a descendant's trigger with includeTriggers"
+        },
+        {
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "descendantContains checks a closed descendant's trigger only with includeClosed"
+        },
+        {
+          "describe": [
+            "PopupTreeRegistry"
+          ],
+          "title": "lists every node, including one whose parent is in another tree"
         }
       ]
     }

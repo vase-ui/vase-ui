@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { nextTick, reactive } from 'vue';
 import PartsNamedById from './fixtures/PartsNamedById.vue';
+import TwoLabels from './fixtures/TwoLabels.vue';
 import { hydrate, mount, renderOnServer, settle } from './render';
 import { waitFor } from './waitFor';
 
@@ -81,6 +82,23 @@ describe('the id of an element that another part names', () => {
     hydrate(PartsNamedById, props, root);
     await waitFor(() => expectNamed(family, (part) => `own-${part}`));
   });
+
+  test.each(['field', 'fieldset', 'meter', 'progress', 'select', 'slider'])(
+    '%s: the first of two labels while its element has an id, else the second',
+    async (family) => {
+      const scene = reactive<Scene>({ id: 'own' });
+      mount(TwoLabels, { family, scene });
+      await settle();
+      const naming = document.querySelector('[data-names]')!;
+      expect(naming).toHaveAttribute('aria-labelledby', 'own-label');
+      scene.id = null;
+      await nextTick();
+      expect(naming).toHaveAttribute('aria-labelledby', 'second');
+      scene.id = 'own';
+      await nextTick();
+      expect(naming).toHaveAttribute('aria-labelledby', 'own-label');
+    },
+  );
 
   // The root of a toast and the panel of a tab render again for another value of the part too.
   test.each(families.filter((family) => family !== 'toast' && family !== 'tabs'))(

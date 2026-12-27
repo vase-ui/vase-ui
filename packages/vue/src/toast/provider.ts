@@ -324,21 +324,21 @@ export function useToastProvider(
   }
 
   /**
-   * Moves a focus of the keyboard out of the closed toast: to the next older toast that is not
-   * inert, else to the next newer one, else out of the viewport, to the element that had the focus
-   * before. A close of each toast moves it there.
+   * Moves the focus out of the closed toast. A focus of the keyboard goes to the next older toast
+   * that is not inert, else to the next newer one. With no such toast, and for a focus of a press,
+   * it goes out of the viewport, to the element that had the focus before.
    */
   function moveFocus(closed: Element | null | undefined, older: readonly ToastObject[] | null) {
     const active = closed && activeElement(closed.ownerDocument);
-    if (!closed || !active || !contains(closed, active) || !active.matches(':focus-visible'))
-      return;
+    if (!closed || !active || !contains(closed, active)) return;
     const olderIds = new Set(older?.map((toast) => toast.id));
     const newer = current.filter((toast) => !olderIds.has(toast.id)).reverse();
-    const next = older
-      ? [...current.filter((toast) => olderIds.has(toast.id)), ...newer]
-          .map((toast) => rootElement(toast.id))
-          .find((element) => element && !element.inert)
-      : null;
+    const next =
+      older && active.matches(':focus-visible')
+        ? [...current.filter((toast) => olderIds.has(toast.id)), ...newer]
+            .map((toast) => rootElement(toast.id))
+            .find((element) => element && !element.inert)
+        : null;
     if (next) next.focus();
     else viewport.value?.returnFocus();
   }

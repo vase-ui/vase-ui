@@ -1,10 +1,10 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstream": "docs/src/app/(docs)/react/components/toolbar/demos",
   "files": {
-    "hero/css-modules/index.module.css": "4abdd39aa5810eced93a475072c3fada4b24f09077ddfc1988efcb44331f1b45",
+    "hero/css-modules/index.module.css": "9aec5dfd640ce556adacc0cf11d779a896a90062893ff99ebef5632f819221d9",
     "hero/css-modules/index.tsx": "e55933611d0541eb70792866995e9efa52b94c1e3ca5f17929b5593d78cabc7f",
-    "hero/tailwind/index.tsx": "7d7a2e668ef708e4e913b67c8a45a81a95f189cd8ac4f4576c8d4320d287b3c5"
+    "hero/tailwind/index.tsx": "cdd9bbe03320e1212ddd88d05b1ce31a7af6401e2a064a3aa32599828079189e"
   },
   "entryPoints": {
     "hero": ["select", "toggle", "toggle-group"]
@@ -20,7 +20,7 @@
       "Select.Popup": [
         "group max-h-[var(--available-height)] min-w-[var(--anchor-width)] origin-[var(--transform-origin)] overflow-y-auto border border-neutral-950 bg-white bg-clip-padding text-neutral-950 shadow-[0.25rem_0.25rem_0] shadow-black/12 outline-none transition-[scale,opacity] duration-100 ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-[side=none]:min-w-[calc(var(--anchor-width)+1.75rem)] data-[side=none]:translate-y-px data-[side=none]:scale-100 data-[side=none]:opacity-100 data-[side=none]:transition-none data-starting-style:scale-[0.98] data-starting-style:opacity-0 data-[side=none]:data-starting-style:scale-100 data-[side=none]:data-starting-style:opacity-100 dark:border-white dark:bg-neutral-950 dark:text-white dark:shadow-none"
       ],
-      "Select.Positioner": ["z-10 outline-none select-none"],
+      "Select.Positioner": ["z-10 outline-none"],
       "ToggleGroup": ["flex gap-px"],
       "Toolbar.Button": [
         "flex h-8 min-w-32 cursor-default items-center justify-between gap-2 border-0 bg-transparent px-2 font-[inherit] text-sm leading-none whitespace-nowrap font-normal text-neutral-950 select-none hover:not-data-disabled:bg-neutral-100 active:not-data-disabled:not-data-pressed:bg-neutral-200 data-pressed:bg-neutral-100 data-pressed:text-neutral-950 dark:text-white dark:hover:not-data-disabled:bg-neutral-800 dark:active:not-data-disabled:not-data-pressed:bg-neutral-700 dark:data-pressed:bg-neutral-800 dark:data-pressed:text-white focus-visible:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white",

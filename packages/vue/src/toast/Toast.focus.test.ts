@@ -158,6 +158,29 @@ describe('the close', () => {
     expect(document.activeElement).toBe(origin);
   });
 
+  test.each([
+    { name: 'on an element before the toasts', enter: () => Promise.resolve() },
+    {
+      name: 'on a toast that a press focused',
+      enter: () => userEvent.click(toastRoot('c')!.querySelector('h2')!),
+    },
+    { name: 'on a toast after F6', enter: () => userEvent.keyboard('{F6}{Tab}') },
+  ])(
+    'each press on `Toast.Close` with the focus $name gives the focus back to the element that had it first',
+    async ({ enter }) => {
+      const { manager } = await mountToasts();
+      const origin = pressTarget();
+      await added(manager, ...['a', 'b', 'c'].map((id) => ({ id, title: id })));
+      await userEvent.click(origin);
+      await enter();
+      for (const id of ['c', 'b', 'a']) {
+        await userEvent.click(closeOf(id));
+        await waitFor(() => expect(toastRoot(id)).toBe(null));
+        expect(document.activeElement).toBe(origin);
+      }
+    },
+  );
+
   test('a record of `<body>` blurs the focus', async () => {
     const { manager } = await mountToasts();
     await added(manager, { id: 'other', title: 'Other' });

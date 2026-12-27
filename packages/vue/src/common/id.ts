@@ -8,6 +8,11 @@ export function givenId(id: string | undefined): string | undefined {
   return id?.trim() ? id : undefined;
 }
 
+/** The `id` of the first of `labels` whose element has one. */
+export function firstId(labels: readonly { readonly id: string | undefined }[]) {
+  return labels.find((label) => label.id)?.id;
+}
+
 /**
  * The ids of a part that another part names, such as a label in `aria-labelledby`. The part writes
  * `ownId` on its element: the `id` of the developer, else `defaultId`. The other part names `id`,

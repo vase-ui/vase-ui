@@ -1,6 +1,6 @@
 {
   "upstreamPaths": ["packages/react/src/meter/**", "docs/src/app/(docs)/react/components/meter/**"],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/meter/root/MeterRoot.test.tsx",
@@ -20,7 +20,7 @@
       "upstream": "packages/react/src/meter/label/MeterLabel.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/meter/Meter.test.ts",
-      "reason": "`Meter.test.ts` tests the name that the label gives, a change of its `id`, its unmount and the error outside a root."
+      "reason": "`Meter.test.ts` tests the name that the label gives, a change of its `id`, its unmount and the error outside a root. `elementIds.test.ts` tests an `id` that the `element` slot gives or takes away."
     },
     {
       "upstream": "packages/react/src/meter/value/MeterValue.test.tsx",
@@ -103,7 +103,12 @@
     }
   ],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "adfa5911d9fe73bd9b2608d6029f67cbbcce89bb",
+      "reason": "It changes only the internals of the parts of Base UI."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/meter/index.parts.ts",

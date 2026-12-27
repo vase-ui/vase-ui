@@ -1,6 +1,6 @@
 {
   "upstreamPaths": ["packages/react/src/tabs/**", "docs/src/app/(docs)/react/components/tabs/**"],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/tabs/indicator/TabsIndicatorDataAttributes.ts",
@@ -58,7 +58,7 @@
       "upstream": "packages/react/src/tabs/tab/TabsTab.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/tabs/Tabs.test.ts",
-      "reason": "`Tabs.test.ts` tests a press, Enter and Space, a disabled tab, a press of a secondary button, the state, and a link and a `<span>` in the `element` slot."
+      "reason": "`Tabs.test.ts` tests a press, Enter and Space, a disabled tab, a press of a secondary button, the state, and a link and a `<span>` in the `element` slot. `elementIds.test.ts` tests an `id` that the `element` slot gives or takes away."
     },
     {
       "upstream": "packages/react/src/tabs/panel/TabsPanel.test.tsx",
@@ -291,7 +291,12 @@
     }
   ],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "adfa5911d9fe73bd9b2608d6029f67cbbcce89bb",
+      "reason": "It changes only the internals of the parts of Base UI."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/tabs/root/TabsRoot.tsx",

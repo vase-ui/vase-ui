@@ -356,6 +356,35 @@ describe('the keys', () => {
     expect(focused()).toBe('a');
   });
 
+  test.each(['display: none', 'visibility: hidden'])(
+    'the arrow keys, Home and End skip a toggle with `%s`, in each direction and across each end',
+    async (style) => {
+      const list = items('a', 'b', 'c', 'd', 'e');
+      for (const at of [0, 2, 4]) list[at]!.attrs = { style };
+      const { toggle } = await mountGroup({}, list);
+      const pressFrom = async (start: string, key: string) => {
+        toggle(start).focus();
+        await userEvent.keyboard(`{${key}}`);
+        return `${start} ${key} ${focused()}`;
+      };
+      expect([
+        await pressFrom('b', 'ArrowRight'),
+        await pressFrom('d', 'ArrowRight'),
+        await pressFrom('b', 'ArrowLeft'),
+        await pressFrom('d', 'ArrowLeft'),
+        await pressFrom('b', 'End'),
+        await pressFrom('d', 'Home'),
+      ]).toEqual([
+        'b ArrowRight d',
+        'd ArrowRight b',
+        'b ArrowLeft d',
+        'd ArrowLeft b',
+        'b End d',
+        'd Home b',
+      ]);
+    },
+  );
+
   test('the arrow keys move on from a disabled toggle that has the focus', async () => {
     const list = items('a', 'b', 'c');
     list[1]!.attrs = { disabled: true, as: 'span' };
@@ -453,6 +482,28 @@ describe('the tab stop', () => {
     shown.splice(1, 1);
     await nextTick();
     expect(tabindexes()).toEqual(['0', '-1']);
+  });
+
+  test.each([
+    { name: 'shows', group: {} },
+    { name: 'is hidden', group: { hidden: true } },
+  ])('passes a toggle that CSS hides, while the group $name', async ({ group }) => {
+    const { tabindexes } = await mountGroup(group, [
+      { key: 'a', attrs: { style: 'display: none' } },
+      ...items('b', 'c'),
+    ]);
+    expect(tabindexes()).toEqual(['-1', '0', '-1']);
+  });
+
+  test('Tab reaches a disabled toggle with focusableWhenDisabled while CSS hides each enabled toggle', async () => {
+    const { before, tabindexes } = await mountGroup({}, [
+      { key: 'a', attrs: { style: 'display: none' } },
+      { key: 'b', attrs: { as: 'div', disabled: true, focusableWhenDisabled: true } },
+    ]);
+    expect(tabindexes()).toEqual(['-1', '0']);
+    before.focus();
+    await userEvent.keyboard('{Tab}');
+    expect(focused()).toBe('b');
   });
 
   test('a toggle that mounts later before the others gets the tab stop by its place in the document', async () => {
