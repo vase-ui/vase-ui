@@ -32,7 +32,7 @@ function dragOf(element: Element) {
  */
 function crossedDrags(own: Drag, element: Element, x: number, y: number) {
   const found = new Set<Drag>();
-  for (const at of element.ownerDocument.elementsFromPoint(x, y)) {
+  for (const at of element.ownerDocument.elementsFromPoint?.(x, y) ?? []) {
     const drag = dragOf(at);
     if (!drag) break;
     if (drag.root !== own.root && drag.canMove()) found.add(drag);

@@ -28,6 +28,7 @@ import {
 } from '@floating-ui/vue';
 
 import { computed, nextTick, shallowRef, watch, type CSSProperties, type Ref } from 'vue';
+import { getAnimations } from '../common/getAnimations';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerWindow } from '../common/owner';
 import type { PopupRoot } from './root';
@@ -520,7 +521,8 @@ export function usePlacement(
         elementResize: false,
         layoutShift: tracks,
       });
-      if (!tracks) return stopMoves;
+      // jsdom has no `ResizeObserver`.
+      if (!tracks || typeof ResizeObserver === 'undefined') return stopMoves;
       // A notice places the popup only when a rectangle that a place reads changed. The notice of
       // the open comes in the frame after it, with the rectangles of the first place. A lock of the
       // page after the first place can make `<body>` the containing block of the positioner, and
@@ -671,7 +673,7 @@ export function usePlacement(
       if (!nextPlaceIsFirst || !element) return;
       nextPlaceIsFirst = false;
       // Vue renders the place after this watcher.
-      firstPlaceAnimations.value = new Set(element.getAnimations({ subtree: true }));
+      firstPlaceAnimations.value = new Set(getAnimations(element, { subtree: true }));
     },
     { flush: 'sync' },
   );
@@ -788,9 +790,9 @@ export function usePlacement(
  */
 function endTransitions(element: Element, kept: Set<Animation>) {
   for (;;) {
-    const started = element
-      .getAnimations({ subtree: true })
-      .filter((animation) => animation instanceof CSSTransition && !kept.has(animation));
+    const started = getAnimations(element, { subtree: true }).filter(
+      (animation) => animation instanceof CSSTransition && !kept.has(animation),
+    );
     if (started.length === 0) return;
     for (const animation of started) animation.cancel();
   }
@@ -839,7 +841,8 @@ export function relativeZoom(element: Element, ancestor: Element) {
   const win = ownerWindow(ancestor);
   let zoom = 1;
   for (let node: Element | null = element; node && node !== ancestor; node = node.parentElement) {
-    zoom *= Number.parseFloat(win.getComputedStyle(node).zoom);
+    // jsdom computes no `zoom`.
+    zoom *= Number.parseFloat(win.getComputedStyle(node).zoom) || 1;
   }
   return zoom;
 }

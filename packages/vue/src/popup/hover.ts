@@ -1,6 +1,7 @@
 import { onScopeDispose, shallowRef, watch, type Ref, type ShallowRef } from 'vue';
 import { addEventListener } from '../common/addEventListener';
 import { isElement } from '../common/element';
+import { getAnimations } from '../common/getAnimations';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerDocument, ownerWindow } from '../common/owner';
 import { activeElement } from '../common/shadowDom';
@@ -147,7 +148,9 @@ export function usePopupHover(
     // writes the `open` prop.
     const details = current.request(true, 'trigger-hover', event, element);
     if (!details.isCanceled) {
-      hoverOpen = { pointerId: event.pointerId, time: ownerWindow(element).performance.now() };
+      // The clock of an event is not the clock of `performance.now()` in jsdom.
+      const { timeStamp } = new (ownerWindow(element).Event)('open');
+      hoverOpen = { pointerId: event.pointerId, time: timeStamp };
     }
   }
 
@@ -491,8 +494,7 @@ function opensAtOnce(root: PopupRoot) {
   if (root.open) return true;
   if (root.reason !== 'trigger-hover') return false;
   return (
-    root.leaving ||
-    !!root.popup?.getAnimations().some((animation) => animation.playState === 'running')
+    root.leaving || getAnimations(root.popup).some((animation) => animation.playState === 'running')
   );
 }
 

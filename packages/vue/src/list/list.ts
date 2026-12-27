@@ -9,6 +9,7 @@ import {
   type ShallowRef,
 } from 'vue';
 import { addEventListener } from '../common/addEventListener';
+import { checkVisibility } from '../common/checkVisibility';
 import { inDocumentOrder } from '../common/element';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerDocument, ownerWindow } from '../common/owner';
@@ -229,7 +230,7 @@ export function useList(options: ListOptions): List {
   // An item with `visibility: hidden` takes no focus, and `checkVisibility()` counts it as shown
   // with no option.
   const reachable = (element: Element, hidden?: boolean) =>
-    (hidden || element.checkVisibility({ visibilityProperty: true })) &&
+    (hidden || checkVisibility(element, { visibilityProperty: true })) &&
     !element.matches(':disabled');
 
   // The items in the document, in the order of the document.
@@ -486,8 +487,9 @@ export function useList(options: ListOptions): List {
         // `focus()` alone puts the item in the middle of the list
         // (test/measurements/menu.test.ts). A pointer scrolls nothing, so the list does not move
         // under it.
+        // jsdom has no `scrollIntoView`.
         if (scroll && reason !== 'pointer')
-          item.element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          item.element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
       } else if (!virtual.value && previous && reason !== 'none') {
         // A clear with reason `'none'`, such as at a close, leaves the focus where it is.
         const active = activeElement(ownerDocument(previous.element));

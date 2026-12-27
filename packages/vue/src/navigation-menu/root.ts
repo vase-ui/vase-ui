@@ -10,6 +10,7 @@ import {
 } from 'vue';
 import { addEventListener } from '../common/addEventListener';
 import { createError } from '../common/createError';
+import { getAnimations } from '../common/getAnimations';
 import { useModel } from '../common/model';
 import { ownerDocument } from '../common/owner';
 import { tabbables } from '../common/tabbable';
@@ -177,7 +178,7 @@ export function useNavigationMenuRoot(
       keptLeaving.value = !open && popup.keepMounted;
       if (!keptLeaving.value) return;
       await nextTick();
-      const animations = popup.popup?.getAnimations() ?? [];
+      const animations = getAnimations(popup.popup);
       await Promise.allSettled(animations.map((animation) => animation.finished));
       if (close === closes) keptLeaving.value = false;
     },

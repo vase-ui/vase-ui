@@ -132,7 +132,7 @@ describe('the hover', () => {
   async function secondHover() {
     const { trigger } = await mountMenu({ trigger: { openOnHover: true, delay: 100 } });
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const clock = vi.spyOn(Event.prototype, 'timeStamp', 'get').mockReturnValue(1000);
     onTestFinished(() => {
       clock.mockRestore();
       vi.useRealTimers();

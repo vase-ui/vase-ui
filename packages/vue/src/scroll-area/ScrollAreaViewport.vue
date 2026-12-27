@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { mergeProps, onMounted, onUnmounted, provide, shallowRef, useAttrs, watch } from 'vue';
 import { isElement, useElement, type ElementSlotProps } from '../common/element';
+import { getAnimations } from '../common/getAnimations';
 import { styleDisableScrollbar } from '../common/styles';
 import { hasTabStop } from '../common/tabbable';
 import { useScrollAreaPart, injectScrollArea, stateAttributes, viewportKey } from './root';
@@ -207,8 +208,7 @@ function onScroll() {
 let animationsRead: ReturnType<typeof setTimeout> | undefined;
 onMounted(() => {
   animationsRead = setTimeout(() => {
-    // jsdom has no `getAnimations`.
-    for (const animation of element.value?.getAnimations?.({ subtree: true }) ?? []) {
+    for (const animation of getAnimations(element.value, { subtree: true })) {
       animation.finished.then(root.measure, () => {});
     }
   });

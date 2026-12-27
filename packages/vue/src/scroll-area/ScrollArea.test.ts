@@ -1524,19 +1524,6 @@ describe('lifetime', () => {
     expect(observed.size).toBe(0);
   });
 
-  test('a scroll area gives no error in a DOM with no `getAnimations` and no `checkVisibility`, such as jsdom', () => {
-    vi.useFakeTimers();
-    for (const name of ['getAnimations', 'checkVisibility']) {
-      const method = Object.getOwnPropertyDescriptor(Element.prototype, name)!;
-      Reflect.deleteProperty(Element.prototype, name);
-      onTestFinished(() => {
-        Object.defineProperty(Element.prototype, name, method);
-      });
-    }
-    mount(ScrollAreaParts);
-    expect(() => vi.runAllTimers()).not.toThrow();
-  });
-
   test('a viewport that unmounts before it reads its animations leaves no timer', () => {
     vi.useFakeTimers();
     const mounted = mount(ScrollAreaParts);

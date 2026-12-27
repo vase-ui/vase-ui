@@ -7,6 +7,9 @@ import {
   type CSSProperties,
   type ShallowRef,
 } from 'vue';
+import { checkVisibility } from '../common/checkVisibility';
+import { getAnimations } from '../common/getAnimations';
+import { observeResize } from '../common/observeResize';
 import { whenTriggersMount, type PopupRoot } from './root';
 
 type Size = { width: number; height: number };
@@ -138,25 +141,14 @@ export function usePopupSizes(element: () => HTMLElement | null) {
       // popup when it shows. A popup shows one update before its content mounts, so the first
       // measure waits for that update.
       const measure = () => {
-        if (!current.checkVisibility()) return;
+        if (!checkVisibility(current)) return;
         const next = sizeOf(current);
         const previous = positioner.value;
         if (previous?.width === next.width && previous.height === next.height) return;
         positioner.value = next;
       };
       void nextTick(measure);
-      let frame = 0;
-      // The positioner can use the size of the popup. A change during observer delivery can resize
-      // that ancestor and cause a ResizeObserver loop error.
-      const observer = new ResizeObserver(() => {
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(measure);
-      });
-      observer.observe(current);
-      onCleanup(() => {
-        observer.disconnect();
-        cancelAnimationFrame(frame);
-      });
+      onCleanup(observeResize([current], measure));
     },
     // A viewport in the content of a popup part mounts after the popup element.
     { flush: 'post', immediate: true },
@@ -194,7 +186,7 @@ export function usePopupSizes(element: () => HTMLElement | null) {
     popup.value = next;
     await nextTick();
     // A cancelled animation rejects its promise.
-    await Promise.allSettled(current.getAnimations().map((animation) => animation.finished));
+    await Promise.allSettled(getAnimations(current).map((animation) => animation.finished));
     if (own !== step) return false;
     popup.value = undefined;
     transitioning.value = false;

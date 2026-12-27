@@ -10,6 +10,7 @@ import {
   useAttrs,
   watch,
 } from 'vue';
+import { checkVisibility } from '../common/checkVisibility';
 import { useElement, type ElementSlotProps } from '../common/element';
 import StyleDisableScrollbar from './StyleDisableScrollbar.vue';
 import { useStyleDisableScrollbar } from '../common/styles';
@@ -147,8 +148,7 @@ function measure() {
   // With no box there are no sizes to read. Under `content-visibility: hidden`, a read makes the
   // browser lay out the hidden content, so the first measurement waits. A later one does not: the
   // observer gives no report when the viewport shows again with the same size.
-  // jsdom has no `checkVisibility`.
-  const readable = measured.value ? target.getClientRects().length > 0 : target.checkVisibility?.();
+  const readable = measured.value ? target.getClientRects().length > 0 : checkVisibility(target);
   if (!readable) return;
   const rtl = getComputedStyle(target).direction === 'rtl';
   const x = readAxis(target, false, rtl);
@@ -284,6 +284,8 @@ provide(scrollAreaKey, {
   measure,
   scheduleMeasure,
   observe(target) {
+    // jsdom has no `ResizeObserver`.
+    if (typeof ResizeObserver === 'undefined') return () => {};
     // A measure during observer delivery can change an ancestor attribute or corner variable.
     // That change can resize an observed element and cause a ResizeObserver loop error.
     observer ??= new ResizeObserver(scheduleMeasure);

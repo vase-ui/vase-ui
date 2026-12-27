@@ -11,6 +11,7 @@ import {
   type ShallowRef,
 } from 'vue';
 import { createError } from '../common/createError';
+import { getAnimations } from '../common/getAnimations';
 import { activeElement } from '../common/shadowDom';
 import { ownerDocument, ownerWindow } from '../common/owner';
 import { dispatchClickWithModifiers } from '../common/dispatchClickWithModifiers';
@@ -295,7 +296,7 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
         async (gone) => {
           if (!gone) return;
           await nextTick();
-          const animations = root.popup?.getAnimations() ?? [];
+          const animations = getAnimations(root.popup);
           await Promise.allSettled(animations.map((animation) => animation.finished));
           if (!root.open) reset();
         },

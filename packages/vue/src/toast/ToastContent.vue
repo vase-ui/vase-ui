@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { observeResize } from '../common/observeResize';
 import { injectToastRoot } from './root';
 import type { ToastContentProps, ToastContentState } from './types';
 
@@ -22,22 +23,12 @@ watch(
   element,
   (content, _, onCleanup) => {
     if (!content) return;
-    root.measure();
-    let frame = 0;
-    // A measure during observer delivery can resize an ancestor or sibling toast and cause a
-    // ResizeObserver loop error.
-    const resize = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => root.measure());
-    });
-    const mutation = new MutationObserver(() => root.measure());
-    resize.observe(content);
+    const measure = () => root.measure();
+    measure();
+    onCleanup(observeResize([content], measure));
+    const mutation = new MutationObserver(measure);
     mutation.observe(content, { childList: true, characterData: true, subtree: true });
-    onCleanup(() => {
-      resize.disconnect();
-      mutation.disconnect();
-      cancelAnimationFrame(frame);
-    });
+    onCleanup(() => mutation.disconnect());
   },
   { immediate: true, flush: 'post' },
 );

@@ -117,7 +117,7 @@ export function usePopupPress(
     // A pseudo-element of the trigger can reach past its box, also under the element that blocks
     // the page of a modal popup. The hit test gives the trigger for a point on it.
     const root = trigger.getRootNode() as Document | ShadowRoot;
-    const under = root.elementsFromPoint(event.clientX, event.clientY);
+    const under = root.elementsFromPoint?.(event.clientX, event.clientY) ?? [];
     if (under.some((element) => trigger.contains(element))) return true;
     const rect = trigger.getBoundingClientRect();
     return (
