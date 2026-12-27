@@ -142,7 +142,7 @@ export function useNavigationMenuRoot(
       emit('update:modelValue', next);
     },
   };
-  const popup = usePopupRoot({ name: 'NavigationMenu', state });
+  const popup = usePopupRoot({ state });
   self.value = popup;
 
   // The side of the new trigger from the old one, before Vue renders the new content.

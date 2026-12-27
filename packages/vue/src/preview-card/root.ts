@@ -52,7 +52,6 @@ export function usePreviewCardRoot<Payload>(
 ) {
   const line = shallowRef<Line | null>(null);
   const root: PopupRoot<Payload> = usePopupRoot<Payload>({
-    name: 'PreviewCard',
     open: () => props.open,
     defaultOpen: props.defaultOpen,
     triggerId: () => props.triggerId,

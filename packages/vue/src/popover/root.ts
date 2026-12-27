@@ -58,7 +58,6 @@ export function usePopoverRoot<Payload>(
   },
 ) {
   const root = usePopupRoot<Payload>({
-    name: 'Popover',
     open: () => props.open,
     defaultOpen: props.defaultOpen,
     triggerId: () => props.triggerId,

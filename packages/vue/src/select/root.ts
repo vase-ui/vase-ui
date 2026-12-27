@@ -155,7 +155,6 @@ export function useSelectRoot(
   );
 
   const root = usePopupRoot({
-    name: 'Select',
     open: () => props.open,
     defaultOpen: props.defaultOpen,
     triggerId: () => undefined,

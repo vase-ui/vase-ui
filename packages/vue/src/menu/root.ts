@@ -191,7 +191,6 @@ export function useMenuRoot<Payload>(
   // The item that the last accepted key open asks for. The first focus of the popup highlights it.
   let pendingEdge: 'first' | 'last' | null = null;
   const root = usePopupRoot<Payload>({
-    name: 'Menu',
     open: () => props.open,
     defaultOpen: props.defaultOpen,
     triggerId: () => props.triggerId,

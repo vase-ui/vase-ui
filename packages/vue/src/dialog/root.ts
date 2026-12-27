@@ -101,7 +101,6 @@ export function useDialogRoot<Payload>(
   },
 ) {
   const root = usePopupRoot<Payload>({
-    name: kind === 'dialog' ? 'Dialog' : 'AlertDialog',
     open: () => props.open,
     defaultOpen: props.defaultOpen,
     triggerId: () => props.triggerId,

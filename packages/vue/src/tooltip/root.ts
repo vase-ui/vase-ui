@@ -71,7 +71,6 @@ export function useTooltipRoot<Payload>(
   },
 ) {
   const root: PopupRoot<Payload> = usePopupRoot<Payload>({
-    name: 'Tooltip',
     open: () => props.open,
     defaultOpen: props.defaultOpen,
     triggerId: () => props.triggerId,

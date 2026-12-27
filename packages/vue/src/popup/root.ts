@@ -217,8 +217,6 @@ interface PopupRootModels {
 }
 
 export type PopupRootOptions = {
-  /** The family, for the text of an error. */
-  name: string;
   /** The `instant` state of a change. `interaction` is the input of the change. */
   instantOf?: (open: boolean, reason: string, interaction: InteractionType) => string | undefined;
   /**
