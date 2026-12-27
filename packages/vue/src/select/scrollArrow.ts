@@ -3,7 +3,7 @@ import { useTimeout } from '../common/useTimeout';
 import { getMaxScrollOffset, normalizeScrollOffset } from '../common/scrollEdges';
 import type { ListItem } from '../list/list';
 import { injectSelectPositioner, injectSelectRoot, type SelectContext } from './root';
-import type { SelectScrollArrowState } from './types';
+import type { SelectScrollArrowState } from './scrollArrowTypes';
 
 // The arrow scrolls one item each 40 ms (Base UI).
 const STEP = 40;

@@ -29,10 +29,4 @@ export namespace Switch {
   export type ChangeEventDetails = SwitchChangeEventDetails;
 }
 
-export type {
-  SwitchChangeEventDetails,
-  SwitchChangeEventReason,
-  SwitchEmits,
-  SwitchProps,
-  SwitchState,
-};
+export type * from './types';

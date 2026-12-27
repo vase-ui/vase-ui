@@ -22,10 +22,4 @@ export namespace ToggleGroup {
   export type ChangeEventDetails = ToggleGroupChangeEventDetails;
 }
 
-export type {
-  ToggleGroupChangeEventDetails,
-  ToggleGroupChangeEventReason,
-  ToggleGroupEmits,
-  ToggleGroupProps,
-  ToggleGroupState,
-};
+export type * from './types';

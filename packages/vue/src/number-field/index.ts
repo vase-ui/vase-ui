@@ -1,20 +1,2 @@
 export * as NumberField from './parts';
-export type {
-  NumberFieldDecrementProps,
-  NumberFieldDecrementState,
-  NumberFieldGroupProps,
-  NumberFieldGroupState,
-  NumberFieldIncrementProps,
-  NumberFieldIncrementState,
-  NumberFieldInputProps,
-  NumberFieldInputState,
-  NumberFieldRootChangeEventDetails,
-  NumberFieldRootChangeEventReason,
-  NumberFieldRootCommitEventDetails,
-  NumberFieldRootCommitEventReason,
-  NumberFieldRootEmits,
-  NumberFieldRootProps,
-  NumberFieldRootState,
-  NumberFieldScrubAreaProps,
-  NumberFieldScrubAreaState,
-} from './types';
+export type * from './types';

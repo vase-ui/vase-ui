@@ -13,4 +13,4 @@ export namespace Button {
   export type State = ButtonState;
 }
 
-export type { ButtonProps, ButtonState };
+export type * from './types';

@@ -23,10 +23,4 @@ export namespace Toggle {
   export type ChangeEventDetails = ToggleChangeEventDetails;
 }
 
-export type {
-  ToggleChangeEventDetails,
-  ToggleChangeEventReason,
-  ToggleEmits,
-  ToggleProps,
-  ToggleState,
-};
+export type * from './types';

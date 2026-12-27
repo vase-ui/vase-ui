@@ -12,4 +12,4 @@ export namespace Separator {
   export type State = SeparatorState;
 }
 
-export type { SeparatorProps, SeparatorState };
+export type * from './types';

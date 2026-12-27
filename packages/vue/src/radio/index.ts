@@ -19,4 +19,4 @@ export namespace Radio {
   export type State = RadioState;
 }
 
-export type { RadioProps, RadioState };
+export type * from './types';

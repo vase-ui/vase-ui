@@ -28,10 +28,4 @@ export namespace RadioGroup {
   export type ChangeEventDetails = RadioGroupChangeEventDetails;
 }
 
-export type {
-  RadioGroupChangeEventDetails,
-  RadioGroupChangeEventReason,
-  RadioGroupEmits,
-  RadioGroupProps,
-  RadioGroupState,
-};
+export type * from './types';

@@ -1,29 +1,3 @@
 export * as Tooltip from './parts';
 export type { TooltipHandle } from './root';
-export type {
-  Align,
-  Boundary,
-  CollisionAvoidance,
-  OffsetFunction,
-  Side,
-  TooltipArrowProps,
-  TooltipArrowState,
-  TooltipPopupProps,
-  TooltipPopupState,
-  TooltipPortalProps,
-  TooltipPortalState,
-  TooltipPositionerProps,
-  TooltipPositionerState,
-  TooltipProviderProps,
-  TooltipProviderState,
-  TooltipRootChangeEventDetails,
-  TooltipRootChangeEventReason,
-  TooltipRootEmits,
-  TooltipRootProps,
-  TooltipRootState,
-  TooltipTriggerProps,
-  TooltipTriggerState,
-  TooltipViewportProps,
-  TooltipViewportState,
-  VirtualElement,
-} from './types';
+export type * from './types';

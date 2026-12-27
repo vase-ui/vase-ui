@@ -1,29 +1,3 @@
 export * as PreviewCard from './parts';
 export type { PreviewCardHandle } from './root';
-export type {
-  Align,
-  Boundary,
-  CollisionAvoidance,
-  OffsetFunction,
-  PreviewCardArrowProps,
-  PreviewCardArrowState,
-  PreviewCardBackdropProps,
-  PreviewCardBackdropState,
-  PreviewCardPopupProps,
-  PreviewCardPopupState,
-  PreviewCardPortalProps,
-  PreviewCardPortalState,
-  PreviewCardPositionerProps,
-  PreviewCardPositionerState,
-  PreviewCardRootChangeEventDetails,
-  PreviewCardRootChangeEventReason,
-  PreviewCardRootEmits,
-  PreviewCardRootProps,
-  PreviewCardRootState,
-  PreviewCardTriggerProps,
-  PreviewCardTriggerState,
-  PreviewCardViewportProps,
-  PreviewCardViewportState,
-  Side,
-  VirtualElement,
-} from './types';
+export type * from './types';

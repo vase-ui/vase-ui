@@ -13,4 +13,4 @@ export namespace Menubar {
   export type State = MenubarState;
 }
 
-export type { MenubarProps, MenubarState };
+export type * from './types';

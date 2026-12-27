@@ -1,21 +1,2 @@
 export * as Slider from './parts';
-export type {
-  SliderControlProps,
-  SliderControlState,
-  SliderIndicatorProps,
-  SliderIndicatorState,
-  SliderLabelProps,
-  SliderLabelState,
-  SliderRootChangeEventDetails,
-  SliderRootChangeEventReason,
-  SliderRootCommitEventDetails,
-  SliderRootCommitEventReason,
-  SliderRootEmits,
-  SliderRootProps,
-  SliderRootState,
-  SliderThumbProps,
-  SliderThumbState,
-  SliderTrackProps,
-  SliderTrackState,
-  SliderValueState,
-} from './types';
+export type * from './types';

@@ -27,4 +27,4 @@ export namespace Input {
   export type ChangeEventDetails = InputChangeEventDetails;
 }
 
-export type { InputChangeEventDetails, InputChangeEventReason, InputEmits, InputProps, InputState };
+export type * from './types';

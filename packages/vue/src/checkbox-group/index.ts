@@ -26,10 +26,4 @@ export namespace CheckboxGroup {
   export type ChangeEventDetails = CheckboxGroupChangeEventDetails;
 }
 
-export type {
-  CheckboxGroupChangeEventDetails,
-  CheckboxGroupChangeEventReason,
-  CheckboxGroupEmits,
-  CheckboxGroupProps,
-  CheckboxGroupState,
-};
+export type * from './types';

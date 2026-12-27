@@ -1,21 +1,2 @@
 export * as Tabs from './parts';
-export type {
-  TabsIndicatorProps,
-  TabsIndicatorState,
-  TabsListProps,
-  TabsListState,
-  TabsPanelProps,
-  TabsPanelState,
-  TabsRootChangeEventDetails,
-  TabsRootChangeEventReason,
-  TabsRootEmits,
-  TabsRootOrientation,
-  TabsRootProps,
-  TabsRootState,
-  TabsTabActivationDirection,
-  TabsTabPosition,
-  TabsTabProps,
-  TabsTabSize,
-  TabsTabState,
-  TabsTabValue,
-} from './types';
+export type * from './types';

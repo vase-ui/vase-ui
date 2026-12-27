@@ -29,10 +29,4 @@ export namespace Checkbox {
   export type ChangeEventDetails = CheckboxChangeEventDetails;
 }
 
-export type {
-  CheckboxChangeEventDetails,
-  CheckboxChangeEventReason,
-  CheckboxEmits,
-  CheckboxProps,
-  CheckboxState,
-};
+export type * from './types';

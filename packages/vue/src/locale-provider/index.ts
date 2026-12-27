@@ -7,4 +7,4 @@ import LocaleProviderComponent from './LocaleProvider.vue';
  */
 export const LocaleProvider: typeof LocaleProviderComponent = LocaleProviderComponent;
 
-export type { LocaleProviderProps } from './types';
+export type * from './types';

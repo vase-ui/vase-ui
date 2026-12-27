@@ -1,26 +1,3 @@
 export * as Dialog from './parts';
 export type { DialogHandle } from './root';
-export type {
-  DialogBackdropProps,
-  DialogBackdropState,
-  DialogCloseProps,
-  DialogCloseState,
-  DialogDescriptionProps,
-  DialogDescriptionState,
-  DialogPopupProps,
-  DialogPopupState,
-  DialogPortalProps,
-  DialogPortalState,
-  DialogRootChangeEventDetails,
-  DialogRootChangeEventReason,
-  DialogRootEmits,
-  DialogRootProps,
-  DialogRootState,
-  DialogTitleProps,
-  DialogTitleState,
-  DialogTriggerProps,
-  DialogTriggerState,
-  DialogViewportProps,
-  DialogViewportState,
-  InteractionType,
-} from './types';
+export type * from './types';

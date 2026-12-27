@@ -13,4 +13,4 @@ export namespace CSPProvider {
   export type State = CSPProviderState;
 }
 
-export type { CSPProviderProps, CSPProviderState };
+export type * from './types';

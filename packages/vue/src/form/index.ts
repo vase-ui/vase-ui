@@ -16,4 +16,5 @@ export namespace Form {
   export type Values = FormValues;
 }
 
-export type { FormEmits, FormErrors, FormProps, FormValidationMode, FormValues };
+export type * from './types';
+export type { FormErrors, FormValidationMode, FormValues };

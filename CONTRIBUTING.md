@@ -198,7 +198,8 @@ The entry points:
 - `package.json` has the export pattern `./*` and the export `./nuxt`. The build and `pnpm typecheck` write the barrel `src/index.ts`, which is `@vase-ui/vue`.
 - `src/nuxt.ts` is the Nuxt module, `@vase-ui/vue/nuxt`. It runs in Node.js when Nuxt starts, and it reads the entry points from `dist`. The build writes its `meta` to `dist/module.json`, which the module list of nuxt.com reads.
 - The barrel leaves out an entry whose `index.ts` starts with `/// <reference lib="esnext.temporal" preserve="true" />`. That line gives a consumer the `Temporal` types, and the consumer needs TypeScript 6.0 or `skipLibCheck`.
-- `index.ts` exports the namespace of the parts and the flat types: `export * as Field from './parts'`, then `export type { FieldRootProps, … } from './types'`.
+- `index.ts` exports the namespace of the parts and the flat types: `export * as Field from './parts'`, then `export type * from './types'`. So each type that `types.ts` exports is public.
+- A type that stays private has no `export` in `types.ts`. A type that another module or the declaration of a component needs by name goes in a module beside `types.ts`, such as `calendar/baseProps.ts`. Else the declaration build can write the text of the type in the place of its name, or a name that no file declares. `pnpm check:package` finds the second fault.
 - `parts.ts` declares the constant of each part with the type `typeof` its SFC, and a type-only namespace beside it. A family with one part declares them in `index.ts`:
 
 ```ts

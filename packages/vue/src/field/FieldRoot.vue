@@ -26,14 +26,8 @@ import {
   type FieldControl,
   type NativeControl,
 } from './control';
-import { fieldPartsKey, joinIds, type FieldLabel } from './root';
-import type {
-  FieldRootEmits,
-  FieldRootProps,
-  FieldRootState,
-  FieldValidateResult,
-  FieldValidity,
-} from './types';
+import { fieldPartsKey, joinIds, type FieldLabel, type FieldValidateResult } from './root';
+import type { FieldRootEmits, FieldRootProps, FieldRootState, FieldValidity } from './types';
 
 type Failures = Omit<FieldValidity, 'valid'>;
 interface Result {
