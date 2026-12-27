@@ -15,7 +15,7 @@ import {
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
-import { hasName } from '../common/name';
+import { isText } from '../common/name';
 import { closest } from '../common/shadowDom';
 import { isComposing, shadowRootsOf } from '../popup/layer';
 import { hasContent } from './label';
@@ -179,14 +179,16 @@ function labelId(kind: Label['kind']) {
 function elementProps() {
   const titleId = labelId('title');
   const descriptionId = labelId('description');
-  const byDescription = !titleId && !hasName(attrs);
+  const labelledBy = attrs['aria-labelledby'];
+  // `null` removes the name. A blank `aria-labelledby` names nothing, so the labels name the toast.
+  const given = labelledBy === null || isText(labelledBy);
+  const byDescription = !titleId && !given && !isText(attrs['aria-label']);
   const { height } = props.toast;
   return mergeProps(
     {
       // In browse mode NVDA reads a dialog as one object and skips its description.
       role: 'group',
       tabindex: 0,
-      'aria-labelledby': byDescription ? descriptionId : titleId,
       'aria-describedby': byDescription ? undefined : descriptionId,
       inert: props.toast.limited ? '' : undefined,
       'data-expanded': state.value.expanded ? '' : undefined,
@@ -206,6 +208,7 @@ function elementProps() {
       ...swipe.listeners,
     },
     attrs,
+    { 'aria-labelledby': given ? labelledBy : byDescription ? descriptionId : titleId },
   );
 }
 
