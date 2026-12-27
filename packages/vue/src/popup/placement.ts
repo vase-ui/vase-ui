@@ -232,7 +232,7 @@ export function usePlacement(
     positioner: Readonly<Ref<HTMLElement | null>>;
     /** Places the positioner with insets from the edge that faces the anchor. */
     insets: () => boolean;
-    /** The anchor while the `anchor` prop has no value. With none, the active trigger. */
+    /** The anchor while the `anchor` prop gives no element. With none, the active trigger. */
     anchor?: () => VirtualElement | undefined;
     /** A middleware that runs first, before `flip()`: it can reset the rectangle of the anchor. */
     inline?: Middleware;

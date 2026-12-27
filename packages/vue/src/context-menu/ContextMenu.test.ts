@@ -96,6 +96,22 @@ describe('the open', () => {
     expect(document.elementFromPoint(100, 80)).not.toBe(trigger);
   });
 
+  test.each([
+    { name: 'a function', anchor: () => null },
+    { name: 'a part ref', anchor: { element: null } },
+  ])(
+    'an `anchor` that gives no element opens the menu at the pointer: $name',
+    async ({ anchor }) => {
+      await mountContextMenu({ positioner: { anchor } });
+      await rightPress(100, 80);
+      await placed();
+      await rightRelease();
+      const box = popup()!.getBoundingClientRect();
+      expect(Math.round(box.left)).toBe(102);
+      expect(Math.round(box.top)).toBe(75);
+    },
+  );
+
   test('the trigger prevents the native menu and stops the event', async () => {
     const { trigger } = await mountContextMenu();
     let reached = false;
