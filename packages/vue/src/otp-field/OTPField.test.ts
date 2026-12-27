@@ -1110,6 +1110,14 @@ describe('the field', () => {
     expect(slots.map(describedBy)).toEqual(['hint description', null, null]);
   });
 
+  test('each space between the ids of the developer separates them, and an id that is there two times comes one time', async () => {
+    const { group } = await mountField({
+      field: {},
+      root: { 'aria-describedby': '\t hint\n説明  hint ' },
+    });
+    expect(describedBy(group)).toBe('hint 説明 description');
+  });
+
   test('VUE-239: while the field is invalid, each slot has the ids of the group with the error, and the ids follow when the error goes', async () => {
     const field = reactive<Record<string, unknown>>({ invalid: true });
     const { root, group, slots } = await mountField({ field, inputs: [{}, {}, {}] });

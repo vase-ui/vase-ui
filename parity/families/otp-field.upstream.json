@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/otp-field/**",
     "docs/src/app/(docs)/react/components/otp-field/**"
@@ -663,7 +663,7 @@
             "<OTPField.Root />",
             "Field"
           ],
-          "title": "applies the Field description to the group"
+          "title": "combines external and Field descriptions in order without repeating IDs"
         },
         {
           "describe": [
@@ -678,6 +678,13 @@
             "accessibility"
           ],
           "title": "forwards root `aria-describedby` to the group"
+        },
+        {
+          "describe": [
+            "<OTPField.Root />",
+            "accessibility"
+          ],
+          "title": "omits aria-describedby when there are no description IDs"
         },
         {
           "describe": [

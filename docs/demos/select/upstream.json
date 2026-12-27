@@ -1,19 +1,19 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstream": "docs/src/app/(docs)/react/components/select/demos",
   "files": {
-    "grouped/css-modules/index.module.css": "0d8d0b194bf84d332e99ccd829018a81008d7d55887fc569e63e3b4a799749b9",
+    "grouped/css-modules/index.module.css": "e85e1778053e29b94a28d401143c726102e1a75d167ca5cb02769a6b63680bbf",
     "grouped/css-modules/index.tsx": "30013fdc94537f50e75b28b62f4466fa4431582785fe5fc4bd1e747599f7eed7",
-    "grouped/tailwind/index.tsx": "aad00c9374760da9675def33335d13483d1b585441f21f27508ab6f3156fce5d",
-    "hero/css-modules/index.module.css": "0bee0a5e7de047f0360ccce3688153db19f5dd805c95833594d026bbc31d3658",
+    "grouped/tailwind/index.tsx": "6dd08175667e48fa2271ca9756889d7b69df588efd8632401860d37c93f494bf",
+    "hero/css-modules/index.module.css": "848b8000eb51d5b55e25f00a66179f01fd7e58a23d05e7fa3698e2b6158d4b09",
     "hero/css-modules/index.tsx": "a9ea647693738f00c5dad11f5b402b9112233080ae56fdd3adba3683abf32bb7",
-    "hero/tailwind/index.tsx": "cc94a647be12a308774fcf8b770ef1b486c625048d28b40bf95316e3acb7bcf4",
+    "hero/tailwind/index.tsx": "1f7ac3b3d6584bc53a9fd947ad08417bb2b1259dccfd404bc9bc3f25a4d8c63e",
     "multiple/css-modules/index.module.css": "5a944a8c33988c9f535f9f9058bc52a3bdae68c0836532555288e0ffbac2d218",
     "multiple/css-modules/index.tsx": "ebd65196d44b72e6e3bc547eb0de27f4a3b3bfb887d6e8bc2135ff96c6970564",
     "multiple/tailwind/index.tsx": "02412ec84d495cd27a1efd0d84bbe07299022ad1b7ba9c253c9d4f18c026f416",
-    "object-values/css-modules/index.module.css": "c80220e02af381ae274a9c0d79d83fdc3231c7882f759a247547c2caee525e44",
+    "object-values/css-modules/index.module.css": "b1ceecbb1262d12b8ab68bdc63713fef242b5f2c9bff360ca61c6551477505ef",
     "object-values/css-modules/index.tsx": "3d2f3b1b2b0d0ebb5bb9bbe7a2aa46308e9b8345fb283e7681558d68de48ebff",
-    "object-values/tailwind/index.tsx": "3a081943de5ee8abcc50a5470735dad39d9cbb9bf119e83fe9d13f251c584108"
+    "object-values/tailwind/index.tsx": "0c9d16a315f2f9e3e9c75928069b657a7e9380887972983ca3bc7e567948e5b4"
   },
   "classes": {
     "grouped/tailwind": {
@@ -33,7 +33,7 @@
       "Select.Popup": [
         "group min-w-[var(--anchor-width)] origin-[var(--transform-origin)] bg-clip-padding border border-neutral-950 bg-white text-neutral-950 outline-hidden shadow-[0.25rem_0.25rem_0] shadow-black/12 transition-[scale,opacity] duration-100 ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-[side=none]:translate-y-px data-[side=none]:min-w-[calc(var(--anchor-width)+1.75rem)] data-[side=none]:data-ending-style:transition-none data-starting-style:scale-[0.98] data-starting-style:opacity-0 data-[side=none]:data-starting-style:scale-100 data-[side=none]:data-starting-style:opacity-100 data-[side=none]:data-starting-style:transition-none dark:border-white dark:bg-neutral-950 dark:text-white dark:shadow-none"
       ],
-      "Select.Positioner": ["outline-hidden select-none z-10"],
+      "Select.Positioner": ["outline-hidden z-10"],
       "Select.ScrollDownArrow": [
         "bottom-0 z-[2] flex h-4 w-full cursor-default items-center justify-center bg-white text-center text-xs before:absolute before:left-0 before:h-full before:w-full before:content-[''] data-[side=none]:before:bottom-[-100%] dark:bg-neutral-950"
       ],
@@ -58,7 +58,7 @@
       "Select.Popup": [
         "group min-w-[var(--anchor-width)] origin-[var(--transform-origin)] bg-clip-padding border border-neutral-950 bg-white text-neutral-950 outline-hidden shadow-[0.25rem_0.25rem_0] shadow-black/12 transition-[scale,opacity] duration-100 ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-[side=none]:translate-y-px data-[side=none]:min-w-[calc(var(--anchor-width)+1.75rem)] data-[side=none]:data-ending-style:transition-none data-starting-style:scale-[0.98] data-starting-style:opacity-0 data-[side=none]:data-starting-style:scale-100 data-[side=none]:data-starting-style:opacity-100 data-[side=none]:data-starting-style:transition-none dark:border-white dark:bg-neutral-950 dark:text-white dark:shadow-none"
       ],
-      "Select.Positioner": ["outline-hidden select-none z-10"],
+      "Select.Positioner": ["outline-hidden z-10"],
       "Select.ScrollDownArrow": [
         "bottom-0 z-[1] flex h-4 w-full cursor-default items-center justify-center bg-white text-center text-xs before:absolute before:left-0 before:h-full before:w-full before:content-[''] data-[side=none]:before:bottom-[-100%] dark:bg-neutral-950"
       ],
@@ -101,7 +101,7 @@
       "Select.Popup": [
         "group min-w-[var(--anchor-width)] origin-[var(--transform-origin)] bg-clip-padding border border-neutral-950 bg-white text-neutral-950 outline-hidden shadow-[0.25rem_0.25rem_0] shadow-black/12 transition-[scale,opacity] duration-100 ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-[side=none]:translate-y-px data-[side=none]:min-w-[calc(var(--anchor-width)+1.75rem)] data-[side=none]:data-ending-style:transition-none data-starting-style:scale-[0.98] data-starting-style:opacity-0 data-[side=none]:data-starting-style:scale-100 data-[side=none]:data-starting-style:opacity-100 data-[side=none]:data-starting-style:transition-none dark:border-white dark:bg-neutral-950 dark:text-white dark:shadow-none"
       ],
-      "Select.Positioner": ["outline-hidden select-none z-10"],
+      "Select.Positioner": ["outline-hidden z-10"],
       "Select.ScrollDownArrow": [
         "bottom-0 z-[1] flex h-4 w-full cursor-default items-center justify-center bg-white text-center text-xs before:absolute before:left-0 before:h-full before:w-full before:content-[''] data-[side=none]:before:bottom-[-100%] dark:bg-neutral-950"
       ],

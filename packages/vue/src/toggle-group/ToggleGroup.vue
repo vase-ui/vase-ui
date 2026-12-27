@@ -83,6 +83,8 @@ provide(toggleGroupKey, {
   press,
   addToggle(toggle) {
     toggles.push(toggle);
+    // A mount hook of the app can give the toggle the focus before the group knows the toggle.
+    if (toggle.element.matches(':focus')) focused.value = toggle;
     return () => {
       toggles.splice(toggles.indexOf(toggle), 1);
       if (focused.value === toggle) focused.value = undefined;

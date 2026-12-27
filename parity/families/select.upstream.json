@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/select/**",
     "docs/src/app/(docs)/react/components/select/**"
@@ -9,6 +9,22 @@
     "packages/react/src/select/arrow/SelectArrowDataAttributes.ts",
     "packages/react/src/select/backdrop/SelectBackdrop.tsx",
     "packages/react/src/select/backdrop/SelectBackdropDataAttributes.ts",
+    "packages/react/src/select/clear/SelectClear.tsx",
+    "packages/react/src/select/clear/SelectClearDataAttributes.ts",
+    "packages/react/src/select/empty/SelectEmpty.tsx",
+    "packages/react/src/select/filter-provider/SelectFilterProvider.tsx",
+    "packages/react/src/select/filter-provider/SelectFilterProviderContext.ts",
+    "packages/react/src/select/filter-provider/SelectFilterProviderOptions.ts",
+    "packages/react/src/select/filter-root/SelectFilterContext.ts",
+    "packages/react/src/select/filter-root/SelectFilterDropdown.tsx",
+    "packages/react/src/select/filter-root/SelectFilterGroup.tsx",
+    "packages/react/src/select/filter-root/SelectFilterImpl.ts",
+    "packages/react/src/select/filter-root/SelectFilterItem.tsx",
+    "packages/react/src/select/filter-root/SelectFilterList.tsx",
+    "packages/react/src/select/filter-root/SelectFilterPopup.tsx",
+    "packages/react/src/select/filter-root/SelectFilterRoot.tsx",
+    "packages/react/src/select/filter-root/useSelectFilterKeyDown.ts",
+    "packages/react/src/select/filter-root/useSelectFilterTriggerProps.ts",
     "packages/react/src/select/group-label/SelectGroupLabel.tsx",
     "packages/react/src/select/group/SelectGroup.tsx",
     "packages/react/src/select/group/SelectGroupContext.ts",
@@ -16,6 +32,8 @@
     "packages/react/src/select/icon/SelectIconDataAttributes.ts",
     "packages/react/src/select/index.parts.ts",
     "packages/react/src/select/index.ts",
+    "packages/react/src/select/input/SelectInput.tsx",
+    "packages/react/src/select/input/SelectInputDataAttributes.ts",
     "packages/react/src/select/item-indicator/SelectItemIndicator.tsx",
     "packages/react/src/select/item-indicator/SelectItemIndicatorDataAttributes.ts",
     "packages/react/src/select/item-text/SelectItemText.tsx",
@@ -74,6 +92,640 @@
       ]
     },
     {
+      "file": "packages/react/src/select/filter-root/SelectFilterParts.test.tsx",
+      "rows": [
+        {
+          "describe": [
+            "Select filter parts conformance"
+          ],
+          "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "Select filter parts conformance"
+          ],
+          "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "Select filter parts conformance"
+          ],
+          "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "Select filter parts conformance"
+          ],
+          "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "Select filter parts conformance"
+          ],
+          "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "Select filter parts conformance"
+          ],
+          "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "Select filter parts conformance"
+          ],
+          "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "Select filter parts conformance"
+          ],
+          "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "Select filter parts conformance"
+          ],
+          "title": "throws when <Select.$part> is rendered without a filter provider"
+        },
+        {
+          "describe": [
+            "Select filter parts conformance"
+          ],
+          "title": "throws when a filter part renders in a plain select"
+        }
+      ]
+    },
+    {
+      "file": "packages/react/src/select/filter-root/SelectFilterRoot.screenReaderPress.test.tsx",
+      "rows": [
+        {
+          "describe": [
+            "<Select.FilterProvider /> with a screen reader press"
+          ],
+          "title": "opens the popup, focuses the input, and highlights the first option",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider /> with a screen reader press"
+          ],
+          "title": "does not highlight an option after an ordinary mouse press",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider /> with a screen reader press"
+          ],
+          "title": "selects an unhighlighted option pressed from the screen reader cursor",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "packages/react/src/select/filter-root/SelectFilterRoot.test.tsx",
+      "rows": [
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>"
+          ],
+          "suite": "filterablePopupConformanceTests"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>"
+          ],
+          "title": "resolves a function className on the list alongside scroll arrows"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>"
+          ],
+          "title": "does not restore a toggled highlight once a controlled query that ignored the clear empties"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "semantics"
+          ],
+          "title": "renders a combobox trigger that opens a dialog with a searchbox and a listbox"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "semantics"
+          ],
+          "title": "names the trigger with its label only"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "semantics"
+          ],
+          "title": "keeps an explicit trigger label"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "semantics"
+          ],
+          "title": "marks the trigger, not the listbox, as required"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "semantics"
+          ],
+          "title": "marks the list multiselectable in multiple mode"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "semantics"
+          ],
+          "title": "ignores alignItemWithTrigger",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "semantics"
+          ],
+          "title": "leaves a plain select untouched"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "semantics"
+          ],
+          "title": "leaves a plain select nested inside the popup unfiltered"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "filtering"
+          ],
+          "title": "filters the options and shows the empty state"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "filtering"
+          ],
+          "title": "matches items on their label"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "filtering"
+          ],
+          "title": "hides a group whose options are all filtered out"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "filtering"
+          ],
+          "title": "uses a custom filter function"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "value retention"
+          ],
+          "title": "keeps the selected label while the selected option is filtered out"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "value retention"
+          ],
+          "title": "keeps every selected value while selected options are filtered out in multiple mode"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "closing"
+          ],
+          "title": "closes only the select when Escape is pressed in the input inside a dialog"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "closing"
+          ],
+          "title": "opens at the selected option when reopened during the exit animation",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "closing"
+          ],
+          "title": "does not highlight the selected option during the exit after the query was cleared",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "multiple selection"
+          ],
+          "title": "clears the query after an item press and reports it as an item press"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "multiple selection"
+          ],
+          "title": "keeps the query when the item press clear is canceled"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "multiple selection"
+          ],
+          "title": "highlights an option deselected from the middle of the value once the query clears"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "multiple selection"
+          ],
+          "title": "keeps a whitespace-only query when an option is pressed"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "multiple selection"
+          ],
+          "title": "keeps the toggled item highlighted after the query clears when `open` is $name"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "multiple selection"
+          ],
+          "title": "keeps a toggled null item highlighted after the query clears"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "multiple selection"
+          ],
+          "title": "does not restore the toggled item when the query clears again"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "multiple selection"
+          ],
+          "title": "keeps a deselected item highlighted after the query clears"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "keyboard"
+          ],
+          "title": "highlights the $position option when $key opens the popup"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "keyboard"
+          ],
+          "title": "highlights the first visible option when opened with the keyboard"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "keyboard"
+          ],
+          "title": "selects the highlighted option with Enter when `open` is controlled and $name"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "keyboard"
+          ],
+          "title": "relays ArrowDown on the open trigger to the input when `open` is $name"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "keyboard"
+          ],
+          "title": "highlights the selected option when opened with the keyboard"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "keyboard"
+          ],
+          "title": "highlights the selected option when opened with a pointer"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "keyboard"
+          ],
+          "title": "keeps the input highlighted on a pointer open after keyboard interaction"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "keyboard"
+          ],
+          "title": "scrolls the selected option into view on open",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "keyboard"
+          ],
+          "title": "navigates from the first visible option after typing when a value is selected"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "keyboard"
+          ],
+          "title": "returns to the input from the first option on ArrowUp"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "keyboard"
+          ],
+          "title": "selects the highlighted option with Enter, closes, and returns focus to the trigger"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "keyboard"
+          ],
+          "title": "closes on Escape and returns focus to the trigger"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "prop: autoHighlight"
+          ],
+          "title": "highlights the first match after typing and keeps the input out of the loop"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "prop: autoHighlight"
+          ],
+          "title": "reports the highlighted value and index with the reason for each change"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "prop: autoHighlight"
+          ],
+          "title": "reports only the selected option on a keyboard reopen after typing"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "prop: autoHighlight"
+          ],
+          "title": "reports the first match once the filtered options settle"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "prop: autoHighlight"
+          ],
+          "title": "reports the option that filtering moves into the highlighted index"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "prop: autoHighlight"
+          ],
+          "title": "always highlights the first visible option with 'always'"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "prop: readOnly and disabled"
+          ],
+          "title": "does not commit a highlighted option with Enter while read-only"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "prop: readOnly and disabled"
+          ],
+          "title": "disables the filter controls when the root is disabled"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "focus"
+          ],
+          "title": "closes and moves focus past the popup on Tab from a $name select"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "focus"
+          ],
+          "title": "closes and returns focus to the trigger on Shift+Tab from the input"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "focus"
+          ],
+          "title": "keeps focus on the input when the Shift+Tab close is canceled"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "focus"
+          ],
+          "title": "keeps focus on the input when an option is pressed in multiple mode"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "drag to select"
+          ],
+          "title": "keeps focus on the input after drag-to-select",
+          "conditions": [
+            "skipIf(!isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "typing on the closed trigger"
+          ],
+          "title": "selects the matching item without opening, like a plain select"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "typing on the closed trigger"
+          ],
+          "title": "selects an item the query kept after closing does not match"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "typing on the closed trigger"
+          ],
+          "title": "opens with an empty query afterwards"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "typing on the closed trigger"
+          ],
+          "title": "does not select a matching item when typing in the input while it animates out",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "disabled options"
+          ],
+          "title": "does not select or close on a click"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "disabled options"
+          ],
+          "title": "does not select or close on Enter while highlighted"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "disabled options"
+          ],
+          "title": "filters a disabled option like any other"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "screen reader focus on the list"
+          ],
+          "title": "moves the highlight in place and points the list at it"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "screen reader focus on the list"
+          ],
+          "title": "selects the highlighted option with Enter"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "screen reader focus on the list"
+          ],
+          "title": "jumps to the first and last options with Home and End"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "screen reader focus on the list"
+          ],
+          "title": "selects the highlighted option with Space"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "screen reader focus on the list"
+          ],
+          "title": "moves a typed character into the input"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "screen reader focus on the list"
+          ],
+          "title": "moves a character typed on a focused option into the input"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "screen reader focus on the list"
+          ],
+          "title": "returns focus to the input when the highlight steps out past the first option"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "query lifecycle"
+          ],
+          "title": "keeps externally filtered options while the popup animates out",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "query lifecycle"
+          ],
+          "title": "clears the query when the popup closes"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "query lifecycle"
+          ],
+          "title": "keeps a controlled query across a close"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "forms"
+          ],
+          "title": "serializes the value through itemToStringValue while the selected option is filtered out"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "forms"
+          ],
+          "title": "works inside a Field with the label naming the dialog and the list"
+        },
+        {
+          "describe": [
+            "<Select.FilterProvider><Select.Root/></Select.FilterProvider>",
+            "scroll arrows"
+          ],
+          "title": "hides the down arrow once the filtered list no longer scrolls",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        }
+      ]
+    },
+    {
       "file": "packages/react/src/select/group-label/SelectGroupLabel.test.tsx",
       "rows": [
         {
@@ -123,6 +775,20 @@
             "<Select.GroupLabel />"
           ],
           "title": "replaces and unregisters its label in Strict Mode"
+        },
+        {
+          "describe": [
+            "<Select.GroupLabel />",
+            "prop: render"
+          ],
+          "title": "labels the group with the id of the render element"
+        },
+        {
+          "describe": [
+            "<Select.GroupLabel />",
+            "prop: render"
+          ],
+          "title": "does not reference a missing id when the render element removes it"
         }
       ]
     },
@@ -174,6 +840,15 @@
             "<Select.ItemIndicator />"
           ],
           "title": "settles out of its transition state after the item is deselected"
+        },
+        {
+          "describe": [
+            "<Select.ItemIndicator />"
+          ],
+          "title": "marks its exit transition while the item is deselected",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
         },
         {
           "describe": [
@@ -484,6 +1159,20 @@
             "<Select.Label />"
           ],
           "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "<Select.Label />",
+            "prop: render"
+          ],
+          "title": "labels the trigger with the id of the render element"
+        },
+        {
+          "describe": [
+            "<Select.Label />",
+            "prop: render"
+          ],
+          "title": "does not reference a missing id when the render element removes it"
         }
       ]
     },
@@ -556,6 +1245,24 @@
           "describe": [
             "<Select.Popup />"
           ],
+          "title": "paints the popup aligned with the trigger from its first frame when nothing is selected",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.Popup />"
+          ],
+          "title": "aligns the selected item with the trigger while a transform animation runs on the popup",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.Popup />"
+          ],
           "title": "aligns the selected item with the trigger inline start in ltr",
           "conditions": [
             "skipIf(isJSDOM)"
@@ -593,6 +1300,15 @@
             "<Select.Popup />"
           ],
           "title": "keeps item text aligned with the trigger after reopening",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.Popup />"
+          ],
+          "title": "keeps the aligned layout when a re-render recreates the item values",
           "conditions": [
             "skipIf(isJSDOM)"
           ]
@@ -810,7 +1526,99 @@
           "describe": [
             "<Select.Popup />"
           ],
-          "suite": "popupFocusPropsTests"
+          "suite": "popupFocusConformanceTests"
+        },
+        {
+          "describe": [
+            "<Select.Popup />",
+            "data-instant"
+          ],
+          "title": "is \"dismiss\" when Escape closes the popup"
+        },
+        {
+          "describe": [
+            "<Select.Popup />",
+            "data-instant"
+          ],
+          "title": "is \"click\" on the popup and the positioner when a keyboard press on the trigger opens the popup"
+        },
+        {
+          "describe": [
+            "<Select.Popup />",
+            "data-instant"
+          ],
+          "title": "is \"click\" on the popup and the positioner when an arrow key opens the popup"
+        },
+        {
+          "describe": [
+            "<Select.Popup />",
+            "data-instant"
+          ],
+          "title": "is \"click\" when a keyboard press on an item closes the popup"
+        },
+        {
+          "describe": [
+            "<Select.Popup />",
+            "data-instant"
+          ],
+          "title": "is absent when a mouse press on an item closes the popup"
+        },
+        {
+          "describe": [
+            "<Select.Popup />",
+            "data-instant"
+          ],
+          "title": "is absent when a drag from the trigger releases on an item"
+        },
+        {
+          "describe": [
+            "<Select.Popup />",
+            "data-instant"
+          ],
+          "title": "is removed when a controlled `open` reopens the popup after a dismissal"
+        },
+        {
+          "describe": [
+            "<Select.Popup />",
+            "data-instant",
+            "controlled `open` prop"
+          ],
+          "title": "stays \"dismiss\" when the parent accepts an Escape close",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.Popup />",
+            "data-instant",
+            "controlled `open` prop"
+          ],
+          "title": "is removed when the prop closes a popup that a keyboard press opened",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.Popup />",
+            "data-instant",
+            "controlled `open` prop"
+          ],
+          "title": "is removed when the prop reopens the popup during a dismissal",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Select.Popup />",
+            "tabbing during the exit animation"
+          ],
+          "title": "moves focus out of the closing popup when tabbing backward",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
         }
       ]
     },
@@ -822,6 +1630,12 @@
             "<Select.Portal />"
           ],
           "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "<Select.Portal />"
+          ],
+          "suite": "portalConformanceTests"
         }
       ]
     },
@@ -964,6 +1778,13 @@
             "<Select.Root />",
             "conformance"
           ],
+          "suite": "popupDismissConformanceTests"
+        },
+        {
+          "describe": [
+            "<Select.Root />",
+            "conformance"
+          ],
           "suite": "popupListConformanceTests"
         },
         {
@@ -1035,6 +1856,51 @@
             "prop: value"
           ],
           "title": "updates <Select.Value /> label when the value prop changes before the popup opens"
+        },
+        {
+          "describe": [
+            "<Select.Root />",
+            "selected index"
+          ],
+          "title": "highlights the selected item when it mounts after the value changed while open"
+        },
+        {
+          "describe": [
+            "<Select.Root />",
+            "selected index"
+          ],
+          "title": "highlights an open item whose value changes to the selected value"
+        },
+        {
+          "describe": [
+            "<Select.Root />",
+            "selected index"
+          ],
+          "title": "opens on the selected item after the controlled value changed while closed"
+        },
+        {
+          "describe": [
+            "<Select.Root />",
+            "selected index"
+          ],
+          "title": "opens on the selected item when item values are new objects on every render"
+        },
+        {
+          "describe": [
+            "<Select.Root />",
+            "selected index"
+          ],
+          "title": "opens on the $name value that onOpenChange sets as the popup opens"
+        },
+        {
+          "describe": [
+            "<Select.Root />",
+            "selected index"
+          ],
+          "title": "opens on the value that onOpenChange sets when reopened during the exit animation",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
         },
         {
           "describe": [
@@ -1404,6 +2270,13 @@
             "prop: disabled"
           ],
           "title": "updates the disabled state when the disabled prop changes"
+        },
+        {
+          "describe": [
+            "<Select.Root />",
+            "prop: disabled"
+          ],
+          "title": "enables the trigger before a parent $name runs"
         },
         {
           "describe": [
@@ -1821,6 +2694,13 @@
             "<Select.Root />",
             "dynamic items"
           ],
+          "title": "keeps the value when item values are recreated without isItemEqualToValue"
+        },
+        {
+          "describe": [
+            "<Select.Root />",
+            "dynamic items"
+          ],
           "title": "resets to default when the selected item is removed from the list"
         },
         {
@@ -2063,6 +2943,13 @@
             "<Select.Root />",
             "prop: multiple"
           ],
+          "title": "keeps the highlight on an item deselected with the keyboard when item values are recreated"
+        },
+        {
+          "describe": [
+            "<Select.Root />",
+            "prop: multiple"
+          ],
           "title": "anchors to the first selected item in rendered order across groups"
         },
         {
@@ -2161,6 +3048,20 @@
             "prop: isItemEqualToValue"
           ],
           "title": "passes item as the first comparator argument in multiple mode"
+        },
+        {
+          "describe": [
+            "<Select.Root />",
+            "prop: onItemHighlighted"
+          ],
+          "title": "reports the highlighted value and index with the reason for each change"
+        },
+        {
+          "describe": [
+            "<Select.Root />",
+            "prop: onItemHighlighted"
+          ],
+          "title": "reports a typeahead match as a keyboard highlight"
         },
         {
           "describe": [
@@ -2428,6 +3329,20 @@
             "releasing the opening press"
           ],
           "title": "keeps the popup open when the press is released inside a popup in a shadow root"
+        },
+        {
+          "describe": [
+            "<Select.Trigger />",
+            "releasing the opening press"
+          ],
+          "title": "ignores a held press released after the popup closed and reopened"
+        },
+        {
+          "describe": [
+            "<Select.Trigger />",
+            "releasing the opening press"
+          ],
+          "title": "removes its document mouseup listener when unmounted during the opening press"
         },
         {
           "describe": [
@@ -2895,6 +3810,12 @@
               "default": "false"
             },
             {
+              "name": "onItemHighlighted",
+              "required": false,
+              "type": "((itemValue: Value | undefined, eventDetails: Select.Root.HighlightEventDetails) => void)",
+              "default": null
+            },
+            {
               "name": "onOpenChangeComplete",
               "required": false,
               "type": "((open: boolean) => void)",
@@ -2968,7 +3889,7 @@
           },
           "changeEventDetails": {
             "name": "SelectRootChangeEventDetails",
-            "code": "type SelectRootChangeEventDetails = ({\n    reason: 'trigger-press';\n    event: MouseEvent | PointerEvent | TouchEvent | KeyboardEvent;\n} | {\n    reason: 'outside-press';\n    event: MouseEvent | PointerEvent | TouchEvent;\n} | {\n    reason: 'escape-key';\n    event: KeyboardEvent;\n} | {\n    reason: 'window-resize';\n    event: UIEvent;\n} | {\n    reason: 'item-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'focus-out';\n    event: KeyboardEvent | FocusEvent;\n} | {\n    reason: 'list-navigation';\n    event: KeyboardEvent;\n} | {\n    reason: 'cancel-open';\n    event: MouseEvent;\n} | {\n    reason: 'imperative-action';\n    event: Event;\n} | {\n    reason: 'none';\n    event: Event;\n}) & {\n    cancel: () => void;\n    allowPropagation: () => void;\n    isCanceled: boolean;\n    isPropagationAllowed: boolean;\n    trigger: Element | undefined;\n};"
+            "code": "type SelectRootChangeEventDetails = ({\n    reason: 'none';\n    event: Event;\n} | {\n    reason: 'trigger-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent | TouchEvent;\n} | {\n    reason: 'outside-press';\n    event: MouseEvent | PointerEvent | TouchEvent;\n} | {\n    reason: 'item-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'focus-out';\n    event: KeyboardEvent | FocusEvent;\n} | {\n    reason: 'escape-key';\n    event: KeyboardEvent;\n} | {\n    reason: 'list-navigation';\n    event: KeyboardEvent;\n} | {\n    reason: 'cancel-open';\n    event: MouseEvent;\n} | {\n    reason: 'imperative-action';\n    event: Event;\n} | {\n    reason: 'window-resize';\n    event: UIEvent;\n}) & {\n    cancel: () => void;\n    allowPropagation: () => void;\n    isCanceled: boolean;\n    isPropagationAllowed: boolean;\n    trigger: Element | undefined;\n};"
           },
           "dataAttributes": [],
           "cssVariables": []
@@ -3197,6 +4118,51 @@
           "cssVariables": []
         },
         {
+          "name": "Input",
+          "tag": "input",
+          "props": [
+            {
+              "name": "className",
+              "required": false,
+              "type": "string | ((state: Select.Input.State) => string | undefined)",
+              "default": null
+            },
+            {
+              "name": "style",
+              "required": false,
+              "type": "React.CSSProperties | ((state: Select.Input.State) => React.CSSProperties | undefined)",
+              "default": null
+            },
+            {
+              "name": "render",
+              "required": false,
+              "type": "ReactElement | ((props: HTMLProps, state: Select.Input.State) => ReactElement)",
+              "default": null
+            }
+          ],
+          "state": {
+            "name": "SelectInputState",
+            "fields": [
+              {
+                "name": "highlighted",
+                "optional": false,
+                "type": "boolean"
+              }
+            ],
+            "code": "type SelectInputState = {\n    highlighted: boolean;\n};"
+          },
+          "actions": null,
+          "changeEventReason": null,
+          "changeEventDetails": null,
+          "dataAttributes": [
+            {
+              "name": "data-highlighted",
+              "type": null
+            }
+          ],
+          "cssVariables": []
+        },
+        {
           "name": "Icon",
           "tag": "span",
           "props": [
@@ -3236,6 +4202,63 @@
           "dataAttributes": [
             {
               "name": "data-popup-open",
+              "type": null
+            }
+          ],
+          "cssVariables": []
+        },
+        {
+          "name": "Clear",
+          "tag": "button",
+          "props": [
+            {
+              "name": "nativeButton",
+              "required": false,
+              "type": "boolean",
+              "default": "true"
+            },
+            {
+              "name": "disabled",
+              "required": false,
+              "type": "boolean",
+              "default": "false"
+            },
+            {
+              "name": "className",
+              "required": false,
+              "type": "string | ((state: Select.Clear.State) => string | undefined)",
+              "default": null
+            },
+            {
+              "name": "style",
+              "required": false,
+              "type": "React.CSSProperties | ((state: Select.Clear.State) => React.CSSProperties | undefined)",
+              "default": null
+            },
+            {
+              "name": "render",
+              "required": false,
+              "type": "ReactElement | ((props: HTMLProps, state: Select.Clear.State) => ReactElement)",
+              "default": null
+            }
+          ],
+          "state": {
+            "name": "SelectClearState",
+            "fields": [
+              {
+                "name": "disabled",
+                "optional": false,
+                "type": "boolean"
+              }
+            ],
+            "code": "type SelectClearState = {\n    disabled: boolean;\n};"
+          },
+          "actions": null,
+          "changeEventReason": null,
+          "changeEventDetails": null,
+          "dataAttributes": [
+            {
+              "name": "data-disabled",
               "type": null
             }
           ],
@@ -3500,9 +4523,14 @@
                 "name": "anchorHidden",
                 "optional": false,
                 "type": "boolean"
+              },
+              {
+                "name": "instant",
+                "optional": false,
+                "type": "'click' | 'dismiss' | undefined"
               }
             ],
-            "code": "type SelectPositionerState = {\n    open: boolean;\n    side: Side | 'none';\n    align: Align;\n    anchorHidden: boolean;\n};"
+            "code": "type SelectPositionerState = {\n    open: boolean;\n    side: Side | 'none';\n    align: Align;\n    anchorHidden: boolean;\n    instant: 'click' | 'dismiss' | undefined;\n};"
           },
           "actions": null,
           "changeEventReason": null,
@@ -3523,6 +4551,10 @@
             {
               "name": "data-align",
               "type": "'start' | 'center' | 'end'"
+            },
+            {
+              "name": "data-instant",
+              "type": "'click' | 'dismiss'"
             },
             {
               "name": "data-side",
@@ -3609,9 +4641,14 @@
                 "name": "transitionStatus",
                 "optional": false,
                 "type": "TransitionStatus"
+              },
+              {
+                "name": "instant",
+                "optional": false,
+                "type": "'click' | 'dismiss' | undefined"
               }
             ],
-            "code": "type SelectPopupState = {\n    side: Side | 'none';\n    align: Align;\n    open: boolean;\n    transitionStatus: TransitionStatus;\n};"
+            "code": "type SelectPopupState = {\n    side: Side | 'none';\n    align: Align;\n    open: boolean;\n    transitionStatus: TransitionStatus;\n    instant: 'click' | 'dismiss' | undefined;\n};"
           },
           "actions": null,
           "changeEventReason": null,
@@ -3628,6 +4665,10 @@
             {
               "name": "data-align",
               "type": "'start' | 'center' | 'end'"
+            },
+            {
+              "name": "data-instant",
+              "type": "'click' | 'dismiss'"
             },
             {
               "name": "data-side",
@@ -3998,6 +5039,40 @@
           "cssVariables": []
         },
         {
+          "name": "Empty",
+          "tag": "div",
+          "props": [
+            {
+              "name": "className",
+              "required": false,
+              "type": "string | ((state: Select.Empty.State) => string | undefined)",
+              "default": null
+            },
+            {
+              "name": "style",
+              "required": false,
+              "type": "React.CSSProperties | ((state: Select.Empty.State) => React.CSSProperties | undefined)",
+              "default": null
+            },
+            {
+              "name": "render",
+              "required": false,
+              "type": "ReactElement | ((props: HTMLProps, state: Select.Empty.State) => ReactElement)",
+              "default": null
+            }
+          ],
+          "state": {
+            "name": "SelectEmptyState",
+            "fields": [],
+            "code": "type SelectEmptyState = {};"
+          },
+          "actions": null,
+          "changeEventReason": null,
+          "changeEventDetails": null,
+          "dataAttributes": [],
+          "cssVariables": []
+        },
+        {
           "name": "ItemText",
           "tag": "div",
           "props": [
@@ -4086,6 +5161,10 @@
           "changeEventReason": null,
           "changeEventDetails": null,
           "dataAttributes": [
+            {
+              "name": "data-selected",
+              "type": null
+            },
             {
               "name": "data-starting-style",
               "type": null
@@ -4218,13 +5297,110 @@
             }
           ],
           "cssVariables": []
+        },
+        {
+          "name": "FilterProvider",
+          "tag": null,
+          "props": [
+            {
+              "name": "defaultValue",
+              "required": false,
+              "type": "string",
+              "default": null
+            },
+            {
+              "name": "value",
+              "required": false,
+              "type": "string",
+              "default": null
+            },
+            {
+              "name": "onValueChange",
+              "required": false,
+              "type": "((value: string, eventDetails: Select.FilterProvider.ChangeEventDetails) => void)",
+              "default": null
+            },
+            {
+              "name": "autoHighlight",
+              "required": false,
+              "type": "boolean | 'always'",
+              "default": "false"
+            },
+            {
+              "name": "filter",
+              "required": false,
+              "type": "((text: string, query: string) => boolean) | null",
+              "default": null
+            },
+            {
+              "name": "locale",
+              "required": false,
+              "type": "Intl.LocalesArgument",
+              "default": null
+            },
+            {
+              "name": "children",
+              "required": false,
+              "type": "React.ReactNode",
+              "default": null
+            }
+          ],
+          "state": {
+            "name": "SelectFilterProviderState",
+            "fields": [],
+            "code": "type SelectFilterProviderState = {};"
+          },
+          "actions": null,
+          "changeEventReason": {
+            "name": "SelectFilterProviderChangeEventReason",
+            "values": [
+              "input-change",
+              "input-clear",
+              "clear-press",
+              "popup-close"
+            ],
+            "code": "type SelectFilterProviderChangeEventReason = 'input-change' | 'input-clear' | 'clear-press' | 'popup-close';"
+          },
+          "changeEventDetails": {
+            "name": "SelectFilterProviderChangeEventDetails",
+            "code": "type SelectFilterProviderChangeEventDetails = ({\n    reason: 'clear-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'input-change';\n    event: Event | InputEvent;\n} | {\n    reason: 'input-clear';\n    event: Event | FocusEvent | InputEvent;\n} | {\n    reason: 'popup-close';\n    event: Event;\n}) & {\n    cancel: () => void;\n    allowPropagation: () => void;\n    isCanceled: boolean;\n    isPropagationAllowed: boolean;\n    trigger: Element | undefined;\n    isItemPress?: boolean;\n};"
+          },
+          "dataAttributes": [],
+          "cssVariables": []
         }
       ],
-      "functions": [],
+      "functions": [
+        {
+          "name": "useFilter",
+          "tables": [
+            {
+              "label": "Parameters",
+              "rows": [
+                {
+                  "name": "options?",
+                  "type": "SelectFilterOptions",
+                  "default": "{}"
+                }
+              ]
+            }
+          ],
+          "code": [
+            "type ReturnValue = SelectFilter;"
+          ]
+        }
+      ],
       "types": [
         {
+          "name": "Root.HighlightEventReason",
+          "code": "type SelectRootHighlightEventReason = 'keyboard' | 'pointer' | 'none';"
+        },
+        {
+          "name": "Root.HighlightEventDetails",
+          "code": "type SelectRootHighlightEventDetails = {\n    reason: 'pointer';\n    event: MouseEvent | PointerEvent;\n    index: number;\n} | {\n    reason: 'keyboard';\n    event: KeyboardEvent;\n    index: number;\n} | {\n    reason: 'none';\n    event: Event;\n    index: number;\n};"
+        },
+        {
           "name": "Root.OpenChangeEventDetails",
-          "code": "type SelectRootOpenChangeEventDetails = ({\n    reason: 'trigger-press';\n    event: MouseEvent | PointerEvent | TouchEvent | KeyboardEvent;\n} | {\n    reason: 'outside-press';\n    event: MouseEvent | PointerEvent | TouchEvent;\n} | {\n    reason: 'escape-key';\n    event: KeyboardEvent;\n} | {\n    reason: 'window-resize';\n    event: UIEvent;\n} | {\n    reason: 'item-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'focus-out';\n    event: KeyboardEvent | FocusEvent;\n} | {\n    reason: 'list-navigation';\n    event: KeyboardEvent;\n} | {\n    reason: 'cancel-open';\n    event: MouseEvent;\n} | {\n    reason: 'imperative-action';\n    event: Event;\n} | {\n    reason: 'none';\n    event: Event;\n}) & {\n    cancel: () => void;\n    allowPropagation: () => void;\n    isCanceled: boolean;\n    isPropagationAllowed: boolean;\n    trigger: Element | undefined;\n    preventUnmountOnClose: () => void;\n};"
+          "code": "type SelectRootOpenChangeEventDetails = ({\n    reason: 'none';\n    event: Event;\n} | {\n    reason: 'trigger-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent | TouchEvent;\n} | {\n    reason: 'outside-press';\n    event: MouseEvent | PointerEvent | TouchEvent;\n} | {\n    reason: 'item-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'focus-out';\n    event: KeyboardEvent | FocusEvent;\n} | {\n    reason: 'escape-key';\n    event: KeyboardEvent;\n} | {\n    reason: 'list-navigation';\n    event: KeyboardEvent;\n} | {\n    reason: 'cancel-open';\n    event: MouseEvent;\n} | {\n    reason: 'imperative-action';\n    event: Event;\n} | {\n    reason: 'window-resize';\n    event: UIEvent;\n}) & {\n    cancel: () => void;\n    allowPropagation: () => void;\n    isCanceled: boolean;\n    isPropagationAllowed: boolean;\n    trigger: Element | undefined;\n    preventUnmountOnClose: () => void;\n};"
         }
       ],
       "additionalTypes": [
@@ -4277,12 +5453,40 @@
           ]
         },
         {
+          "name": "SelectClearDataAttributes",
+          "code": "declare namespace SelectClearDataAttributes {\n    const disabled: 'data-disabled';\n}",
+          "constants": [
+            {
+              "name": "disabled",
+              "value": "data-disabled"
+            }
+          ]
+        },
+        {
+          "name": "SelectFilter",
+          "code": "type SelectFilter = {\n    contains: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean;\n    startsWith: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean;\n    endsWith: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean;\n};"
+        },
+        {
+          "name": "SelectFilterOptions",
+          "code": "type SelectFilterOptions = {\n    locale?: Intl.LocalesArgument;\n};"
+        },
+        {
           "name": "SelectIconDataAttributes",
           "code": "declare namespace SelectIconDataAttributes {\n    const popupOpen: 'data-popup-open';\n}",
           "constants": [
             {
               "name": "popupOpen",
               "value": "data-popup-open"
+            }
+          ]
+        },
+        {
+          "name": "SelectInputDataAttributes",
+          "code": "declare namespace SelectInputDataAttributes {\n    const highlighted: 'data-highlighted';\n}",
+          "constants": [
+            {
+              "name": "highlighted",
+              "value": "data-highlighted"
             }
           ]
         },
@@ -4306,8 +5510,12 @@
         },
         {
           "name": "SelectItemIndicatorDataAttributes",
-          "code": "declare namespace SelectItemIndicatorDataAttributes {\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
+          "code": "declare namespace SelectItemIndicatorDataAttributes {\n    const selected: 'data-selected';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
           "constants": [
+            {
+              "name": "selected",
+              "value": "data-selected"
+            },
             {
               "name": "startingStyle",
               "value": "data-starting-style"
@@ -4320,7 +5528,7 @@
         },
         {
           "name": "SelectPopupDataAttributes",
-          "code": "declare namespace SelectPopupDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const side: 'data-side';\n    const align: 'data-align';\n}",
+          "code": "declare namespace SelectPopupDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const side: 'data-side';\n    const align: 'data-align';\n    const instant: 'data-instant';\n}",
           "constants": [
             {
               "name": "open",
@@ -4345,6 +5553,10 @@
             {
               "name": "align",
               "value": "data-align"
+            },
+            {
+              "name": "instant",
+              "value": "data-instant"
             }
           ]
         },
@@ -4376,7 +5588,7 @@
         },
         {
           "name": "SelectPositionerDataAttributes",
-          "code": "declare namespace SelectPositionerDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n}",
+          "code": "declare namespace SelectPositionerDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n    const instant: 'data-instant';\n}",
           "constants": [
             {
               "name": "open",
@@ -4397,6 +5609,10 @@
             {
               "name": "align",
               "value": "data-align"
+            },
+            {
+              "name": "instant",
+              "value": "data-instant"
             }
           ]
         },
@@ -4559,6 +5775,7 @@
     {
       "file": "docs/src/app/(docs)/react/components/select/page.mdx",
       "referenceTags": [
+        "TypesSelect.FilterProvider",
         "TypesSelect.Root",
         "TypesSelect.Label",
         "TypesSelect.Trigger",
@@ -4568,6 +5785,9 @@
         "TypesSelect.Portal",
         "TypesSelect.Positioner",
         "TypesSelect.Popup",
+        "TypesSelect.Input",
+        "TypesSelect.Clear",
+        "TypesSelect.Empty",
         "TypesSelect.List",
         "TypesSelect.Arrow",
         "TypesSelect.Item",
@@ -4577,8 +5797,12 @@
         "TypesSelect.GroupLabel",
         "TypesSelect.ScrollUpArrow",
         "TypesSelect.ScrollDownArrow",
-        "TypesSelect.Separator"
-      ]
+        "TypesSelect.Separator",
+        "TypesSelect.useFilter"
+      ],
+      "referenceBadges": {
+        "TypesSelect.FilterProvider": "Preview"
+      }
     }
   ]
 }

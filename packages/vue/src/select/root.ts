@@ -19,7 +19,7 @@ import { compareItemEquality, defaultItemEquality, removeItem } from '../common/
 import { ownerDocument } from '../common/owner';
 import { stringifyAsValue } from '../common/resolveValueLabel';
 import { activeElement } from '../common/shadowDom';
-import { useList, type List, type ListItem } from '../list/list';
+import { useList, type HighlightReason, type List, type ListItem } from '../list/list';
 import { listNameFromControl } from '../list/name';
 import { useTypeahead } from '../list/typeahead';
 import { usePopupFocus } from '../popup/focus';
@@ -32,6 +32,7 @@ import type {
   SelectItems,
   SelectRootChangeEventDetails,
   SelectRootChangeEventReason,
+  SelectRootHighlightEventDetails,
   SelectRootOpenChangeEventDetails,
   SelectRootProps,
 } from './types';
@@ -129,6 +130,7 @@ export function useSelectRoot(
     (event: 'update:modelValue', value: any): void;
     (event: 'openChange', open: boolean, details: SelectRootOpenChangeEventDetails): void;
     (event: 'update:open', open: boolean): void;
+    (event: 'itemHighlighted', value: any, details: SelectRootHighlightEventDetails): void;
   },
 ) {
   const { field } = options;
@@ -231,7 +233,29 @@ export function useSelectRoot(
     container,
     interaction: () => root.interaction,
     hover: () => props.highlightItemOnHover,
+    onHighlight: (_, reason, event) => reportHighlight(reason, event),
   });
+
+  // The popup keeps its highlight while it leaves. An open with the same highlight reports it again.
+  let reported: ListItem | null = null;
+  function reportHighlight(reason: HighlightReason, event?: Event) {
+    const item = root.open ? list.highlighted : null;
+    if (item === reported) return;
+    reported = item;
+    const index = item ? list.items({ hidden: true }).indexOf(item) : -1;
+    emit('itemHighlighted', item ? itemValues.get(item.element) : undefined, {
+      reason,
+      event,
+      index,
+    });
+  }
+  watch(
+    () => root.open,
+    (open) => {
+      if (!open) reportHighlight('none');
+    },
+    { flush: 'post' },
+  );
 
   const selectedItem = () =>
     list.items({ hidden: true }).find((item) => isSelected(itemValues.get(item.element)));
@@ -256,6 +280,7 @@ export function useSelectRoot(
       }
       openKey = undefined;
       list.highlight(target ?? null, 'none');
+      reportHighlight('none');
       return target ? false : container();
     },
     finalFocus: () => root.popupFocus?.finalFocus,
@@ -269,7 +294,7 @@ export function useSelectRoot(
     current: () => (root.open ? list.highlighted : (selectedItem() ?? null)),
     onMatch(item, event) {
       const itemValue = itemValues.get(item.element);
-      if (root.open) list.highlight(item, 'keyboard');
+      if (root.open) list.highlight(item, 'keyboard', event);
       else if (!equal(itemValue, value.value)) change(itemValue, 'none', event);
     },
     get hidden() {

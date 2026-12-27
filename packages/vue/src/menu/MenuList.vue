@@ -44,6 +44,17 @@ watch(
   { flush: 'post' },
 );
 
+// The elements that take the focus of a press.
+const FOCUSABLE = 'a[href],button,input,select,textarea,[contenteditable],[tabindex]';
+
+/** A press beside the items, such as on the label of a group, keeps the focus in the input. */
+function onMousedown(event: MouseEvent) {
+  const target = event.target as Element;
+  if (menu.filter?.inputFocused && target.closest(FOCUSABLE) === element.value) {
+    event.preventDefault();
+  }
+}
+
 function elementProps() {
   const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
   return mergeProps(
@@ -53,6 +64,7 @@ function elementProps() {
       tabindex: -1,
       'aria-labelledby': named ? undefined : menu.root.activeTriggerId || undefined,
       'aria-orientation': menu.orientation === 'horizontal' ? 'horizontal' : undefined,
+      onMousedown,
     },
     attrs,
   );

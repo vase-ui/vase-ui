@@ -1,6 +1,6 @@
 {
   "upstreamPaths": ["packages/react/src/radio/**", "docs/src/app/(docs)/react/components/radio/**"],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/radio/index.parts.ts",
@@ -70,7 +70,12 @@
   ],
   "surfaceAdditions": [],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "37875b2980b4161f780ea306d31cbf428020eb1d",
+      "reason": "It changes only the internals of the parts of Base UI."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/radio/root/RadioRoot.tsx",

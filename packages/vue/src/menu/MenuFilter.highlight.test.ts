@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
+import { platform } from '../common/platform';
 import MenuFilterInDialog from '../../test/fixtures/MenuFilterInDialog.vue';
 import type { MenuEntry } from '../../test/fixtures/menuEntries';
 import {
@@ -17,7 +18,7 @@ import {
   popup,
   shown,
 } from '../../test/menuFilter';
-import { mount } from '../../test/render';
+import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
 type Props = Record<string, unknown>;
@@ -385,6 +386,31 @@ describe('the list', () => {
     expect(active()).toBe(input());
   });
 
+  test('a press on the label of a group keeps the focus in the input; a press on a button in the list gives it the focus', async () => {
+    const { trigger } = await mountTree({
+      entries: [
+        { key: 'fruits', kind: 'group', label: 'Fruits', items: entries('Apple') },
+        { key: 'More', kind: 'button' },
+      ],
+    });
+    await userEvent.click(trigger);
+    await focusInput();
+    const label = [...byTestId('list')!.querySelectorAll('*')].find(
+      (element) => element.childElementCount === 0 && element.textContent?.trim() === 'Fruits',
+    )!;
+    const focused: (EventTarget | null)[] = [];
+    popup()!.addEventListener('focusin', (event) => focused.push(event.target));
+    const { x, y, width, height } = label.getBoundingClientRect();
+    const coords = { x: x + width / 2, y: y + height / 2 };
+    await userEvent.pointer([{ coords }, { coords, keys: '[MouseLeft]' }]);
+    expect(focused).toEqual([]);
+    expect(active()).toBe(input());
+    const button = [...byTestId('list')!.querySelectorAll('button')].at(-1)!;
+    expect(
+      button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })),
+    ).toBe(true);
+  });
+
   test('Enter on a list that has the focus clicks the highlighted item', async () => {
     const clicks: string[] = [];
     await mountTree({
@@ -472,6 +498,41 @@ describe('the list', () => {
     input()!.focus();
     await userEvent.keyboard('{ArrowUp}');
     expect(activeDescendant()).toBe('Beta');
+  });
+
+  test('a horizontal list: Down on a highlighted submenu trigger opens the submenu with the caret in the query', async () => {
+    await mountTree({
+      provider: { autoHighlight: true },
+      root: { defaultOpen: true, orientation: 'horizontal' },
+      entries: [{ key: 'Share', kind: 'submenu', items: entries('Copy link') }],
+    });
+    await opened();
+    input()!.focus();
+    await userEvent.keyboard('sha');
+    await waitFor(() => expect(activeDescendant()).toBe('Share'));
+    input()!.setSelectionRange(1, 1);
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(byTestId('Share-popup')).not.toBe(null));
+  });
+
+  test('a key that gives the highlight back to the input moves the focus through the popup in WebKit, and keeps it in the other engines', async () => {
+    await mountTree({ root: { defaultOpen: true }, entries: entries('Apple', 'Banana') });
+    await opened();
+    input()!.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(activeDescendant()).toBe('Apple'));
+    const focused: { target: EventTarget | null; active: string | null }[] = [];
+    popup()!.addEventListener('focusin', (event) =>
+      focused.push({ target: event.target, active: activeDescendant() }),
+    );
+    await userEvent.keyboard('{ArrowUp}');
+    await waitFor(() => expect(activeDescendant()).toBe(null));
+    await settle();
+    // In Safari, VoiceOver does not read the input when only `aria-activedescendant` goes away.
+    const moves = platform.engine.webkit ? [popup(), input()] : [];
+    expect(focused).toEqual(moves.map((target) => ({ target, active: null })));
+    expect(document.activeElement).toBe(input());
+    expect(input()).toHaveAttribute('data-highlighted', '');
   });
 
   test('a horizontal list: Down on the trigger opens the menu with the first item highlighted', async () => {

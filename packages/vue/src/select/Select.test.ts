@@ -1,8 +1,9 @@
 import { describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
-import { nextTick, reactive, watch } from 'vue';
+import { nextTick, reactive, shallowReactive, watch, watchPostEffect } from 'vue';
 import type {
   SelectRootChangeEventDetails,
+  SelectRootHighlightEventDetails,
   SelectRootOpenChangeEventDetails,
 } from '@vase-ui/vue/select';
 import { finishAnimations, nextEvent } from '../../test/animation';
@@ -749,6 +750,23 @@ describe('press, drag, release', () => {
   );
 });
 
+test('the trigger is enabled when a post effect of the parent component sees the change', async () => {
+  const root = shallowReactive<Props>({ disabled: true });
+  await mountSelect({ root });
+  expect(trigger()).toBeDisabled();
+  const seen: boolean[] = [];
+  const stop = watchPostEffect(() => {
+    if (root.disabled) return;
+    seen.push((trigger() as HTMLButtonElement).disabled);
+    trigger().focus();
+  });
+  onTestFinished(stop);
+  root.disabled = false;
+  await nextTick();
+  expect(seen).toEqual([false]);
+  expect(document.activeElement).toBe(trigger());
+});
+
 describe('Select.Item', () => {
   test('gives its default slot the state: selected, highlighted and disabled', async () => {
     await mountSelect({
@@ -967,6 +985,38 @@ describe('the open list', () => {
 });
 
 describe('the first focus', () => {
+  test('the item of a value that the parent gave to the closed select', async () => {
+    const root = reactive<Props>({ modelValue: 'apple' });
+    await mountSelect({ root });
+    await userEvent.click(trigger());
+    await focused(() => item('apple'));
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    root.modelValue = 'cherry';
+    await nextTick();
+    await userEvent.click(trigger());
+    await focused(() => item('cherry'));
+    expect(item('cherry')).toHaveAttribute('data-highlighted', '');
+  });
+
+  test('the item of the value when the open gives each item a new object', async () => {
+    const objects = () => ['a', 'b', 'c'].map((id) => ({ value: { id }, text: id }));
+    const items = reactive(objects());
+    const root = reactive<Props>({
+      open: false,
+      defaultValue: { id: 'b' },
+      isItemEqualToValue: (a: { id: string }, b: { id: string }) => a.id === b.id,
+      'onUpdate:open': (open: boolean) => {
+        items.splice(0, 3, ...objects());
+        root.open = open;
+      },
+    });
+    await mountSelect({ root, items });
+    await userEvent.click(trigger());
+    await focused(() => popup().querySelectorAll('[role="option"]')[1]!);
+    expect(document.activeElement).toHaveAttribute('data-highlighted', '');
+  });
+
   test('the item of the value gets the highlight and the focus', async () => {
     await mountSelect({ root: { defaultValue: 'banana' } });
     await userEvent.click(trigger());
@@ -1075,6 +1125,54 @@ describe('the first focus', () => {
     await closed();
     expect(types).toEqual(['keyboard']);
     expect(document.activeElement).toBe(trigger());
+  });
+});
+
+describe('itemHighlighted', () => {
+  /** Props of a root that write each highlight event in `log`, as `value index reason type`. */
+  const highlights = (log: string[], props: Props = {}): Props => ({
+    ...props,
+    onItemHighlighted: (value: unknown, details: SelectRootHighlightEventDetails) =>
+      log.push(`${String(value)} ${details.index} ${details.reason} ${details.event?.type}`),
+  });
+
+  test('gives the value, the index, the reason and the event of each change, and no value at the close', async () => {
+    const log: string[] = [];
+    await mountSelect({ root: highlights(log) });
+    trigger().focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await focused(() => item('apple'));
+    await userEvent.keyboard('{ArrowDown}');
+    await focused(() => item('apricot'));
+    await userEvent.hover(item('cherry'));
+    await waitFor(() => expect(item('cherry')).toHaveAttribute('data-highlighted', ''));
+    await userEvent.unhover(item('cherry'));
+    await waitFor(() => expect(item('cherry')).not.toHaveAttribute('data-highlighted'));
+    await userEvent.keyboard('b');
+    await focused(() => item('banana'));
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    expect(log).toEqual([
+      'apple 0 none undefined',
+      'apricot 1 keyboard keydown',
+      'cherry 3 pointer pointermove',
+      'undefined -1 pointer pointerleave',
+      'banana 2 keyboard keydown',
+      'undefined -1 none undefined',
+    ]);
+  });
+
+  test('gives the same item again at the next open', async () => {
+    const log: string[] = [];
+    await mountSelect({ root: highlights(log, { defaultValue: 'banana' }) });
+    for (let count = 0; count < 2; count += 1) {
+      await userEvent.click(trigger());
+      await focused(() => item('banana'));
+      await userEvent.keyboard('{Escape}');
+      await closed();
+    }
+    const open = ['banana 2 none undefined', 'undefined -1 none undefined'];
+    expect(log).toEqual([...open, ...open]);
   });
 });
 
@@ -1366,6 +1464,29 @@ describe('items that leave', () => {
       await refetch('Alice', 'Carol', 'Dave');
       expect(log).toEqual(['valueChange null none', 'update null']);
       expect(valueText()).toBe('Bob');
+    });
+
+    test('keeps the highlight and the focus on an item that a key removes from the value', async () => {
+      const objects = () => ['a', 'b', 'c'].map((id) => ({ value: { id }, text: id }));
+      const items = reactive(objects());
+      const root = reactive<Props>({
+        multiple: true,
+        modelValue: [{ id: 'b' }, { id: 'c' }],
+        isItemEqualToValue: (a: { id: string }, b: { id: string }) => a.id === b.id,
+        'onUpdate:modelValue': (value: unknown) => {
+          root.modelValue = value;
+          items.splice(0, 3, ...objects());
+        },
+      });
+      await mountSelect({ root, items });
+      await userEvent.click(trigger());
+      const b = () => popup().querySelectorAll('[role="option"]')[1]!;
+      await focused(b);
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(b()).toHaveAttribute('aria-selected', 'false'));
+      await settle();
+      expect(document.activeElement).toBe(b());
+      expect(b()).toHaveAttribute('data-highlighted', '');
     });
 
     test('keeps the highlight of the user when the parent gives the new object as the value', async () => {

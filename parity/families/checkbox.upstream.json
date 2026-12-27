@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/checkbox/**",
     "docs/src/app/(docs)/react/components/checkbox/**"
@@ -375,6 +375,30 @@
             "prop: indeterminate"
           ],
           "title": "sets grouped parent native input state when manually indeterminate"
+        },
+        {
+          "describe": [
+            "<Checkbox.Root />",
+            "prop: indeterminate",
+            "grouped parent"
+          ],
+          "title": "returns to the mixed value once no longer forced after a full cycle"
+        },
+        {
+          "describe": [
+            "<Checkbox.Root />",
+            "prop: indeterminate",
+            "grouped parent"
+          ],
+          "title": "checks every child while forced indeterminate after a full cycle"
+        },
+        {
+          "describe": [
+            "<Checkbox.Root />",
+            "prop: indeterminate",
+            "grouped parent"
+          ],
+          "title": "keeps the cycle when forced indeterminate while already mixed"
         },
         {
           "describe": [

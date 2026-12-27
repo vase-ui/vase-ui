@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { nextTick, reactive } from 'vue';
+import { nextTick, reactive, shallowReactive, watchPostEffect } from 'vue';
 import type { ComboboxRootChangeEventDetails } from '@vase-ui/vue/combobox';
 import AutocompleteParts from '../../test/fixtures/AutocompleteParts.vue';
 import ComboboxInTransition from '../../test/fixtures/ComboboxInTransition.vue';
@@ -180,6 +180,49 @@ describe('`data-instant`', () => {
     expect(input().value).toBe('Banana');
     expect(instants()).toEqual([null, null]);
   });
+
+  test('goes when the parent closes a popup that a key opened, and when it opens one that Escape closed', async () => {
+    const root = reactive<Props>({
+      open: false,
+      'onUpdate:open': (open: boolean) => (root.open = open),
+    });
+    mount(ComboboxParts, { root, portal: { keepMounted: true } });
+    await nextTick();
+    const instant = () => popup()!.getAttribute('data-instant');
+    const shown = async (open: boolean) =>
+      waitFor(() => expect(input()).toHaveAttribute('aria-expanded', String(open)));
+    input().focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await shown(true);
+    expect(instant()).toBe('click');
+    root.open = false;
+    await shown(false);
+    expect(instant()).toBe(null);
+    await userEvent.keyboard('{ArrowDown}');
+    await shown(true);
+    await userEvent.keyboard('{Escape}');
+    await shown(false);
+    expect(instant()).toBe('dismiss');
+    root.open = true;
+    await shown(true);
+    expect(instant()).toBe(null);
+  });
+});
+
+test('the input and the trigger are enabled when a post effect of the parent component sees the change', async () => {
+  const root = shallowReactive<Props>({ disabled: true });
+  mount(ComboboxParts, { root, trigger: true });
+  await nextTick();
+  const controls = () => [input(), trigger() as HTMLButtonElement];
+  expect(controls().map((control) => control.disabled)).toEqual([true, true]);
+  const seen: boolean[][] = [];
+  const stop = watchPostEffect(() => {
+    if (!root.disabled) seen.push(controls().map((control) => control.disabled));
+  });
+  onTestFinished(stop);
+  root.disabled = false;
+  await nextTick();
+  expect(seen).toEqual([[false, false]]);
 });
 
 describe('a modal popup', () => {

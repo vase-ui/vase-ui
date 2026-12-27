@@ -3,7 +3,7 @@
     "packages/react/src/select/**",
     "docs/src/app/(docs)/react/components/select/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "relocations": [
     {
       "upstream": "packages/react/src/select/arrow/SelectArrow.tsx",
@@ -268,7 +268,7 @@
       "upstream": "packages/react/src/select/group-label/SelectGroupLabel.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/select/Select.parts.test.ts",
-      "reason": "`Select.parts.test.ts` tests the group and its label: the `id` of the label in `aria-labelledby` of the group, `aria-hidden` of the label and the attribute of the developer, an `id` that changes, the newest of two labels, a label that leaves, and the error of a label outside its group."
+      "reason": "`Select.parts.test.ts` tests the group and its label: the `id` of the label in `aria-labelledby` of the group, `aria-hidden` of the label and the attribute of the developer, an `id` that changes, the newest of two labels, a label that leaves, and the error of a label outside its group. `packages/vue/test/elementIds.test.ts` tests that the group names the `id` that the element has, also after a change, and nothing when it has none."
     },
     {
       "upstream": "packages/react/src/select/group/SelectGroup.test.tsx",
@@ -286,7 +286,7 @@
       "upstream": "packages/react/src/select/item-indicator/SelectItemIndicator.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/select/Select.test.ts",
-      "reason": "The part is cut. `Select.test.ts` tests `state.selected` in the default slot of `Select.Item`."
+      "reason": "The part is cut. `Select.test.ts` tests `state.selected` in the default slot of `Select.Item`. A `<Transition>` of the developer around the mark animates its leave."
     },
     {
       "upstream": "packages/react/src/select/item-text/SelectItemText.test.tsx",
@@ -304,7 +304,7 @@
       "upstream": "packages/react/src/select/label/SelectLabel.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/select/Select.field.test.ts",
-      "reason": "`Select.field.test.ts` tests the label: a click gives the trigger the focus and opens nothing, and the trigger names it."
+      "reason": "`Select.field.test.ts` tests the label: a click gives the trigger the focus and opens nothing, and the trigger names it. `packages/vue/test/elementIds.test.ts` tests that the trigger names the `id` that the element has, also after a change, and nothing when it has none. The first of two labels that have an `id` gives the name."
     },
     {
       "upstream": "packages/react/src/select/list/SelectList.test.tsx",
@@ -316,7 +316,7 @@
       "upstream": "packages/react/src/select/popup/SelectPopup.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/select/Select.popup.test.ts",
-      "reason": "`Select.popup.test.ts` tests the place: the inline transforms after the measure, a padding of the popup, a right-to-left select with no value, `--anchor-width` of a custom anchor, `max-height: 0`, a pinch zoom, a scroll of the popup beside Select.List, the hover of the items at the edges and the keys that grow the popup. `Select.test.ts` tests the attributes, the first focus, `finalFocus` and the alignment, also under a page `zoom`, `Select.list.test.ts` the arrow keys of a popup in a toolbar (VUE-227), and `alignment.test.ts` the geometry with the numbers of these cases. `Select.test.ts` also tests Shift+Tab during the leave: a close gives the trigger the focus at once, so the focus goes to the element before the trigger and not to the trigger."
+      "reason": "`Select.popup.test.ts` tests the place: the inline transforms after the measure, a padding of the popup, a right-to-left select with no value, `--anchor-width` of a custom anchor, `max-height: 0`, a pinch zoom, a scroll of the popup beside Select.List, the hover of the items at the edges and the keys that grow the popup. `Select.test.ts` tests the attributes, the first focus, `finalFocus` and the alignment, also under a page `zoom`, `Select.list.test.ts` the arrow keys of a popup in a toolbar (VUE-227), and `alignment.test.ts` the geometry with the numbers of these cases. `Select.test.ts` also tests Shift+Tab during the leave: a close gives the trigger the focus at once, so the focus goes to the element before the trigger and not to the trigger. `Select.popup.test.ts` also tests `data-instant` of the popup and the positioner for each way to open and to close, the first frame of an aligned popup with no value, an animation that scales the popup at the open, and items that get new objects at a pick."
     },
     {
       "upstream": "packages/react/src/select/portal/SelectPortal.test.tsx",
@@ -334,7 +334,7 @@
       "upstream": "packages/react/src/select/root/SelectRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/select/Select.test.ts",
-      "reason": "`Select.test.ts` tests the root: the value with `v-model` and `cancel()`, `multiple`, the open state, the keys, the layer and the alignment. `Select.value.test.ts` tests a controlled value, `items` and items that change; `Select.list.test.ts` the typeahead, a disabled or read-only root, `multiple` and groups; `Select.press.test.ts` the open state of the parent and `close()`; `Select.popup.test.ts` a select in a popover, the touch open and the renders; `Select.field.test.ts` the form inputs, the fill, the field and the reset. The unmount action and `openChangeComplete` are cut: the hooks of `<Transition>` give the same, and the case \"animation\" tests them."
+      "reason": "`Select.test.ts` tests the root: the value with `v-model` and `cancel()`, `multiple`, the open state, the keys, `itemHighlighted`, the item that gets the first focus, items that get new elements or objects, the trigger that becomes enabled, the layer and the alignment. `Select.value.test.ts` tests a controlled value, `items` and items that change; `Select.list.test.ts` the typeahead, a disabled or read-only root, `multiple` and groups; `Select.press.test.ts` the open state of the parent and `close()`; `Select.popup.test.ts` a select in a popover, the touch open and the renders; `Select.field.test.ts` the form inputs, the fill, the field and the reset. The unmount action and `openChangeComplete` are cut: the hooks of `<Transition>` give the same, and the case \"animation\" tests them."
     },
     {
       "upstream": "packages/react/src/select/scroll-arrow/SelectScrollArrow.test.tsx",
@@ -364,7 +364,7 @@
       "upstream": "packages/react/src/select/trigger/SelectTrigger.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/select/Select.test.ts",
-      "reason": "`Select.test.ts` tests the trigger: its attributes, a disabled trigger, `data-popup-side`, `data-pressed`, `required`, the press at `pointerdown` and the release of the opening press. `Select.value.test.ts` tests `data-placeholder`, and `Select.popup.test.ts` the side `none` of an aligned popup (VUE-226), a popup that does not cover the trigger, a later release and a release in a shadow root."
+      "reason": "`Select.test.ts` tests the trigger: its attributes, a disabled trigger, `data-popup-side`, `data-pressed`, `required`, the press at `pointerdown` and the release of the opening press, also after a new open. `Select.value.test.ts` tests `data-placeholder`, and `Select.popup.test.ts` the side `none` of an aligned popup (VUE-226), a popup that does not cover the trigger, a later release and a release in a shadow root."
     },
     {
       "upstream": "packages/react/src/select/value/SelectValue.test.tsx",
@@ -383,6 +383,111 @@
       "kind": "replaced",
       "test": "packages/vue/src/select/Select.spec.tsx",
       "reason": "`Select.spec.ts` tests the types of the value with `v-model`, `multiple`, `valueChange`, `items`, the slot of `Select.Value` and the props of the positioner."
+    },
+    {
+      "upstream": "packages/react/src/select/clear/SelectClear.tsx",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/clear/SelectClearDataAttributes.ts",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/empty/SelectEmpty.tsx",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-provider/SelectFilterProvider.tsx",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-provider/SelectFilterProviderContext.ts",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-provider/SelectFilterProviderOptions.ts",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-root/SelectFilterContext.ts",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-root/SelectFilterDropdown.tsx",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-root/SelectFilterGroup.tsx",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-root/SelectFilterImpl.ts",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-root/SelectFilterItem.tsx",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-root/SelectFilterList.tsx",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-root/SelectFilterPopup.tsx",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-root/SelectFilterRoot.tsx",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-root/useSelectFilterKeyDown.ts",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-root/useSelectFilterTriggerProps.ts",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/input/SelectInput.tsx",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/input/SelectInputDataAttributes.ts",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-root/SelectFilterParts.test.tsx",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-root/SelectFilterRoot.screenReaderPress.test.tsx",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "packages/react/src/select/filter-root/SelectFilterRoot.test.tsx",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/select/types.md",
@@ -431,6 +536,48 @@
       "entry": "ItemIndicator",
       "kind": "not-applicable",
       "reason": "The default slot of `Select.Item` gives `state.selected`. A `v-if` or a `v-show` on an element of the developer shows the mark, and `<Transition>` animates it. The part is cut."
+    },
+    {
+      "upstream": "docs/src/app/(docs)/react/components/select/types.md",
+      "entry": "Input",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "docs/src/app/(docs)/react/components/select/types.md",
+      "entry": "Clear",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "docs/src/app/(docs)/react/components/select/types.md",
+      "entry": "Empty",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "docs/src/app/(docs)/react/components/select/types.md",
+      "entry": "FilterProvider",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "docs/src/app/(docs)/react/components/select/types.md",
+      "entry": "useFilter",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "docs/src/app/(docs)/react/components/select/types.md",
+      "entry": "SelectClearDataAttributes",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "upstream": "docs/src/app/(docs)/react/components/select/types.md",
+      "entry": "SelectInputDataAttributes",
+      "kind": "not-applicable",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/select/types.md",
@@ -566,11 +713,6 @@
       "reason": "The part reads `id` for `aria-controls` of the trigger, or a generated id when `id` is absent, so it is a declared prop."
     },
     {
-      "entry": "Positioner",
-      "stateField": "instant",
-      "reason": "The state says why an animation must not run, as on the popup. Base UI has the field from 1.10.0 on."
-    },
-    {
       "entry": "Label",
       "prop": "id",
       "nativeAttribute": true,
@@ -624,5 +766,50 @@
     }
   ],
   "returnTypeDifferences": [],
-  "notApplicableCommits": []
+  "notApplicableCommits": [
+    {
+      "sha": "7191b19147be24d2ad567acf92b30fa0babfa730",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "sha": "5956d0ecdd3dc16539637d0d0c56d3eadd594164",
+      "reason": "It moves the npm dependencies of Base UI."
+    },
+    {
+      "sha": "92d35f8ddacc4ba09f57dcafaa96899f6429baca",
+      "reason": "The stack of `popup/layer.ts` has one entry for each root. Vue has no popup tree in a context."
+    },
+    {
+      "sha": "5cec189ae845b239ad80d72ce2b0caef6ae949ad",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "sha": "47af3741b7893ce16ec7035a7ed4f755d618d39c",
+      "reason": "It changes only the internals of the parts of Base UI."
+    },
+    {
+      "sha": "8b8989e3f73faff52e90f54523c844cc73e7a098",
+      "reason": "React fills the store of the root in an effect, and a parent effect can run before it. The state of the root is a computed value, so the trigger is enabled in the same update."
+    },
+    {
+      "sha": "ca7a6c6b605b24269cf8743770933d54eaf1774a",
+      "reason": "The commit is about Strict Mode of React, which runs each effect two times."
+    },
+    {
+      "sha": "2aa2e5818ee39d33dc4a1b652af4f6b2583317f2",
+      "reason": "The part `ItemIndicator` is cut. The default slot of `Item` gives `state.selected`."
+    },
+    {
+      "sha": "03fb4c0c2bacd0c847a39a1c3b563333801ee6fe",
+      "reason": "It moves tests of Base UI into shared suites. Each popup family tests the same behavior in its own test file."
+    },
+    {
+      "sha": "0d80f132410048f688a2e5491519c9067aed4fdc",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "sha": "67e690bb2fab54434794f66cbbe88258de581b81",
+      "reason": "`Listbox` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    }
+  ]
 }

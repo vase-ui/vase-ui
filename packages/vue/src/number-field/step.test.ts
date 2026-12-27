@@ -52,6 +52,7 @@ describe('the binary noise of a step', () => {
     ['6.1 + 9000000000.00003', 6.1, 900000.000000003, 10000, 9000000006.10003],
     ['10.1 - 10', 10.1, -10, 1, 0.1],
     ['0.3 - 3 * 0.1', 0.3, -0.1, 3, 0],
+    ['100000.00000000006 - 100000', 100000.00000000006, -10, 10000, 0.00000000006],
   ])('VUE-243: adds the digits of each number: %s', (_name, from, amount, count, expected) => {
     const direction = amount < 0 ? -1 : 1;
     expect(step(from, { direction, amount: Math.abs(amount), count })).toBe(expected);
@@ -61,6 +62,10 @@ describe('the binary noise of a step', () => {
     const first = step(0.95, { amount: 1e-16 }, { snap });
     expect(first).toBe(0.9500000000000001);
     expect(step(first, { amount: 1e-16 }, { snap })).toBe(0.9500000000000002);
+  });
+
+  it('keeps a digit of the start that no calculation made', () => {
+    expect(step(0.1000000000000001, { amount: 0.1 })).toBe(0.2000000000000001);
   });
 
   it('removes the noise of the start before the format rounds down', () => {
@@ -149,6 +154,8 @@ describe('snapOnStep', () => {
     ['0 + 0.01 to 0.01 from min -10000000', 0, { amount: 0.01 }, { min: -10_000_000 }, 0.01],
     ['-0.1 + 0.1 to 0 from min -5.3', -0.1, { amount: 0.1 }, { min: -5.3 }, 0],
     ['-0.1 + 0.1 to -0.05 from min -0.95', -0.1, { amount: 0.1 }, { min: -0.95 }, -0.05],
+    ['0.72 - 0.1 to 0.65 from min 0.05', 0.72, { direction: -1, amount: 0.1 }, { min: 0.05 }, 0.65],
+    ['0.8 + 0.1 to a max of 0.85', 0.1 + 0.7, { amount: 0.1 }, { max: 0.85 }, 0.85],
     ['2 to 3 from a distant min', 2, {}, { min: Number.MIN_SAFE_INTEGER + 1 }, 3],
     ['1700000000 + 0.000001', 1_700_000_000, { amount: 0.000001 }, {}, 1700000000.000001],
     ['-1 up to 0 on a step of 1e12', -1, { amount: 1e12 }, {}, 0],

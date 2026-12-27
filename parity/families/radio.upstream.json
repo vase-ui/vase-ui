@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/radio/**",
     "docs/src/app/(docs)/react/components/radio/**"
@@ -164,7 +164,14 @@
             "<Radio.Root />",
             "prop: disabled"
           ],
-          "title": "keeps the tab stop on a checked radio that is disabled"
+          "title": "tabs to the first enabled radio when the checked native button is disabled"
+        },
+        {
+          "describe": [
+            "<Radio.Root />",
+            "prop: disabled"
+          ],
+          "title": "moves the tab stop as radios become available or unavailable"
         },
         {
           "describe": [

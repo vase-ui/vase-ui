@@ -1,6 +1,7 @@
 import { describe, expect, onTestFinished, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
+import ToggleGroupFocusedAtMount from '../../test/fixtures/ToggleGroupFocusedAtMount.vue';
 import ToggleGroupInSlot from '../../test/fixtures/ToggleGroupInSlot.vue';
 import ToggleGroupInToolbar from '../../test/fixtures/ToggleGroupInToolbar.vue';
 import ToggleGroupParts from '../../test/fixtures/ToggleGroupParts.vue';
@@ -512,6 +513,21 @@ describe('the tab stop', () => {
     await nextTick();
     await nextTick();
     expect(tabindexes()).toEqual(['0', '-1', '-1']);
+  });
+
+  test.each([
+    ['with the group', true],
+    ['later', false],
+  ])('is a toggle that mounts %s and takes the focus in a mount hook', async (_, b) => {
+    const scene = reactive({ b });
+    const byId = (id: string) => document.getElementById(id)!;
+    mount(ToggleGroupFocusedAtMount, { scene, focus: () => byId('b').focus() });
+    await nextTick();
+    scene.b = true;
+    await settle();
+    expect(byId('b')).toHaveFocus();
+    expect(byId('a')).toHaveAttribute('tabindex', '-1');
+    expect(byId('b')).toHaveAttribute('tabindex', '0');
   });
 
   test('a disabled group has no tab stop and data-disabled, and Tab passes it; a disabled group wins over disabled false of a toggle', async () => {

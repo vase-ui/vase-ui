@@ -302,6 +302,14 @@ describe('a drag with thumbCollisionBehavior swap', () => {
       next: 1,
     },
     {
+      name: 'takes the value of the neighbour at an index above it, and leaves the next one',
+      values: [20, 40, 60, 80],
+      index: 1,
+      target: 70,
+      result: [20, 60, 70, 80],
+      next: 2,
+    },
+    {
       name: 'does not swap with a disabled thumb',
       values: [20, 40],
       index: 0,

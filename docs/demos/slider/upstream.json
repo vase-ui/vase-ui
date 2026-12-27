@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstream": "docs/src/app/(docs)/react/components/slider/demos",
   "files": {
     "edge-alignment/css-modules/index.module.css": "1f26715c72a8a1d085d175e60486a3e49b15c04e9bb047a8020858425d89e7cc",

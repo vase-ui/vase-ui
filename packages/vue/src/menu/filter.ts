@@ -13,6 +13,7 @@ import {
 import { createError } from '../common/createError';
 import { activeElement } from '../common/shadowDom';
 import { ownerDocument, ownerWindow } from '../common/owner';
+import { platform } from '../common/platform';
 import { dispatchClickWithModifiers } from '../common/dispatchClickWithModifiers';
 import { isComposing } from '../popup/layer';
 import type { MenuContext } from './root';
@@ -155,8 +156,19 @@ export function useMenuFilter(provider: MenuFilterProviderOptions): MenuFilterRo
         return;
       }
       if (horizontal && !highlighted && !empty) return;
-      if (list.onKeydown(event)) return;
-      const atEnd = element.selectionStart === element.value.length;
+      if (list.onKeydown(event)) {
+        // In Safari, VoiceOver goes back to the input only after a move of the focus.
+        if (platform.engine.webkit && highlighted && !list.highlighted) {
+          void nextTick(() => {
+            if (list.highlighted || activeElement(ownerDocument(element)) !== element) return;
+            menu?.root.popup?.focus({ preventScroll: true });
+            returnFocus();
+          });
+        }
+        return;
+      }
+      // Down does not move the caret along the text, so it opens a submenu from each place of it.
+      const atEnd = horizontal || element.selectionStart === element.value.length;
       const atStart = element.selectionEnd === 0;
       const vertical = !horizontal;
       const rtl = ownerWindow(element).getComputedStyle(element).direction === 'rtl';

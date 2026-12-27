@@ -59,7 +59,7 @@ const popupHiddenClass = 'scale-[0.98] opacity-0';
         </Select.Icon>
       </Select.Trigger>
       <Select.Portal>
-        <Select.Positioner class="outline-hidden select-none z-10" :side-offset="4">
+        <Select.Positioner class="outline-hidden z-10" :side-offset="4">
           <Transition :enter-from-class="popupHiddenClass" :leave-to-class="popupHiddenClass">
             <Select.Popup
               class="group min-w-[var(--anchor-width)] origin-[var(--transform-origin)] bg-clip-padding border border-neutral-950 bg-white text-neutral-950 outline-hidden shadow-[0.25rem_0.25rem_0] shadow-black/12 transition-[scale,opacity] duration-100 ease-out data-[side=none]:translate-y-px data-[side=none]:min-w-[calc(var(--anchor-width)+1.75rem)] data-[side=none]:scale-100 data-[side=none]:opacity-100 data-[side=none]:transition-none dark:border-white dark:bg-neutral-950 dark:text-white dark:shadow-none"

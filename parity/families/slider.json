@@ -3,7 +3,7 @@
     "packages/react/src/slider/**",
     "docs/src/app/(docs)/react/components/slider/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/slider/control/SliderControlDataAttributes.ts",
@@ -66,7 +66,7 @@
       "upstream": "packages/react/src/slider/label/SliderLabel.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/slider/Slider.test.ts",
-      "reason": "`Slider.Label` is a native `<label>` for the input of the first thumb. A click gives that input the focus and the focus ring in each browser. `Slider.test.ts` tests its `for`, its id, a click, and the `aria-labelledby` of the root and of each input. The shadow root cases do not apply: `for` is the rule of the platform."
+      "reason": "`Slider.Label` is a native `<label>` for the input of the first thumb. A click gives that input the focus and the focus ring in each browser. `Slider.test.ts` tests its `for`, its id, a click, and the `aria-labelledby` of the root and of each input. The shadow root cases do not apply: `for` is the rule of the platform. `packages/vue/test/elementIds.test.ts` tests that the input names the `id` that the element has, also after a change, and nothing when it has none. The first of two labels that have an `id` gives the name."
     },
     {
       "upstream": "packages/react/src/slider/root/SliderRoot.test.tsx",
@@ -209,7 +209,16 @@
     }
   ],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "542269e409002e973fa2368b5fe3059a12c3243a",
+      "reason": "It changes only the internals of the parts of Base UI. A drag gives the same values."
+    },
+    {
+      "sha": "37875b2980b4161f780ea306d31cbf428020eb1d",
+      "reason": "It changes only the internals of the parts of Base UI."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/slider/control/SliderControl.tsx",
