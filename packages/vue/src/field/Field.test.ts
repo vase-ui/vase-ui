@@ -5,6 +5,7 @@ import type { InputChangeEventDetails } from '@vase-ui/vue/input';
 import { vModel } from '../../test/attrs';
 import { dataAttributes, recordValidate, leave } from '../../test/field';
 import ErrorInTransition from '../../test/fixtures/ErrorInTransition.vue';
+import FieldControlIds from '../../test/fixtures/FieldControlIds.vue';
 import FieldControlReset, { type ResetControl } from '../../test/fixtures/FieldControlReset.vue';
 import FieldElementIds from '../../test/fixtures/FieldElementIds.vue';
 import FieldGroupOrInput from '../../test/fixtures/FieldGroupOrInput.vue';
@@ -273,6 +274,27 @@ describe('the label', () => {
     expect(parts.label).toHaveAttribute('for', parts.input.id);
     await userEvent.click(parts.label);
     expect(parts.input).toHaveFocus();
+  });
+
+  test.each([
+    ['input', 'input'],
+    ['number-field', 'input:not([type=hidden])'],
+    ['select', '[role=combobox]'],
+    ['select-trigger', '[role=combobox]'],
+    ['combobox', '[role=combobox]'],
+    ['date-field', '[role=spinbutton]'],
+    ['date-range-picker', '[role=spinbutton]'],
+    ['otp-field', 'input:not([type=hidden])'],
+  ])('follows a new id of a mounted control: %s', async (control, selector) => {
+    const own = reactive({ id: 'first' });
+    const { root } = mount(FieldControlIds, { control, label: 'before', own });
+    await settle();
+    const label = root.querySelector('label')!;
+    expect(label).toHaveAttribute('for', 'first');
+    own.id = 'second';
+    await settle();
+    expect(root.querySelector(selector)).toHaveAttribute('id', 'second');
+    expect(label).toHaveAttribute('for', 'second');
   });
 
   test('a label that is not a <label> names the control by aria-labelledby, and a click on it moves the focus to the control', async () => {

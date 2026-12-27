@@ -220,19 +220,17 @@ export function useControlId(
   id: () => string | undefined,
   fallback: () => string,
 ): ComputedRef<string> {
-  const afterLabel = field?.hasLabel ?? false;
-  field?.setGivenId(() => givenId(id()), afterLabel);
-  if (!field || !afterLabel) {
-    return computed(() => givenId(id()) ?? field?.controlId ?? fallback());
-  }
-  const mounted = useIsHydrated();
+  if (!field) return computed(() => givenId(id()) ?? fallback());
+  const afterLabel = field.hasLabel;
+  field.setGivenId(() => givenId(id()), afterLabel);
+  const takesOwnId = afterLabel ? useIsHydrated() : { value: true };
+  const elementId = computed(
+    () => (takesOwnId.value ? givenId(id()) : undefined) ?? field.controlId ?? fallback(),
+  );
   // Some controls give the field the `id` of their element, which Vue does not track. So the label
-  // reads it again after the render of the `id` prop.
-  watch(mounted, () => field.onIdChange(), { flush: 'post' });
-  return computed(() => {
-    const given = givenId(id());
-    return given && mounted.value ? given : (field.controlId ?? fallback());
-  });
+  // reads it again after the render of a new `id`.
+  watch(elementId, () => field.onIdChange(), { flush: 'post' });
+  return elementId;
 }
 
 /** Makes the control of `source` the control of the field while `source` gives a value. */

@@ -5,7 +5,7 @@ import { useElement } from '../common/element';
 import { useFormReset } from '../common/formEvents';
 import { useModel } from '../common/model';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
-import { fieldKey, fieldStateOf } from '../field/control';
+import { fieldKey, fieldStateOf, useFieldControl } from '../field/control';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { useLocale } from '../locale-provider/part';
 import { numberFieldKey, stateAttributes, type StepKeys } from './root';
@@ -97,32 +97,29 @@ watch(numberText, (_, before) => {
 
 field?.watchValue(() => [value.value, value.value !== null]);
 
-watch(
-  [hiddenInput, input],
-  ([hidden, text], _, onCleanup) => {
-    if (!hidden || !field) return;
-    onCleanup(
-      field.setControl({
-        element: text?.element ?? hidden,
-        get id() {
-          return text?.id ?? hidden.id;
-        },
-        get name() {
-          return props.name;
-        },
-        get disabled() {
-          return props.disabled || inDisabledFieldset.value;
-        },
-        get readOnly() {
-          return props.readonly;
-        },
-        // The browser validates the hidden input, which has the value and the constraints. It
-        // gives the focus to the text input.
-        inputs: [hidden],
-      }),
-    );
-  },
-  { flush: 'post' },
+useFieldControl(
+  field,
+  () => hiddenInput.value && (input.value?.element ?? hiddenInput.value),
+  (el) => ({
+    element: el,
+    get id() {
+      return input.value?.id ?? el.id;
+    },
+    get name() {
+      return props.name;
+    },
+    get disabled() {
+      return props.disabled || inDisabledFieldset.value;
+    },
+    get readOnly() {
+      return props.readonly;
+    },
+    // The browser validates the hidden input, which has the value and the constraints. It gives
+    // the focus to the text input.
+    get inputs() {
+      return hiddenInput.value ? [hiddenInput.value] : [];
+    },
+  }),
 );
 
 useFormReset(hiddenInput, () => {

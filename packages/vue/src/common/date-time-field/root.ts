@@ -11,7 +11,13 @@ import {
   watch,
   type Ref,
 } from 'vue';
-import { fieldKey, joinDescribedBy, useControlId } from '../../field/control';
+import {
+  fieldKey,
+  fieldStateOf,
+  joinDescribedBy,
+  useControlId,
+  useFieldControl,
+} from '../../field/control';
 import { useInDisabledFieldset } from '../../fieldset/part';
 import { displayCalendar } from '../date-time/displayCalendar';
 import { digits as localeDigits, formatter } from '../date-time/format';
@@ -609,39 +615,30 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
   );
 
   field?.watchValue(() => [value.value, value.value !== null]);
-  watch(
-    firstSegment,
-    (segment, _, onCleanup) => {
-      if (!segment || !field) return;
-      onCleanup(
-        field.setControl({
-          // A `<label for>` names the first segment and gives it the focus.
-          element: segment,
-          focusElement: segment,
-          get id() {
-            return segment.id;
-          },
-          get name() {
-            return props.name;
-          },
-          get disabled() {
-            return !!props.disabled || inDisabledFieldset.value;
-          },
-          get readOnly() {
-            return !!props.readonly;
-          },
-          get inputs() {
-            return inputElement.value ? [inputElement.value] : [];
-          },
-          get customError() {
-            return ownError.value ?? undefined;
-          },
-          sameValue: sameTemporal,
-        }),
-      );
+  useFieldControl(field, firstSegment, (segment) => ({
+    // A `<label for>` names the first segment and gives it the focus.
+    element: segment,
+    focusElement: segment,
+    get id() {
+      return segment.id;
     },
-    { flush: 'post' },
-  );
+    get name() {
+      return props.name;
+    },
+    get disabled() {
+      return !!props.disabled || inDisabledFieldset.value;
+    },
+    get readOnly() {
+      return !!props.readonly;
+    },
+    get inputs() {
+      return inputElement.value ? [inputElement.value] : [];
+    },
+    get customError() {
+      return ownError.value ?? undefined;
+    },
+    sameValue: sameTemporal,
+  }));
 
   // WebKit keeps the old `labels` of an input whose `id` changes
   // (test/measurements/date-time-field.test.ts), so the root also looks for the labels of the
@@ -688,10 +685,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     disabled: disabled.value,
     readonly: !!props.readonly,
     required: !!props.required,
-    touched: field?.state.touched ?? false,
-    dirty: field?.state.dirty ?? false,
-    valid: field?.state.valid ?? null,
-    filled: field?.state.filled ?? false,
+    ...fieldStateOf(field),
   }));
 
   provide(dateTimeFieldKey, {
