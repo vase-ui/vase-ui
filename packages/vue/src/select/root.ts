@@ -242,7 +242,7 @@ export function useSelectRoot(
     const item = root.open ? list.highlighted : null;
     if (item === reported) return;
     reported = item;
-    const index = item ? list.items({ hidden: true }).indexOf(item) : -1;
+    const index = item ? list.indexOf(item, { hidden: true }) : -1;
     emit('itemHighlighted', item ? itemValues.get(item.element) : undefined, {
       reason,
       event,
