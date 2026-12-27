@@ -357,11 +357,11 @@ describe('the keys', () => {
     expect(focused()).toBe('a');
   });
 
-  test.each(['display: none', 'visibility: hidden'])(
-    'the arrow keys, Home and End skip a toggle with `%s`, in each direction and across each end',
-    async (style) => {
+  test.each([{ style: 'display: none' }, { style: 'visibility: hidden' }, { inert: true }])(
+    'the arrow keys, Home and End skip a toggle with %o, in each direction and across each end',
+    async (attrs) => {
       const list = items('a', 'b', 'c', 'd', 'e');
-      for (const at of [0, 2, 4]) list[at]!.attrs = { style };
+      for (const at of [0, 2, 4]) list[at]!.attrs = attrs;
       const { toggle } = await mountGroup({}, list);
       const pressFrom = async (start: string, key: string) => {
         toggle(start).focus();

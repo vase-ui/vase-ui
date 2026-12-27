@@ -212,15 +212,15 @@ describe('the keyboard', () => {
     },
   );
 
-  test.each(['display: none', 'visibility: hidden'])(
-    'the arrow keys skip a radio with `%s`, in each direction and across each end, and never select it',
-    async (style) => {
+  test.each([{ style: 'display: none' }, { style: 'visibility: hidden' }, { inert: true }])(
+    'the arrow keys skip a radio with %o, in each direction and across each end, and never select it',
+    async (attrs) => {
       const log: string[] = [];
       const { radio, checked, focused } = await mountGroup({
         group: groupModel(log, 'b'),
         items: ['a', 'b', 'c', 'd', 'e'].map((key) => ({
           key,
-          attrs: 'ace'.includes(key) ? { style } : {},
+          attrs: 'ace'.includes(key) ? attrs : {},
         })),
       });
       radio('b').focus();
@@ -236,6 +236,13 @@ describe('the keyboard', () => {
       );
     },
   );
+
+  test('an arrow key selects the one radio of a group', async () => {
+    const { radio, checked, focused } = await mountGroup({ items: choices('a') });
+    radio('a').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(`${focused()}:${checked()}`).toBe('a:a');
+  });
 
   test('with Shift, an arrow key moves the focus and selects, as with no modifier', async () => {
     const { radio, checked, focused } = await mountGroup({ items: choices('ssd', 'hdd') });

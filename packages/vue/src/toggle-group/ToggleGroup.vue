@@ -2,16 +2,15 @@
 // vue-tsc resolves `Value` before it checks a listener of a template. With the default `any`, that
 // check accepts `(value: ('a' | 'b')[]) => void`.
 import { computed, inject, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
-import { arrowKeyTarget } from '../common/arrowKeyTarget';
 import {
   byDocumentOrder,
   firstShown,
-  isHiddenIn,
+  isRtl,
   useElement,
   type ElementSlotProps,
 } from '../common/element';
+import { focusFirst, keyTargets } from '../common/keys';
 import { useModel } from '../common/model';
-import { ownerWindow } from '../common/owner';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { toolbarKey } from '../toolbar/item';
 import { toggleGroupKey, type GroupToggle } from './toggle';
@@ -62,7 +61,8 @@ const tabStop = computed(() => {
   if (toolbar) return undefined;
   const last = focused.value;
   if (last && !last.disabled) return last;
-  const focusable = togglesInOrder((toggle) => toggle.focusable);
+  const focusable = toggles.filter((toggle) => toggle.focusable);
+  focusable.sort((a, b) => byDocumentOrder(a.element, b.element));
   const enabled = focusable.filter((toggle) => !toggle.disabled);
   return firstShown([...enabled, ...focusable], (toggle) => toggle.element, element.value);
 });
@@ -124,10 +124,6 @@ function press(toggleValue: string, pressed: boolean, details: ToggleGroupChange
   return true;
 }
 
-function togglesInOrder(predicate: (toggle: GroupToggle) => boolean) {
-  return toggles.filter(predicate).sort((a, b) => byDocumentOrder(a.element, b.element));
-}
-
 function onFocusin(event: FocusEvent) {
   const toggle = toggles.find((candidate) => candidate.element === event.target);
   if (toggle) focused.value = toggle;
@@ -136,24 +132,17 @@ function onFocusin(event: FocusEvent) {
 function onKeydown(event: KeyboardEvent) {
   const current = toggles.find((toggle) => toggle.element === event.target);
   if (!current || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
-  const group = event.currentTarget as HTMLElement;
-  const enabled = togglesInOrder(
-    (toggle) => !toggle.disabled && !isHiddenIn(toggle.element, group),
-  ).map((toggle) => toggle.element);
+  const enabled = toggles.filter((toggle) => !toggle.disabled).map((toggle) => toggle.element);
   // A focused toggle can be disabled, and the keys still move on from it.
-  const next =
-    event.key === 'Home'
-      ? enabled[0]
-      : event.key === 'End'
-        ? enabled.at(-1)
-        : arrowKeyTarget(event.key, current.element, enabled, {
-            orientation: props.orientation,
-            rtl: ownerWindow(group).getComputedStyle(group).direction === 'rtl',
-            loop: props.loopFocus,
-          });
-  if (event.key !== 'Home' && event.key !== 'End' && !next) return;
+  const targets = keyTargets(event.key, current.element, enabled, {
+    orientation: props.orientation,
+    rtl: isRtl(event.currentTarget as Element),
+    loop: props.loopFocus,
+    ends: true,
+  });
+  if (!targets) return;
   event.preventDefault();
-  next?.focus();
+  focusFirst(targets);
 }
 </script>
 

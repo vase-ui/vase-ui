@@ -78,6 +78,11 @@ export function isElement(value: unknown): value is Element {
   return value != null && (value as Partial<Node>).nodeType === 1;
 }
 
+/** Whether the text of `element` runs from right to left. */
+export function isRtl(element: Element) {
+  return ownerWindow(element).getComputedStyle(element).direction === 'rtl';
+}
+
 /** Compares two nodes by their order in the document, for `sort`. */
 export function byDocumentOrder(a: Node, b: Node) {
   return a.compareDocumentPosition(b) & a.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
@@ -121,7 +126,7 @@ export function firstShown<T>(
  * Whether CSS hides `element` in `root`. Only the styles from `element` up to `root` count, so a
  * `root` that CSS hides hides no element.
  */
-export function isHiddenIn(element: Element, root: Element | null) {
+function isHiddenIn(element: Element, root: Element | null) {
   const styleOf = (node: Element) => ownerWindow(node).getComputedStyle(node);
   // An element inherits `visibility`, and not `display`.
   if (styleOf(element).visibility !== 'visible' && root && styleOf(root).visibility === 'visible') {

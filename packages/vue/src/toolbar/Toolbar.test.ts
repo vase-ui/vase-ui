@@ -313,10 +313,11 @@ describe('the keys', () => {
     expect(await press('{ArrowRight}', '{ArrowLeft}')).toEqual(['span', 'span']);
   });
 
-  test('the keys pass an item that CSS hides, and an item with the disabled attribute in the element slot', async () => {
+  test('the keys pass an item that CSS hides, an inert item, and an item with the disabled attribute in the element slot', async () => {
     const { item } = await mountToolbar({}, [
       { key: 'a' },
       { key: 'b', attrs: { style: 'display: none' } },
+      { key: 'inert', attrs: { inert: true } },
       { key: 'c', kind: 'disabled-button' },
       { key: 'd' },
     ]);

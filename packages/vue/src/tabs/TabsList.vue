@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, onMounted, provide, shallowRef, useAttrs, watch } from 'vue';
-import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import { isRtl, useElement, type ElementSlotProps } from '../common/element';
+import { focusFirst, keyTargets } from '../common/keys';
 import { ownerWindow } from '../common/owner';
 import { tabsListKey } from './list';
 import { injectTabsRoot, type RootTab } from './root';
@@ -70,53 +71,26 @@ function stopHandledKey(event: KeyboardEvent) {
   if (event === handledKey) event.stopPropagation();
 }
 
-type Step = 'first' | 'last' | 'next' | 'previous';
-
-const steps: Record<string, Record<string, Step | 'right' | 'left'>> = {
-  horizontal: { Home: 'first', End: 'last', ArrowRight: 'right', ArrowLeft: 'left' },
-  vertical: { Home: 'first', End: 'last', ArrowDown: 'next', ArrowUp: 'previous' },
-};
-
 function onKeydown(event: KeyboardEvent, from: RootTab) {
   const list = element.value;
-  const key = steps[root.state.orientation]?.[event.key];
-  if (!key || !list || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (!list || !from.element || event.target !== from.element) return;
+  if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+  const elements = root.tabs.flatMap((tab) => (tab.element ? [tab.element] : []));
+  const targets = keyTargets(event.key, from.element, elements, {
+    orientation: root.state.orientation,
+    rtl: isRtl(list),
+    loop: props.loopFocus,
+    ends: true,
+  });
+  if (!targets) return;
   event.preventDefault();
   handledKey = event;
-  const rtl = ownerWindow(list).getComputedStyle(list).direction === 'rtl';
-  const step =
-    key === 'right' || key === 'left' ? ((key === 'right') !== rtl ? 'next' : 'previous') : key;
-  const elements = root.tabs
-    .flatMap((tab) => (tab.element ? [tab.element] : []))
-    .sort(byDocumentOrder);
-  const focusedTab = focusFirstOf(candidates(elements, from.element, step));
   // The scroll of `focus()` differs in each browser and can leave the tab cut
   // (test/measurements/tabs.test.ts). jsdom has no `scrollIntoView`.
+  const focusedTab = focusFirst(targets, { preventScroll: true });
   focusedTab?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   const tab = root.tabs.find((candidate) => candidate.element === focusedTab);
   if (tab && !tab.disabled && props.activateOnFocus) root.select(tab.value, event);
-}
-
-// The tabs that can take the focus, in the order in which the key asks for them.
-function candidates(elements: HTMLElement[], from: HTMLElement | null, step: Step) {
-  if (step === 'first') return elements;
-  if (step === 'last') return [...elements].reverse();
-  const index = from ? elements.indexOf(from) : -1;
-  const forward = step === 'next';
-  const after = forward ? elements.slice(index + 1) : elements.slice(0, index).reverse();
-  if (!props.loopFocus) return after;
-  const before = forward ? elements.slice(0, index) : elements.slice(index + 1).reverse();
-  return [...after, ...before];
-}
-
-// The browser decides which tab can take the focus: it refuses a tab that it disables or does not
-// render.
-function focusFirstOf(elements: HTMLElement[]) {
-  return elements.find((candidate) => {
-    candidate.focus({ preventScroll: true });
-    const rootNode = candidate.getRootNode();
-    return 'activeElement' in rootNode && rootNode.activeElement === candidate;
-  });
 }
 
 // The scroll of `scrollIntoView` with 'nearest' for a tab that fits in the list, on the list only

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs, watch, type InputHTMLAttributes } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { isRtl, useElement, type ElementSlotProps } from '../common/element';
 import { platform } from '../common/platform';
 import { fieldStateAttributes, joinDescribedBy } from '../field/control';
 import { injectOTPFieldRoot } from './root';
@@ -124,7 +124,7 @@ function onKeydown(event: KeyboardEvent) {
   const at = index.value;
   const { end } = root;
   const boundary = (event.ctrlKey || event.metaKey) && !event.altKey;
-  const rtl = getComputedStyle(inputOf(event)).direction === 'rtl';
+  const rtl = isRtl(inputOf(event));
   const targets: Record<string, number> = {
     [rtl ? 'ArrowRight' : 'ArrowLeft']: boundary ? 0 : Math.max(at - 1, 0),
     [rtl ? 'ArrowLeft' : 'ArrowRight']: boundary ? end : Math.min(at + 1, end),

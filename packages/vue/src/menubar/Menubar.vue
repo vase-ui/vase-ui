@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { computed, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
-import { arrowKeyTarget } from '../common/arrowKeyTarget';
-import { byDocumentOrder, firstShown, useElement, type ElementSlotProps } from '../common/element';
-import { ownerWindow } from '../common/owner';
+import {
+  byDocumentOrder,
+  firstShown,
+  isRtl,
+  useElement,
+  type ElementSlotProps,
+} from '../common/element';
+import { keyTargets } from '../common/keys';
 import { useList } from '../list/list';
 import type { MenuContext } from '../menu/root';
 import { menubarKey, type MenubarForMenu } from './menu';
@@ -86,17 +91,17 @@ const bar: MenubarForMenu = {
     const bar = element.value;
     if (!current || !bar) return false;
     const items = list.items();
-    const next = arrowKeyTarget(
+    const next = keyTargets(
       event.key,
       current,
       items.map((item) => item.element),
       {
         orientation: props.orientation,
-        rtl: ownerWindow(bar).getComputedStyle(bar).direction === 'rtl',
+        rtl: isRtl(bar),
         loop: props.loopFocus,
       },
-    );
-    if (!next || next === current) return false;
+    )?.[0];
+    if (!next) return false;
     event.preventDefault();
     menu.root.request(false, 'list-navigation', event);
     list.highlight(items.find((item) => item.element === next) ?? null, 'keyboard', event);

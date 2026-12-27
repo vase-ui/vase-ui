@@ -14,10 +14,11 @@ import { useDeferredServerRender } from '../common/deferredServerRender';
 import {
   byDocumentOrder,
   firstShown,
-  isHiddenIn,
+  isRtl,
   useElement,
   type ElementSlotProps,
 } from '../common/element';
+import { focusFirst, keyTargets } from '../common/keys';
 import { useModel } from '../common/model';
 import { fieldStateAttributes, fieldStateOf, joinDescribedBy } from '../field/control';
 import { useFieldGroup } from '../field/group';
@@ -205,39 +206,27 @@ function onReset(event: Event) {
   field?.onReset();
 }
 
-const steps: Record<string, 'next' | 'previous' | 'right' | 'left'> = {
-  ArrowDown: 'next',
-  ArrowUp: 'previous',
-  ArrowRight: 'right',
-  ArrowLeft: 'left',
-};
-
 // Browsers move the focus between native radios by their own rules: WebKit does not loop and
 // does not follow the text direction, and radios with no name are no group in any browser.
 function onKeydown(event: KeyboardEvent) {
-  const step = steps[event.key];
-  const current = radios.find((radio) => radio.element === event.target);
-  if (!step || !current) return;
+  const current = radios.find((radio) => radio.element === event.target)?.element;
+  if (!current) return;
+  const enabled = radios.filter((radio) => !radio.disabled).map((radio) => radio.element);
+  const targets = keyTargets(event.key, current, enabled, {
+    orientation: 'both',
+    rtl: isRtl(current),
+    loop: true,
+  });
+  if (!targets) return;
   // With Ctrl, Alt or Meta, the browser keeps its own shortcut.
   if (event.ctrlKey || event.altKey || event.metaKey) {
-    modifiedArrowFrom = current.element;
+    modifiedArrowFrom = current;
     setTimeout(() => (modifiedArrowFrom = undefined));
     return;
   }
   event.preventDefault();
-  const rtl = getComputedStyle(current.element).direction === 'rtl';
-  const forward = step === 'next' || step === (rtl ? 'left' : 'right');
-  const choices = radios.filter(
-    (radio) => radio === current || (!radio.disabled && !isHiddenIn(radio.element, element.value)),
-  );
-  choices.sort((a, b) => byDocumentOrder(a.element, b.element));
-  const index = choices.indexOf(current) + (forward ? 1 : -1);
-  // `at(-1)` is the last radio.
-  const next = choices.at(index % choices.length);
-  if (!next) return;
-  next.element.focus();
   // A click selects the radio as the browser does, and a read-only group prevents it.
-  next.element.click();
+  (focusFirst(targets) ?? current).click();
 }
 </script>
 
