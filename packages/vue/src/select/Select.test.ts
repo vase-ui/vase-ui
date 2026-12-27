@@ -1058,6 +1058,30 @@ describe('the first focus', () => {
     await focused(() => item('apple'));
   });
 
+  test.each([
+    { name: 'a press', attrs: {}, target: () => document.body },
+    {
+      name: 'a press whose `mousedown` a listener prevents',
+      attrs: { onMousedown: (event: Event) => event.preventDefault() },
+      target: () => document.getElementById('before'),
+    },
+  ])(
+    'after the trigger left the DOM, the close gives the focus to the element that kept it at the open, else to nothing: $name',
+    async ({ attrs, target }) => {
+      const show = reactive({ trigger: true });
+      await mountSelect({ show, trigger: attrs });
+      document.getElementById('before')!.focus();
+      await userEvent.click(trigger());
+      await opened();
+      await waitFor(() => expect(popup().contains(document.activeElement)).toBe(true));
+      show.trigger = false;
+      await nextTick();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(shown(popup())).toBe(false));
+      expect(document.activeElement).toBe(target());
+    },
+  );
+
   test('finalFocus gets the type of the close', async () => {
     const types: string[] = [];
     await mountSelect({

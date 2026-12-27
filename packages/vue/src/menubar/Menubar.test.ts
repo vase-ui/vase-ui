@@ -408,6 +408,26 @@ describe('the bar', () => {
     await waitFor(() => expect(popupOf('file')).toBe(null));
   });
 
+  test.each([
+    { name: 'mounted open', file: { defaultOpen: true } },
+    { name: 'a press opened', file: undefined },
+  ])(
+    'the bar has no open menu after the menu that $name left it: a hover on another trigger opens nothing',
+    async ({ file }) => {
+      const shown = reactive({ file: true });
+      await mountBar({ bar: { modal: false }, roots: { file }, shown });
+      if (!file) await userEvent.click(element('file'));
+      await waitFor(() => expect(popupOf('file')).not.toBe(null));
+      expect(byTestId('state')).toHaveTextContent('true horizontal false');
+      shown.file = false;
+      await waitFor(() => expect(popupOf('file')).toBe(null));
+      expect.soft(byTestId('state')).toHaveTextContent('false horizontal false');
+      await userEvent.hover(element('edit'));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(popupOf('edit')).toBe(null);
+    },
+  );
+
   test('a vertical bar opens a menu with the arrow key across it', async () => {
     await mountBar({ bar: { orientation: 'vertical' } });
     element('file').focus();

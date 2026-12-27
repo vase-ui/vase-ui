@@ -192,7 +192,6 @@ function elementProps() {
     'data-required': context.required ? '' : undefined,
     'data-placeholder': state.value.placeholder ? '' : undefined,
     onPointerdown,
-    onMousedown,
     onClick,
     onKeydown,
     onBlur: (event: FocusEvent) => {
@@ -204,6 +203,7 @@ function elementProps() {
   });
   return mergeProps(
     trigger.button.mergeAttributes(own, joinDescribedBy(attrs, isControl.value ? field : null)),
+    { onMousedown },
   );
 }
 

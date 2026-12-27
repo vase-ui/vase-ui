@@ -92,6 +92,14 @@
       "reason": "`Popover.test.ts` tests the handle: triggers outside the root, `open(id)`, `close()`, `isOpen`, the payload of each trigger, an unknown id and a handle with no root."
     },
     {
+      "upstream": "packages/react/src/popover/root/PopoverRoot.detached-triggers.test.tsx",
+      "describe": ["<Popover.Root />", "multiple triggers within Root"],
+      "title": "returns focus to the previous element when the trigger unmounts while open",
+      "kind": "replaced",
+      "test": "packages/vue/src/popover/Popover.test.ts",
+      "reason": "The close gives the focus to the element that kept it at the press, after the trigger leaves in the update of the open or later. The test gives the positioner an `anchor`: with no anchor and no trigger, a popup has no place and stays hidden."
+    },
+    {
       "upstream": "packages/react/src/popover/trigger/PopoverTrigger.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/popover/Popover.test.ts",

@@ -4257,6 +4257,27 @@ describe('more behaviors of the parts', () => {
     expect(document.activeElement).toBe(byId('before'));
   });
 
+  test.each(['in the update of the open', 'while the popover is open'])(
+    'after a press whose `mousedown` a listener prevents, the focus goes back to the element that kept it when the trigger leaves the DOM %s',
+    async (time) => {
+      const onMousedown = (event: Event) => event.preventDefault();
+      const triggers = reactive([{ key: 't', attrs: { onMousedown } }]);
+      const leaves = () => triggers.splice(0, 1);
+      const onOpenChange = time === 'in the update of the open' ? leaves : undefined;
+      const positioner = { anchor: () => byId('before') };
+      const { trigger } = await mountPopover({ root: { onOpenChange }, triggers, positioner });
+      byId('before').focus();
+      await userEvent.click(trigger());
+      await opened();
+      await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
+      leaves();
+      await nextTick();
+      await userEvent.keyboard('{Escape}');
+      await closed();
+      expect(document.activeElement).toBe(byId('before'));
+    },
+  );
+
   test('`finalFocus` of `false` moves no focus at the close; `initialFocus` of `false` moves no focus at the open', async () => {
     const { trigger } = await mountPopover({ popup: { initialFocus: false, finalFocus: false } });
     await userEvent.click(trigger());

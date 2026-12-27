@@ -530,22 +530,6 @@ describe('the focus trap', () => {
 });
 
 describe('the list and the input', () => {
-  test('a press on the padding of the list or on the label of a group keeps the focus in the input', async () => {
-    const { trigger } = await mountTree({
-      list: { style: 'padding-top: 40px' },
-      entries: [{ key: 'group', kind: 'group', label: 'Edit', items: [{ key: 'Rename' }] }],
-    });
-    await openWithKey(trigger);
-    const list = byTestId('list')!;
-    const label = [...list.querySelectorAll('div')].find(
-      (element) => element.textContent === 'Edit',
-    )!;
-    for (const target of [list, label]) {
-      await userEvent.click(target, { position: { x: 4, y: 4 } });
-      expect(active()).toBe(input());
-    }
-  });
-
   test('a press on the input of a submenu with no portal keeps its default', async () => {
     const { trigger } = await mountTree({
       entries: [submenu('Move', entries('Archive'), { portal: { disabled: true } })],

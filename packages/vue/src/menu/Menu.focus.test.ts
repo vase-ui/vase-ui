@@ -147,17 +147,27 @@ describe('the focus at the close', () => {
     await waitFor(() => expect(active()).toBe(outside));
   });
 
-  test('a press on an item that removes the trigger with its menu gives the focus to nothing, not to the element that had it before the press', async () => {
-    mount(MenuRows);
-    await nextTick();
-    byTestId('before')!.focus();
-    await userEvent.click(byTestId('trigger-one')!);
-    await waitFor(() => expect(item('delete')).not.toBe(null));
-    await userEvent.click(item('delete'));
-    await waitFor(() => expect(byTestId('trigger-one')).toBe(null));
-    await frame();
-    expect(active()).toBe(document.body);
-  });
+  test.each([
+    { name: 'a press', trigger: {}, target: () => document.body },
+    {
+      name: 'a press whose `mousedown` a listener prevents',
+      trigger: { onMousedown: (event: Event) => event.preventDefault() },
+      target: () => byTestId('before'),
+    },
+  ])(
+    'an item that removes the trigger with its menu gives the focus to the element that kept it at the open, else to nothing: $name',
+    async ({ trigger, target }) => {
+      mount(MenuRows, { trigger });
+      await nextTick();
+      byTestId('before')!.focus();
+      await userEvent.click(byTestId('trigger-one')!);
+      await waitFor(() => expect(item('delete')).not.toBe(null));
+      await userEvent.click(item('delete'));
+      await waitFor(() => expect(byTestId('trigger-one')).toBe(null));
+      await frame();
+      expect(active()).toBe(target());
+    },
+  );
 
   test('Enter on an item of a submenu closes the menu after its handle moved it to a trigger in another popover', async () => {
     const handle = Menu.createHandle();

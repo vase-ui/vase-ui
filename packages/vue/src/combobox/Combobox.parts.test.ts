@@ -445,6 +445,37 @@ describe('the popup', () => {
     expect(document.activeElement).toBe(trigger());
   });
 
+  test.each([
+    { name: 'a press', focused: input, target: () => document.body },
+    {
+      name: 'a press with `initialFocus` false',
+      setup: { popup: { initialFocus: false } },
+      focused: trigger,
+      target: () => document.body,
+    },
+    {
+      name: 'a press whose `mousedown` a listener prevents',
+      setup: { triggerAttrs: { onMousedown: (event: Event) => event.preventDefault() } },
+      focused: input,
+      target: () => document.getElementById('before'),
+    },
+  ])(
+    'after the trigger that is the control left the DOM, the close gives the focus to the element that kept it at the open, else to nothing: $name',
+    async ({ setup, focused, target }) => {
+      const scene = reactive({ trigger: true });
+      await mountCombobox({ inputInPopup: true, scene, ...setup });
+      document.getElementById('before')!.focus();
+      await userEvent.click(trigger());
+      await waitFor(() => expect(popup()).not.toBe(null));
+      await waitFor(() => expect(document.activeElement).toBe(focused()));
+      scene.trigger = false;
+      await nextTick();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(popup()).toBe(null));
+      expect(document.activeElement).toBe(target());
+    },
+  );
+
   test('`finalFocus` gets the type of the close, and an element of `finalFocus` gets the focus', async () => {
     const types: string[] = [];
     const popupProps = reactive<Props>({

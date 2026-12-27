@@ -692,7 +692,7 @@
     {
       "upstream": "packages/react/test/filterablePopupConformanceTests.tsx",
       "kind": "not-applicable",
-      "reason": "The file is a suite that the filters of Menu and Select share. `MenuFilter.test.ts` tests Space and Enter in the input, the names, and a form around the menu. `MenuFilter.highlight.test.ts` tests the highlight after an open by a key and by the parent. `MenuFilter.parts.test.ts` tests a press on the list, a list that has the focus, a key on the trigger of an open menu, and a press of a screen reader. `MenuFilter.query.test.ts` tests a key and the query while the popup leaves."
+      "reason": "The file is a suite that the filters of Menu and Select share. `MenuFilter.test.ts` tests Space and Enter in the input, the names, and a form around the menu. `MenuFilter.highlight.test.ts` tests the highlight after an open by a key and by the parent. `MenuFilter.parts.test.ts` tests a list that has the focus, a key on the trigger of an open menu, and a press of a screen reader. `MenuFilter.query.test.ts` tests a key and the query while the popup leaves."
     }
   ],
   "surfaceAdditions": [

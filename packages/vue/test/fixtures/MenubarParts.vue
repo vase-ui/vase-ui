@@ -33,6 +33,8 @@ const props = defineProps({
   filter: Boolean,
   triggerless: Object as PropType<Props>,
   help: Boolean,
+  /** With `false` for its key, a menu of the form `contained` is not in the bar. */
+  shown: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
 });
 const handle = Menu.createHandle<string>();
 const keys = ['file', 'edit', 'view'];
@@ -93,7 +95,7 @@ const withRoot = (key: string) =>
       />
     </Menu.Root>
     <template v-else>
-      <template v-for="key in keys" :key="key">
+      <template v-for="key in keys.filter((each) => shown[each] !== false)" :key="key">
         <Menu.Root v-if="withRoot(key)" v-bind="roots[key]">
           <Menu.Trigger :data-key="key" :payload="key" v-bind="triggers[key]">{{
             key

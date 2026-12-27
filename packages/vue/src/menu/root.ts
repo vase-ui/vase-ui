@@ -2,6 +2,7 @@ import {
   computed,
   inject,
   nextTick,
+  onScopeDispose,
   provide,
   shallowReactive,
   shallowRef,
@@ -425,6 +426,8 @@ export function useMenuRoot<Payload>(
     },
     { flush: 'sync' },
   );
+  // `root.open` stays `true` when the menu unmounts while it is open.
+  onScopeDispose(() => menubar.value?.setOpen(context, false));
 
   const cross = () => {
     const container = listElement.value ?? root.popup;

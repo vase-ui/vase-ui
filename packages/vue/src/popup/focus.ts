@@ -19,7 +19,12 @@ export type FocusTarget =
   | ((interaction: InteractionType) => HTMLElement | boolean | null | undefined | void);
 
 /** The element that had the focus before the open of each root. */
-const befores = new WeakMap<PopupRoot, Element | null>();
+const befores = new WeakMap<PopupRoot, HTMLElement | null>();
+
+/** The press on the trigger takes the focus from that element, which is then no target. */
+export function dropBefore(root: PopupRoot) {
+  befores.delete(root);
+}
 
 interface ReturnChain {
   readonly root: PopupRoot;
@@ -122,7 +127,6 @@ export function usePopupFocus(
     tabIntoPopup?: () => boolean;
   },
 ) {
-  let before: Element | null = null;
   // The element that had the focus at the open, for a child of the popup that takes the focus at
   // its mount, before `takeFocus`.
   let openedFrom: Element | null = null;
@@ -141,7 +145,7 @@ export function usePopupFocus(
   // After an open by code, the element that had the focus before comes before the trigger
   // (BUG-6037).
   function ownTargets() {
-    const own = [focusableTrigger(), before as HTMLElement | null];
+    const own = [focusableTrigger(), befores.get(root) ?? null];
     if (root.interaction === '') own.reverse();
     return own;
   }
@@ -188,7 +192,7 @@ export function usePopupFocus(
   function enter() {
     pending = null;
     const active = activeElement(ownerDocument(root.activeTrigger ?? root.popup));
-    openedFrom = active && root.popup?.contains(active) ? before : active;
+    openedFrom = active && root.popup?.contains(active) ? (befores.get(root) ?? null) : active;
     if (chain) {
       chain.closing = false;
       chain.returnsFocus = false;
@@ -312,11 +316,7 @@ export function usePopupFocus(
     const inside = !!active && (popup.contains(active) || isInPopup(layer, active));
     const origin = inside ? openedFrom : active;
     openedFrom = null;
-    // A press gives the focus to its trigger, in some browsers after the open. So the element that
-    // had the focus before it is no target when the trigger leaves the DOM.
-    const pressed = !['', 'keyboard'].includes(root.interaction) && focusableTrigger();
-    before = pressed || origin === doc.body ? null : origin;
-    befores.set(root, before);
+    befores.set(root, origin === doc.body ? null : (origin as HTMLElement | null));
     took = true;
     const target = resolve(options.initialFocus(), root.interaction);
     // A child that mounted with the popup can already hold the focus; keep it (Base UI).
@@ -491,7 +491,7 @@ export function usePopupFocus(
         focusAs(place === 'before' ? last : first);
       } else if (place === 'before') {
         if (options.closeBefore) root.request(false, 'focus-out', event);
-        focusAs(options.beforeTarget?.() ?? focusableTrigger() ?? (before as HTMLElement | null));
+        focusAs(options.beforeTarget?.() ?? focusableTrigger() ?? befores.get(root));
       } else {
         // The root that the last sentinel closes, such as the menu of a submenu. With no trigger,
         // a menu gives the focus back to the element that had it before the open, as a context
@@ -499,7 +499,7 @@ export function usePopupFocus(
         // neither, the next Tab goes on in the order of the document.
         const exit = options.exit?.() ?? root;
         const trigger = exit.activeTrigger;
-        const earlier = exit === root ? before : (befores.get(exit) ?? null);
+        const earlier = befores.get(exit);
         const elements = [exit.popup, ...exit.portalElements, popup, ...root.portalElements];
         let next: Element | null | undefined;
         if (trigger) next = nextTabStop(trigger, elements);

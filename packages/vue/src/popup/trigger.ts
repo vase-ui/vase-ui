@@ -6,6 +6,7 @@ import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerDocument } from '../common/owner';
 import { platform } from '../common/platform';
 import { activeElement } from '../common/shadowDom';
+import { dropBefore } from './focus';
 import {
   interactionOf,
   rootOfHandle,
@@ -209,8 +210,14 @@ export function usePopupTrigger(
    * (test/measurements/popup.test.ts, "a press"). The `mousedown` would then give the focus to the
    * button, and in WebKit on macOS to `<body>` (test/measurements/select.test.ts). A press that
    * moves no focus keeps the `mousedown` of a button.
+   *
+   * This listener runs after the `mousedown` listeners that the developer gives to the trigger. One
+   * that prevents the default, as on a button for a text editor, leaves the focus where it was.
    */
   function onMousedown(event: MouseEvent) {
+    if (event.defaultPrevented) return;
+    const current = root();
+    if (current) dropBefore(current);
     const focused = activeElement(ownerDocument(event.currentTarget as Element));
     if (focused !== focusAtPress) event.preventDefault();
   }
