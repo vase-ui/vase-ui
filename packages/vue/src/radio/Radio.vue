@@ -2,7 +2,6 @@
 import { computed, inject, mergeProps, useAttrs, watch } from 'vue';
 import { createError } from '../common/createError';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { useFormReset } from '../common/formEvents';
 import {
   fieldStateAttributes,
   fieldStateOf,
@@ -90,8 +89,6 @@ watch(
   },
   { flush: 'post' },
 );
-
-useFormReset(element, (event) => group.onReset(event));
 
 defineExpose({ element });
 

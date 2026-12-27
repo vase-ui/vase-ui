@@ -16,6 +16,7 @@ import {
 } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import { useFormReset } from '../common/formEvents';
 import { getNumberFormat } from '../common/formatNumber';
 import { firstId } from '../common/id';
 import { useModel } from '../common/model';
@@ -84,8 +85,6 @@ const lastActive = shallowRef<SliderThumbEntry>();
 const elementRtl = shallowRef(false);
 // The last accepted change of the press that is on.
 let press: { change?: { value: Emitted; reason: 'track-press' | 'drag' } } | undefined;
-// The last reset that the slider followed. Each thumb tells the root a reset.
-let lastReset: Event | undefined;
 
 /** The thumbs at the index of their values: the `index` prop, else the place of the thumb. */
 const thumbs = computed(() => {
@@ -135,6 +134,19 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 field?.watchValue(() => [asValue(values.value), true]);
+
+// The form resets each input to the value that Vue wrote last, so the root writes no input.
+useFormReset(
+  () => entries.map((thumb) => thumb.input),
+  () => {
+    const reset = resetValue(props.defaultValue ?? props.min);
+    if (!sameValues(value.value, reset)) {
+      setOwn(reset);
+      emit('update:modelValue', reset as Emitted);
+    }
+    field?.onReset();
+  },
+);
 
 // A parent that adds or removes a value during a press makes its last change stale, so the end of
 // the press commits only a later change.
@@ -263,17 +275,6 @@ provide(sliderKey, {
     if (!thumbs.value.some((thumb) => thumb?.input && thumb.input === event.relatedTarget)) {
       field?.onLeave(input);
     }
-  },
-  // The form resets each input to the value that Vue wrote last, so the root writes no input.
-  onReset(event) {
-    if (event === lastReset) return;
-    lastReset = event;
-    const reset = resetValue(props.defaultValue ?? props.min);
-    if (!sameValues(value.value, reset)) {
-      setOwn(reset);
-      emit('update:modelValue', reset as Emitted);
-    }
-    field?.onReset();
   },
 });
 

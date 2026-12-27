@@ -713,6 +713,40 @@ describe('in a native form', () => {
     expect(checked()).toEqual(['fuji']);
   });
 
+  test('a reset of each form that owns a checkbox of the group gives the first value with one update:modelValue', async () => {
+    const other = document.body.appendChild(document.createElement('form'));
+    other.id = 'other-form';
+    onTestFinished(() => other.remove());
+    const log: string[] = [];
+    const group = groupModel(log, ['fuji']);
+    const { root } = await mountGroup({
+      group,
+      items: [...apples('fuji'), { key: 'gala', value: 'gala', attrs: { form: 'other-form' } }],
+    });
+    for (const form of [root.querySelector('form')!, other]) {
+      group.modelValue = ['gala'];
+      await nextTick();
+      form.reset();
+      await settle();
+      expect(log.splice(0)).toEqual(['group fuji']);
+    }
+  });
+
+  test('a reset gives the first value while only the parent checkbox is mounted', async () => {
+    const log: string[] = [];
+    const { root, box } = await mountGroup({
+      group: { ...groupModel(log, undefined, false), allValues: ['fuji', 'gala'] },
+      items: [parent],
+    });
+    box('all').click();
+    await settle();
+    log.length = 0;
+    root.querySelector('form')!.reset();
+    await settle();
+    expect(log).toEqual(['group ']);
+    expect(box('all')).not.toBeChecked();
+  });
+
   test('a reset that keeps the value starts the cycle of the parent again', async () => {
     const { root, box, checked } = await mountGroup({
       group: { allValues: ['fuji', 'gala'] },

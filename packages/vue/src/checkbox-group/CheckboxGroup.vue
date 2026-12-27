@@ -3,6 +3,7 @@ import { computed, mergeProps, provide, shallowReactive, useAttrs, watch } from 
 import type { ChangeEventDetails } from '../common/changeEventDetails';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { useFormReset } from '../common/formEvents';
 import { useModel } from '../common/model';
 import { sameValue } from '../common/values';
 import { fieldStateAttributes, fieldStateOf, joinDescribedBy } from '../field/control';
@@ -44,11 +45,11 @@ let lastPress: { from: string[]; asked: string[]; got?: string[] } | undefined;
 // The checked children that the last press on a child asked for, until the group has them. The
 // parent component can set them after a later press on the parent checkbox.
 let ofChild: string[] | undefined;
-// The last reset that the group followed. Each checkbox of the group tells the group a reset.
-let lastReset: Event | undefined;
 
 const childValues = computed(() => props.allValues ?? []);
-const inputs = computed(() => checkboxes.map((checkbox) => checkbox.element));
+const inputs = computed(() =>
+  checkboxes.filter(({ value }) => value !== undefined).map((checkbox) => checkbox.element),
+);
 const { field, labelledBy, onFocusout } = useFieldGroup({
   element,
   disabled: () => isDisabled.value,
@@ -78,6 +79,20 @@ const parentChecked = computed(
 );
 
 field?.watchValue(() => [[...value.value], value.value.length > 0]);
+
+useFormReset(
+  () => checkboxes.map((checkbox) => checkbox.element),
+  () => {
+    const reset = [...resetValue(props.defaultValue ?? [])];
+    lastPress = undefined;
+    ofChild = undefined;
+    if (!sameValue(value.value, reset)) {
+      setOwn(reset);
+      emit('update:modelValue', [...reset]);
+    }
+    field?.onReset();
+  },
+);
 
 watch(
   () => checkedChildren(value.value),
@@ -130,7 +145,6 @@ provide(checkboxGroupKey, {
     if (lastPress) lastPress.got = checkedChildren(value.value);
     field?.onEdit();
   },
-  onReset,
   addCheckbox(checkbox) {
     checkboxes.push(checkbox);
     return () => checkboxes.splice(checkboxes.indexOf(checkbox), 1);
@@ -197,19 +211,6 @@ function change(next: string[], details: ChangeEventDetails<'none'>) {
   setOwn(next);
   emit('update:modelValue', next);
   return true;
-}
-
-function onReset(event: Event) {
-  if (event === lastReset) return;
-  lastReset = event;
-  const reset = [...resetValue(props.defaultValue ?? [])];
-  lastPress = undefined;
-  ofChild = undefined;
-  if (!sameValue(value.value, reset)) {
-    setOwn(reset);
-    emit('update:modelValue', [...reset]);
-  }
-  field?.onReset();
 }
 </script>
 
