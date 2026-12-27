@@ -712,14 +712,14 @@ The workflow `.github/workflows/release.yml` stages each release of `@vase-ui/vu
 - Each release has the dist-tag `latest`. `CHANGELOG.md` has one section for each version, and it lists first each change that a consumer must make. The GitHub Release of a tag has the text of its section.
 - `docs/releases.md` includes `CHANGELOG.md` from its third line, so VitePress compiles the text as a Vue template. Give the heading of a version the level 2. Write a tag, such as `<Transition>`, and `{{ }}` only as code.
 - The comments of `release.yml` give the rules of the trusted publisher. Do not give `npm stage publish` the option `--allow-publish`.
-- The job `check` of `release.yml` runs the commands of the job `check` of CI. Change the two lists together.
+- The job `check` of `release.yml` fails when the check `required` did not pass on the tagged commit. It runs no test and no build.
 - The job `stage` installs only `@vase-ui/vue` and the workspace root. Keep the filter when you add a workspace project.
 
 To make a release:
 
 1. Run `pnpm thanks:render`, and commit `THANKS.md`.
 2. Merge a pull request that changes `version` in `packages/vue/package.json` and adds the section of that version to `CHANGELOG.md`.
-3. Make sure that the check `required` passed on that commit of `main`. The workflow does not run `pnpm test`.
+3. Make sure that the check `required` passed on that commit of `main`. When the merge queue merged a group of pull requests, only the last commit of the group has the check.
 4. As an organization admin, push the tag of that commit: `git tag v2026.12.0 <commit>`, then `git push origin v2026.12.0`.
 5. On npmjs.com, approve the staged version with two-factor authentication. Only a maintainer of the package can do this. Approve more than one staged version in order, from the lowest version.
 6. Make the GitHub Release of the tag with the section of that version in `CHANGELOG.md`.
