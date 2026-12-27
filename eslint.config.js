@@ -29,7 +29,7 @@ const MESSAGES = {
     'Vapor mode applies a `ref` only when the template binds it by name. It ignores the `ref` key of a bound object. Bind the setter beside the spread: `v-bind="elementProps()" :ref="setRef"`.',
   inputRefByName:
     'Vapor mode applies a `ref` only when the template binds it by name. It ignores the `ref` key of a bound object. Give the input a named ref or bind its setter beside the spread.',
-  defineComponent:
+  scriptSetupOnly:
     'Only a `<script setup>` SFC compiles to Vapor mode. Use `<script setup lang="ts">`.',
   domGlobal:
     'A server render has no DOM, and an element can live in an iframe. Use `ownerDocument(element)` and `ownerWindow(element)`.',
@@ -99,7 +99,11 @@ const RESTRICTED_IMPORTS = [
     importNames: ['withDirectives', 'resolveDirective'],
     message: MESSAGES.customDirective,
   },
-  { name: 'vue', importNames: ['defineComponent'], message: MESSAGES.defineComponent },
+  {
+    name: 'vue',
+    importNames: ['defineComponent', 'h', 'FunctionalComponent'],
+    message: MESSAGES.scriptSetupOnly,
+  },
   { name: '@floating-ui/vue', importNames: ['useFloating'], message: MESSAGES.useFloating },
 ];
 
@@ -354,6 +358,12 @@ const RESTRICTED_SYNTAX = [
     message: MESSAGES.inputValueWrite,
   },
   { selector: "CallExpression[callee.name='defineModel']", message: MESSAGES.defineModel },
+  {
+    // `no-restricted-imports` does not see a name that has no import.
+    selector:
+      "CallExpression[callee.name='defineComponent'], TSTypeReference[typeName.name='FunctionalComponent']",
+    message: MESSAGES.scriptSetupOnly,
+  },
   { selector: 'VariableDeclaration[kind=/using$/]', message: MESSAGES.resourceManagement },
   ...RESTRICTED_EXPRESSION_SYNTAX,
   ...RESTRICTED_REACT_EVENT_PROP_SYNTAX,
@@ -369,6 +379,9 @@ const RESTRICTED_SYNTAX_IN_VUE_FILES = [
     ].join(', '),
     message: MESSAGES.customDirective,
   },
+  // Vue ignores the template of a function that is the default export, and
+  // `vue/component-api-style` accepts the function.
+  { selector: 'ExportDefaultDeclaration', message: MESSAGES.scriptSetupOnly },
 ];
 
 const BUILT_IN_DIRECTIVES =
@@ -587,214 +600,22 @@ const noEmptyPart = {
     messages: { empty: 'A part must render a node. Move logic with no node to a composable.' },
   },
   create(context) {
-    const { sourceCode } = context;
-    const sfc = sourceCode.parserServices.getDocumentFragment?.();
-    const template = sfc?.children.find((block) => block.name === 'template');
-    const scriptSetup = sfc?.children.find(
-      (block) =>
-        block.name === 'script' &&
-        block.startTag.attributes.some((attr) => attr.key.name === 'setup'),
-    );
-    const returns = new WeakMap();
-    const paths = [];
-    const checks = new Map();
-
-    function initializer(id) {
-      for (let scope = sourceCode.getScope(id); scope; scope = scope.upper) {
-        const variable = scope.set.get(id.name);
-        if (!variable) continue;
-        const [def] = variable.defs;
-        if (
-          variable.defs.length !== 1 ||
-          variable.references.some((ref) => ref.isWrite() && !ref.init)
-        ) {
-          break;
-        }
-        if (def.type === 'FunctionName') return def.node;
-        if (def.parent?.kind === 'const' && def.node.id === def.name) return def.node.init;
-        break;
-      }
-      return undefined;
-    }
-
-    function everyValue(node, test, seen = new Set()) {
-      if (node?.type === 'Identifier') {
-        if (seen.has(node)) return false;
-        const value = initializer(node);
-        // The binding of a const object is fixed, but its component options can change.
-        if (value && value.type !== 'ObjectExpression') {
-          return everyValue(value, test, new Set(seen).add(node));
-        }
-      }
-      if (
-        [
-          'TSAsExpression',
-          'TSSatisfiesExpression',
-          'TSTypeAssertion',
-          'TSNonNullExpression',
-        ].includes(node?.type)
-      ) {
-        return everyValue(node.expression, test, seen);
-      }
-      if (node?.type === 'ConditionalExpression') {
-        return everyValue(node.consequent, test, seen) && everyValue(node.alternate, test, seen);
-      }
-      return test(node);
-    }
-
-    function emptyRender(node) {
-      const values = returns.get(node);
-      return (
-        values?.length > 0 &&
-        values.every((value) =>
-          everyValue(value, (result) => result?.type === 'Literal' && result.value === null),
-        )
-      );
-    }
-
-    function emptySetup(node, fallback) {
-      const values = returns.get(node);
-      return (
-        values?.length > 0 &&
-        values.every((value) =>
-          everyValue(value, (result) => {
-            // Vue uses the render option when setup returns bindings or falls through.
-            if (!result || result.type === 'ObjectExpression' || result.type === 'Literal') {
-              return fallback;
-            }
-            return emptyRender(result);
-          }),
-        )
-      );
-    }
-
-    function keyOf(property) {
-      if (property.type === 'SpreadElement') return undefined;
-      if (!property.computed && property.key.type === 'Identifier') return property.key.name;
-      if (property.key.type === 'Literal') return property.key.value;
-      return undefined;
-    }
-
-    function option(object, name) {
-      // A later spread or computed key can replace either option.
-      const property = object.properties.findLast(
-        (entry) => keyOf(entry) === name || keyOf(entry) === undefined,
-      );
-      return property && keyOf(property) === name && property.kind === 'init'
-        ? property.value
-        : property;
-    }
-
-    function emptyComponent(node, hasTemplate = false) {
-      if (node?.type !== 'ObjectExpression') return false;
-      const fallback = !hasTemplate && everyValue(option(node, 'render'), emptyRender);
-      const setup = option(node, 'setup');
-      return setup ? everyValue(setup, (fn) => emptySetup(fn, fallback)) : fallback;
-    }
-
-    function emptySfc(program) {
-      if (!sfc) return undefined;
-      if (template) {
-        if (
-          program.templateBody &&
-          !template.startTag.attributes.some(
-            (attr) => attr.key.name === 'src' && attr.value?.value,
-          ) &&
-          template.children.every(
-            (child) => child.type === 'VText' && !/[^\t\n\f\r ]/u.test(child.value),
-          )
-        ) {
-          return template;
-        }
-        return undefined;
-      }
-      if (!scriptSetup) return undefined;
-      const declaration = program.body.find(
-        (node) => node.type === 'ExportDefaultDeclaration',
-      )?.declaration;
-      const options =
-        declaration?.type === 'CallExpression' ? declaration.arguments[0] : declaration;
-      // Without a template, Vue inlines an empty render unless the normal script declares a
-      // render option by identifier. It then applies the options from script setup last.
-      if (!options?.properties?.some((property) => property.key?.name === 'render')) {
-        return scriptSetup;
-      }
-      const macro = program.body.find(
-        ({ expression, range }) =>
-          expression?.type === 'CallExpression' &&
-          expression.callee.name === 'defineOptions' &&
-          range[0] >= scriptSetup.startTag.range[1] &&
-          range[1] <= scriptSetup.range[1],
-      )?.expression.arguments[0];
-      if (macro && macro.type !== 'ObjectExpression') return undefined;
-      const render = (macro && option(macro, 'render')) ?? option(options, 'render');
-      return everyValue(render, emptyRender) ? render : undefined;
-    }
+    const sfc = context.sourceCode.parserServices.getDocumentFragment?.();
 
     return {
-      onCodePathStart(_path, node) {
-        const values = [];
-        returns.set(node, values);
-        paths.push({ active: 0, values });
-      },
-      onCodePathSegmentStart() {
-        paths.at(-1).active += 1;
-      },
-      onCodePathSegmentEnd() {
-        paths.at(-1).active -= 1;
-      },
-      ReturnStatement(node) {
-        const path = paths.at(-1);
-        if (path.active) path.values.push(node.argument);
-      },
-      ':function:exit'(node) {
-        const path = paths.at(-1);
-        if (node.body.type !== 'BlockStatement') path.values.push(node.body);
-        else if (path.active) path.values.push(null);
-      },
-      onCodePathEnd() {
-        paths.pop();
-      },
-      "CallExpression[callee.name='defineComponent']"(call) {
-        const [component, extra] = call.arguments;
-        if (!component || (scriptSetup && call.parent.type === 'ExportDefaultDeclaration')) return;
-        checks.set(component, (node) => {
-          const hasTemplate = template && call.parent.type === 'ExportDefaultDeclaration';
-          if (node?.type === 'ObjectExpression') return emptyComponent(node, hasTemplate);
-          const fallback =
-            !hasTemplate &&
-            extra?.type === 'ObjectExpression' &&
-            everyValue(option(extra, 'render'), emptyRender);
-          return emptySetup(node, fallback);
-        });
-      },
-      ExportDefaultDeclaration(node) {
-        if (sfc && !scriptSetup) {
-          checks.set(
-            node.declaration,
-            (value) => emptyComponent(value, Boolean(template)) || emptyRender(value),
-          );
-        }
-      },
-      "VariableDeclarator[id.typeAnnotation.typeAnnotation.typeName.name='FunctionalComponent']"(
-        node,
-      ) {
-        if (node.init) checks.set(node.init, emptyRender);
-      },
-      ":matches(TSSatisfiesExpression, TSAsExpression, TSTypeAssertion)[typeAnnotation.typeName.name='FunctionalComponent']"(
-        node,
-      ) {
-        checks.set(node, emptyRender);
-      },
-      'Program:exit'(program) {
-        const empty = emptySfc(program);
-        if (empty) {
-          context.report({ node: empty, messageId: 'empty' });
-          return;
-        }
-        for (const [node, test] of checks) {
-          if (everyValue(node, test)) context.report({ node, messageId: 'empty' });
-        }
+      Program(program) {
+        if (!sfc) return;
+        const template = sfc.children.find((block) => block.name === 'template');
+        const empty =
+          !template ||
+          (program.templateBody &&
+            !template.startTag.attributes.some(
+              (attr) => attr.key.name === 'src' && attr.value?.value,
+            ) &&
+            template.children.every(
+              (child) => child.type === 'VText' && !/[^\t\n\f\r ]/u.test(child.value),
+            ));
+        if (empty) context.report({ node: template ?? program, messageId: 'empty' });
       },
     };
   },
@@ -1007,9 +828,8 @@ export default defineConfig([
     },
   },
   {
-    // The style sheet of a CSS-module demo is a byte copy of the Base UI file, and the class strings
-    // of a Tailwind demo are those of Base UI. Both show that the data attributes and CSS variables
-    // of Vase UI are those of Base UI. A demo has no style of its own.
+    // A demo has the style of Vase UI. A CSS-module demo takes its styles from its style sheet, and
+    // a Tailwind demo from its class names.
     files: ['docs/demos/**/*.vue'],
     rules: {
       'vue/no-restricted-block': [
@@ -1017,7 +837,7 @@ export default defineConfig([
         {
           element: 'style',
           message:
-            'A CSS-module demo takes its styles from the copied style sheet of Base UI. A Tailwind demo takes them from its class names. Remove the style block.',
+            'A CSS-module demo takes its styles from its style sheet. A Tailwind demo takes them from its class names. Remove the style block.',
         },
       ],
     },
