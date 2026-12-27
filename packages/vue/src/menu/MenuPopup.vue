@@ -2,7 +2,7 @@
 import { computed, mergeProps, provide, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
-import { hasName } from '../common/name';
+import { withGivenName } from '../common/name';
 import { layersAbove } from '../popup/layer';
 import { closedAttributes, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
@@ -87,8 +87,7 @@ function elementProps() {
       id: elementId.value,
       role,
       tabindex: -1,
-      'aria-labelledby':
-        role === 'presentation' || hasName(attrs) ? undefined : root.activeTriggerId || undefined,
+      'aria-labelledby': role === 'presentation' ? undefined : root.activeTriggerId || undefined,
       'aria-orientation':
         role === 'menu' && menu.orientation === 'horizontal' ? 'horizontal' : undefined,
       'data-side': state.side,
@@ -102,7 +101,7 @@ function elementProps() {
         ? (event: PointerEvent) => menu.filter?.takePointer(event)
         : undefined,
     },
-    attrs,
+    withGivenName(attrs),
   );
 }
 

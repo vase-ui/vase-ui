@@ -3,6 +3,7 @@ import { computed, mergeProps, provide, useAttrs, useId } from 'vue';
 import { clamp } from '../common/clamp';
 import { useElement } from '../common/element';
 import { getNumberFormat } from '../common/formatNumber';
+import { withGivenName } from '../common/name';
 import { useRootLabel } from '../common/rootLabel';
 import { visuallyHidden } from '../common/visuallyHidden';
 import { useLocale } from '../locale-provider/part';
@@ -40,7 +41,7 @@ const formattedValue = computed(() =>
   formatter.value.format(props.format ? heldValue.value : percent.value / 100),
 );
 
-const { addLabel, labelledBy } = useRootLabel(attrs, labelId);
+const { addLabel, labelledBy } = useRootLabel(labelId);
 
 provide(meterKey, {
   get value() {
@@ -70,7 +71,7 @@ function elementProps() {
         : formattedValue.value,
       'aria-labelledby': labelledBy(),
     },
-    attrs,
+    withGivenName(attrs),
   );
 }
 </script>

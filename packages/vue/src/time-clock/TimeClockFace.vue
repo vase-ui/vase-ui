@@ -12,7 +12,7 @@ import { createChangeEventDetails } from '../common/changeEventDetails';
 import { getDisplayNames } from '../common/displayNames';
 import { useElement } from '../common/element';
 import { formatNumber } from '../common/formatNumber';
-import { hasName } from '../common/name';
+import { withGivenName } from '../common/name';
 import { usePointerPress } from '../common/pointerPress';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
 import { writeAttributes } from '../common/writeAttributes';
@@ -89,7 +89,6 @@ function valueText() {
 
 function inputProps() {
   const { grid, view, state: current } = clock;
-  const named = hasName(attrs);
   return mergeProps(
     {
       type: 'range',
@@ -98,6 +97,7 @@ function inputProps() {
       step: grid.step,
       value: clock.selectedNumber.value,
       disabled: current.disabled,
+      'aria-label': getDisplayNames(clock.locale, { type: 'dateTimeField' }).of(view),
       'aria-valuetext': valueText(),
       'aria-readonly': current.readonly ? 'true' : undefined,
       // A server with other `Intl` data has another hour cycle and other names.
@@ -105,12 +105,7 @@ function inputProps() {
       style: INPUT_STYLE,
       onInput,
     },
-    {
-      ...inputAttrs.value,
-      ...(!named && {
-        'aria-label': getDisplayNames(clock.locale, { type: 'dateTimeField' }).of(view),
-      }),
-    },
+    withGivenName(inputAttrs.value),
   );
 }
 

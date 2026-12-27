@@ -344,7 +344,6 @@ describe('the label', () => {
 
   test('a blank aria-label of the developer keeps the name that the label gives', async () => {
     const { root } = await mountParts({ root: { value: 30, 'aria-label': '' } });
-    expect(root).toHaveAttribute('aria-label', '');
     expect(screen.getByRole('progressbar', { name: 'Upload' })).toBe(root);
   });
 

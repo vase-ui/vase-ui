@@ -2,6 +2,7 @@
 import { computed, mergeProps, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
+import { withGivenName } from '../common/name';
 import { closedAttributes, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge } from '../popup/viewport';
@@ -57,7 +58,7 @@ function elementProps() {
       ...closedAttributes(root),
       style: sizeVariables('popup', context.viewport.value?.popup),
     },
-    attrs,
+    withGivenName(attrs),
   );
 }
 

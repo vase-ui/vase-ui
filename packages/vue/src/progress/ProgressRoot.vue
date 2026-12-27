@@ -3,6 +3,7 @@ import { computed, mergeProps, provide, useAttrs, useId } from 'vue';
 import { clamp } from '../common/clamp';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { getNumberFormat } from '../common/formatNumber';
+import { withGivenName } from '../common/name';
 import { useRootLabel } from '../common/rootLabel';
 import { visuallyHidden } from '../common/visuallyHidden';
 import { useLocale } from '../locale-provider/part';
@@ -25,7 +26,7 @@ const attrs = useAttrs();
 const labelId = useId();
 const { element, setElement } = useElement<HTMLDivElement>();
 const textLocale = useLocale(() => props.locale);
-const { addLabel, labelledBy } = useRootLabel(attrs, labelId);
+const { addLabel, labelledBy } = useRootLabel(labelId);
 
 // The status, `aria-valuenow`, the text and the width read one value in the range.
 const valueInRange = computed(() =>
@@ -90,7 +91,7 @@ function elementProps() {
       'aria-labelledby': labelledBy(),
       ...statusAttributes(state.value),
     },
-    attrs,
+    withGivenName(attrs),
   );
 }
 </script>

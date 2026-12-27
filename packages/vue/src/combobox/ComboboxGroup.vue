@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { withGivenName } from '../common/name';
 import { useGroupLabel } from '../common/registry';
 import { groupKey, injectComboboxRoot } from './root';
 import type { ComboboxGroupProps, ComboboxGroupState } from './types';
@@ -22,7 +23,7 @@ const state: ComboboxGroupState = {};
 function elementProps() {
   return mergeProps(
     { role: context.grid ? 'rowgroup' : 'group', 'aria-labelledby': labelId.value },
-    attrs,
+    withGivenName(attrs),
   );
 }
 

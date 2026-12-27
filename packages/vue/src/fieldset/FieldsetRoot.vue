@@ -2,6 +2,7 @@
 import { computed, inject, mergeProps, provide, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { firstId } from '../common/id';
+import { withGivenName } from '../common/name';
 import { useRootLabel } from '../common/rootLabel';
 import { fieldsetKey, useInDisabledFieldset } from './part';
 import { legendKey } from './root';
@@ -23,7 +24,7 @@ const inDisabledFieldset = useInDisabledFieldset(element);
 // The element of the `element` slot is known after the mount. Until then, the parts take the
 // answer of the root.
 const isFieldset = computed(() => !element.value || element.value.localName === 'fieldset');
-const { labels: legends, addLabel, labelledBy } = useRootLabel(attrs, generatedLegendId);
+const { labels: legends, addLabel, labelledBy } = useRootLabel(generatedLegendId);
 const state = computed<FieldsetRootState>(() => ({
   disabled: props.disabled || inDisabledFieldset.value,
 }));
@@ -49,18 +50,15 @@ provide(legendKey, {
 defineExpose({ element });
 
 function elementProps() {
-  const legendId = labelledBy();
   // CSS `:disabled` matches a `<fieldset>`. Another element that the developer renders shows the
   // state as an attribute.
   return mergeProps(
     {
       disabled: props.disabled,
       'data-disabled': !isFieldset.value && state.value.disabled ? '' : undefined,
-      // A group in the `element` slot names itself when it gets no `aria-labelledby` key, for
-      // example by the label of its field.
-      ...(legendId && { 'aria-labelledby': legendId }),
+      'aria-labelledby': labelledBy(),
     },
-    attrs,
+    withGivenName(attrs),
   );
 }
 </script>

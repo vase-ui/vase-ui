@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { withGivenName } from '../common/name';
 import { useGroupLabel } from '../common/registry';
 import { useGroupItems } from './filter';
 import { groupLabelKey } from './group';
@@ -23,7 +24,7 @@ const state = computed<MenuGroupState>(() => ({}));
 function elementProps() {
   return mergeProps(
     { role: 'group', 'aria-labelledby': labelId.value, hidden: shown.value ? undefined : true },
-    attrs,
+    withGivenName(attrs),
   );
 }
 
