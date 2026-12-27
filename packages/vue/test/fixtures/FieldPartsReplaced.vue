@@ -19,7 +19,7 @@ defineProps({
             <span v-bind="labelProps" :ref="labelRef">Name</span>
           </template>
         </Field.Label>
-        <Input aria-label="Name" />
+        <Input />
         <Field.Description>
           <template #element="{ props: descriptionProps, elementRef: descriptionRef }">
             <small v-bind="descriptionProps" :ref="descriptionRef">Your full name.</small>

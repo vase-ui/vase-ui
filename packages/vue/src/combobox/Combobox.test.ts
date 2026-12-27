@@ -86,7 +86,8 @@ describe('the parts', () => {
     expect(element).toHaveAttribute('aria-haspopup', 'listbox');
     expect(element).toHaveAttribute('aria-controls', list().id);
     expect(element).toHaveAttribute('aria-autocomplete', 'list');
-    expect(element).toHaveAttribute('aria-labelledby', byTestId('label')!.id);
+    expect(element).not.toHaveAttribute('aria-labelledby');
+    expect(element).toHaveAccessibleName('Fruit input');
     expect(element).toHaveAttribute('autocomplete', 'off');
     expect(element).toHaveAttribute('autocorrect', 'off');
     expect(element).toHaveAttribute('autocapitalize', 'none');

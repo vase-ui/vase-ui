@@ -7,7 +7,7 @@ import {
   fieldKey,
   fieldStateAttributes,
   fieldStateOf,
-  joinDescribedBy,
+  givenAttributes,
   useControlId,
 } from '../field/control';
 import { useTextTypeahead } from '../list/typeahead';
@@ -188,7 +188,7 @@ function elementProps() {
     },
   });
   return mergeProps(
-    trigger.button.mergeAttributes(own, joinDescribedBy(attrs, isControl.value ? field : null)),
+    trigger.button.mergeAttributes(own, givenAttributes(attrs, isControl.value ? field : null)),
     { onMousedown },
   );
 }

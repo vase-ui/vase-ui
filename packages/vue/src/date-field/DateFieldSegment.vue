@@ -3,7 +3,7 @@ import { mergeProps, useAttrs } from 'vue';
 import { useDateTimeFieldSegment } from '../common/date-time-field/segment';
 import { useAttributesAfterMount } from '../common/writeAttributes';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { joinDescribedBy } from '../field/control';
+import { givenAttributes } from '../field/control';
 import type { DateFieldSegmentProps, DateFieldSegmentState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -22,7 +22,7 @@ useAttributesAfterMount(element, elementProps);
 defineExpose({ element });
 
 function elementProps() {
-  return mergeProps(ownProps.value, joinDescribedBy(attrs, description));
+  return mergeProps(ownProps.value, givenAttributes(attrs, description));
 }
 </script>
 

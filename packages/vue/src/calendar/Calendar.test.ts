@@ -455,6 +455,15 @@ describe('the caption and the week numbers', () => {
     expect(grid).not.toHaveAttribute('aria-labelledby');
   });
 
+  test.each([{ 'aria-label': '' }, { 'aria-label': undefined }, { 'aria-labelledby': '' }])(
+    'the grid keeps a name with the blank attribute %o',
+    async (Grid) => {
+      const { query } = await mountCalendar({ parts: { Grid } });
+      expect(query('[role=grid]')).toHaveAccessibleName('November 2026');
+      expect(query('[role=grid]')).toHaveAttribute('aria-label', 'November 2026');
+    },
+  );
+
   test('the weeks of en-US start on Sunday and have their US number; the head is named by Intl', async () => {
     const { query } = await mountCalendar({ weekNumbers: true });
     expect(query('thead th[aria-label]')).toHaveAttribute('aria-label', 'week');

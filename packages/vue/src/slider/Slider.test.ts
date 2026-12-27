@@ -687,7 +687,7 @@ describe('the names', () => {
     expect(input(1)).toHaveAttribute('aria-labelledby', 'elsewhere');
   });
 
-  test('the legend of a Fieldset.Root names a slider with no label and its thumbs; an aria-label or aria-labelledby of the developer on the root, also a blank one, stops only the name of the root', async () => {
+  test('the legend of a Fieldset.Root names a slider with no label and its thumbs; an aria-label or aria-labelledby of the developer on the root stops only the name of the root, and a blank one stops no name', async () => {
     const root = reactive<Attrs>({});
     const { group, input } = await mountSlider({
       root,
@@ -699,11 +699,13 @@ describe('the names', () => {
       ['aria-label', 'Volume'],
       ['aria-label', ''],
       ['aria-labelledby', ''],
+      ['aria-labelledby', null],
     ] as const) {
       root[name] = value;
       await nextTick();
-      expect(group.getAttribute(name)).toBe(value);
-      if (name === 'aria-label') expect(group).not.toHaveAttribute('aria-labelledby');
+      if (name === 'aria-label') expect(group).toHaveAttribute('aria-label', value);
+      if (value === '') expect(group).toHaveAttribute('aria-labelledby', 'legend');
+      else expect(group).not.toHaveAttribute('aria-labelledby');
       expect(input()).toHaveAttribute('aria-labelledby', 'legend');
       delete root[name];
       await nextTick();

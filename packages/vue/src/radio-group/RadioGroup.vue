@@ -22,7 +22,7 @@ import { useFormReset } from '../common/formEvents';
 import { focusFirst, keyTargets } from '../common/keys';
 import { useModel } from '../common/model';
 import { register } from '../common/registry';
-import { fieldStateAttributes, fieldStateOf, joinDescribedBy } from '../field/control';
+import { fieldStateAttributes, fieldStateOf, givenAttributes } from '../field/control';
 import { useFieldGroup } from '../field/group';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { radioGroupKey, type GroupRadio } from './radio';
@@ -149,7 +149,7 @@ function elementProps() {
   return mergeProps(
     {
       role: 'radiogroup',
-      'aria-labelledby': labelledBy(attrs),
+      'aria-labelledby': labelledBy(),
       // WAI-ARIA gives these states to a radio group, and CSS matches them.
       'aria-disabled': on(isDisabled.value),
       'aria-readonly': on(props.readonly),
@@ -162,7 +162,7 @@ function elementProps() {
       onFocusin: (event: FocusEvent) => (focused.value = event.target),
       onFocusout: [() => (focused.value = null), onFocusout],
     },
-    joinDescribedBy(attrs, field),
+    givenAttributes(attrs, field),
   );
 }
 

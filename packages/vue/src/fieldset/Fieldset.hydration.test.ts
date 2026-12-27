@@ -99,7 +99,6 @@ describe('the name in the server HTML', () => {
 
   test.each([
     ['aria-label', 'Invoice'],
-    ['aria-label', ''],
     ['aria-labelledby', 'heading'],
     ['aria-labelledby', ''],
   ])(
@@ -118,6 +117,19 @@ describe('the name in the server HTML', () => {
       expectNamedByDeveloper();
     },
   );
+
+  test('a root with a blank aria-label has the name of the legend on both sides', async () => {
+    const props = { root: { 'aria-label': '' } };
+    const root = await renderOnServer('FieldsetParts', props);
+    const fieldset = root.querySelector('fieldset')!;
+    const legendId = fieldset.getAttribute('aria-labelledby');
+    expect(legendId).not.toBeNull();
+    expect(fieldset).toHaveAccessibleName('Billing');
+    hydrate(FieldsetParts, props, root);
+    await settle();
+    expect(fieldset).toHaveAttribute('aria-labelledby', legendId);
+    expect(fieldset).toHaveAccessibleName('Billing');
+  });
 
   test.each(['radio', 'checkbox', 'slider'] as const)(
     'the server HTML of a %s group that the element slot renders has the name of the legend once, and an aria-label of the developer wins',

@@ -14,6 +14,7 @@ import {
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useIsHydrated } from '../common/hydration';
 import { givenId } from '../common/id';
+import { hasName } from '../common/name';
 import { useInDisabledFieldset } from '../fieldset/part';
 
 export interface FieldState {
@@ -149,7 +150,7 @@ export function controlAttributes(field: FieldForControl) {
 
 /**
  * The ARIA attributes that a field gives to the element of its control, but for
- * `aria-describedby`, which `joinDescribedBy` gives.
+ * `aria-describedby`, which `givenAttributes` gives.
  */
 export function controlAria(field: FieldForControl) {
   return {
@@ -159,24 +160,28 @@ export function controlAria(field: FieldForControl) {
 }
 
 /**
- * The attributes of the developer for the element of a control, with the ids of the developer and
- * then the ids of the field in `aria-describedby`, so that the user gets both descriptions. `null`
- * of the developer removes the ids of the field.
+ * The attributes of the developer for the element of a control, for a merge after the attributes
+ * of the part. `aria-describedby` has the ids of the developer and then the ids of the field, so
+ * that the user gets both descriptions. The `aria-label` of the developer wins over a `<label>`, so
+ * it wins over each other label. `null` of the developer removes the ids of the field or the name.
  */
-export function joinDescribedBy(
+export function givenAttributes(
   attrs: Record<string, unknown>,
   field: Pick<FieldForControl, 'describedBy'> | null,
 ) {
-  if (!field) return attrs;
-  const given = attrs['aria-describedby'];
-  if (given === null) return attrs;
+  const { 'aria-labelledby': labelledBy, ...given } = attrs;
+  // A blank `aria-labelledby` names nothing, so the one of the part stays.
+  if (hasName(attrs) || labelledBy === null) given['aria-labelledby'] = labelledBy;
+  const describedBy = given['aria-describedby'];
+  if (!field || describedBy === null) return given;
   // Each id one time. Chromium reads the text of an id again for each time that the list names it
   // (test/measurements/field.test.ts).
   const ids = new Set(
-    `${typeof given === 'string' ? given : ''} ${field.describedBy ?? ''}`.split(/\s+/),
+    `${typeof describedBy === 'string' ? describedBy : ''} ${field.describedBy ?? ''}`.split(/\s+/),
   );
   ids.delete('');
-  return { ...attrs, 'aria-describedby': [...ids].join(' ') || undefined };
+  given['aria-describedby'] = [...ids].join(' ') || undefined;
+  return given;
 }
 
 /** The own id of a control that comes before the labels of its field, until the control mounts. */

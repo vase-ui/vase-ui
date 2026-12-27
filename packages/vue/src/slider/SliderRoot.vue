@@ -22,7 +22,7 @@ import { firstId } from '../common/id';
 import { useModel } from '../common/model';
 import { register, type Named } from '../common/registry';
 import { warn } from '../common/warn';
-import { fieldKey, fieldStateOf, useFieldControl } from '../field/control';
+import { fieldKey, fieldStateOf, givenAttributes, useFieldControl } from '../field/control';
 import { fieldsetKey, useInDisabledFieldset } from '../fieldset/part';
 import { useLocale } from '../locale-provider/part';
 import { sliderKey, stateAttributes, type SliderThumbEntry } from './root';
@@ -276,14 +276,13 @@ provide(sliderKey, {
 defineExpose({ element });
 
 function elementProps() {
-  const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
   return mergeProps(
     {
       role: 'group',
-      'aria-labelledby': named ? undefined : labelId.value,
+      'aria-labelledby': labelId.value,
       ...stateAttributes(state.value),
     },
-    attrs,
+    givenAttributes(attrs, null),
   );
 }
 

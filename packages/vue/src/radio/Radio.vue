@@ -5,7 +5,7 @@ import { useElement, type ElementSlotProps } from '../common/element';
 import {
   fieldStateAttributes,
   fieldStateOf,
-  joinDescribedBy,
+  givenAttributes,
   useNativeControl,
 } from '../field/control';
 import { radioGroupKey } from '../radio-group/radio';
@@ -93,7 +93,7 @@ watch(
 defineExpose({ element });
 
 function elementProps() {
-  return mergeProps(ownProps.value, joinDescribedBy(attrs, field));
+  return mergeProps(ownProps.value, givenAttributes(attrs, field));
 }
 
 function injectGroup() {

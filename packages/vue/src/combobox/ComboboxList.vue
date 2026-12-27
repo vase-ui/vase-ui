@@ -79,7 +79,6 @@ function elementProps() {
     {
       id: elementId.value,
       role: context.grid ? 'grid' : 'listbox',
-      ...context.listName(attrs),
       'aria-multiselectable': context.mode === 'multiple' ? 'true' : undefined,
       // In a grid the attribute says that the cells cannot change.
       'aria-readonly': context.readonly && !context.grid ? 'true' : undefined,
@@ -89,6 +88,7 @@ function elementProps() {
       onMousedown: (event: MouseEvent) => event.preventDefault(),
     },
     attrs,
+    context.listName(attrs),
   );
 }
 

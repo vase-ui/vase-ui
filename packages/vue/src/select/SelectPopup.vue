@@ -103,7 +103,6 @@ function elementProps(hidden = false) {
   const listProps = ownsList.value
     ? {
         role: 'listbox',
-        ...context.listName(attrs),
         'aria-multiselectable': context.multiple ? 'true' : undefined,
         'aria-readonly': context.readonly ? 'true' : undefined,
         onScroll: (event: Event) => positioner.onScroll(event.currentTarget as HTMLElement),
@@ -133,6 +132,7 @@ function elementProps(hidden = false) {
         : undefined,
     },
     attrs,
+    ownsList.value ? context.listName(attrs) : {},
     // A key listener of the developer that prevents the default stops the keys of the list.
     { onKeydown },
   );

@@ -3,7 +3,7 @@ import { computed, inject, mergeProps, useAttrs, watch } from 'vue';
 import { checkboxGroupKey } from '../checkbox-group/checkbox';
 import { useChecked, type CheckedOwner } from '../common/checked';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { fieldStateOf, joinDescribedBy, useNativeControl } from '../field/control';
+import { fieldStateOf, givenAttributes, useNativeControl } from '../field/control';
 import type { CheckboxEmits, CheckboxProps, CheckboxState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -121,7 +121,7 @@ watch(
 defineExpose({ element });
 
 function elementProps() {
-  return mergeProps(ownProps.value, joinDescribedBy(attrs, field));
+  return mergeProps(ownProps.value, givenAttributes(attrs, field));
 }
 </script>
 

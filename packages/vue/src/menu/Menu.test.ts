@@ -217,6 +217,16 @@ describe('the parts', () => {
     expect(await opened()).not.toHaveAttribute('aria-labelledby');
   });
 
+  test.each(['popup', 'list'])(
+    'the trigger names the menu with a blank `aria-label` on the %s',
+    async (part) => {
+      const { trigger } = await mountMenu({ [part]: { 'aria-label': '' } });
+      await userEvent.click(trigger);
+      await opened();
+      expect(document.querySelector('[role=menu]')).toHaveAttribute('aria-labelledby', trigger.id);
+    },
+  );
+
   test('the slot of a checkbox item and of a radio item has `state.checked`', async () => {
     const { trigger } = await mountMenu({
       checkbox: { defaultChecked: true },

@@ -8,7 +8,7 @@ import { useModel } from '../common/model';
 import {
   controlAttributes,
   fieldStateOf,
-  joinDescribedBy,
+  givenAttributes,
   useNativeControl,
 } from '../field/control';
 import type { InputEmits, InputProps, InputState } from './types';
@@ -66,7 +66,7 @@ useFormReset(element, () => {
 defineExpose({ element });
 
 function elementProps() {
-  return mergeProps(ownProps.value, joinDescribedBy(attrs, field));
+  return mergeProps(ownProps.value, givenAttributes(attrs, field));
 }
 
 // The binding of `value` writes only a value that changed. When the parent refuses a value, or a
