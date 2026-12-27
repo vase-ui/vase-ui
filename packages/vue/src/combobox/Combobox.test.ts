@@ -294,6 +294,54 @@ describe('open and close', () => {
     await waitFor(() => expect(highlighted()).toBe('Peach'));
   });
 
+  describe('a key open of a root whose parent holds `open`', () => {
+    const follows = {
+      'at once': (apply: () => void) => apply(),
+      'a tick later': (apply: () => void) => void nextTick(apply),
+    };
+
+    test.each([
+      { key: '{ArrowDown}', edge: 'Apple', when: 'at once' },
+      { key: '{ArrowUp}', edge: 'Pear', when: 'at once' },
+      { key: '{ArrowDown}', edge: 'Apple', when: 'a tick later' },
+      { key: '{ArrowUp}', edge: 'Pear', when: 'a tick later' },
+    ] as const)(
+      '$key highlights $edge when the parent follows $when',
+      async ({ key, edge, when }) => {
+        const root = reactive<Props>({ open: false });
+        root['onUpdate:open'] = (open: boolean) => follows[when](() => (root.open = open));
+        await mountCombobox({ root });
+        input().focus();
+        await userEvent.keyboard(key);
+        await opened();
+        await waitFor(() => expect(highlighted()).toBe(edge));
+      },
+    );
+
+    test('a key that the parent refuses gives no highlight to a later open by the `open` prop, and the next key gives its own', async () => {
+      let applies = false;
+      const root = reactive<Props>({ open: false });
+      root['onUpdate:open'] = (open: boolean) => {
+        if (applies) root.open = open;
+      };
+      await mountCombobox({ root });
+      input().focus();
+      await userEvent.keyboard('{ArrowUp}');
+      expect(popup()).toBe(null);
+      root.open = true;
+      await opened();
+      await settle();
+      expect(highlighted()).toBe(undefined);
+      root.open = false;
+      await closed();
+      await userEvent.keyboard('{ArrowUp}');
+      applies = true;
+      await userEvent.keyboard('{ArrowDown}');
+      await opened();
+      await waitFor(() => expect(highlighted()).toBe('Apple'));
+    });
+  });
+
   test('the trigger beside the input toggles the popup and keeps the focus on the input', async () => {
     const log: string[] = [];
     await mountCombobox({ trigger: true, root: rootEvents(log) });

@@ -22,6 +22,7 @@ import { stringifyAsValue } from '../common/resolveValueLabel';
 import { activeElement } from '../common/shadowDom';
 import { useList, type HighlightReason, type List, type ListItem } from '../list/list';
 import { listNameFromControl } from '../list/name';
+import { useOpenEdge } from '../list/openEdge';
 import { useTypeahead } from '../list/typeahead';
 import { usePopupFocus } from '../popup/focus';
 import { isInPopup, useLayer, type Layer } from '../popup/layer';
@@ -65,8 +66,7 @@ export interface SelectContext {
   readonly labelId: string | undefined;
   /** The content of the popup stays in the DOM. */
   readonly kept: boolean;
-  /** The key that opened the popup, for its first focus. */
-  openKey: string | undefined;
+  readonly openEdge: ReturnType<typeof useOpenEdge>;
   /** The value of each item, by its element. */
   readonly itemValues: Map<Element, unknown>;
   /** The `Select.ItemText` of each item, by the element of the item. */
@@ -246,7 +246,7 @@ export function useSelectRoot(
       : equal(itemValue, value.value);
   }
 
-  let openKey: string | undefined;
+  const openEdge = useOpenEdge(root);
   const focus = usePopupFocus(root, layer, {
     takesFocus: () => true,
     placed: () => placed.value,
@@ -254,11 +254,10 @@ export function useSelectRoot(
     initialFocus: () => {
       let target = list.find((item) => isSelected(itemValues.get(item.element)));
       if (!target && root.interaction === 'keyboard') {
-        target = list.edge(openKey === 'ArrowUp' ? 'last' : 'first');
+        target = list.edge(openEdge.take()?.edge ?? 'first');
       } else if (!target && side.value === 'none' && props.highlightItemOnHover) {
         target = list.find();
       }
-      openKey = undefined;
       list.highlight(target ?? null, 'none');
       reportHighlight('none');
       return target ? false : container();
@@ -421,12 +420,7 @@ export function useSelectRoot(
     get kept() {
       return kept.value;
     },
-    get openKey() {
-      return openKey;
-    },
-    set openKey(key) {
-      openKey = key;
-    },
+    openEdge,
     itemValues,
     itemTexts,
     valueElement,

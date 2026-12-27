@@ -393,6 +393,58 @@ describe('the highlight', () => {
     expect(popup().querySelector('[data-highlighted]')).toBe(null);
   });
 
+  test('ArrowUp whose open a listener cancels leaves no item for Enter, which highlights the first item', async () => {
+    let cancels = true;
+    await mountSelect({
+      root: {
+        onOpenChange: (_: boolean, details: SelectRootOpenChangeEventDetails) => {
+          if (cancels) details.cancel();
+        },
+      },
+    });
+    trigger().focus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(shown(popup())).toBe(false);
+    cancels = false;
+    await userEvent.keyboard('{Enter}');
+    await opened();
+    await focused(() => item('apple'));
+  });
+
+  test('ArrowUp whose open the parent refuses leaves no item for Enter, which highlights the first item', async () => {
+    let applies = false;
+    const root = reactive<Props>({ open: false });
+    root['onUpdate:open'] = (open: boolean) => {
+      if (applies) root.open = open;
+    };
+    await mountSelect({ root });
+    trigger().focus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(shown(popup())).toBe(false);
+    applies = true;
+    await userEvent.keyboard('{Enter}');
+    await opened();
+    await focused(() => item('apple'));
+  });
+
+  test.each([
+    { key: '{ArrowDown}', edge: 'apple', when: 'at once' },
+    { key: '{ArrowUp}', edge: 'cherry', when: 'at once' },
+    { key: '{ArrowDown}', edge: 'apple', when: 'a tick later' },
+    { key: '{ArrowUp}', edge: 'cherry', when: 'a tick later' },
+  ])('$key highlights $edge in a root whose parent follows $when', async ({ key, edge, when }) => {
+    const root = reactive<Props>({ open: false });
+    root['onUpdate:open'] = (open: boolean) => {
+      if (when === 'at once') root.open = open;
+      else void nextTick(() => (root.open = open));
+    };
+    await mountSelect({ root });
+    trigger().focus();
+    await userEvent.keyboard(key);
+    await opened();
+    await focused(() => item(edge));
+  });
+
   test('the item keeps the highlight while the popup leaves in a <Transition>', async () => {
     mount(SelectInTransition);
     await nextTick();

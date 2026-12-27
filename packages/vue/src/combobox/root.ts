@@ -31,6 +31,7 @@ import {
 } from '../common/itemEquality';
 import { flattenLeafItems, stringifyAsLabel, type Group } from '../common/resolveValueLabel';
 import { useList, type List, type ListItem } from '../list/list';
+import { useOpenEdge } from '../list/openEdge';
 import { listNameFromControl } from '../list/name';
 import { useLocale } from '../locale-provider/part';
 import { usePopupFocus } from '../popup/focus';
@@ -484,6 +485,7 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     emitTriggerId: () => {},
     instantOf: pressPopupInstant,
   });
+  const openEdge = useOpenEdge(root);
 
   const positioner = shallowRef<HTMLElement | null>(null);
   const placed = shallowRef(false);
@@ -635,8 +637,6 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     },
   );
 
-  // The key that opened the popup, for the highlight after the items mounted.
-  let openKey: KeyboardEvent | undefined;
   watch(
     () => root.open,
     (open) => {
@@ -644,8 +644,6 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
       completes.value = false;
       highlightLater.value = null;
       followsFirst.value = open && props.autoHighlight === 'always';
-      const key = openKey;
-      openKey = undefined;
       if (!open) {
         list.highlight(null, 'none');
         // The highlight event of no item resets the last highlight. A virtualized list emits none
@@ -662,12 +660,9 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
           highlightLater.value = isSelected;
           return;
         }
-        if (key && (source.mode !== 'none' || props.autoHighlight)) {
-          list.highlight(
-            list.edge(key.key === 'ArrowUp' ? 'last' : 'first') ?? null,
-            'keyboard',
-            key,
-          );
+        const asked = openEdge.take();
+        if (asked && (source.mode !== 'none' || props.autoHighlight)) {
+          list.highlight(list.edge(asked.edge) ?? null, 'keyboard', asked.event);
         }
       });
     },
@@ -996,9 +991,8 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
   }
 
   function openByKey(event: KeyboardEvent) {
-    openKey = event;
-    request(true, 'list-navigation', event);
-    if (!root.open) openKey = undefined;
+    if (root.request(true, 'list-navigation', event).isCanceled) return;
+    openEdge.set(event.key === 'ArrowUp' ? 'last' : 'first', event);
   }
 
   const press = usePopupPress(root, {

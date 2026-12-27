@@ -1,7 +1,6 @@
 import {
   computed,
   inject,
-  nextTick,
   onScopeDispose,
   provide,
   shallowReactive,
@@ -13,6 +12,7 @@ import { createError } from '../common/createError';
 import { ownerWindow } from '../common/owner';
 import { useTimeout } from '../common/useTimeout';
 import { useList, type List, type ListItem } from '../list/list';
+import { useOpenEdge } from '../list/openEdge';
 import { useTypeahead } from '../list/typeahead';
 import { menubarKey, menubarOfTrigger, type MenubarForMenu } from '../menubar/menu';
 import { popupFamily } from '../popup/family';
@@ -185,8 +185,6 @@ export function useMenuRoot<Payload>(
   let replacesSibling = false;
   // The event of the last accepted open, for the close of the menu that it replaces.
   let openEvent: Event | undefined;
-  // The item that the last accepted key open asks for. The first focus of the popup highlights it.
-  let pendingEdge: 'first' | 'last' | null = null;
   const root = usePopupRoot<Payload>({
     open: () => props.open,
     defaultOpen: props.defaultOpen,
@@ -200,7 +198,7 @@ export function useMenuRoot<Payload>(
       }
       emit('openChange', open, details);
       if (details.isCanceled) return;
-      pendingEdge = null;
+      openEdge.drop();
       const trigger = open ? (details.trigger ?? null) : root.activeTrigger;
       changeBar = place === 'root' ? (injectedBar ?? menubarOfTrigger(trigger) ?? null) : null;
       if (!open) {
@@ -224,6 +222,8 @@ export function useMenuRoot<Payload>(
       return pressPopupInstant(open, reason, interaction);
     },
   });
+
+  const openEdge = useOpenEdge(root);
 
   const menubar = computed<MenubarForMenu | null>(
     () => injectedBar ?? menubarOfTrigger(root.activeTrigger) ?? null,
@@ -286,8 +286,7 @@ export function useMenuRoot<Payload>(
     takesFocus: () => !hoverOpen.value,
     placed: () => placed.value,
     initialFocus: () => () => {
-      const edge = pendingEdge;
-      pendingEdge = null;
+      const edge = openEdge.take()?.edge;
       if (filter?.input.value) {
         // A tap and a pen would raise the keyboard of the screen. A submenu takes the focus only
         // from a key or a mouse, and a root also from code.
@@ -382,8 +381,6 @@ export function useMenuRoot<Payload>(
       }
       openEvent = undefined;
     } else {
-      // A close drops the edge, also when the `open` prop closes the menu.
-      pendingEdge = null;
       // A typed string ends at the close, so a Space of the next open is a press.
       typeahead.reset();
       if (list.highlighted) list.highlight(null, 'none');
@@ -541,14 +538,9 @@ export function useMenuRoot<Payload>(
       const wasHoverOpen = hoverOpen.value;
       if (root.request(true, reason, event, trigger).isCanceled) return;
       // A closed menu, or a hover-opened menu that takes focus after this request, highlights the
-      // item at its first focus. A controlled root that stays closed after the update drops it.
+      // item at its first focus.
       if (!wasOpen || (wasHoverOpen && !hoverOpen.value)) {
-        pendingEdge = edge;
-        if (!root.open) {
-          void nextTick(() => {
-            if (!root.open) pendingEdge = null;
-          });
-        }
+        openEdge.set(edge, event);
         return;
       }
       // An open menu with no first focus highlights the item at once.
