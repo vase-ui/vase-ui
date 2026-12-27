@@ -5,13 +5,25 @@ import { cspKey } from '../csp-provider/part';
 import { followRootNode, isDocumentOrShadowRoot } from './observeRootNode';
 
 const DISABLE_SCROLLBAR_CLASS_NAME = 'vase-ui-disable-scrollbar';
+const CONTENT_CLASS_NAME = 'vase-ui-scroll-area-content';
 
 export const styleDisableScrollbar = {
   className: DISABLE_SCROLLBAR_CLASS_NAME,
+  /** The class of `ScrollArea.Content`. */
+  contentClassName: CONTENT_CLASS_NAME,
   // The text has none of the characters `&`, `<`, `>`, `"` and `'`.
   // A server render escapes these characters in text.
   // A browser does not decode them in the text of a `<style>` element.
-  css: `.${DISABLE_SCROLLBAR_CLASS_NAME}{scrollbar-width:none}.${DISABLE_SCROLLBAR_CLASS_NAME}::-webkit-scrollbar{display:none}`,
+  css: [
+    `.${DISABLE_SCROLLBAR_CLASS_NAME}{scrollbar-width:none}`,
+    `@supports not (scrollbar-width:none){.${DISABLE_SCROLLBAR_CLASS_NAME}::-webkit-scrollbar{display:none}}`,
+    // The viewport writes its overflow variables at each scroll, and each element that inherits
+    // them then gets a new style. The style element is the first of the head, so the rule of a
+    // developer wins, in a layer too.
+    `@layer{.${CONTENT_CLASS_NAME}{`,
+    '--scroll-area-overflow-x-start:initial;--scroll-area-overflow-x-end:initial;',
+    '--scroll-area-overflow-y-start:initial;--scroll-area-overflow-y-end:initial}}',
+  ].join(''),
 };
 
 interface SharedStyle {

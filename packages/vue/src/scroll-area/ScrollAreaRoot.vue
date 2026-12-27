@@ -143,8 +143,13 @@ function scheduleMeasure() {
 function measure() {
   cancelMeasureFrame();
   const target = viewport.value;
-  // An element with `display: none` has no box, so it has no sizes to read.
-  if (!target || target.getClientRects().length === 0) return;
+  if (!target) return;
+  // With no box there are no sizes to read. Under `content-visibility: hidden`, a read makes the
+  // browser lay out the hidden content, so the first measurement waits. A later one does not: the
+  // observer gives no report when the viewport shows again with the same size.
+  // jsdom has no `checkVisibility`.
+  const readable = measured.value ? target.getClientRects().length > 0 : target.checkVisibility?.();
+  if (!readable) return;
   const rtl = getComputedStyle(target).direction === 'rtl';
   const x = readAxis(target, false, rtl);
   const y = readAxis(target, true, rtl);
