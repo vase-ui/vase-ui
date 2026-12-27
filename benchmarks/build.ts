@@ -39,13 +39,9 @@ export interface App {
   outDir: string;
 }
 
-function fixtureFile(setup: Setup, library: Library, scenario: string): string {
+function fixtureFile(library: Library, scenario: string): string {
   const extension = library.framework === 'vue' ? 'vue' : 'tsx';
-  const folder =
-    setup.id === 'vapor' && library.vaporComponents === 'entry'
-      ? join(LIBRARIES_FOLDER, library.id, 'vapor')
-      : join(LIBRARIES_FOLDER, library.id);
-  return join(folder, `${scenario}.${extension}`);
+  return join(LIBRARIES_FOLDER, library.id, `${scenario}.${extension}`);
 }
 
 export function emptyApp(setup: Setup): App {
@@ -60,7 +56,7 @@ export function emptyApp(setup: Setup): App {
 
 /** The app of a scenario of a library, or `undefined` when the library has no fixture for it. */
 export function libraryApp(setup: Setup, library: Library, scenario: string): App | undefined {
-  const scenarioFile = fixtureFile(setup, library, scenario);
+  const scenarioFile = fixtureFile(library, scenario);
   if (!existsSync(scenarioFile)) {
     return undefined;
   }
@@ -106,7 +102,7 @@ export function librariesOf(setup: Setup): Library[] {
       case 'vdom-3.6':
         return library.id === 'vase-ui';
       case 'vapor':
-        return library.vaporComponents !== undefined;
+        return library.vaporComponents === true;
       case 'vdom':
       case 'vapor-interop':
       case 'react':

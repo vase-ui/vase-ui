@@ -170,6 +170,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: pnpm test:benchmarks:browser
       - run: mv benchmarks/results.json "$RUNNER_TEMP/recorded.json"
       - run: pnpm benchmarks:size
       - run: pnpm benchmarks:build

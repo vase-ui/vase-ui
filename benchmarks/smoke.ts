@@ -35,8 +35,7 @@ function failures(metrics: TimeResults['metrics'] = {}, includes = (_library: st
 
 /**
  * Whether a failed cell of a library must stay as recorded. A Vapor app renders the other libraries
- * through `vaporInteropPlugin`, or through a Vapor entry that the library calls experimental, so
- * their differences go to the summary only.
+ * through `vaporInteropPlugin`, so their differences go to the summary only.
  */
 function isRequired(setup: string, library: string): boolean {
   return setup === 'vdom' || setup === 'vdom-3.6' || (setup === 'vapor' && library === 'vase-ui');
