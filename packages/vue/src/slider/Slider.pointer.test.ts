@@ -809,14 +809,20 @@ describe('a real pointer', () => {
     slider.root.addEventListener('pointerdown', (event) => (pointerId = event.pointerId));
     onTestFinished(() => userEvent.pointer({ keys: '[/MouseLeft]' }));
     await userEvent.pointer({ coords: at(20), keys: '[MouseLeft>]' });
+    // The control holds the capture from the first event after the press.
+    await userEvent.pointer({ coords: at(30) });
     slider.root.setPointerCapture(pointerId);
     await userEvent.pointer({ coords: at(40) });
     await settle();
     expect(slider.group).not.toHaveAttribute('data-dragging');
-    expect(log).toEqual(['change 20 track-press 0', 'commit 20 track-press lostpointercapture']);
+    expect(log).toEqual([
+      'change 20 track-press 0',
+      'change 30 drag 0',
+      'commit 30 drag lostpointercapture',
+    ]);
     await userEvent.pointer({ keys: '[/MouseLeft]' });
     await userEvent.pointer({ coords: at(60), keys: '[MouseLeft]' });
-    expect(log.slice(2)).toEqual(['change 60 track-press 0', 'commit 60 track-press pointerup']);
+    expect(log.slice(3)).toEqual(['change 60 track-press 0', 'commit 60 track-press pointerup']);
   });
 
   test('a mouse press gives the input no focus ring; a key that changes the value shows it, with no focus event for the field and the listeners of the page', async () => {
