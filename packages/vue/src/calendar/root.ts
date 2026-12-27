@@ -23,6 +23,7 @@ import {
   yearMonthInCalendar,
 } from '../common/date-time/temporal';
 import type { DateValue, DayOfWeek } from '../common/date-time/temporal';
+import type { EmitOf } from '../common/emit';
 import { useLocale } from '../locale-provider/part';
 import { assertModifierNames, canFocus, canSelect, getDayState, getTabStop } from './days';
 import type { DayRules } from './days';
@@ -48,6 +49,7 @@ import type {
   CalendarPage,
   CalendarRootChangeEventDetails,
   CalendarRootChangeEventReason,
+  CalendarRootEmits,
   CalendarRootProps,
   CalendarRootState,
   CalendarRootView,
@@ -159,22 +161,10 @@ type ViewProps = Pick<
   'view' | 'defaultView' | 'visibleYears' | 'disabledMonths' | 'disabledYears'
 >;
 
-interface CalendarEmit {
-  (
-    event: 'monthChange',
-    month: Temporal.PlainYearMonth,
-    details: CalendarRootChangeEventDetails,
-  ): void;
-  (event: 'update:month', month: Temporal.PlainYearMonth): void;
-  (
-    event: 'focusedDateChange',
-    date: Temporal.PlainDate,
-    details: CalendarRootChangeEventDetails,
-  ): void;
-  (event: 'update:focusedDate', date: Temporal.PlainDate): void;
-  (event: 'viewChange', view: CalendarRootView, details: CalendarRootChangeEventDetails): void;
-  (event: 'update:view', view: CalendarRootView): void;
-}
+type CalendarEmit = EmitOf<
+  CalendarRootEmits,
+  Exclude<keyof CalendarRootEmits, 'valueChange' | 'update:modelValue'>
+>;
 
 /**
  * The state, the pages, the focus and the keys that `Calendar.Root` and `RangeCalendar.Root`

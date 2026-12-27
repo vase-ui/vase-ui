@@ -308,8 +308,9 @@ A part handles the events that the browser sends. It detects no value that an el
 
 ### Popups
 
-`src/popup` holds what each popup family shares. A popup family writes its parts, its root contract and the rules of its layer. `popover/root.ts` is the model of a root contract.
+`src/popup` holds what each popup family shares. A popup family writes its parts, its root contract and the rules of its layer. `popover/root.ts` is the model of a root contract, and `popupFamily` of `family.ts` connects it to the parts.
 
+- `popupFamily` of `family.ts` makes what a root gives to its parts: the context of the root, the mark of the portal and the placement of the positioner. Popover, Tooltip, Preview Card and Menu call it once in their `root.ts`, with their error codes, and export its functions to their parts. A new family does the same. `useTriggerRoot` gives a trigger the root of its `handle` after the mount of the trigger, or the root around it.
 - `usePopupRoot` of `root.ts` holds the open state of a root: its models, its triggers, the active trigger, the payload, the popup element and the change events. A root calls it in `setup` and gives the result to its parts.
 - `useLayer` of `layer.ts` puts an open root in the stack of open popups. Its rules give what the root does, such as the close on Escape and the trap of the Tab key.
 - A root that can hide the rest of the page calls `useModalLayer` of `modal.ts` in place of `useLayer`. It writes `inert` or `aria-hidden` on the rest of the page and applies the `lockScroll` rule. Another root that can lock the scroll gives its `lockScroll` rule to `useScrollLock`. A family that never hides the page does not import `modal.ts`, so its bundle does not have that code.

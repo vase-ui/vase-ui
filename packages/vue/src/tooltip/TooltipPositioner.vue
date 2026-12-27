@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, useAttrs } from 'vue';
+import { computed, mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { usePlacement } from '../popup/placement';
 import { sizeVariables } from '../popup/viewport';
-import { injectPortal, injectTooltipRoot, positionerKey } from './root';
+import { injectPortal, injectTooltipRoot, providePositioner } from './root';
 import type { TooltipPositionerProps, TooltipPositionerState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -37,7 +37,7 @@ const placement = usePlacement(root, props, {
   insets: () => !!context.viewport.value,
   anchor: () => context.cursor.anchor.value,
 });
-provide(positionerKey, placement);
+providePositioner(placement);
 
 const state = computed<TooltipPositionerState>(() => ({
   open: root.open,

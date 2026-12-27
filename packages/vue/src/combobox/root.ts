@@ -476,7 +476,6 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
 
   // The popup.
   const root = usePopupRoot({
-    name: source.family,
     open: () => source.open,
     defaultOpen: source.defaultOpen,
     triggerId: () => undefined,

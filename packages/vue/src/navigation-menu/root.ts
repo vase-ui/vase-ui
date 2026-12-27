@@ -10,6 +10,7 @@ import {
 } from 'vue';
 import { addEventListener } from '../common/addEventListener';
 import { createError } from '../common/createError';
+import type { EmitOf } from '../common/emit';
 import { getAnimations } from '../common/getAnimations';
 import { useModel } from '../common/model';
 import { ownerDocument } from '../common/owner';
@@ -31,6 +32,7 @@ import type {
   NavigationMenuOrientation,
   NavigationMenuRootChangeEventDetails,
   NavigationMenuRootChangeEventReason,
+  NavigationMenuRootEmits,
   NavigationMenuRootProps,
 } from './types';
 
@@ -106,10 +108,7 @@ export function useNavigationMenuRoot(
     Pick<NavigationMenuRootProps, 'defaultValue' | 'delay' | 'closeDelay' | 'orientation'>
   > &
     NavigationMenuRootProps,
-  emit: {
-    (event: 'valueChange', value: unknown, details: NavigationMenuRootChangeEventDetails): void;
-    (event: 'update:modelValue', value: unknown): void;
-  },
+  emit: EmitOf<NavigationMenuRootEmits>,
 ) {
   const parent = inject(rootKey, null);
   const model = useModel<unknown>(() => props.modelValue, props.modelValue ?? props.defaultValue);
@@ -142,7 +141,7 @@ export function useNavigationMenuRoot(
       emit('update:modelValue', next);
     },
   };
-  const popup = usePopupRoot({ name: 'NavigationMenu', state });
+  const popup = usePopupRoot({ state });
   self.value = popup;
 
   // The side of the new trigger from the old one, before Vue renders the new content.

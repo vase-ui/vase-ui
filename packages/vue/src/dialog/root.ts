@@ -10,6 +10,7 @@ import {
 } from 'vue';
 import { createError } from '../common/createError';
 import { useAsTag, useElement } from '../common/element';
+import type { EmitOf } from '../common/emit';
 import { givenId } from '../common/id';
 import { warn } from '../common/warn';
 import { usePopupFocus } from '../popup/focus';
@@ -17,7 +18,12 @@ import { layersAbove, type Layer } from '../popup/layer';
 import { useModalLayer } from '../popup/modal';
 import { PopupHandle, rootToOpen, usePopupRoot, type PopupRoot } from '../popup/root';
 import { useHandleRoot, usePopupTrigger } from '../popup/trigger';
-import type { DialogRootChangeEventDetails, DialogRootProps, DialogTriggerState } from './types';
+import type {
+  DialogRootChangeEventDetails,
+  DialogRootEmits,
+  DialogRootProps,
+  DialogTriggerState,
+} from './types';
 
 /** Opens and closes a dialog from code, and connects triggers outside the root to it. */
 export class DialogHandle<Payload = unknown> extends PopupHandle<Payload> {
@@ -94,14 +100,9 @@ type RootProps<Payload> = Required<
 export function useDialogRoot<Payload>(
   kind: 'dialog' | 'alertdialog',
   props: RootProps<Payload>,
-  emit: {
-    (event: 'openChange', open: boolean, details: DialogRootChangeEventDetails): void;
-    (event: 'update:open', open: boolean): void;
-    (event: 'update:triggerId', id: string | null): void;
-  },
+  emit: EmitOf<DialogRootEmits>,
 ) {
   const root = usePopupRoot<Payload>({
-    name: kind === 'dialog' ? 'Dialog' : 'AlertDialog',
     open: () => props.open,
     defaultOpen: props.defaultOpen,
     triggerId: () => props.triggerId,
@@ -170,10 +171,7 @@ export function useDialogRoot<Payload>(
   return {
     root,
     context,
-    /** Asks for a close with the reason `'imperative-action'`. */
-    close() {
-      root.request(false, 'imperative-action', new Event('vase-ui'));
-    },
+    close: root.close,
   };
 }
 
