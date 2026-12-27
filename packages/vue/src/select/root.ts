@@ -496,10 +496,7 @@ export function useSelectRoot(
     setOwn: (next: unknown) => valueModel.setOwn(next),
     /** The value that a native reset gives. */
     resetValue: () => valueModel.resetValue(props.defaultValue ?? noValue()),
-    /** Asks for a close with the reason `'imperative-action'`. */
-    close() {
-      root.request(false, 'imperative-action', new Event('vase-ui'));
-    },
+    close: root.close,
   };
 }
 

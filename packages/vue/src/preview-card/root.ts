@@ -10,11 +10,7 @@ import {
 } from '../popup/root';
 import type { ViewportSizes } from '../popup/viewport';
 import { hoveredLineOf, type Line } from './line';
-import type {
-  PreviewCardRootChangeEventDetails,
-  PreviewCardRootChangeEventReason,
-  PreviewCardRootProps,
-} from './types';
+import type { PreviewCardRootChangeEventDetails, PreviewCardRootProps } from './types';
 
 /** Opens and closes a preview card from code, and connects triggers outside the root to it. */
 export class PreviewCardHandle<Payload = unknown> extends PopupHandle<Payload> {}
@@ -119,13 +115,6 @@ export function usePreviewCardRoot<Payload>(
 
   return {
     root,
-    /** Asks for a close with the reason `'imperative-action'`. */
-    close() {
-      root.request(
-        false,
-        'imperative-action' satisfies PreviewCardRootChangeEventReason,
-        new Event('vase-ui'),
-      );
-    },
+    close: root.close,
   };
 }

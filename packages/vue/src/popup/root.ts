@@ -175,6 +175,8 @@ export interface PopupRoot<Payload = unknown> {
   /** The popup part calls it before its unmount, while the popup is in the document. */
   beforePopupUnmount?: () => void;
   usePortal(keepMounted: () => boolean, inline: boolean): void;
+  /** Asks for a close with the reason `'imperative-action'`. */
+  close: () => void;
   setInstant(instant: string | undefined): void;
   /** Adds an element that can leave in a `<Transition>`: the popup, the backdrop. */
   addLeaving(element: () => Element | null): () => void;
@@ -359,7 +361,7 @@ export class PopupHandle<Payload = unknown> {
 
   /** Closes the popup. With no mounted root, it does nothing. */
   close() {
-    rootOfHandle(this)?.request(false, 'imperative-action', new Event('vase-ui'));
+    rootOfHandle(this)?.close();
   }
 
   /** The popup is open. It is `false` while no root has the handle. */
@@ -654,6 +656,9 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
     request(next, why, event, trigger, input) {
       const entry = trigger ? triggers.find((each) => each.element === trigger) : trigger;
       return change(next, why, event, entry, undefined, input);
+    },
+    close() {
+      root.request(false, 'imperative-action', new Event('vase-ui'));
     },
     openWithPayload(payload, event) {
       return change(true, 'imperative-action', event, null, { value: payload });

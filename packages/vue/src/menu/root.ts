@@ -608,9 +608,6 @@ export function useMenuRoot<Payload>(
   return {
     root,
     context,
-    /** Asks for a close with the reason `'imperative-action'`. */
-    close() {
-      root.request(false, 'imperative-action', new Event('vase-ui'));
-    },
+    close: root.close,
   };
 }

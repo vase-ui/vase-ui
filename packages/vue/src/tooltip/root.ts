@@ -157,13 +157,6 @@ export function useTooltipRoot<Payload>(
 
   return {
     root,
-    /** Asks for a close with the reason `'imperative-action'`. */
-    close() {
-      root.request(
-        false,
-        'imperative-action' satisfies TooltipRootChangeEventReason,
-        new Event('vase-ui'),
-      );
-    },
+    close: root.close,
   };
 }

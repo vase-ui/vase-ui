@@ -7,11 +7,7 @@ import { useModalLayer } from '../popup/modal';
 import { PopupHandle, pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import { useFullWidth } from '../popup/placement';
 import type { ViewportSizes } from '../popup/viewport';
-import type {
-  PopoverRootChangeEventDetails,
-  PopoverRootChangeEventReason,
-  PopoverRootProps,
-} from './types';
+import type { PopoverRootChangeEventDetails, PopoverRootProps } from './types';
 
 /** Opens and closes a popover from code, and connects triggers outside the root to it. */
 export class PopoverHandle<Payload = unknown> extends PopupHandle<Payload> {}
@@ -131,13 +127,6 @@ export function usePopoverRoot<Payload>(
 
   return {
     root,
-    /** Asks for a close with the reason `'imperative-action'`. */
-    close() {
-      root.request(
-        false,
-        'imperative-action' satisfies PopoverRootChangeEventReason,
-        new Event('vase-ui'),
-      );
-    },
+    close: root.close,
   };
 }
