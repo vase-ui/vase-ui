@@ -1,5 +1,6 @@
 import { computed, mergeProps, nextTick, useAttrs } from 'vue';
 import { useElement } from '../common/element';
+import { withGivenName } from '../common/name';
 import { injectMonth } from './month';
 import { formatFieldName } from './pages';
 import { injectCalendar, stateAttributes } from './root';
@@ -57,7 +58,7 @@ export function useCalendarSelect(options: {
           onChange,
           ...stateAttributes(state.value, ['disabled']),
         },
-        attrs,
+        withGivenName(attrs),
       ),
   };
 }

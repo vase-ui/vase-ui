@@ -703,7 +703,7 @@ describe('the names', () => {
     ] as const) {
       root[name] = value;
       await nextTick();
-      if (name === 'aria-label') expect(group).toHaveAttribute('aria-label', value);
+      if (value === 'Volume') expect(group).toHaveAttribute('aria-label', value);
       if (value === '') expect(group).toHaveAttribute('aria-labelledby', 'legend');
       else expect(group).not.toHaveAttribute('aria-labelledby');
       expect(input()).toHaveAttribute('aria-labelledby', 'legend');

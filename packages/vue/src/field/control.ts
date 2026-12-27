@@ -14,7 +14,7 @@ import {
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useIsHydrated } from '../common/hydration';
 import { givenId } from '../common/id';
-import { hasName } from '../common/name';
+import { withGivenName } from '../common/name';
 import { useInDisabledFieldset } from '../fieldset/part';
 
 export interface FieldState {
@@ -162,16 +162,13 @@ export function controlAria(field: FieldForControl) {
 /**
  * The attributes of the developer for the element of a control, for a merge after the attributes
  * of the part. `aria-describedby` has the ids of the developer and then the ids of the field, so
- * that the user gets both descriptions. The `aria-label` of the developer wins over a `<label>`, so
- * it wins over each other label. `null` of the developer removes the ids of the field or the name.
+ * that the user gets both descriptions. `null` of the developer removes the ids of the field.
  */
 export function givenAttributes(
   attrs: Record<string, unknown>,
   field: Pick<FieldForControl, 'describedBy'> | null,
 ) {
-  const { 'aria-labelledby': labelledBy, ...given } = attrs;
-  // A blank `aria-labelledby` names nothing, so the one of the part stays.
-  if (hasName(attrs) || labelledBy === null) given['aria-labelledby'] = labelledBy;
+  const given = withGivenName(attrs);
   const describedBy = given['aria-describedby'];
   if (!field || describedBy === null) return given;
   // Each id one time. Chromium reads the text of an id again for each time that the list names it

@@ -454,6 +454,16 @@ describe('in a Field', () => {
     expect(start).toHaveAttribute('aria-labelledby', root.querySelector('label')!.id);
   });
 
+  test('the aria-label of a field with a blank aria-labelledby joins the label', async () => {
+    const { start, root } = await mountPicker({
+      root: { locale: 'en-US' },
+      start: { 'aria-label': 'Start date', 'aria-labelledby': '' },
+      fieldRoot: { name: 'trip' },
+    });
+    const labelId = root.querySelector('label')!.id;
+    expect(start).toHaveAttribute('aria-labelledby', `${start.id} ${labelId}`);
+  });
+
   test('required needs both ends; the error of the end field shows', async () => {
     const { root, error, segments } = await mountPicker({
       root: { locale: 'en-US', required: true, defaultValue: range('2026-11-18', null) },

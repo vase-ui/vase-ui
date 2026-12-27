@@ -2,6 +2,7 @@
 import { computed, mergeProps, onScopeDispose, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
+import { withGivenName } from '../common/name';
 import { injectTabsRoot, rootStateAttributes } from './root';
 import type { TabsPanelProps, TabsPanelState } from './types';
 
@@ -57,7 +58,7 @@ function elementProps() {
       inert: open.value ? undefined : true,
       ...rootStateAttributes(root.state),
     },
-    attrs,
+    withGivenName(attrs),
   );
 }
 </script>

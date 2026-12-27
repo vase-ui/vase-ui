@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { withGivenName } from '../common/name';
 import { formatFieldName } from './pages';
 import { injectCalendar, stateAttributes } from './root';
 import type { CalendarWeekNumberHeaderProps, CalendarWeekNumberHeaderState } from './types';
@@ -26,7 +27,7 @@ function elementProps() {
       'aria-label': formatFieldName('weekOfYear', calendar.locale),
       ...stateAttributes(calendar.state),
     },
-    attrs,
+    withGivenName(attrs),
   );
 }
 </script>

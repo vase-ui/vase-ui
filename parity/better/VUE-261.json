@@ -1,0 +1,23 @@
+{
+  "id": "VUE-261",
+  "evidence": [
+    "https://base-ui.com/react/utils/merge-props",
+    "https://www.w3.org/TR/accname-1.2/#computation-steps"
+  ],
+  "behavior": "A part that names itself, such as `Dialog.Popup` by its title, takes an `aria-label` or an `aria-labelledby` of the developer in place of its own name. A blank value or `undefined` keeps the name of the part, and `null` removes that attribute. In Base UI, a prop of the developer replaces only the prop of the same name. The `aria-labelledby` of the part thus wins over an `aria-label`, and a blank `aria-labelledby` leaves the part with no name.",
+  "dueWith": "packages/react/src/dialog/popup/DialogPopup.tsx",
+  "families": [
+    "accordion",
+    "alert-dialog",
+    "combobox",
+    "drawer",
+    "fieldset",
+    "menu",
+    "meter",
+    "navigation-menu",
+    "popover",
+    "progress",
+    "select",
+    "tabs"
+  ]
+}

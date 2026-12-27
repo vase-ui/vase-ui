@@ -2,6 +2,7 @@
 import { useAttrs } from 'vue';
 import { useCollapsiblePanel } from '../collapsible/panel';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { withGivenName } from '../common/name';
 import { injectAccordionItem } from './part';
 import type { AccordionPanelProps, AccordionPanelState } from './types';
 
@@ -31,7 +32,7 @@ const { shown, elementProps: panelProps } = useCollapsiblePanel(item, {
 defineExpose({ element });
 
 function elementProps() {
-  return panelProps({ role: 'region', 'aria-labelledby': item.triggerId }, attrs);
+  return panelProps({ role: 'region', 'aria-labelledby': item.triggerId }, withGivenName(attrs));
 }
 </script>
 
