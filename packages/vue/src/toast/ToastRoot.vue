@@ -229,7 +229,7 @@ function elementProps() {
       onFocusin: () => setFocusWithin(true),
       onFocusout,
       onKeydown,
-      ...swipe.listeners.value,
+      ...swipe.listeners,
     },
     attrs,
   );

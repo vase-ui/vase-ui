@@ -3,7 +3,7 @@ import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
 import ToastParts from '../../test/fixtures/ToastParts.vue';
-import { touchDrag } from '../../test/pointer';
+import { stopFling, touchDrag } from '../../test/pointer';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
@@ -65,6 +65,7 @@ function drag(root: HTMLElement, moves: Point[], release = true) {
 }
 
 const down = (...ys: number[]): Point[] => ys.map((y) => ({ x: 0, y }));
+const right = (...xs: number[]): Point[] => xs.map((x) => ({ x, y: 0 }));
 
 /** The id of the mouse of the browser: Firefox gives it 0, Chromium and WebKit 1. */
 async function mousePointerId(at: Point) {
@@ -76,9 +77,9 @@ async function mousePointerId(at: Point) {
 }
 
 /**
- * Dispatches a press of the mouse at `from` and its moves down by `ys`. A move to `noButton` with no
- * button down follows, and no `pointerup`: Firefox does so for a release outside its view, and a
- * fast flick on a trackpad does so before its `pointerup`.
+ * Dispatches a press of the mouse or the pen at `from` and its moves down by `ys`. A move to
+ * `noButton` with no button down follows, and no `pointerup`: Firefox does so for a release of the
+ * mouse outside its view, and a fast flick on a trackpad does so before its `pointerup`.
  */
 function dragWithNoRelease(
   target: Element,
@@ -86,6 +87,7 @@ function dragWithNoRelease(
   pointerId: number,
   ys: number[],
   noButton: number,
+  pointerType = 'mouse',
 ) {
   const send = (type: string, y: number, buttons: number) =>
     target.dispatchEvent(
@@ -93,7 +95,7 @@ function dragWithNoRelease(
         bubbles: true,
         composed: true,
         pointerId,
-        pointerType: 'mouse',
+        pointerType,
         clientX: from.x,
         clientY: from.y + y,
         buttons,
@@ -144,14 +146,23 @@ describe('the swipe', () => {
     expect(manager.toasts.value).toHaveLength(1);
   });
 
-  test('a move against the allowed directions is damped with the square root', async () => {
-    const { manager, root } = await mountToast({ swipeDirection: 'down' });
-    const release = await drag(root, down(-50, -100), false);
-    expect(root.style.getPropertyValue('--toast-swipe-movement-y')).toBe('-10px');
-    await release();
-    await nextTick();
-    expect(manager.toasts.value).toHaveLength(1);
-  });
+  test.each([
+    { swipeDirection: 'down', moves: down(-50, -100), x: '0px', y: '-10px' },
+    { swipeDirection: 'up', moves: down(50, 100), x: '0px', y: '10px' },
+    { swipeDirection: 'right', moves: right(-50, -100), x: '-10px', y: '0px' },
+    { swipeDirection: 'left', moves: right(50, 100), x: '10px', y: '0px' },
+  ])(
+    'a move against the direction $swipeDirection is damped with the square root',
+    async ({ swipeDirection, moves, x, y }) => {
+      const { manager, root } = await mountToast({ swipeDirection });
+      const release = await drag(root, moves, false);
+      expect(root.style.getPropertyValue('--toast-swipe-movement-x')).toBe(x);
+      expect(root.style.getPropertyValue('--toast-swipe-movement-y')).toBe(y);
+      await release();
+      await nextTick();
+      expect(manager.toasts.value).toHaveLength(1);
+    },
+  );
 
   test('with directions on the two axes, the first move locks its axis', async () => {
     const { manager, root } = await mountToast();
@@ -176,11 +187,11 @@ describe('the swipe', () => {
     { swipeDirection: 'up', moves: down(-1, -90, -50), again: down(-1, -90, -50, -95) },
     {
       swipeDirection: 'right',
-      moves: [1, 90, 50].map((x) => ({ x, y: 0 })),
-      again: [1, 90, 50, 95].map((x) => ({ x, y: 0 })),
+      moves: right(1, 90, 50),
+      again: right(1, 90, 50, 95),
     },
   ])(
-    'VUE-204: a move back after 10 px or more in the direction cancels the close of a swipe $swipeDirection, also after a first move of 1 px, with no direction and no movement after it; a move of more than 40 px in the direction permits it again',
+    'VUE-204: a release 10 px or more behind the furthest place of a swipe $swipeDirection keeps the toast, also after a first move of 1 px, with no direction and no movement after it; a move of more than 40 px in the direction permits the close again',
     async ({ swipeDirection, moves, again }) => {
       const { manager, root } = await mountToast({ swipeDirection });
       await drag(root, moves);
@@ -194,6 +205,97 @@ describe('the swipe', () => {
       expect(root).toHaveAttribute('data-swipe-direction', swipeDirection);
     },
   );
+
+  test.each([
+    { name: '1 px behind its furthest place', ys: [50, 100, 150, 149], closes: true },
+    { name: '3 px behind its furthest place', ys: [50, 100, 150, 147], closes: true },
+    { name: '9 px behind its furthest place', ys: [50, 100, 150, 141], closes: true },
+    { name: '10 px behind its furthest place', ys: [50, 100, 150, 140], closes: false },
+    { name: 'forward again to 5 px behind it', ys: [1, 90, 50, 85], closes: true },
+    { name: 'forward again to 10 px behind it', ys: [1, 90, 50, 80], closes: false },
+    { name: 'forward again past it', ys: [20, 60, 50, 65], closes: true },
+    {
+      name: 'far behind it, more than 40 px after the move back',
+      ys: [50, 150, 50, 100],
+      closes: true,
+    },
+    {
+      name: '10 px behind the new furthest place that such a move starts',
+      ys: [50, 150, 50, 100, 90],
+      closes: false,
+    },
+  ])('VUE-204: the release of a swipe $name closes the toast: $closes', async ({ ys, closes }) => {
+    const { manager, root } = await mountToast({ swipeDirection: 'down' });
+    await drag(root, down(...ys));
+    await nextTick();
+    expect(manager.toasts.value).toHaveLength(closes ? 0 : 1);
+  });
+
+  test.each([
+    { name: 'the opposite direction', xs: [60, 20, -60], direction: 'left' },
+    { name: 'the first direction after a move back', xs: [50, 100, 60], direction: 'right' },
+  ])(
+    'with two opposite directions, a swipe closes the toast in $name',
+    async ({ xs, direction }) => {
+      const { manager, root } = await mountToast({ swipeDirection: ['left', 'right'] });
+      await drag(root, right(...xs));
+      await waitFor(() => expect(manager.toasts.value).toEqual([]));
+      expect(root).toHaveAttribute('data-swipe-direction', direction);
+    },
+  );
+
+  test('a second pointer does not change the swipe that runs', async () => {
+    const { manager, root } = await mountToast({ swipeDirection: 'down' });
+    const release = await drag(root, down(20, 60), false);
+    const start = startOf(root);
+    const second = { bubbles: true, pointerId: 99, pointerType: 'touch', buttons: 1 };
+    const send = (type: string, y: number) =>
+      root
+        .querySelector('h2')!
+        .dispatchEvent(
+          new PointerEvent(type, { ...second, clientX: start.x, clientY: start.y + y }),
+        );
+    send('pointerdown', 0);
+    send('pointermove', 5);
+    send('pointerup', 5);
+    await nextTick();
+    expect(root).toHaveAttribute('data-swiping');
+    expect(root.style.getPropertyValue('--toast-swipe-movement-y')).toBe('60px');
+    await release();
+    await waitFor(() => expect(manager.toasts.value).toEqual([]));
+  });
+
+  test('a swipe whose directions go away ends at the release with no close', async () => {
+    const props = reactive<Props>({ swipeDirection: 'down' });
+    const { manager, root } = await mountToast(props);
+    const release = await drag(root, down(20, 60), false);
+    props.swipeDirection = [];
+    await nextTick();
+    await release();
+    await nextTick();
+    expect(root).not.toHaveAttribute('data-swiping');
+    expect(root.style.getPropertyValue('--toast-swipe-movement-y')).toBe('0px');
+    expect(manager.toasts.value).toHaveLength(1);
+  });
+
+  test('a press on a link or a button in the toast is a click on it', async () => {
+    const { manager, root } = await mountToast();
+    const link = root.querySelector('h2')!.appendChild(document.createElement('a'));
+    link.href = '#details';
+    link.textContent = 'Details';
+    const clicks: EventTarget[] = [];
+    root.addEventListener('click', (event) => {
+      clicks.push(event.target!);
+      if (event.target === link) event.preventDefault();
+    });
+    const close = root.querySelector<HTMLElement>('button:last-of-type')!;
+    for (const element of [link, close]) {
+      const rect = element.getBoundingClientRect();
+      await press({ x: rect.left + 3, y: rect.top + 3 }, []);
+    }
+    expect(clicks).toEqual([link, close]);
+    await waitFor(() => expect(manager.toasts.value).toEqual([]));
+  });
 
   test('a press on a button or on an element with `data-vase-ui-swipe-ignore` starts no swipe', async () => {
     const { root } = await mountToast();
@@ -413,6 +515,23 @@ describe('the swipe', () => {
     },
   );
 
+  test.skipIf(server.browser !== 'chromium')(
+    'a touch drag across the allowed axis scrolls the page and keeps the toast',
+    async () => {
+      const { manager, root } = await mountToast({ swipeDirection: 'right' });
+      style('body { height: 5000px }');
+      onTestFinished(async () => {
+        await stopFling();
+        scrollTo(0, 0);
+      });
+      const start = startOf(root);
+      await touchDrag(start, { x: start.x, y: start.y - 100 }, 10);
+      await waitFor(() => expect(scrollY).toBeGreaterThan(0));
+      expect(root).not.toHaveAttribute('data-swiping');
+      expect(manager.toasts.value).toHaveLength(1);
+    },
+  );
+
   test.each([
     { name: 'ends a drag of 16 px with no close', ys: [12], noButton: 16, closes: false },
     { name: 'closes the toast after a drag of 100 px', ys: [100], noButton: 100, closes: true },
@@ -422,11 +541,24 @@ describe('the swipe', () => {
       noButton: 100,
       closes: true,
     },
-  ])('a move with no button is the release: it $name', async ({ ys, noButton, closes }) => {
+    {
+      name: 'closes the toast 9 px behind the furthest place',
+      ys: [100],
+      noButton: 91,
+      closes: true,
+    },
+    {
+      name: 'keeps the toast 10 px behind the furthest place',
+      ys: [100],
+      noButton: 90,
+      closes: false,
+    },
+    { name: 'closes the toast for a pen too', ys: [100], noButton: 100, closes: true, type: 'pen' },
+  ])('a move with no button is the release: it $name', async ({ ys, noButton, closes, type }) => {
     const { manager, root } = await mountToast({ swipeDirection: 'down' });
     const start = startOf(root);
     const id = await mousePointerId(start);
-    dragWithNoRelease(root.querySelector('h2')!, start, id, ys, noButton);
+    dragWithNoRelease(root.querySelector('h2')!, start, id, ys, noButton, type);
     if (closes) {
       await waitFor(() => expect(manager.toasts.value).toEqual([]));
       expect(root).toHaveAttribute('data-swipe-direction', 'down');
