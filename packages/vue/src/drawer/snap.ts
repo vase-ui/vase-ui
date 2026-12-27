@@ -1,3 +1,5 @@
+import { clamp } from '../common/clamp';
+import { CLOSE_VELOCITY } from './swipe';
 import type { DrawerSnapPoint } from './types';
 
 /** A snap point with its place. */
@@ -22,14 +24,8 @@ const SAME_HEIGHT = 1;
 const SNAP_VELOCITY = 0.5;
 const SNAP_VELOCITY_MULTIPLIER = 300;
 const MAX_SNAP_VELOCITY = 4;
-/** A release speed toward the closed place that closes the drawer, in px/ms. */
-const CLOSE_VELOCITY = 0.5;
 /** A drag shorter than this keeps the speed of its last sample, also against the drag. */
 const MIN_DRAG = 10;
-
-function within(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
 
 /**
  * The height of a snap point in pixels: a number up to 1 is a part of the viewport, a larger
@@ -39,7 +35,7 @@ export function snapPointHeight(point: DrawerSnapPoint, sizes: SnapSizes): numbe
   if (!(sizes.viewport > 0)) return null;
   if (typeof point === 'number') {
     if (!Number.isFinite(point)) return null;
-    return point <= 1 ? within(point, 0, 1) * sizes.viewport : point;
+    return point <= 1 ? clamp(point, 0, 1) * sizes.viewport : point;
   }
   const value = Number.parseFloat(point);
   if (!Number.isFinite(value)) return null;
@@ -63,7 +59,7 @@ export function resolveSnapPoints(
   for (const value of [...points].reverse()) {
     const given = snapPointHeight(value, sizes);
     if (given === null) continue;
-    const height = within(given, 0, max);
+    const height = clamp(given, 0, max);
     if (resolved.some((later) => Math.abs(later.height - height) <= SAME_HEIGHT)) continue;
     resolved.push({ value, height, offset: sizes.popup - height });
   }
@@ -92,7 +88,7 @@ export function findSnapPoint(
   if (own) return own;
   const height = snapPointHeight(value, sizes);
   if (height === null) return undefined;
-  return nearest(points, within(height, 0, Math.min(sizes.popup, sizes.viewport)), 'height');
+  return nearest(points, clamp(height, 0, Math.min(sizes.popup, sizes.viewport)), 'height');
 }
 
 /**
@@ -108,7 +104,7 @@ export function snapMovement(offset: number, delta: number) {
 export function snapProgress(points: readonly ResolvedSnapPoint[], offset: number | null) {
   if (offset === null || points.length < 2) return 0;
   const [first = 0, second = 0] = points.map((point) => point.offset).sort((a, b) => a - b);
-  return within((offset - first) / (second - first), 0, 1);
+  return clamp((offset - first) / (second - first), 0, 1);
 }
 
 export interface SnapRelease {
@@ -137,12 +133,12 @@ export function releaseSnap(release: SnapRelease): ResolvedSnapPoint | null {
   if (direction !== 0 && Math.abs(delta) >= MIN_DRAG && Math.sign(velocity) === -direction) {
     velocity = release.dragVelocity;
   }
-  const dragged = within(offset + delta, 0, popupHeight);
+  const dragged = clamp(offset + delta, 0, popupHeight);
   const fast = Math.abs(velocity) >= SNAP_VELOCITY;
   const thrown = fast
-    ? within(velocity, -MAX_SNAP_VELOCITY, MAX_SNAP_VELOCITY) * SNAP_VELOCITY_MULTIPLIER
+    ? clamp(velocity, -MAX_SNAP_VELOCITY, MAX_SNAP_VELOCITY) * SNAP_VELOCITY_MULTIPLIER
     : 0;
-  const target = release.sequential ? dragged : within(dragged + thrown, 0, popupHeight);
+  const target = release.sequential ? dragged : clamp(dragged + thrown, 0, popupHeight);
   const closeOr = (point: ResolvedSnapPoint) => (release.directed ? null : point);
   const ordered = [...points].sort((a, b) => a.offset - b.offset);
   let point = nearest(release.sequential ? ordered : points, target, 'offset');

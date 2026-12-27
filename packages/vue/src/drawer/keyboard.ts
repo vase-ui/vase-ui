@@ -1,6 +1,9 @@
+import { isHTMLElement } from '@floating-ui/utils/dom';
 import { inject, onScopeDispose, watch, type InjectionKey } from 'vue';
+import { clamp } from '../common/clamp';
 import { ownerWindow } from '../common/owner';
 import { platform } from '../common/platform';
+import { activeElement, contains } from '../common/shadowDom';
 
 /** What the keyboard needs of a drawer root. The properties are reactive. */
 export interface KeyboardDrawer {
@@ -50,10 +53,6 @@ const TAP_SLOP = 16;
 const TEXT_INPUTS = new Set(['email', 'number', 'password', 'search', 'tel', 'text', 'url']);
 const INTERACTIVE = 'button,a[href],[role="button"],select,[tabindex]:not([tabindex="-1"])';
 
-function isHTMLElement(node: unknown): node is HTMLElement {
-  return node instanceof ownerWindow(node).HTMLElement;
-}
-
 function isTextControl(element: Element) {
   if (!isHTMLElement(element)) return false;
   if (element.isContentEditable) return true;
@@ -75,20 +74,6 @@ function textControlOf(target: EventTarget | null): HTMLElement | null {
   }
   const control = target.closest('label')?.control;
   return control && isTextControl(control) ? control : null;
-}
-
-/** The container holds the node, also in a shadow root in it. */
-function contains(container: Element, node: Node | null) {
-  for (let current = node; current; current = (current.getRootNode() as ShadowRoot).host) {
-    if (container.contains(current)) return true;
-  }
-  return false;
-}
-
-function activeElementOf(doc: Document) {
-  let active = doc.activeElement;
-  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
-  return active;
 }
 
 function targetOf(event: Event) {
@@ -324,17 +309,14 @@ export function useVirtualKeyboard(drawer: () => KeyboardDrawer): KeyboardTouch 
       const rect = target.getBoundingClientRect();
       let offset = (rect.top + rect.bottom - visibleTop - visibleBottom) / 2;
       if (android) {
-        const margin = Math.min(
-          Math.max((clippedBottom - clippedTop - rect.height) / 2, 0),
-          MARGIN,
-        );
+        const margin = clamp((clippedBottom - clippedTop - rect.height) / 2, 0, MARGIN);
         offset = 0;
         if (rect.top < clippedTop) offset = rect.top - clippedTop - margin;
         else if (rect.bottom > clippedBottom) {
           offset = Math.min(rect.bottom - clippedBottom + margin, rect.top - clippedTop - margin);
         }
       }
-      const next = Math.round(Math.min(Math.max(scroller.scrollTop + offset, 0), max));
+      const next = Math.round(clamp(scroller.scrollTop + offset, 0, max));
       if (android && Math.abs(scroller.scrollTop - next) <= 1) {
         scrolling = null;
         return;
@@ -457,7 +439,7 @@ export function useVirtualKeyboard(drawer: () => KeyboardDrawer): KeyboardTouch 
     }
 
     function onViewportChange() {
-      if (field || capture(activeElementOf(doc))) requestFrame(align);
+      if (field || capture(activeElement(doc))) requestFrame(align);
     }
 
     function onScroll() {
@@ -489,7 +471,7 @@ export function useVirtualKeyboard(drawer: () => KeyboardDrawer): KeyboardTouch 
     for (const [target, type, listener, capture] of listeners) {
       target.addEventListener(type, listener, capture);
     }
-    if (capture(activeElementOf(doc))) requestFrame(align);
+    if (capture(activeElement(doc))) requestFrame(align);
 
     return () => {
       for (const [target, type, listener, capture] of listeners) {
@@ -565,7 +547,7 @@ export function useVirtualKeyboard(drawer: () => KeyboardDrawer): KeyboardTouch 
       // keyboard again at a native tap.
       const doc = target.focus.ownerDocument;
       if (
-        activeElementOf(doc) === target.focus &&
+        activeElement(doc) === target.focus &&
         (platform.os.android || !win.visualViewport || openKeyboard?.())
       ) {
         return;
@@ -576,7 +558,7 @@ export function useVirtualKeyboard(drawer: () => KeyboardDrawer): KeyboardTouch 
       programmaticFocus = true;
       const restore = moveForFocus(target.focus, -2000);
       try {
-        if (activeElementOf(doc) === target.focus) target.focus.blur();
+        if (activeElement(doc) === target.focus) target.focus.blur();
         target.focus.focus({ preventScroll: true });
       } finally {
         restore();
@@ -595,7 +577,7 @@ export function useVirtualKeyboard(drawer: () => KeyboardDrawer): KeyboardTouch 
       );
       // iOS 27 shows no keyboard after the person closed it, until a second focus of the field. A
       // label also takes the focus again with no `preventScroll`.
-      if (activeElementOf(doc) === target.focus) target.focus.focus({ preventScroll: true });
+      if (activeElement(doc) === target.focus) target.focus.focus({ preventScroll: true });
     },
     onTouchcancel: resetTouch,
   };

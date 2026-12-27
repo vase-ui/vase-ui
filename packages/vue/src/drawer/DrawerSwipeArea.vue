@@ -100,11 +100,6 @@ const tracker = useSwipeTracker({
     if (event.pointerType !== 'touch' && event.cancelable) event.preventDefault();
     return true;
   },
-  start() {
-    opened = false;
-    closed = null;
-    movement = 0;
-  },
   move(x, y, event) {
     movement = along(direction.value, x, y);
     if (!opened && movement >= 1 && isOnAxis(axisOf(direction.value), x, y)) {

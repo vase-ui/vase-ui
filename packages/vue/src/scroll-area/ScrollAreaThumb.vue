@@ -2,7 +2,7 @@
 import { computed, mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { dragPosition } from './geometry';
-import { useScrollAreaPart, injectScrollArea, injectScrollbar, readTrack } from './root';
+import { useScrollAreaPart, injectScrollArea, injectScrollbar, readRange, readTrack } from './root';
 import type { ScrollAreaThumbProps, ScrollAreaThumbState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -46,9 +46,7 @@ function onPointerMove(event: PointerEvent) {
   const track = root.scrollbar(press.vertical);
   const thumb = root.thumb(press.vertical);
   if (!viewport || !track || !thumb) return;
-  const max = press.vertical
-    ? viewport.scrollHeight - viewport.clientHeight
-    : viewport.scrollWidth - viewport.clientWidth;
+  const { max } = readRange(viewport, press.vertical);
   const distance = (press.vertical ? event.clientY : event.clientX) - press.start;
   const length = press.vertical ? thumb.offsetHeight : thumb.offsetWidth;
   const free = readTrack(track, thumb, press.vertical).length;

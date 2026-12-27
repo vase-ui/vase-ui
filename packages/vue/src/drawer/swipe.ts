@@ -1,4 +1,5 @@
 import { onScopeDispose, shallowRef } from 'vue';
+import { clamp } from '../common/clamp';
 import type { DrawerSwipeDirection } from './types';
 
 export type Axis = 'x' | 'y';
@@ -6,7 +7,7 @@ export type Axis = 'x' | 'y';
 /** A swipe closes the drawer past half of the popup, and at least past this many pixels. */
 const MIN_CLOSE_DISTANCE = 10;
 /** A drag toward the closed place at this speed or more closes the drawer, in px/ms. */
-const CLOSE_VELOCITY = 0.5;
+export const CLOSE_VELOCITY = 0.5;
 /** A swipe that opens keeps the drawer open at this speed or more, in px/ms. */
 const OPEN_VELOCITY = 0.1;
 /** The size of a popup that does not have one yet. */
@@ -63,10 +64,6 @@ export function resist(movement: number) {
   return movement < 0 ? -Math.sqrt(-movement) : movement;
 }
 
-function within(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
 /** A release closes the drawer: a movement past half of the popup, or a fast drag. */
 export function closesAtRelease(size: number, movement: number, velocity: number) {
   if (movement <= 0) return false;
@@ -85,8 +82,8 @@ export function opensAtRelease(size: number | null, movement: number, velocity: 
 export function releaseStrength(size: number, traveled: number, velocity: number) {
   const left = size - traveled;
   if (!(size > 0) || left <= 0 || !(velocity > MIN_RELEASE_VELOCITY)) return 1;
-  const duration = within(
-    left / within(velocity, MIN_RELEASE_VELOCITY, MAX_RELEASE_VELOCITY),
+  const duration = clamp(
+    left / clamp(velocity, MIN_RELEASE_VELOCITY, MAX_RELEASE_VELOCITY),
     MIN_RELEASE_DURATION,
     MAX_RELEASE_DURATION,
   );
@@ -213,7 +210,7 @@ export interface SwipeTrackerOptions {
    */
   readonly fromPress?: boolean;
   /** The swipe has the drag. */
-  start(event: PointerEvent): void;
+  start?(event: PointerEvent): void;
   move(x: number, y: number, event: PointerEvent): void;
   /** The drag ends: with its release, or with none. */
   end(release: SwipeRelease | null): void;
@@ -296,32 +293,15 @@ export function useSwipeTracker(options: SwipeTrackerOptions) {
   function releaseOf(current: Gesture, event: PointerEvent): SwipeRelease {
     const duration = Math.max(event.timeStamp - (current.moveTime ?? event.timeStamp), 0);
     const time = duration > 0 ? Math.max(duration, MIN_VELOCITY_DURATION) : 0;
-    let lastVelocityX = current.lastVelocityX;
-    let lastVelocityY = current.lastVelocityY;
-    const last = current.sample;
-    if (last && event.timeStamp >= last.time) {
-      const age = event.timeStamp - last.time;
-      if (age > MAX_SAMPLE_AGE) {
-        lastVelocityX = 0;
-        lastVelocityY = 0;
-      } else {
-        const sampleTime = Math.max(age, MIN_SAMPLE_DURATION);
-        if (Math.abs(current.lastX - last.x) >= MIN_SAMPLE_DISTANCE) {
-          lastVelocityX = (current.lastX - last.x) / sampleTime;
-        }
-        if (Math.abs(current.lastY - last.y) >= MIN_SAMPLE_DISTANCE) {
-          lastVelocityY = (current.lastY - last.y) / sampleTime;
-        }
-      }
-    }
+    const stale = event.timeStamp - (current.sample?.time ?? 0) > MAX_SAMPLE_AGE;
     return {
       event,
       x: current.lastX - current.originX,
       y: current.lastY - current.originY,
       velocityX: time ? (current.lastX - current.pressX) / time : 0,
       velocityY: time ? (current.lastY - current.pressY) / time : 0,
-      lastVelocityX,
-      lastVelocityY,
+      lastVelocityX: stale ? 0 : current.lastVelocityX,
+      lastVelocityY: stale ? 0 : current.lastVelocityY,
       directed: current.directed,
     };
   }
@@ -336,7 +316,7 @@ export function useSwipeTracker(options: SwipeTrackerOptions) {
       capture(current.target, current.id);
     }
     swiping.value = true;
-    options.start(event);
+    options.start?.(event);
   }
 
   function onPointerdown(event: PointerEvent) {
