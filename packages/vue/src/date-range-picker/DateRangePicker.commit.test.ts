@@ -3,6 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { DateRangePickerRootCommitEventDetails } from '@vase-ui/vue/date-range-picker';
 import DateRangePickerParts from '../../test/fixtures/DateRangePickerParts.vue';
+import { startFastPress } from '../../test/pointer';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
@@ -142,6 +143,15 @@ describe('the calendar', () => {
     await userEvent.click(document.querySelector('[data-testid="trigger"]')!);
     await opened('2026-11-02');
     await userEvent.click(dayButton('2026-11-10'));
+    await leave();
+    expect(log).toEqual(['2026-11-10 null input-blur focusout']);
+  });
+
+  test('a range with one end commits when the focus leaves the picker in the task of the press', async () => {
+    const log: string[] = [];
+    await mountPicker(log, range('2026-11-02', '2026-11-04'), { defaultOpen: true });
+    await opened('2026-11-02');
+    startFastPress(dayButton('2026-11-10')).release();
     await leave();
     expect(log).toEqual(['2026-11-10 null input-blur focusout']);
   });
