@@ -19,7 +19,6 @@ export interface CheckedOwner {
   press(pressed: boolean): CheckedPress;
   /** The user changed the state. Called after the render of the change. */
   onEdit(): void;
-  onReset(event: Event): void;
 }
 
 /**
@@ -81,12 +80,9 @@ export function useChecked(options: {
 
   field?.watchValue(() => [checked.value, checked.value]);
 
-  useFormReset(options.element, (event) => {
-    const group = owner();
-    if (group) {
-      group.onReset(event);
-      return;
-    }
+  useFormReset(options.element, () => {
+    // The group follows the reset for all its checkboxes.
+    if (owner()) return;
     const reset = own.resetValue(options.defaultChecked());
     if (checked.value !== reset) {
       own.setOwn(reset);

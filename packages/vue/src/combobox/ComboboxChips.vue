@@ -2,6 +2,7 @@
 import { mergeProps, onScopeDispose, provide, shallowReactive, useAttrs } from 'vue';
 import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
 import { ownerWindow } from '../common/owner';
+import { register } from '../common/registry';
 import { chipsKey, injectComboboxRoot, pressAroundInput, type ChipsContext } from './root';
 import type { ComboboxChipsProps, ComboboxChipsState } from './types';
 
@@ -34,13 +35,7 @@ const chipsContext: ChipsContext = {
     chip?.focus();
     return !!chip;
   },
-  addChip(chip) {
-    chips.push(chip);
-    return () => {
-      const at = chips.indexOf(chip);
-      if (at !== -1) chips.splice(at, 1);
-    };
-  },
+  addChip: (chip) => register(chips, chip),
   indexOf: (chip) => ordered().indexOf(chip),
 };
 provide(chipsKey, chipsContext);

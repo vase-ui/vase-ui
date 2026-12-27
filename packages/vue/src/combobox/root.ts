@@ -41,6 +41,7 @@ import { usePopupPress } from '../popup/press';
 import { pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import { useScrollLock } from '../popup/useScrollLock';
 import { dispatchClickWithModifiers } from '../common/dispatchClickWithModifiers';
+import { register, type LabelledGroup, type Named } from '../common/registry';
 import { filterItems, sameItems, type FilterItemToString, type ItemFilter } from './filter';
 import { useComboboxForm } from './form';
 import { isItemCollection } from './items';
@@ -234,7 +235,7 @@ export interface ComboboxRootContext {
   listName(attrs: Record<string, unknown>): { 'aria-labelledby'?: string; 'aria-label'?: string };
   setTrigger(element: HTMLElement | null): () => void;
   setList(list: { readonly element: HTMLElement | null; readonly id: string }): () => void;
-  setLabel(label: { readonly id: string | undefined }): () => void;
+  setLabel(label: Named): () => void;
   /** Adds an element that is inside the layer: a group, a clear button, the chips. */
   addInside(element: () => Element | null): () => void;
   addInputGroup(element: () => Element | null): () => void;
@@ -447,7 +448,7 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
   const lists = shallowReactive<{ readonly element: HTMLElement | null; readonly id: string }[]>(
     [],
   );
-  const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
+  const labels = shallowReactive<Named[]>([]);
   const empties = shallowRef(0);
   const textInput = shallowRef<HTMLInputElement | null>(null);
   // The form control of Autocomplete is its input outside the popup.
@@ -1004,14 +1005,6 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     virtual: true,
   });
 
-  function add<T>(collection: T[], item: T) {
-    collection.push(item);
-    return () => {
-      const index = collection.indexOf(item);
-      if (index !== -1) collection.splice(index, 1);
-    };
-  }
-
   function readMountedItems() {
     return list
       .items({ hidden: true })
@@ -1168,8 +1161,8 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     },
     openByKey,
     press,
-    addInput: (input) => add(inputs, input),
-    addTriggerName: (attrs) => add(triggerNames, attrs),
+    addInput: (input) => register(inputs, input),
+    addTriggerName: (attrs) => register(triggerNames, attrs),
     listName(attrs) {
       const controlAttrs = inputIsControl.value
         ? controlInputEntry.value?.attrs
@@ -1187,11 +1180,11 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
         if (triggerElement.value === element) triggerElement.value = null;
       };
     },
-    setList: (entry) => add(lists, entry),
+    setList: (entry) => register(lists, entry),
     // A template can mount the new label before it unmounts the old one.
-    setLabel: (label) => add(labels, label),
-    addInside: (element) => add(insideGetters, element),
-    addInputGroup: (element) => add(groupGetters, element),
+    setLabel: (label) => register(labels, label),
+    addInside: (element) => register(insideGetters, element),
+    addInputGroup: (element) => register(groupGetters, element),
     addEmpty() {
       empties.value += 1;
       return () => (empties.value -= 1);
@@ -1368,10 +1361,9 @@ export const rowKey: InjectionKey<boolean> = Symbol(
   process.env.NODE_ENV !== 'production' ? 'combobox row' : undefined,
 );
 
-/** What a `Group` gives to its label. */
-export const groupKey: InjectionKey<{
-  addLabel(label: { readonly id: string | undefined }): () => void;
-}> = Symbol(process.env.NODE_ENV !== 'production' ? 'combobox group' : undefined);
+export const groupKey: InjectionKey<LabelledGroup> = Symbol(
+  process.env.NODE_ENV !== 'production' ? 'combobox group' : undefined,
+);
 
 /**
  * The items that the filter of the root keeps, in the form of `items`. Call it in the `setup` of a

@@ -1,5 +1,6 @@
 import { inject, type InjectionKey } from 'vue';
 import { createError } from '../common/createError';
+import type { Named } from '../common/registry';
 import type { FieldRootState, FieldValidity } from './types';
 
 export type FieldValidateResult = string | string[] | null | undefined | void;
@@ -28,9 +29,7 @@ export interface FieldForParts {
   focusControl(): void;
 }
 
-export interface FieldLabel {
-  readonly connectedControlId: string | undefined;
-  readonly id: string | undefined;
+export interface FieldLabel extends Named {
   /** The element of the label is a `<label>`. It is `true` until the mount. */
   readonly native: boolean;
 }

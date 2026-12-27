@@ -4,6 +4,7 @@ import { nextTick, reactive } from 'vue';
 import type { InputChangeEventDetails } from '@vase-ui/vue/input';
 import { emitsFor, recordEmits, vModel } from '../../test/attrs';
 import { dataAttributes, recordValidate } from '../../test/field';
+import FieldsInForm from '../../test/fixtures/FieldsInForm.vue';
 import Inputs from '../../test/fixtures/Inputs.vue';
 import InputsInForm from '../../test/fixtures/InputsInForm.vue';
 import KeptAliveField from '../../test/fixtures/KeptAliveField.vue';
@@ -482,6 +483,22 @@ describe('native forms', () => {
 });
 
 describe('lifetime', () => {
+  test('an input that its own `input` listener removes tells the field no edit after the unmount', async () => {
+    const log: string[] = [];
+    const field = reactive<{ root: object; input: Record<string, unknown> | null }>({
+      root: { name: 'name' },
+      input: { modelValue: '', onInput: () => (field.input = null) },
+    });
+    const { root } = mount(FieldsInForm, {
+      fields: [field],
+      form: { errors: { name: 'Taken.' }, 'onUpdate:errors': () => log.push('update:errors') },
+    });
+    await typeAtEnd(root.querySelector('input')!, 'a');
+    await settle();
+    expect(root.querySelector('input')).toBeNull();
+    expect(log).toEqual([]);
+  });
+
   test('a held input does not follow a reset of its form, as the native input does not', async () => {
     const scene = reactive({ shown: true });
     const attrs = vModel('first');

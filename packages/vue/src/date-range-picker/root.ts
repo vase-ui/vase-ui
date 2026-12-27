@@ -4,6 +4,7 @@ import type { DateValue } from '../common/date-time/temporal';
 import { sameTemporal } from '../common/date-time/temporal';
 import { byDocumentOrder } from '../common/element';
 import type { PickerForPart } from '../common/picker/root';
+import { register } from '../common/registry';
 import { useFieldControl, type FieldControl, type FieldForControl } from '../field/control';
 import { provideItemField } from '../field/group';
 import type { DateRangePickerRootProps, DateRangePickerRootValue } from './types';
@@ -79,10 +80,7 @@ export function useRangeControl(
         return field.disabled;
       },
       name: undefined,
-      setControl(control) {
-        controls.push(control);
-        return () => controls.splice(controls.indexOf(control), 1);
-      },
+      setControl: (control) => register(controls, control),
     });
     field.watchValue(() => {
       const next = range();
@@ -128,10 +126,6 @@ export function useRangeControl(
     get labelId() {
       return field?.labelId;
     },
-    addEnd(end: RangeEnd, element: HTMLElement) {
-      const list = ends[end];
-      list.push(element);
-      return () => list.splice(list.indexOf(element), 1);
-    },
+    addEnd: (end: RangeEnd, element: HTMLElement) => register(ends[end], element),
   };
 }

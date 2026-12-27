@@ -9,7 +9,6 @@ import {
   type CSSProperties,
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { useFormReset } from '../common/formEvents';
 import { givenId } from '../common/id';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
 import { controlAria, fieldKey, joinDescribedBy } from '../field/control';
@@ -128,8 +127,6 @@ const inputStyle = computed<CSSProperties>(() => ({
   margin: 0,
   writingMode: slider.state.orientation === 'vertical' ? 'vertical-lr' : undefined,
 }));
-
-useFormReset(input, (event) => slider.onReset(event));
 
 defineExpose({
   element,

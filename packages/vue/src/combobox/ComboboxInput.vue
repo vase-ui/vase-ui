@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, mergeProps, onScopeDispose, provide, useAttrs, useId, watch } from 'vue';
-import { useAfterRender } from '../common/afterRender';
+import { afterRender } from '../common/afterRender';
 import { useComposition } from '../common/composition';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
@@ -38,7 +38,6 @@ const attrs = useAttrs();
 const generatedId = useId();
 const mounted = useIsHydrated();
 const { element, setElement } = useElement<TextElement>();
-const afterRender = useAfterRender();
 const { root, list } = context;
 
 const removeInput = context.addInput({
@@ -111,7 +110,7 @@ function write(text: string, event: Event) {
   const hadValue = context.mode !== 'none' && context.hasValue;
   const accepted = context.setText(text, createComboboxDetails('input-change', event));
   // The parent can refuse or change a controlled text, also in its own `input` listener.
-  afterRender(showText);
+  void afterRender(showText);
   if (!accepted) return;
   if (text === '' && isControl.value && !context.inline && context.mode === 'single') {
     const details = createComboboxDetails('input-clear', event);

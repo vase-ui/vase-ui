@@ -16,6 +16,7 @@ import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/el
 import { f6Loops } from '../common/f6';
 import { useModel } from '../common/model';
 import { observeResize } from '../common/observeResize';
+import { register } from '../common/registry';
 import { tabbables } from '../common/tabbable';
 import { warn } from '../common/warn';
 import {
@@ -127,18 +128,11 @@ function findParts() {
   layoutBeforeMount = undefined;
 }
 
-function addPart(part: Part) {
-  parts.push(part);
-  return () => {
-    parts.splice(parts.indexOf(part), 1);
-  };
-}
-
 // A panel that mounts after the root is in the layout from its `setup`, so its first render has its
 // size. It is the last panel until `findParts` gives it its place, in the same flush. The parts that
 // the update removed, and a panel with the same id, leave the layout for it.
 function addPanel(panel: RootPanel) {
-  const removePanel = addPart(panel);
+  const removePanel = register(parts, panel);
   if (mounted.value && !hasServerElement(panel.id)) {
     layoutBeforeMount ??= shown.value;
     const others = present.value.filter(
@@ -803,7 +797,7 @@ provide(rootKey, {
   entry,
   pivotOf: (handle) => pivots.value.get(handle) ?? -1,
   addPanel,
-  addHandle: addPart,
+  addHandle: (handle) => register(parts, handle),
   measure,
   readDirection,
   startDrag,

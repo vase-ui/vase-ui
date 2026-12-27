@@ -1,5 +1,6 @@
 import { inject, type InjectionKey } from 'vue';
 import { createError } from '../common/createError';
+import type { Named } from '../common/registry';
 
 /** What `Meter.Root` gives to its parts. The properties are reactive. */
 export interface MeterForParts {
@@ -12,7 +13,7 @@ export interface MeterForParts {
   /** The id of a label that has no `id` of its own. */
   readonly labelId: string;
   /** Adds a label. Returns the function that removes it. */
-  addLabel(label: { readonly id: string | undefined }): () => void;
+  addLabel(label: Named): () => void;
 }
 
 export const meterKey: InjectionKey<MeterForParts> = Symbol(

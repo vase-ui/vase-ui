@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { mergeProps, provide, shallowReactive, useAttrs } from 'vue';
+import { mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { useGroupLabel } from '../common/registry';
 import { groupKey, injectComboboxRoot } from './root';
 import type { ComboboxGroupProps, ComboboxGroupState } from './types';
 
@@ -15,22 +16,12 @@ defineSlots<{
 const context = injectComboboxRoot('Group');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
-provide(groupKey, {
-  // A template can mount the new label before it unmounts the old one.
-  addLabel(label) {
-    labels.push(label);
-    return () => {
-      const index = labels.indexOf(label);
-      if (index !== -1) labels.splice(index, 1);
-    };
-  },
-});
+const labelId = useGroupLabel(groupKey);
 const state: ComboboxGroupState = {};
 
 function elementProps() {
   return mergeProps(
-    { role: context.grid ? 'rowgroup' : 'group', 'aria-labelledby': labels.at(-1)?.id },
+    { role: context.grid ? 'rowgroup' : 'group', 'aria-labelledby': labelId.value },
     attrs,
   );
 }

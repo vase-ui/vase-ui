@@ -9,6 +9,7 @@ import {
 import { createError } from '../common/createError';
 import { focusFirst, keyTargets } from '../common/keys';
 import { addPopupFocusTarget, injectPopupElement } from '../common/picker/popup';
+import { register } from '../common/registry';
 import type { TimePickerColumnUnit, TimePickerColumnValue } from './columns';
 
 /** An item of a list or a column, while it is mounted. The properties are reactive. */
@@ -120,10 +121,7 @@ export function useListbox(options: {
       get tabStop() {
         return tabStop.value;
       },
-      addItem(item: ListboxItem) {
-        items.push(item);
-        return () => items.splice(items.indexOf(item), 1);
-      },
+      addItem: (item: ListboxItem) => register(items, item),
     },
   };
 }

@@ -18,6 +18,7 @@ import { useModel } from '../common/model';
 import type { FieldForControl } from '../field/control';
 import { compareItemEquality, defaultItemEquality, removeItem } from '../common/itemEquality';
 import { ownerDocument } from '../common/owner';
+import { register, type LabelledGroup, type Named } from '../common/registry';
 import { stringifyAsValue } from '../common/resolveValueLabel';
 import { activeElement } from '../common/shadowDom';
 import { useList, type HighlightReason, type List, type ListItem } from '../list/list';
@@ -96,7 +97,7 @@ export interface SelectContext {
   change(value: unknown, reason: SelectRootChangeEventReason, event: Event): boolean;
   /** The content stays in the DOM from now on. */
   keep(): void;
-  addLabel(label: { readonly id: string | undefined }): () => void;
+  addLabel(label: Named): () => void;
   addTriggerName(attrs: Record<string, unknown>): () => void;
   listName(attrs: Record<string, unknown>): { 'aria-labelledby'?: string; 'aria-label'?: string };
   /** The first item of the value, in the order of the document, shown or not. */
@@ -185,7 +186,7 @@ export function useSelectRoot(
   const arrows = shallowRef(0);
   const itemValues = shallowReactive(new Map<Element, unknown>());
   const itemTexts = shallowReactive(new Map<Element, HTMLElement>());
-  const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
+  const labels = shallowReactive<Named[]>([]);
   const triggerNames = shallowReactive<Record<string, unknown>[]>([]);
   const container = () => listElement.value ?? root.popup;
 
@@ -440,17 +441,8 @@ export function useSelectRoot(
     keep() {
       kept.value = true;
     },
-    addLabel(label) {
-      labels.push(label);
-      return () => labels.splice(labels.indexOf(label), 1);
-    },
-    addTriggerName(attrs) {
-      triggerNames.push(attrs);
-      return () => {
-        const index = triggerNames.indexOf(attrs);
-        if (index !== -1) triggerNames.splice(index, 1);
-      };
-    },
+    addLabel: (label) => register(labels, label),
+    addTriggerName: (attrs) => register(triggerNames, attrs),
     listName(attrs) {
       return listNameFromControl(
         attrs,
@@ -526,6 +518,6 @@ export const selectItemKey: InjectionKey<Readonly<Ref<HTMLElement | null>>> = Sy
 );
 
 /** What `Select.Group` gives to its label. */
-export const selectGroupKey: InjectionKey<{
-  addLabel(label: { readonly id: string | undefined }): () => void;
-}> = Symbol(process.env.NODE_ENV !== 'production' ? 'select group' : undefined);
+export const selectGroupKey: InjectionKey<LabelledGroup> = Symbol(
+  process.env.NODE_ENV !== 'production' ? 'select group' : undefined,
+);

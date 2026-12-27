@@ -1,18 +1,9 @@
 <script setup lang="ts">
-import {
-  computed,
-  mergeProps,
-  onMounted,
-  provide,
-  shallowReactive,
-  shallowRef,
-  useAttrs,
-  useId,
-} from 'vue';
+import { computed, mergeProps, provide, useAttrs, useId } from 'vue';
 import { clamp } from '../common/clamp';
 import { useElement } from '../common/element';
 import { getNumberFormat } from '../common/formatNumber';
-import { firstId } from '../common/id';
+import { useRootLabel } from '../common/rootLabel';
 import { visuallyHidden } from '../common/visuallyHidden';
 import { useLocale } from '../locale-provider/part';
 import { meterKey } from './root';
@@ -49,11 +40,7 @@ const formattedValue = computed(() =>
   formatter.value.format(props.format ? heldValue.value : percent.value / 100),
 );
 
-const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
-// A server writes the attributes of the root before the `setup` of a label, so the root assumes a
-// label until the mount.
-const mounted = shallowRef(false);
-onMounted(() => (mounted.value = true));
+const { addLabel, labelledBy } = useRootLabel(attrs, labelId);
 
 provide(meterKey, {
   get value() {
@@ -66,18 +53,10 @@ provide(meterKey, {
     return formattedValue.value;
   },
   labelId,
-  addLabel(label) {
-    labels.push(label);
-    return () => labels.splice(labels.indexOf(label), 1);
-  },
+  addLabel,
 });
 
 defineExpose({ element });
-
-function labelledBy() {
-  if (attrs['aria-label'] != null) return undefined;
-  return firstId(labels) ?? (mounted.value ? undefined : labelId);
-}
 
 function elementProps() {
   return mergeProps(
