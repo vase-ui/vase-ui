@@ -2,6 +2,7 @@
 import { computed, mergeProps, provide, shallowRef, useAttrs } from 'vue';
 import { displayCalendar } from '../common/date-time/displayCalendar';
 import { assertTemporal, type DateValue } from '../common/date-time/temporal';
+import { formatRangeText, fullOptions } from '../common/date-time/text';
 import { mergeGetters, usePicker } from '../common/picker/root';
 import { useLocale } from '../locale-provider/part';
 import PopoverRoot from '../popover/PopoverRoot.vue';
@@ -52,6 +53,8 @@ const { picker, field, readClock } = usePicker<Range, DateValue>(props, {
     ),
   templateOf: ([start, end]) => start ?? end,
   same: sameRange,
+  textOf: ([start, end]) =>
+    start && end ? formatRangeText(start, end, fullOptions(start), shownLocale.value) : undefined,
   fallback: (today) =>
     props.referenceDate ??
     (props.granularity === undefined || props.granularity === 'day'

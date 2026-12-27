@@ -14,12 +14,7 @@ import type { DateMatcher } from '../common/date-time/matchers';
 import type { DateValue } from '../common/date-time/temporal';
 import type { OwnedKeys } from '../common/picker/field';
 import type { DateFieldRootProps, DateFieldRootState } from '../date-field/types';
-import type {
-  PopoverRootChangeEventDetails,
-  PopoverRootChangeEventReason,
-  PopoverTriggerProps,
-  PopoverTriggerState,
-} from '../popover/types';
+import type { PopoverRootChangeEventDetails, PopoverRootChangeEventReason } from '../popover/types';
 import type { TimeFieldRootProps, TimeFieldRootState } from '../time-field/types';
 
 export type {
@@ -27,6 +22,8 @@ export type {
   PickerPopupState as DatePickerPopupState,
   PickerPositionerProps as DatePickerPositionerProps,
   PickerPositionerState as DatePickerPositionerState,
+  PickerTriggerProps as DatePickerTriggerProps,
+  PickerTriggerState as DatePickerTriggerState,
 } from '../common/picker/types';
 
 /** The kinds of value that the picker takes and gives back. */
@@ -225,24 +222,6 @@ export interface DatePickerTimeFieldProps extends /* @vue-ignore */ Omit<
 > {}
 
 export interface DatePickerTimeFieldState extends TimeFieldRootState {}
-
-type TriggerOwned = OwnedKeys<
-  PopoverTriggerProps,
-  'disabled' | 'handle' | 'payload' | 'openOnHover' | 'delay' | 'closeDelay'
->;
-
-export interface DatePickerTriggerProps extends /* @vue-ignore */ Omit<
-  PopoverTriggerProps,
-  TriggerOwned
-> {
-  /**
-   * The user cannot press the trigger. A disabled or read-only picker also disables it.
-   * @default false
-   */
-  disabled?: boolean | undefined;
-}
-
-export interface DatePickerTriggerState extends PopoverTriggerState {}
 
 type CalendarOwned = OwnedKeys<
   CalendarRootProps<DatePickerRootValue>,

@@ -24,6 +24,8 @@ import { usePickerLeave, type PickerPopover } from './focus';
 export interface PickerForPart<Value, Template = Value> {
   /** `null` while the picker has no value. */
   readonly value: Value | null;
+  /** The text of the value in the locale of the root, or `undefined` with no text. */
+  readonly text: string | undefined;
   /** The value that gives a new value its kind, calendar, zone, and the units that a part does not set. */
   readonly template: Template;
   /** `null` before the mount. */
@@ -101,6 +103,7 @@ export function usePicker<Value, Template = Value>(
     /** The template that a value gives: the first end of a range that has a value. */
     templateOf?: (value: Value) => Template | null;
     same(a: Value | null, b: Value | null): boolean;
+    textOf(value: Value): string | undefined;
     /** The template of a picker that never had a value, from today. */
     fallback(today: Temporal.PlainDate): Template;
     /** `closeOnSelect` when the prop is absent. */
@@ -128,6 +131,7 @@ export function usePicker<Value, Template = Value>(
       lastValue.value ??
       options.fallback(today.value ?? Temporal.PlainDate.from(FIXED_DAY)),
   );
+  const text = computed(() => (value.value === null ? undefined : options.textOf(value.value)));
   function readClock() {
     const current = template.value;
     const zone = isKind(current, 'zonedDateTime') ? current.timeZoneId : undefined;
@@ -195,6 +199,9 @@ export function usePicker<Value, Template = Value>(
   const picker = {
     get value() {
       return value.value;
+    },
+    get text() {
+      return text.value;
     },
     get template() {
       return template.value;

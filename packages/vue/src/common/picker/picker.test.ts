@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { nextTick, reactive } from 'vue';
 import PickerInPicker from '../../../test/fixtures/PickerInPicker.vue';
 import PickerPartAlone from '../../../test/fixtures/PickerPartAlone.vue';
+import PickersInLocaleProviders from '../../../test/fixtures/PickersInLocaleProviders.vue';
 import { mount, mountError } from '../../../test/render';
 import { takeReportedMessages } from '../../../test/reportedMessages';
 import { waitFor } from '../../../test/waitFor';
@@ -34,9 +36,32 @@ test('the parts of a picker in the popup of another picker take the inner picker
   expect(byTestId('date-trigger')!.textContent).toBe(dateText);
 });
 
+test('the text of a trigger has the locale of the LocaleProvider around its root', async () => {
+  const locales = reactive({ root: 'de-DE', trigger: 'fr-FR' });
+  mount(PickersInLocaleProviders, { locales });
+  const texts = (locale: string) => {
+    const date = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' });
+    const time = new Intl.DateTimeFormat(locale, {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: 'UTC',
+    });
+    return [
+      date.format(Date.UTC(2026, 10, 18)),
+      date.formatRange(Date.UTC(2026, 10, 18), Date.UTC(2026, 10, 20)),
+      time.format(Date.UTC(2026, 10, 18, 15, 4)),
+    ];
+  };
+  const shown = () => ['date', 'range', 'time'].map((id) => byTestId(id)!.textContent);
+  expect(shown()).toEqual(texts('de-DE'));
+  locales.root = 'en-US';
+  await nextTick();
+  expect(shown()).toEqual(texts('en-US'));
+});
+
 test.each(
   ['DatePicker', 'DateRangePicker', 'TimePicker'].flatMap((family) =>
-    ['Positioner', 'Popup'].map((part) => ({ family, part })),
+    ['Trigger', 'Positioner', 'Popup'].map((part) => ({ family, part })),
   ),
 )(
   '$part of $family outside a picker root throws an error that names the three roots',

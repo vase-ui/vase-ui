@@ -3,8 +3,28 @@ import type {
   PopoverPopupState,
   PopoverPositionerProps,
   PopoverPositionerState,
+  PopoverTriggerProps,
+  PopoverTriggerState,
 } from '../../popover/types';
 import type { OwnedKeys } from './field';
+
+type TriggerOwned = OwnedKeys<
+  PopoverTriggerProps,
+  'disabled' | 'handle' | 'payload' | 'openOnHover' | 'delay' | 'closeDelay'
+>;
+
+export interface PickerTriggerProps extends /* @vue-ignore */ Omit<
+  PopoverTriggerProps,
+  TriggerOwned
+> {
+  /**
+   * The user cannot press the trigger. A disabled or read-only picker also disables it.
+   * @default false
+   */
+  disabled?: boolean | undefined;
+}
+
+export interface PickerTriggerState extends PopoverTriggerState {}
 
 export interface PickerPositionerProps extends /* @vue-ignore */ Omit<
   PopoverPositionerProps,

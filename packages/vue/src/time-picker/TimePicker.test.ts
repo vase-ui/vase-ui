@@ -92,7 +92,7 @@ async function fill(input: HTMLInputElement, text: string) {
 }
 
 describe('the parts', () => {
-  test.each(['Field', 'Trigger', 'List', 'Item', 'Column', 'ColumnItem', 'Clock'])(
+  test.each(['Field', 'List', 'Item', 'Column', 'ColumnItem', 'Clock'])(
     'TimePicker.%s outside TimePicker.Root throws an error that names both',
     (part) => {
       expect(String(mountError(PickerPartAlone, { family: 'TimePicker', part }))).toMatch(

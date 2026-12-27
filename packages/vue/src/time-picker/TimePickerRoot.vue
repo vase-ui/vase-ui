@@ -6,6 +6,7 @@ import { mergeGetters, usePicker } from '../common/picker/root';
 import { useLocale } from '../locale-provider/part';
 import PopoverRoot from '../popover/PopoverRoot.vue';
 import { timePickerKey } from './root';
+import { triggerText } from './times';
 import type {
   TimePickerRootChangeEventDetails,
   TimePickerRootCommitEventDetails,
@@ -40,6 +41,7 @@ const { picker } = usePicker<TimePickerRootValue>(props, {
   emitCommit: (value, details) =>
     emit('valueCommitted', value as Value | null, details as TimePickerRootCommitEventDetails),
   same: sameTemporal,
+  textOf: (value) => triggerText(value, props, shownLocale.value),
   fallback: () => props.referenceDate ?? new Temporal.PlainTime(),
   closes: () => true,
 });

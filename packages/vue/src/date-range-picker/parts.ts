@@ -1,11 +1,11 @@
 import type { DateValue } from '../common/date-time/temporal';
 import PickerPopup from '../common/picker/PickerPopup.vue';
 import PickerPositioner from '../common/picker/PickerPositioner.vue';
+import PickerTrigger from '../common/picker/PickerTrigger.vue';
 import DateRangePickerCalendar from './DateRangePickerCalendar.vue';
 import DateRangePickerEndField from './DateRangePickerEndField.vue';
 import DateRangePickerRoot from './DateRangePickerRoot.vue';
 import DateRangePickerStartField from './DateRangePickerStartField.vue';
-import DateRangePickerTrigger from './DateRangePickerTrigger.vue';
 import type {
   DateRangePickerCalendarProps,
   DateRangePickerCalendarState,
@@ -85,7 +85,7 @@ export namespace EndField {
  * @selector `:disabled` The trigger is a native button, and the trigger or the picker is disabled or read-only.
  * @selector `[aria-disabled="true"]` The trigger is another element, and the trigger or the picker is disabled or read-only.
  */
-export const Trigger: typeof DateRangePickerTrigger = DateRangePickerTrigger;
+export const Trigger: typeof PickerTrigger = PickerTrigger;
 export namespace Trigger {
   export type Props = DateRangePickerTriggerProps;
   export type State = DateRangePickerTriggerState;

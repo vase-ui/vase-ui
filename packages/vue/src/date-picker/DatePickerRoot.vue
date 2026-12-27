@@ -2,6 +2,7 @@
 import { mergeProps, provide, shallowRef, useAttrs } from 'vue';
 import { displayCalendar } from '../common/date-time/displayCalendar';
 import { assertTemporal, sameTemporal } from '../common/date-time/temporal';
+import { formatText, fullOptions } from '../common/date-time/text';
 import { mergeGetters, usePicker } from '../common/picker/root';
 import { useLocale } from '../locale-provider/part';
 import PopoverRoot from '../popover/PopoverRoot.vue';
@@ -40,6 +41,7 @@ const { picker, readClock } = usePicker<DatePickerRootValue>(props, {
   emitCommit: (value, details) =>
     emit('valueCommitted', value as Value | null, details as DatePickerRootCommitEventDetails),
   same: sameTemporal,
+  textOf: (value) => formatText(value, fullOptions(value), shownLocale.value),
   fallback: (today) => props.referenceDate ?? templateOf(props.granularity, props.calendar, today),
   closes: (template) => !hasTime(template),
 });

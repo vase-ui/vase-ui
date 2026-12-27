@@ -1,10 +1,10 @@
 import PickerPopup from '../common/picker/PickerPopup.vue';
 import PickerPositioner from '../common/picker/PickerPositioner.vue';
+import PickerTrigger from '../common/picker/PickerTrigger.vue';
 import DatePickerCalendar from './DatePickerCalendar.vue';
 import DatePickerField from './DatePickerField.vue';
 import DatePickerRoot from './DatePickerRoot.vue';
 import DatePickerTimeField from './DatePickerTimeField.vue';
-import DatePickerTrigger from './DatePickerTrigger.vue';
 import type {
   DatePickerCalendarProps,
   DatePickerCalendarState,
@@ -74,7 +74,7 @@ export namespace Field {
  * @selector `:disabled` The trigger is a native button, and the trigger or the picker is disabled or read-only.
  * @selector `[aria-disabled="true"]` The trigger is another element, and the trigger or the picker is disabled or read-only.
  */
-export const Trigger: typeof DatePickerTrigger = DatePickerTrigger;
+export const Trigger: typeof PickerTrigger = PickerTrigger;
 export namespace Trigger {
   export type Props = DatePickerTriggerProps;
   export type State = DatePickerTriggerState;

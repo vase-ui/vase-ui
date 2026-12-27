@@ -3,12 +3,7 @@ import type { ChangeEventDetails, GenericEventDetails } from '../common/changeEv
 import type { AsProps } from '../common/element';
 import type { TimeValue } from '../common/date-time/temporal';
 import type { OwnedKeys } from '../common/picker/field';
-import type {
-  PopoverRootChangeEventDetails,
-  PopoverRootChangeEventReason,
-  PopoverTriggerProps,
-  PopoverTriggerState,
-} from '../popover/types';
+import type { PopoverRootChangeEventDetails, PopoverRootChangeEventReason } from '../popover/types';
 import type {
   TimeClockRootCommitEventDetails,
   TimeClockRootChangeEventReason,
@@ -32,6 +27,8 @@ export type {
   PickerPopupState as TimePickerPopupState,
   PickerPositionerProps as TimePickerPositionerProps,
   PickerPositionerState as TimePickerPositionerState,
+  PickerTriggerProps as TimePickerTriggerProps,
+  PickerTriggerState as TimePickerTriggerState,
 } from '../common/picker/types';
 
 export type { TimePickerColumnUnit, TimePickerColumnValue } from './columns';
@@ -191,24 +188,6 @@ export interface TimePickerFieldProps extends /* @vue-ignore */ Omit<
 > {}
 
 export interface TimePickerFieldState extends TimeFieldRootState {}
-
-type TriggerOwned = OwnedKeys<
-  PopoverTriggerProps,
-  'disabled' | 'handle' | 'payload' | 'openOnHover' | 'delay' | 'closeDelay'
->;
-
-export interface TimePickerTriggerProps extends /* @vue-ignore */ Omit<
-  PopoverTriggerProps,
-  TriggerOwned
-> {
-  /**
-   * The user cannot press the trigger. A disabled or read-only picker also disables it.
-   * @default false
-   */
-  disabled?: boolean | undefined;
-}
-
-export interface TimePickerTriggerState extends PopoverTriggerState {}
 
 export interface TimePickerListState {
   disabled: boolean;

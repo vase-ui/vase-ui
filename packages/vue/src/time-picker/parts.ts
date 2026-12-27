@@ -1,5 +1,6 @@
 import PickerPopup from '../common/picker/PickerPopup.vue';
 import PickerPositioner from '../common/picker/PickerPositioner.vue';
+import PickerTrigger from '../common/picker/PickerTrigger.vue';
 import TimePickerClock from './TimePickerClock.vue';
 import TimePickerColumn from './TimePickerColumn.vue';
 import TimePickerColumnItem from './TimePickerColumnItem.vue';
@@ -7,7 +8,6 @@ import TimePickerField from './TimePickerField.vue';
 import TimePickerItem from './TimePickerItem.vue';
 import TimePickerList from './TimePickerList.vue';
 import TimePickerRoot from './TimePickerRoot.vue';
-import TimePickerTrigger from './TimePickerTrigger.vue';
 import type {
   TimePickerClockEmits,
   TimePickerClockProps,
@@ -86,7 +86,7 @@ export namespace Field {
  * @selector `:disabled` The trigger is a native button, and the trigger or the picker is disabled or read-only.
  * @selector `[aria-disabled="true"]` The trigger is another element, and the trigger or the picker is disabled or read-only.
  */
-export const Trigger: typeof TimePickerTrigger = TimePickerTrigger;
+export const Trigger: typeof PickerTrigger = PickerTrigger;
 export namespace Trigger {
   export type Props = TimePickerTriggerProps;
   export type State = TimePickerTriggerState;
