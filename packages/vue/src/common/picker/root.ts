@@ -173,13 +173,16 @@ export function usePicker<Value, Template = Value>(
     partial: () => [...partials].some((partial) => partial()),
     emit: (next, details) => options.emitCommit(next, details),
   });
-  const addPart = usePickerLeave((event) => {
+  const addPart = usePickerLeave((event, popup) => {
     entry.end('input-blur', event);
     const from = event.target as Element;
-    // The popup can be gone, so a leave of it gives the `Field` a part that stays.
+    // The popup can close, so a leave of it gives the `Field` a part that stays.
+    const outside = [firstField.value, firstTrigger.value].find(
+      (part) => part && !contains(popup, part),
+    );
     const left = [...fields, ...triggers].some((part) => contains(part, from))
       ? from
-      : (firstField.value ?? firstTrigger.value);
+      : (outside ?? firstField.value);
     if (left && !isFieldOfOuter) field?.onLeave(left);
   });
   const add = (list: HTMLElement[], element: HTMLElement) => {

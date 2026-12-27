@@ -139,6 +139,105 @@ describe.each([
     await settle();
     expect(log).toEqual(['touched', 'validate']);
   });
+
+  test('Tab out of the popup commits one time, in the event that moves the focus', async () => {
+    const log: string[] = [];
+    let current: Event | undefined;
+    let given: Event | undefined;
+    const root = {
+      ...loggedRoot(log, value),
+      onValueCommitted: (_: unknown, details: { event: Event }) => {
+        log.push('commit');
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- only `window.event` gives the event that runs the listener
+        current = window.event;
+        given = details.event;
+      },
+    };
+    await mountPicker(parts, { root, fieldRoot: loggedField(log) });
+    segments()[0]!.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await openFromField();
+    await focusIn('popup');
+    expect(log).toEqual([]);
+    await userEvent.keyboard('{Tab}');
+    await closed();
+    await waitFor(() => expect(log).toEqual(['commit', 'touched', 'validate']));
+    await settle();
+    expect(log).toEqual(['commit', 'touched', 'validate']);
+    expect(given!.type).toBe('focusout');
+    expect(current).toBe(given);
+  });
+});
+
+// The focus stays on the last sentinel, and the close removes it. Only Chromium then sends
+// `focusout` (test/measurements/popup.test.ts).
+test.each([
+  { name: 'a popup that unmounts', portal: {} },
+  { name: 'a popup that stays mounted', portal: { keepMounted: true } },
+])('Tab out of $name with no tab stop after it is a leave', async ({ portal }) => {
+  const log: string[] = [];
+  await mountPicker(DatePickerParts, {
+    root: loggedRoot(log, day('2026-11-14')),
+    fieldRoot: loggedField(log),
+    portal,
+  });
+  for (const button of document.querySelectorAll<HTMLElement>('[type="submit"], [type="reset"]')) {
+    button.tabIndex = -1;
+  }
+  document.querySelector<HTMLElement>('#outside')!.tabIndex = -1;
+  segments()[0]!.focus();
+  await userEvent.keyboard('{ArrowDown}');
+  await openFromField();
+  await focusIn('popup');
+  await userEvent.keyboard('{Tab}');
+  await waitFor(() => expect(document.body).toHaveFocus());
+  await waitFor(() => expect(log).toEqual(['commit', 'touched', 'validate']));
+  await settle();
+  expect(log).toEqual(['commit', 'touched', 'validate']);
+});
+
+test('Tab in a popup that keeps the focus is no leave', async () => {
+  const log: string[] = [];
+  await mountPicker(DatePickerParts, {
+    root: { ...loggedRoot(log, day('2026-11-14')), modal: 'trap-focus' },
+    fieldRoot: loggedField(log),
+    close: true,
+  });
+  segments()[0]!.focus();
+  await userEvent.keyboard('{ArrowDown}');
+  await openFromField();
+  await focusIn('popup');
+  byTestId('close')!.focus();
+  await userEvent.keyboard('{Tab}');
+  await focusIn('popup');
+  expect(byTestId('close')).not.toHaveFocus();
+  await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+  await waitFor(() => expect(byTestId('close')).toHaveFocus());
+  await settle();
+  expect(log).toEqual([]);
+});
+
+test.each([
+  { name: 'the trigger', props: {}, target: trigger },
+  { name: 'the field with no trigger', props: { noTrigger: true }, target: () => segments()[0]! },
+])('Shift+Tab out of the popup to $name is no leave', async ({ props, target }) => {
+  const log: string[] = [];
+  await mountPicker(DatePickerParts, {
+    root: loggedRoot(log, day('2026-11-14')),
+    fieldRoot: loggedField(log),
+    popup: { initialFocus: () => byTestId('popup') },
+    ...props,
+  });
+  segments()[0]!.focus();
+  await userEvent.keyboard('{ArrowDown}');
+  await openFromField();
+  await focusIn('popup');
+  await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+  await waitFor(() => expect(target()).toHaveFocus());
+  await settle();
+  expect(log).toEqual([]);
+  await leave();
+  expect(log).toEqual(['commit', 'touched', 'validate']);
 });
 
 test('a move between the two fields of a range is no leave', async () => {
