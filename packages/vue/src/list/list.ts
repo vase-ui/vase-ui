@@ -58,8 +58,8 @@ export interface List {
     element: Element,
     options?: { hidden?: boolean; match?: (item: ListItem) => boolean },
   ): ListItem | undefined;
-  /** The place of the item in `items()`, or -1. */
-  indexOf(item: ListItem): number;
+  /** The place of the item in `items()` with these options, or -1. */
+  indexOf(item: ListItem, options?: { hidden?: boolean }): number;
   /**
    * The first or the last item that is not disabled. A key that opens a popup highlights it, and
    * an arrow key in the open list still reaches a disabled item.
@@ -283,7 +283,7 @@ export function useList(options: ListOptions): List {
   }
 
   // An item outside the container needs the order of the document.
-  function placeInContainer(item: ListItem) {
+  function placeInContainer(item: ListItem, hidden?: boolean) {
     const container = options.container();
     if (!container || !holdsEach(container)) return undefined;
     const walker = ownerDocument(container).createTreeWalker(container, NodeFilter.SHOW_ELEMENT);
@@ -291,7 +291,7 @@ export function useList(options: ListOptions): List {
     let index = 0;
     for (let node = walker.previousNode(); node; node = walker.previousNode()) {
       const each = toRaw(added).get(node as Element);
-      if (each && reachable(each.element)) index += 1;
+      if (each && reachable(each.element, hidden)) index += 1;
     }
     return index;
   }
@@ -456,18 +456,10 @@ export function useList(options: ListOptions): List {
       }
       return undefined;
     },
-    indexOf(item) {
+    indexOf(item, options) {
       // `size` runs a reactive reader again when an item comes or leaves, as the order does.
-      if (added.size === 0 || toRaw(added).get(item.element) !== item) return -1;
-      if (!reachable(item.element)) return -1;
-      const place = placeInContainer(item);
-      if (place !== undefined) return place;
-      let index = 0;
-      for (const each of connected()) {
-        if (each === item) return index;
-        if (reachable(each.element)) index += 1;
-      }
-      return -1;
+      if (added.size === 0 || itemAt(item.element, options?.hidden) !== item) return -1;
+      return placeInContainer(item, options?.hidden) ?? items(options).indexOf(item);
     },
     edge: (which) => find((item) => !item.disabled, which === 'last'),
     text(item) {
