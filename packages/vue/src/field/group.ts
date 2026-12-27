@@ -4,7 +4,8 @@ import { fieldKey, useFieldControl, type FieldForControl, type NativeControl } f
 
 /**
  * Gives the items of a group their field. They show the state and the descriptions of `field`. The
- * group is the control of `field`, so they get no label and no id, and they tell it nothing.
+ * group is the control of `field`, so they get no label and no id, and they tell it only a new `id`,
+ * which the control of the group can read.
  */
 export function provideItemField(
   field: FieldForControl,
@@ -20,7 +21,7 @@ export function provideItemField(
     controlId: undefined,
     hasLabel: false,
     setGivenId() {},
-    onIdChange() {},
+    onIdChange: () => field.onIdChange(),
     labelId: undefined,
     labelledBy: undefined,
     get describedBy() {

@@ -93,7 +93,9 @@ export function useRangeControl(
       () => ordered.value[0],
       (first) => ({
         element: first.element,
-        id: first.id,
+        get id() {
+          return first.id;
+        },
         name: undefined,
         get disabled() {
           return state.disabled();
