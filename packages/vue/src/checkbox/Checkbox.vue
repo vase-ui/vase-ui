@@ -20,13 +20,12 @@ defineSlots<{
 const attrs = useAttrs();
 const group = inject(checkboxGroupKey, null);
 const { element, setElement } = useElement<HTMLInputElement>();
-const native = useNativeControl(element, {
+const { field, elementId, shownId, isDisabled } = useNativeControl(element, {
   id: () => props.id,
   name: () => props.name,
-  disabled: () => props.disabled,
+  disabled: () => !!group?.disabled || props.disabled,
   readOnly: () => props.readonly,
 });
-const { field, elementId, shownId } = native;
 
 // The group holds the state of its parent checkbox and of a checkbox with a `value`.
 const isParent = computed(() => !!group?.hasAllValues && props.parent);
@@ -75,8 +74,6 @@ const { checked, attributes } = useChecked({
   // A click clears the `indeterminate` of the element.
   show: (el) => (el.indeterminate = isIndeterminate.value),
 });
-// A field between the group and the checkbox does not count the disabled state of the group.
-const isDisabled = computed(() => native.isDisabled.value || !!group?.disabled);
 const state = computed<CheckboxState>(() => ({
   checked: checked.value,
   indeterminate: isIndeterminate.value,
