@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/alert-dialog/**",
     "docs/src/app/(docs)/react/components/alert-dialog/**"
@@ -24,6 +24,12 @@
             "<AlertDialog.Root />"
           ],
           "suite": "popupConformanceTests"
+        },
+        {
+          "describe": [
+            "<AlertDialog.Root />"
+          ],
+          "suite": "popupDismissConformanceTests"
         },
         {
           "describe": [
@@ -716,8 +722,8 @@
             }
           ],
           "code": [
-            "function open(triggerId: string | null): void;",
             "function openWithPayload(payload: Payload): void;",
+            "function open(triggerId: string | null): void;",
             "function close(): void;"
           ]
         }

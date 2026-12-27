@@ -49,6 +49,16 @@ describe.each([
     await waitFor(() => expect(log).toEqual(['"b" input-change', '"" popup-close']));
   });
 
+  test('has the focus on the trigger, takes no focus, and gets no typed text', async () => {
+    const { log, trigger } = await leave(props);
+    input()!.focus();
+    expect(active()).toBe(trigger);
+    await userEvent.keyboard('a{End}');
+    expect(input()).toHaveValue('b');
+    expect(shown()).toEqual(['Banana']);
+    expect(log).toEqual(['"b" input-change']);
+  });
+
   test('empties the query one time at an open during the leave, and the key of the open highlights the first item', async () => {
     const { log, trigger } = await leave(props);
     trigger.focus();

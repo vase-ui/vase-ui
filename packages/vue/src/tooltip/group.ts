@@ -45,14 +45,22 @@ export function provideGroup(props: {
   readonly closeDelay?: number | undefined;
   readonly timeout: number;
 }) {
-  provide(groupKey, {
+  const group: TooltipGroup = {
     provider: true,
     delay: () => props.delay,
     closeDelay: () => props.closeDelay,
     timeout: () => props.timeout,
     current: null,
     timer: useTimeout(),
-  });
+  };
+  provide(groupKey, group);
+  // A new `timeout` after the last close applies from its change.
+  watch(
+    () => props.timeout,
+    () => {
+      if (group.timer.isStarted()) endAfterTimeout(group);
+    },
+  );
 }
 
 export function injectGroup() {
@@ -71,6 +79,12 @@ export function isActive(group: TooltipGroup) {
 function end(group: TooltipGroup) {
   group.timer.clear();
   group.current = null;
+}
+
+function endAfterTimeout(group: TooltipGroup) {
+  const timeout = group.timeout();
+  if (timeout > 0) group.timer.start(timeout, () => end(group));
+  else end(group);
 }
 
 /**
@@ -108,14 +122,8 @@ export function useGroupMember(
   function leave(group: TooltipGroup) {
     if (group.current !== self) return;
     // The next tooltip after one whose active trigger left the page waits for its delay.
-    const timeout = root.activeTrigger?.isConnected ? group.timeout() : 0;
-    if (timeout <= 0) {
-      end(group);
-      return;
-    }
-    group.timer.start(timeout, () => {
-      if (group.current === self) end(group);
-    });
+    if (root.activeTrigger?.isConnected) endAfterTimeout(group);
+    else end(group);
   }
 
   onMounted(() => {

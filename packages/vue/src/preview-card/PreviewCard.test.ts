@@ -578,7 +578,7 @@ describe('in the DOM', () => {
     await waitFor(under(trigger('b')));
   });
 
-  test('the popup and the viewport have the `data-instant` of the last change: `focus` after an open by the focus, `dismiss` after Escape, none after a hover', async () => {
+  test('the positioner, the popup and the viewport have the `data-instant` of the last change: `focus` after an open by the focus, `dismiss` after Escape, none after a hover', async () => {
     const { trigger } = await mountCard({
       viewport: {},
       triggers: [{ key: 't', attrs: { delay: 0, closeDelay: 0 } }],
@@ -587,10 +587,12 @@ describe('in the DOM', () => {
     const element = await opened();
     expect(element).toHaveAttribute('data-instant', 'focus');
     expect(byTestId('viewport')).toHaveAttribute('data-instant', 'focus');
+    expect(positioner()).toHaveAttribute('data-instant', 'focus');
     await userEvent.keyboard('{Escape}');
     await closed();
     await userEvent.hover(trigger());
     expect(await opened()).not.toHaveAttribute('data-instant');
+    expect(positioner()).not.toHaveAttribute('data-instant');
   });
 
   test('the popup that leaves has `data-instant="dismiss"` after Escape, and keeps `focus` of an open by the focus after a press outside', async () => {
@@ -804,6 +806,18 @@ describe('the hover', () => {
     await userEvent.hover(byId('before'));
     await closed();
     expect(log).toEqual(['openChange false trigger-hover', 'update false']);
+  });
+
+  test('a closed kept card in a card does not stop the close of its parent when the pointer leaves', async () => {
+    const { trigger } = await mountCard({
+      triggers: [{ key: 't', attrs: { delay: 0, closeDelay: 0 } }],
+      nested: { portal: { keepMounted: true } },
+    });
+    await userEvent.hover(trigger());
+    await opened();
+    expect(byTestId('nested-popup')).toHaveAttribute('hidden');
+    await userEvent.hover(byId('outside'));
+    await closed();
   });
 
   test('a nested card that closes while the pointer comes back to its parent leaves the parent open; a new hover on its link opens it again, and the pointer in it keeps both open', async () => {

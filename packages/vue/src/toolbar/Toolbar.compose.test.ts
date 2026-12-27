@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { reactive } from 'vue';
 import ToolbarCompose from '../../test/fixtures/ToolbarCompose.vue';
@@ -53,6 +53,23 @@ describe.each(['menu', 'popover', 'dialog', 'alert-dialog'] as const)('a trigger
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(focused()).toBe('trigger'));
     expect(entries).toEqual(['open true', 'open false']);
+  });
+
+  test('VUE-227: an arrow key in a popup that renders in the toolbar reaches the document and moves no focus of the toolbar', async () => {
+    const { trigger } = await mountCompose({ kind, inline: true });
+    await focusTrigger(trigger);
+    await waitForLaterMillisecond(() => userEvent.keyboard('{Enter}'));
+    await waitFor(() => expect(role(popupRole)?.contains(document.activeElement)).toBe(true));
+    expect(trigger.closest('[role=toolbar]')!.contains(role(popupRole))).toBe(true);
+    const keys: string[] = [];
+    const record = (event: KeyboardEvent) => keys.push(event.key);
+    document.addEventListener('keydown', record);
+    onTestFinished(() => document.removeEventListener('keydown', record));
+    const active = document.activeElement;
+    await userEvent.keyboard('{ArrowRight}');
+    await settle();
+    expect(document.activeElement).toBe(active);
+    expect(keys).toEqual(['ArrowRight']);
   });
 
   test('disabled: has aria-disabled and no disabled, keeps the focus, and a click, Enter and Space do not open it', async () => {

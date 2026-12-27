@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/navigation-menu/**",
     "docs/src/app/(docs)/react/components/navigation-menu/**"
@@ -24,6 +24,7 @@
     "packages/react/src/navigation-menu/popup/NavigationMenuPopup.tsx",
     "packages/react/src/navigation-menu/popup/NavigationMenuPopupCssVars.ts",
     "packages/react/src/navigation-menu/popup/NavigationMenuPopupDataAttributes.ts",
+    "packages/react/src/navigation-menu/popup/useNavigationMenuPopupSize.ts",
     "packages/react/src/navigation-menu/portal/NavigationMenuPortal.tsx",
     "packages/react/src/navigation-menu/portal/NavigationMenuPortalContext.ts",
     "packages/react/src/navigation-menu/positioner/NavigationMenuPositioner.tsx",
@@ -35,8 +36,8 @@
     "packages/react/src/navigation-menu/trigger/NavigationMenuTrigger.tsx",
     "packages/react/src/navigation-menu/trigger/NavigationMenuTriggerDataAttributes.ts",
     "packages/react/src/navigation-menu/utils/constants.ts",
-    "packages/react/src/navigation-menu/utils/isOutsideMenuEvent.ts",
     "packages/react/src/navigation-menu/utils/setSharedFixedSize.ts",
+    "packages/react/src/navigation-menu/utils/useFocusOutClose.ts",
     "packages/react/src/navigation-menu/viewport/NavigationMenuViewport.tsx"
   ],
   "typeTests": [
@@ -121,6 +122,12 @@
             "<NavigationMenu.Content />"
           ],
           "title": "keeps content mounted inside the popup when closed if the portal is kept mounted"
+        },
+        {
+          "describe": [
+            "<NavigationMenu.Content />"
+          ],
+          "title": "does not move focus to the next trigger with arrow keys pressed inside the content"
         }
       ]
     },
@@ -241,6 +248,36 @@
             "<NavigationMenu.Popup />"
           ],
           "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "<NavigationMenu.Popup />",
+            "size transitions"
+          ],
+          "title": "transitions from the previous panel size when switching items by hover",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<NavigationMenu.Popup />",
+            "size transitions"
+          ],
+          "title": "transitions from the previous panel size when the controlled value switches",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<NavigationMenu.Popup />",
+            "size transitions"
+          ],
+          "title": "does not start from the closed panel size when reopening a kept-mounted popup",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
         }
       ]
     },
@@ -689,6 +726,13 @@
         {
           "describe": [
             "<NavigationMenu.Root />",
+            "inside another popup"
+          ],
+          "title": "renders a navigation landmark with working links inside $name"
+        },
+        {
+          "describe": [
+            "<NavigationMenu.Root />",
             "nested popups"
           ],
           "title": "keeps a hover-open menu open when pointerdown happens on a nested dialog trigger"
@@ -712,7 +756,7 @@
             "<NavigationMenu.Root />",
             "nested menus"
           ],
-          "title": "opens nested menu on hover and stays open when hovering over nested popup"
+          "title": "renders a nested menu as a div and keeps it open on hover"
         },
         {
           "describe": [

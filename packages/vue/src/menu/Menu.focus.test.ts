@@ -2,8 +2,10 @@ import { describe, expect, onTestFinished, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import { Menu } from '@vase-ui/vue/menu';
+import MenuAcrossPopovers from '../../test/fixtures/MenuAcrossPopovers.vue';
 import MenuItemOpensDialog from '../../test/fixtures/MenuItemOpensDialog.vue';
 import MenuParts from '../../test/fixtures/MenuParts.vue';
+import MenuRows from '../../test/fixtures/MenuRows.vue';
 import type { MenuEntry } from '../../test/fixtures/menuEntries';
 import { inSubmenu, input, mountTree, opened as openedPopup } from '../../test/menuFilter';
 import { pressWithScreenReader } from '../../test/pointer';
@@ -143,6 +145,38 @@ describe('the focus at the close', () => {
     await waitFor(() => expect(active()).toBe(item('s1')));
     unmount();
     await waitFor(() => expect(active()).toBe(outside));
+  });
+
+  test('a press on an item that removes the trigger with its menu gives the focus to nothing, not to the element that had it before the press', async () => {
+    mount(MenuRows);
+    await nextTick();
+    byTestId('before')!.focus();
+    await userEvent.click(byTestId('trigger-one')!);
+    await waitFor(() => expect(item('delete')).not.toBe(null));
+    await userEvent.click(item('delete'));
+    await waitFor(() => expect(byTestId('trigger-one')).toBe(null));
+    await frame();
+    expect(active()).toBe(document.body);
+  });
+
+  test('Enter on an item of a submenu closes the menu after its handle moved it to a trigger in another popover', async () => {
+    const handle = Menu.createHandle();
+    mount(MenuAcrossPopovers, { handle });
+    await waitFor(() => expect(document.getElementById('two')).not.toBe(null));
+    for (const id of ['one', 'two']) {
+      handle.open(id);
+      await waitFor(() =>
+        expect(document.getElementById(id)).toHaveAttribute('aria-expanded', 'true'),
+      );
+    }
+    item('sub').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(active()).toBe(item('nested')));
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(popup()).toBe(null));
+    await waitFor(() => expect(active()?.id).toBe('two'));
+    expect(byTestId('popover-one')).not.toBe(null);
+    expect(byTestId('popover-two')).not.toBe(null);
   });
 
   /** Opens the menu with a key, and a submenu with the next key for each item of `path`. */

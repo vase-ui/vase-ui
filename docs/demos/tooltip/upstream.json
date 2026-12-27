@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstream": "docs/src/app/(docs)/react/components/tooltip/demos",
   "files": {
     "detached-triggers-controlled/css-modules/index.tsx": "470b4437165617690a5406684bcd5cb6fbb730970a4bc859a1d5f939299b0b18",

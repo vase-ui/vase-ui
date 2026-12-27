@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/context-menu/**",
     "docs/src/app/(docs)/react/components/context-menu/**"
@@ -89,12 +89,38 @@
         {
           "describe": [
             "<ContextMenu.Root />",
+            "horizontal arrow keys ($direction)"
+          ],
+          "title": "`stays open when pressing ${closeKey} on a top-level item`"
+        },
+        {
+          "describe": [
+            "<ContextMenu.Root />",
+            "horizontal arrow keys ($direction)"
+          ],
+          "title": "`closes only the submenu when pressing ${closeKey} inside it`"
+        },
+        {
+          "describe": [
+            "<ContextMenu.Root />",
             "prop: collisionAvoidance"
           ],
           "title": "flips to the opposite side when side: flip is set and there is no space",
           "conditions": [
             "skipIf(isJSDOM)"
           ]
+        },
+        {
+          "describe": [
+            "<ContextMenu.Root />"
+          ],
+          "suite": "popupConformanceTests"
+        },
+        {
+          "describe": [
+            "<ContextMenu.Root />"
+          ],
+          "suite": "popupDismissConformanceTests"
         }
       ]
     },
@@ -160,6 +186,13 @@
             "<ContextMenu.Trigger />"
           ],
           "title": "aborts the pending document mouseup listener when the trigger unmounts"
+        },
+        {
+          "describe": [
+            "<ContextMenu.Trigger />",
+            "a menu inside it"
+          ],
+          "title": "opens on ArrowDown on its trigger"
         },
         {
           "describe": [
@@ -689,6 +722,10 @@
               "type": "'start' | 'center' | 'end'"
             },
             {
+              "name": "data-nested",
+              "type": null
+            },
+            {
               "name": "data-side",
               "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start'"
             }
@@ -814,6 +851,10 @@
             {
               "name": "data-instant",
               "type": "'click' | 'dismiss' | 'group' | 'trigger-change'"
+            },
+            {
+              "name": "data-nested",
+              "type": null
             },
             {
               "name": "data-side",
@@ -1336,19 +1377,19 @@
             {
               "name": "defaultValue",
               "required": false,
-              "type": "any",
+              "type": "Value",
               "default": null
             },
             {
               "name": "value",
               "required": false,
-              "type": "any",
+              "type": "Value",
               "default": null
             },
             {
               "name": "onValueChange",
               "required": false,
-              "type": "((value: any, eventDetails: ContextMenu.RadioGroup.ChangeEventDetails) => void)",
+              "type": "((value: Value, eventDetails: ContextMenu.RadioGroup.ChangeEventDetails) => void)",
               "default": null
             },
             {
@@ -1417,7 +1458,12 @@
             "name": "ContextMenuRadioGroupChangeEventDetails",
             "code": "type ContextMenuRadioGroupChangeEventDetails = ({\n    reason: 'trigger-hover';\n    event: MouseEvent;\n} | {\n    reason: 'trigger-focus';\n    event: FocusEvent;\n} | {\n    reason: 'trigger-press';\n    event: MouseEvent | PointerEvent | TouchEvent | KeyboardEvent;\n} | {\n    reason: 'outside-press';\n    event: MouseEvent | PointerEvent | TouchEvent;\n} | {\n    reason: 'focus-out';\n    event: FocusEvent | KeyboardEvent;\n} | {\n    reason: 'list-navigation';\n    event: KeyboardEvent;\n} | {\n    reason: 'escape-key';\n    event: KeyboardEvent;\n} | {\n    reason: 'item-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'close-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'sibling-open';\n    event: Event;\n} | {\n    reason: 'cancel-open';\n    event: MouseEvent;\n} | {\n    reason: 'imperative-action';\n    event: Event;\n} | {\n    reason: 'none';\n    event: Event;\n}) & {\n    cancel: () => void;\n    allowPropagation: () => void;\n    isCanceled: boolean;\n    isPropagationAllowed: boolean;\n    trigger: Element | undefined;\n    preventUnmountOnClose: () => void;\n};"
           },
-          "dataAttributes": [],
+          "dataAttributes": [
+            {
+              "name": "data-disabled",
+              "type": null
+            }
+          ],
           "cssVariables": []
         },
         {
@@ -1588,6 +1634,10 @@
             },
             {
               "name": "data-unchecked",
+              "type": null
+            },
+            {
+              "name": "data-highlighted",
               "type": null
             },
             {
@@ -1809,6 +1859,10 @@
               "type": null
             },
             {
+              "name": "data-highlighted",
+              "type": null
+            },
+            {
               "name": "data-disabled",
               "type": null
             },
@@ -1956,7 +2010,7 @@
         },
         {
           "name": "ContextMenuCheckboxItemIndicatorDataAttributes",
-          "code": "declare namespace ContextMenuCheckboxItemIndicatorDataAttributes {\n    const checked: 'data-checked';\n    const unchecked: 'data-unchecked';\n    const disabled: 'data-disabled';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
+          "code": "declare namespace ContextMenuCheckboxItemIndicatorDataAttributes {\n    const checked: 'data-checked';\n    const unchecked: 'data-unchecked';\n    const highlighted: 'data-highlighted';\n    const disabled: 'data-disabled';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
           "constants": [
             {
               "name": "checked",
@@ -1965,6 +2019,10 @@
             {
               "name": "unchecked",
               "value": "data-unchecked"
+            },
+            {
+              "name": "highlighted",
+              "value": "data-highlighted"
             },
             {
               "name": "disabled",
@@ -2006,7 +2064,7 @@
         },
         {
           "name": "ContextMenuPopupDataAttributes",
-          "code": "declare namespace ContextMenuPopupDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const side: 'data-side';\n    const align: 'data-align';\n    const instant: 'data-instant';\n}",
+          "code": "declare namespace ContextMenuPopupDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const nested: 'data-nested';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const side: 'data-side';\n    const align: 'data-align';\n    const instant: 'data-instant';\n}",
           "constants": [
             {
               "name": "open",
@@ -2015,6 +2073,10 @@
             {
               "name": "closed",
               "value": "data-closed"
+            },
+            {
+              "name": "nested",
+              "value": "data-nested"
             },
             {
               "name": "startingStyle",
@@ -2074,7 +2136,7 @@
         },
         {
           "name": "ContextMenuPositionerDataAttributes",
-          "code": "declare namespace ContextMenuPositionerDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n}",
+          "code": "declare namespace ContextMenuPositionerDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const nested: 'data-nested';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n}",
           "constants": [
             {
               "name": "open",
@@ -2083,6 +2145,10 @@
             {
               "name": "closed",
               "value": "data-closed"
+            },
+            {
+              "name": "nested",
+              "value": "data-nested"
             },
             {
               "name": "anchorHidden",
@@ -2095,6 +2161,16 @@
             {
               "name": "align",
               "value": "data-align"
+            }
+          ]
+        },
+        {
+          "name": "ContextMenuRadioGroupDataAttributes",
+          "code": "declare namespace ContextMenuRadioGroupDataAttributes {\n    const disabled: 'data-disabled';\n}",
+          "constants": [
+            {
+              "name": "disabled",
+              "value": "data-disabled"
             }
           ]
         },
@@ -2122,7 +2198,7 @@
         },
         {
           "name": "ContextMenuRadioItemIndicatorDataAttributes",
-          "code": "declare namespace ContextMenuRadioItemIndicatorDataAttributes {\n    const checked: 'data-checked';\n    const unchecked: 'data-unchecked';\n    const disabled: 'data-disabled';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
+          "code": "declare namespace ContextMenuRadioItemIndicatorDataAttributes {\n    const checked: 'data-checked';\n    const unchecked: 'data-unchecked';\n    const highlighted: 'data-highlighted';\n    const disabled: 'data-disabled';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
           "constants": [
             {
               "name": "checked",
@@ -2131,6 +2207,10 @@
             {
               "name": "unchecked",
               "value": "data-unchecked"
+            },
+            {
+              "name": "highlighted",
+              "value": "data-highlighted"
             },
             {
               "name": "disabled",

@@ -91,6 +91,21 @@ describe.for([
     expect(popupOf('file')).toBe(null);
   });
 
+  test('a press whose open a listener cancels opens nothing and keeps the tab stop; the next press opens the menu', async () => {
+    let cancels = true;
+    const onOpenChange = vi.fn((_open: boolean, details: MenuRootChangeEventDetails) => {
+      if (cancels) details.cancel();
+    });
+    await mountForm({ root: { onOpenChange }, roots: { file: { onOpenChange } } });
+    await userEvent.click(element('file'));
+    expect(onOpenChange).toHaveBeenCalled();
+    expect(popupOf('file')).toBe(null);
+    expect(element('file')).toHaveAttribute('tabindex', '0');
+    cancels = false;
+    await userEvent.click(element('file'));
+    await waitFor(() => expect(popupOf('file')).not.toBe(null));
+  });
+
   test('Space opens a menu, and Escape closes it and gives the focus back to its trigger', async () => {
     await mountForm();
     element('file').focus();
@@ -381,6 +396,16 @@ describe('the bar', () => {
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(active()).toBe(element('file-1')));
     expect(byTestId('state')).toHaveTextContent('true horizontal false');
+    expect(popupOf('file')).toHaveAttribute('data-instant', 'group');
+  });
+
+  test('a menu that mounted open is the open menu of the bar: a hover on another trigger closes it and opens the other menu', async () => {
+    await mountBar({ bar: { modal: false }, roots: { file: { defaultOpen: true } } });
+    await waitFor(() => expect(popupOf('file')).not.toBe(null));
+    expect(byTestId('state')).toHaveTextContent('true horizontal false');
+    await userEvent.hover(element('edit'));
+    await waitFor(() => expect(popupOf('edit')).not.toBe(null));
+    await waitFor(() => expect(popupOf('file')).toBe(null));
   });
 
   test('a vertical bar opens a menu with the arrow key across it', async () => {

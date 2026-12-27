@@ -1,5 +1,5 @@
 {
-  "commit": "315eba7a3d8a0a53d47fe7b902cb75daa21f6814",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/utils/popups/interactions/**",
     "packages/react/test/floating-ui-tests/Button.module.css",
@@ -10,16 +10,16 @@
     "packages/react/test/floating-ui-tests/EmojiPicker.tsx",
     "packages/react/test/floating-ui-tests/Grid.module.css",
     "packages/react/test/floating-ui-tests/Grid.tsx",
-    "packages/react/test/floating-ui-tests/gridNavigationWithColumns.ts",
     "packages/react/test/floating-ui-tests/ListboxFocus.tsx",
     "packages/react/test/floating-ui-tests/Menu.module.css",
     "packages/react/test/floating-ui-tests/Menu.tsx",
     "packages/react/test/floating-ui-tests/MenuOrientation.module.css",
     "packages/react/test/floating-ui-tests/MenuOrientation.tsx",
-    "packages/react/test/floating-ui-tests/Popover.module.css",
-    "packages/react/test/floating-ui-tests/Popover.tsx",
+    "packages/react/test/floating-ui-tests/gridNavigationWithColumns.ts",
     "packages/react/test/floating-ui-tests/renderGridRows.tsx",
+    "packages/react/test/floating-ui-tests/useFixtureTree.ts",
     "packages/react/test/floating-ui-tests/useFloating.ts",
+    "packages/react/test/popupDismissConformanceTests.tsx",
     "packages/react/test/useTestInteractions.test.tsx",
     "packages/react/test/useTestInteractions.ts"
   ],
@@ -36,6 +36,7 @@
     "packages/react/src/utils/popups/interactions/useHoverTriggerInteraction.ts",
     "packages/react/src/utils/popups/interactions/useListNavigation.ts",
     "packages/react/src/utils/popups/interactions/useOpenInteractionType.ts",
+    "packages/react/src/utils/popups/interactions/usePopupTypeahead.ts",
     "packages/react/src/utils/popups/interactions/useTypeahead.ts",
     "packages/react/test/floating-ui-tests/Button.module.css",
     "packages/react/test/floating-ui-tests/Button.tsx",
@@ -50,11 +51,11 @@
     "packages/react/test/floating-ui-tests/Menu.tsx",
     "packages/react/test/floating-ui-tests/MenuOrientation.module.css",
     "packages/react/test/floating-ui-tests/MenuOrientation.tsx",
-    "packages/react/test/floating-ui-tests/Popover.module.css",
-    "packages/react/test/floating-ui-tests/Popover.tsx",
     "packages/react/test/floating-ui-tests/gridNavigationWithColumns.ts",
     "packages/react/test/floating-ui-tests/renderGridRows.tsx",
+    "packages/react/test/floating-ui-tests/useFixtureTree.ts",
     "packages/react/test/floating-ui-tests/useFloating.ts",
+    "packages/react/test/popupDismissConformanceTests.tsx",
     "packages/react/test/useTestInteractions.ts"
   ],
   "typeTests": [],
@@ -91,6 +92,12 @@
             "safePolygon"
           ],
           "title": "closes when moving away from corridor on %s placement"
+        },
+        {
+          "describe": [
+            "safePolygon"
+          ],
+          "title": "stays open inside the diagonal polygon and closes just outside it on $name placement"
         },
         {
           "describe": [
@@ -218,10 +225,6 @@
       "rows": [
         {
           "describe": [],
-          "title": "updates position from trigger props"
-        },
-        {
-          "describe": [],
           "title": "uses trigger element when dom reference is missing"
         },
         {
@@ -263,733 +266,6 @@
       ]
     },
     {
-      "file": "packages/react/src/utils/popups/interactions/useDismiss.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "registers outside press touch listeners as passive",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "dismisses with escape key",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "calls preventDefault on escape key dismiss",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "does not call preventDefault on escape key if close is canceled",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "does not dismiss with escape key if IME is active",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "does not dismiss with escape key while a composition spans a reopen",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "does not dismiss with the escape key that ends a composition spanning a reopen",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "dismisses with escape key after closing during IME composition",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "does not dismiss a reopened popup when an old touch moves %s pixels and ends",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "dismisses with outside pointer press",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "clears the inside marker when the interaction owner unmounts (strict: %s)",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "dismisses with reference press",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "dismisses with native click",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "outsidePress function guard",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "outsidePress ignored for third party elements",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "dismisses when clicking outside a shared shadow root",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "dismisses when clicking outside a shared shadow root while focus is managed",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "default options"
-          ],
-          "title": "outsidePress not ignored for nested floating elements",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "options set to false"
-          ],
-          "title": "does not dismiss with escape key",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "options set to false"
-          ],
-          "title": "does not dismiss with outside press",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "options set to false"
-          ],
-          "title": "does not dismiss with reference pointer down",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "options set to false"
-          ],
-          "title": "does not dismiss when clicking portaled children",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "options set to false"
-          ],
-          "title": "outsidePress function guard",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "normalizeProp"
-          ],
-          "title": "undefined",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "normalizeProp"
-          ],
-          "title": "when false",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "normalizeProp"
-          ],
-          "title": "{}",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "normalizeProp"
-          ],
-          "title": "{ escapeKey: false }",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "normalizeProp"
-          ],
-          "title": "{ outsidePress: false }",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "prop: bubbles.outsidePress"
-          ],
-          "title": "when true",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "prop: bubbles.outsidePress"
-          ],
-          "title": "when false",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "prop: bubbles.outsidePress"
-          ],
-          "title": "mixed",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "prop: bubbles.escapeKey"
-          ],
-          "title": "without FloatingTree",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "prop: bubbles.escapeKey"
-          ],
-          "title": "when true",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "prop: bubbles.escapeKey"
-          ],
-          "title": "when false",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "prop: bubbles.escapeKey"
-          ],
-          "title": "mixed",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "prop: bubbles.escapeKey",
-            "when Escape reaches the document"
-          ],
-          "title": "closes only the most recently opened layer",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "prop: bubbles.escapeKey",
-            "when Escape reaches the document"
-          ],
-          "title": "closes the layers below when the layers above bubble",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: bubbles",
-            "prop: bubbles.escapeKey",
-            "when Escape reaches the document"
-          ],
-          "title": "handles the Escape again once the layer above closed",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: capture",
-            "normalizeProp"
-          ],
-          "title": "undefined",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: capture",
-            "normalizeProp"
-          ],
-          "title": "{}",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: capture",
-            "normalizeProp"
-          ],
-          "title": "when true",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: capture",
-            "normalizeProp"
-          ],
-          "title": "when false",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: capture",
-            "normalizeProp"
-          ],
-          "title": "{ escapeKey: true }",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: capture",
-            "normalizeProp"
-          ],
-          "title": "{ outsidePress: false }",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: capture",
-            "prop: capture.outsidePress"
-          ],
-          "title": "when true",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "prop: capture",
-            "prop: capture.escapeKey"
-          ],
-          "title": "when false",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "dragging outside the floating element does not close",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "dragging inside the floating element does not close",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "dragging outside the floating element then clicking outside closes",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "dragging outside the floating element then clicking outside closes with mouse clicks",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "an outside click stopped before its target does not close on a later click inside",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "mouse click whose press started before open does not close",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "compatibility events whose pointerdown opened the floating element do not count as a new press",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "keyboard-generated outside click without a prior press closes",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "press-less outside click reporting a pointer type closes",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "press seen in a previous open session does not leak into a reopen",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "press seen before a same-batch close and reopen does not leak into the new session",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "press survives a redundant open dispatch while already open",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "press survives listener re-attachment while open",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "pointerdown-only press while open allows the outside click to close",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "non-primary-button press does not count as an outside press",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "cancelled press does not count as an outside press",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "inside click then programmatic outside click closes",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "inside click after drag does not cause immediate close on first outside click",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "drag ending on outsidePress-ignored target does not consume next outside click",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "press start prevented inside does not require double outside click",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "press start prevented inside suppresses only immediate outside click",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss",
-            "outsidePressEvent: intentional"
-          ],
-          "title": "pointercancel after prevented press start suppresses immediate outside click",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "useDismiss"
-          ],
-          "title": "nested floating elements with different portal containers",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "press ownership across independent non-modal layers",
-            "$name layer"
-          ],
-          "title": "$name respects opening order"
-        }
-      ]
-    },
-    {
       "file": "packages/react/src/utils/popups/interactions/useFocus.test.tsx",
       "rows": [
         {
@@ -1020,6 +296,33 @@
             "useHoverPopupInteraction"
           ],
           "title": "keeps the popup open when the floating element is entered before closeDelay elapses",
+          "conditions": [
+            "skipIf(!isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "useHoverPopupInteraction"
+          ],
+          "title": "keeps the popup open when the pointer leaves it for the floating element of a $childState descendant",
+          "conditions": [
+            "skipIf(!isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "useHoverPopupInteraction"
+          ],
+          "title": "uses the node it renders in for a popup without its own node, and $name on leave",
+          "conditions": [
+            "skipIf(!isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "useHoverPopupInteraction"
+          ],
+          "title": "closes on leave after pressing $name inside an interactive ancestor with aria-haspopup",
           "conditions": [
             "skipIf(!isJSDOM)"
           ]
@@ -1633,85 +936,434 @@
       ]
     },
     {
-      "file": "packages/react/src/utils/popups/interactions/useTypeahead.test.tsx",
+      "file": "packages/react/src/utils/popups/interactions/usePopupTypeahead.test.tsx",
       "rows": [
         {
           "describe": [
-            "useTypeahead"
+            "usePopupTypeahead"
           ],
           "title": "passes the matching keydown event to onMatch"
         },
         {
           "describe": [
-            "useTypeahead"
+            "usePopupTypeahead"
           ],
-          "title": "rapidly focuses list items when they start with the same letter"
+          "title": "cycles through matching items and wraps when a letter is repeated"
         },
         {
           "describe": [
-            "useTypeahead"
+            "usePopupTypeahead"
           ],
-          "title": "bails out of rapid focus of first letter if the list contains a string that starts with two of the same letter"
+          "title": "matches a double-letter prefix when the same letter is typed twice"
         },
         {
           "describe": [
-            "useTypeahead"
+            "usePopupTypeahead"
           ],
           "title": "starts from the current activeIndex and correctly loops (strict: %s)"
         },
         {
           "describe": [
-            "useTypeahead"
+            "usePopupTypeahead"
           ],
-          "title": "capslock characters continue to match"
+          "title": "matches a lowercase label when Caps Lock produces an uppercase key"
         },
         {
           "describe": [
-            "useTypeahead"
+            "usePopupTypeahead"
           ],
           "title": "does not depend on locale-sensitive lowercasing"
         },
         {
           "describe": [
-            "useTypeahead"
+            "usePopupTypeahead"
           ],
           "title": "matches when focus is within reference"
         },
         {
           "describe": [
-            "useTypeahead"
+            "usePopupTypeahead"
           ],
           "title": "matches when focus is within floating"
         },
         {
           "describe": [
-            "useTypeahead"
+            "usePopupTypeahead"
           ],
           "title": "onTyping is called with typing activity"
         },
         {
           "describe": [
-            "useTypeahead"
+            "usePopupTypeahead"
           ],
           "title": "onTyping is called when the popup closes without moving focus"
         },
         {
           "describe": [
-            "useTypeahead"
+            "usePopupTypeahead"
           ],
           "title": "skips hidden items when matching with elementsRef"
         },
         {
           "describe": [
-            "useTypeahead"
+            "usePopupTypeahead"
           ],
           "title": "does not let hidden double-letter items block rapid cycling with elementsRef"
         },
         {
           "describe": [
-            "useTypeahead"
+            "usePopupTypeahead"
           ],
           "title": "skips visibility:hidden items when matching with elementsRef"
+        }
+      ]
+    },
+    {
+      "file": "packages/react/src/utils/popups/interactions/useTypeahead.test.tsx",
+      "rows": [
+        {
+          "describe": [
+            "useTypeahead",
+            "prop: stopTypingKeys"
+          ],
+          "title": "$name a typed key from reaching other handlers: $stopTypingKeys"
+        },
+        {
+          "describe": [
+            "useTypeahead",
+            "prop: getLabel"
+          ],
+          "title": "stops reading labels at the first match"
+        },
+        {
+          "describe": [
+            "useTypeahead"
+          ],
+          "title": "adds keys typed in quick succession to one search"
+        },
+        {
+          "describe": [
+            "useTypeahead"
+          ],
+          "title": "$name starts a new search with the next key"
+        },
+        {
+          "describe": [
+            "useTypeahead",
+            "endSession"
+          ],
+          "title": "reports that typing stopped"
+        }
+      ]
+    },
+    {
+      "file": "packages/react/test/popupDismissConformanceTests.tsx",
+      "rows": [
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "Escape key"
+          ],
+          "title": "prevents the default action of the Escape key that closes it"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "Escape key"
+          ],
+          "title": "passes the Escape keydown to onOpenChange"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "Escape key"
+          ],
+          "title": "keeps the default action of an Escape key whose close is canceled"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance"
+          ],
+          "title": "closes only the later of two instances opened in $order on Escape, and the earlier on the next",
+          "conditions": [
+            "skipIf(!opensAlongsideOtherInstances)"
+          ]
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "IME composition"
+          ],
+          "title": "dismisses after a composition is dropped without compositionend"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "IME composition"
+          ],
+          "title": "dismisses on an Escape after the composition ends"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "IME composition"
+          ],
+          "title": "preserves the popup for an IME Escape identified by $name"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "IME composition"
+          ],
+          "title": "$name"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "stays open on an outside click"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "closes on an outside click"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "stays open on a click inside the popup"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "closes on an outside press that a listener on its target stops"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "stays open on a click inside after an outside click is stopped before its target",
+          "conditions": [
+            "skipIf(mouse !== 'intentional')"
+          ]
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "$name on a press on $on of a scrolling outside element",
+          "conditions": [
+            "skipIf(getCustomOutsideTarget !== undefined)"
+          ]
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "closes on a press on $name when rendered in a shadow root",
+          "conditions": [
+            "skipIf(getCustomOutsideTarget !== undefined)"
+          ]
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "registers its document touch listeners as passive"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "does not cancel the default action of an outside touchmove"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "stays open on a click on an element added to the page while open",
+          "conditions": [
+            "skipIf(!ignoresElementsAddedWhileOpen)"
+          ]
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "$name on a press inside the $pressed of two instances opened in $order",
+          "conditions": [
+            "skipIf(!opensAlongsideOtherInstances || !stacksWithOtherInstances)"
+          ]
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press",
+            "touch ownership in a shared portal container"
+          ],
+          "title": "$name on a $phase inside the $pressed of two instances opened in $order",
+          "conditions": [
+            "skipIf(!opensAlongsideOtherInstances || !stacksWithOtherInstances || touch !== 'sloppy')"
+          ]
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "closes on the outside $pointerType press, before its click"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "closes on the click of an outside $pointerType press, not on the press"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "stays open when a press starts inside and is released outside"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "stays open when a press starts outside and is released inside"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "ignores only the first outside click after a press is dragged out"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "closes on an outside click after a right-click inside the popup"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "stays open on the rest of the press that opened it"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "closes on $name outside click without a press"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "closes on an outside click whose press had only a pointerdown"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press",
+            "after a press inside whose default is prevented"
+          ],
+          "title": "ignores only an outside click right after the press is $name outside"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press",
+            "after a press inside whose default is prevented"
+          ],
+          "title": "closes on the next outside click when no click follows the release"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "stays open on an outside click after $name while open"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "closes on the click after an outside tap, not on its touch or compatibility mouse events"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "stays open when an outside touch $name, then dismisses on a fresh tap"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "closes as soon as an outside touch moves more than 10px"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "$name when an outside touch that moved $distance px ends"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "ignores a touch that began before the popup reopened and moves $distance px",
+          "conditions": [
+            "skipIf(opensWithRightClick)"
+          ]
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "closes on the mouse event that follows an outside tap, not on its pointerdown"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "$name on a mouse event $heldFor ms into an outside touch that has not ended"
+        },
+        {
+          "describe": [
+            "Popup dismiss conformance",
+            "outside press"
+          ],
+          "title": "stays open when a touch that starts inside the popup moves away"
         }
       ]
     },

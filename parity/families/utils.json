@@ -130,7 +130,7 @@
       "upstream": "packages/react/src/utils/popups/positioning/adaptiveOriginMiddleware.test.ts",
       "kind": "replaced",
       "test": "packages/vue/src/popup/placement.test.ts",
-      "reason": "The cases read the values of the middleware. A middleware of `src/popup/placement.ts` gives a popup with a viewport its place from the edges that face the anchor. `placement.test.ts` tests that such a popup above its anchor stays at the anchor while its containing block gets higher. It has no case for the device pixels of the place."
+      "reason": "The cases read the values of the middleware. A middleware of `src/popup/placement.ts` gives a popup with a viewport its place from the edges that face the anchor. `placement.test.ts` tests that such a popup above its anchor stays at the anchor while its containing block gets higher. Its block `the device pixels of an open popup` tests the device pixels of the place. The edge that faces the anchor is on the device pixel of the anchor, and Base UI rounds the top left corner (`VUE-260`)."
     },
     {
       "upstream": "packages/react/src/utils/popups/positioning/arrow.ts",

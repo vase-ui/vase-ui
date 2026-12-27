@@ -1,6 +1,10 @@
 {
-  "upstreamPaths": ["packages/react/src/menu/**", "docs/src/app/(docs)/react/components/menu/**"],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "upstreamPaths": [
+    "packages/react/src/menu/**",
+    "docs/src/app/(docs)/react/components/menu/**",
+    "packages/react/test/filterablePopupConformanceTests.tsx"
+  ],
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/menu/arrow/MenuArrowDataAttributes.ts",
@@ -16,6 +20,11 @@
       "upstream": "packages/react/src/menu/checkbox-item-indicator/MenuCheckboxItemIndicator.tsx",
       "kind": "not-applicable",
       "reason": "The default slot of the item gives `state.checked`, so the developer writes `v-if` or `v-show` on an element of their own, with `<Transition>` for an enter and a leave. CSS alone selects `[aria-checked=\"true\"]`. The family thus has no indicator part."
+    },
+    {
+      "upstream": "packages/react/src/menu/radio-group/MenuRadioGroupDataAttributes.ts",
+      "kind": "not-applicable",
+      "reason": "The parts write the attribute and variable names that the API reference lists, and CSS selects them as text. The family has no namespace of constants."
     },
     {
       "upstream": "packages/react/src/menu/checkbox-item-indicator/MenuCheckboxItemIndicatorDataAttributes.ts",
@@ -64,6 +73,11 @@
     },
     {
       "upstream": "packages/react/src/menu/radio-item-indicator/MenuRadioItemIndicator.tsx",
+      "kind": "not-applicable",
+      "reason": "The default slot of the item gives `state.checked`, so the developer writes `v-if` or `v-show` on an element of their own, with `<Transition>` for an enter and a leave. CSS alone selects `[aria-checked=\"true\"]`. The family thus has no indicator part."
+    },
+    {
+      "upstream": "packages/react/src/menu/utils/useMenuItemIndicator.ts",
       "kind": "not-applicable",
       "reason": "The default slot of the item gives `state.checked`, so the developer writes `v-if` or `v-show` on an element of their own, with `<Transition>` for an enter and a leave. CSS alone selects `[aria-checked=\"true\"]`. The family thus has no indicator part."
     },
@@ -171,7 +185,7 @@
       "upstream": "packages/react/src/menu/filter-root/MenuFilterRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/MenuFilter.test.ts",
-      "reason": "`MenuFilter.test.ts` tests the filter: the match with `hidden`, the label, `filter` and `null`, the highlight with `autoHighlight`, the keys of the input, Enter and Space, Home and End, the query and its four reasons, the clear button, the real focus on an item, a horizontal list and a submenu that the query hides."
+      "reason": "`MenuFilter.test.ts` tests the filter: the match with `hidden`, the label, `filter` and `null`, the highlight with `autoHighlight`, the keys of the input, Enter and Space, Home and End, the query and its four reasons, the clear button, the real focus on an item, a horizontal list and a submenu that the query hides. `MenuFilter.query.test.ts` tests the query and the items while the popup leaves. `MenuFilter.highlight.test.ts` tests the highlight of `autoHighlight` and `data-highlighted` of the input at a press."
     },
     {
       "upstream": "packages/react/src/menu/filter-root/MenuFilterRoot.test.tsx",
@@ -240,12 +254,6 @@
       "reason": "`MenuFilter.test.ts` tests an item of the filter: it stays mounted with `hidden`, so its text and its state stay in the DOM, and a text that changes while it is hidden counts."
     },
     {
-      "upstream": "packages/react/src/menu/filter-root/useMenuFilterKeyDown.test.ts",
-      "kind": "replaced",
-      "test": "packages/vue/src/menu/MenuFilter.test.ts",
-      "reason": "`MenuFilter.test.ts` tests the keys of the input: the arrow keys, Enter, Space while the input is empty, Home and End while it is empty, and the keys across the list."
-    },
-    {
       "upstream": "packages/react/src/menu/filter-root/useMenuFilterSubmenuTrigger.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/MenuFilter.test.ts",
@@ -297,13 +305,13 @@
       "upstream": "packages/react/src/menu/popup/MenuPopup.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/Menu.test.ts",
-      "reason": "`Menu.test.ts` tests the popup: its role, its name, the first focus, `finalFocus`, Tab and Shift+Tab, and the focus after the focused item left the DOM."
+      "reason": "`Menu.test.ts` tests the popup: its role, its name, the first focus, `finalFocus`, Tab and Shift+Tab, `data-nested`, `data-instant` after a press, a key and an arrow key, and the focus after the focused item left the DOM."
     },
     {
       "upstream": "packages/react/src/menu/popup/MenuPopupEnterTransition.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/Menu.test.ts",
-      "reason": "`Menu.test.ts` tests a popup in a `<Transition>`: a submenu leaves before its parent popup. The parts render no transition status."
+      "reason": "`Menu.test.ts` tests a popup in a `<Transition>`: a submenu leaves before its parent popup. A submenu that is open at its mount shows with its parent and has the instant of the parent. The parts render no transition status."
     },
     {
       "upstream": "packages/react/src/menu/popup/MenuPopupTransitionState.test.tsx",
@@ -321,7 +329,7 @@
       "upstream": "packages/react/src/menu/positioner/MenuPositioner.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/Menu.test.ts",
-      "reason": "`Menu.test.ts` tests the positioner: the side and the alignment of a menu and of a submenu, and the state of its place."
+      "reason": "`Menu.test.ts` tests the positioner: the side and the alignment of a menu and of a submenu, `data-nested`, and the state of its place. A menu knows the menu around it through the root, so its positioner sends no event of a popup tree."
     },
     {
       "upstream": "packages/react/src/menu/radio-group/MenuRadioGroup.test.tsx",
@@ -345,13 +353,13 @@
       "upstream": "packages/react/src/menu/root/MenuRoot.detached-triggers.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/Menu.test.ts",
-      "reason": "`Menu.test.ts` tests the handle: a trigger outside the root, `open(id)`, `close()` and `isOpen`."
+      "reason": "`Menu.test.ts` tests the handle: a trigger outside the root, `open(id)`, `close()`, `isOpen`, and a trigger in the root of another menu. `Menu.focus.test.ts` tests a menu that goes from a trigger in one popover to a trigger in another one."
     },
     {
       "upstream": "packages/react/src/menu/root/MenuRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/Menu.test.ts",
-      "reason": "`Menu.test.ts` tests the root through the parts: the open state with its reasons, `cancel()`, the template ref, `itemHighlighted`, the press and its drag, the keys and the typeahead, the focus, the items, the submenus, the modal state, the press of the right button outside, and a menu and a popover in each other. `Menu.hover.test.ts` tests a hover on the trigger while the popup leaves. `src/popup/owner.test.ts` tests the element that owns the popup of a menu and of a submenu."
+      "reason": "`Menu.test.ts` tests the root through the parts: the open state with its reasons, `cancel()`, the template ref, `itemHighlighted`, the press and its drag, the keys and the typeahead, the focus, the items, the submenus, the modal state, the press of the right button outside, and a menu and a popover in each other. `Menu.focus.test.ts` tests the focus after the trigger left the DOM with its open menu. `Menu.hover.test.ts` tests a hover on the trigger while the popup leaves. `src/popup/owner.test.ts` tests the element that owns the popup of a menu and of a submenu."
     },
     {
       "upstream": "packages/react/src/menu/root/MenuRoot.test.tsx",
@@ -365,13 +373,28 @@
       "upstream": "packages/react/src/menu/root/MenuRoot.triggerless.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/Menu.triggerless.test.ts",
-      "reason": "`Menu.triggerless.test.ts` tests a root with no trigger part: Escape in a submenu closes the submenu only, and a menu at an outside anchor opens again with its submenu. A press or a hover on a second submenu closes the first one, and a submenu that is open at the mount opens with the menu."
+      "reason": "`Menu.triggerless.test.ts` tests a root with no trigger part: Escape in a submenu closes the submenu only, and a menu at an outside anchor opens again with its submenu. A press or a hover on a second submenu closes the first one, and so does the open of a second submenu when the first one was open at its mount."
     },
     {
       "upstream": "packages/react/src/menu/store/MenuStore.test.ts",
       "kind": "replaced",
       "test": "packages/vue/src/menu/Menu.test.ts",
       "reason": "`Menu.test.ts` tests the menu through its parts. The family has no store: a menu is a root of the popup layer with a list."
+    },
+    {
+      "upstream": "packages/react/src/menu/utils/menuTreeEvents.spec.ts",
+      "kind": "not-applicable",
+      "reason": "A menu gives its open and its close to its parent menu through the root of the parent (`src/menu/root.ts`). The stack of `src/popup/layer.ts` has one entry for each root, so the family has no events of a popup tree."
+    },
+    {
+      "upstream": "packages/react/src/menu/utils/menuTreeEvents.test.ts",
+      "kind": "not-applicable",
+      "reason": "A menu gives its open and its close to its parent menu through the root of the parent (`src/menu/root.ts`). The stack of `src/popup/layer.ts` has one entry for each root, so the family has no events of a popup tree."
+    },
+    {
+      "upstream": "packages/react/src/menu/utils/menuTreeEvents.ts",
+      "kind": "not-applicable",
+      "reason": "A menu gives its open and its close to its parent menu through the root of the parent (`src/menu/root.ts`). The stack of `src/popup/layer.ts` has one entry for each root, so the family has no events of a popup tree."
     },
     {
       "upstream": "packages/react/src/menu/submenu-trigger/MenuSubmenuTrigger.screenReaderPress.test.tsx",
@@ -383,7 +406,7 @@
       "upstream": "packages/react/src/menu/submenu-trigger/MenuSubmenuTrigger.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/Menu.test.ts",
-      "reason": "`Menu.test.ts` tests the submenu trigger: its attributes, the open at a hover and at a key, the close with the other key, Escape and `closeParentOnEsc`, a sibling that opens, a move to another item, and Tab and Shift+Tab."
+      "reason": "`Menu.test.ts` tests the submenu trigger: its attributes, the open at a hover and at a key, a pointer that rests on the trigger after a key open, the close with the other key, Escape and `closeParentOnEsc`, a sibling that opens, a move to another item, and Tab and Shift+Tab."
     },
     {
       "upstream": "packages/react/src/menu/submenu-trigger/MenuSubmenuTrigger.voiceOver.test.tsx",
@@ -398,6 +421,19 @@
       "reason": "`Menu.test.ts` tests the trigger: its element and its attributes, the open at `pointerdown`, the keys that open the menu, `data-pressed`, the instant of a key click, `openOnHover`, a disabled root and a fieldset."
     },
     {
+      "upstream": "packages/react/src/menu/trigger/MenuTrigger.test.tsx",
+      "describe": ["<Menu.Trigger />"],
+      "title": "does not move toolbar focus with arrow keys pressed inside the menu but lets other keys through when $name",
+      "kind": "replaced",
+      "test": "packages/vue/src/toolbar/Toolbar.compose.test.ts",
+      "reason": "An arrow key in a menu in the toolbar moves no focus of the toolbar, and it reaches the listeners around the menu (`VUE-227`)."
+    },
+    {
+      "upstream": "packages/react/src/menu/trigger/MenuTrigger.react17.test.tsx",
+      "kind": "not-applicable",
+      "reason": "The cases are for React 17, which has no `useId`. Each part takes `useId` of Vue."
+    },
+    {
       "upstream": "packages/react/src/menu/viewport/MenuViewport.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/Menu.test.ts",
@@ -408,6 +444,12 @@
       "kind": "replaced",
       "test": "packages/vue/src/menu/Menu.spec.ts",
       "reason": "`Menu.spec.ts` tests the props of a link item."
+    },
+    {
+      "upstream": "packages/react/src/menu/radio-group/MenuRadioGroup.spec.tsx",
+      "kind": "replaced",
+      "test": "packages/vue/src/menu/Menu.spec.ts",
+      "reason": "`Menu.spec.ts` tests the type of the value of a radio group."
     },
     {
       "upstream": "packages/react/src/menu/positioner/MenuPositioner.spec.tsx",
@@ -601,6 +643,12 @@
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/menu/types.md",
+      "entry": "MenuRadioGroupDataAttributes",
+      "kind": "not-applicable",
+      "reason": "The parts write the attribute and variable names that the API reference lists, and CSS selects them as text. The family has no namespace of constants."
+    },
+    {
+      "upstream": "docs/src/app/(docs)/react/components/menu/types.md",
       "entry": "MenuRadioItemDataAttributes",
       "kind": "not-applicable",
       "reason": "The parts write the attribute and variable names that the API reference lists, and CSS selects them as text. The family has no namespace of constants."
@@ -640,6 +688,11 @@
       "entry": "MenuViewportDataAttributes",
       "kind": "not-applicable",
       "reason": "The parts write the attribute and variable names that the API reference lists, and CSS selects them as text. The family has no namespace of constants."
+    },
+    {
+      "upstream": "packages/react/test/filterablePopupConformanceTests.tsx",
+      "kind": "not-applicable",
+      "reason": "The file is a suite that the filters of Menu and Select share. `MenuFilter.test.ts` tests Space and Enter in the input, the names, and a form around the menu. `MenuFilter.highlight.test.ts` tests the highlight after an open by a key and by the parent. `MenuFilter.parts.test.ts` tests a press on the list, a list that has the focus, a key on the trigger of an open menu, and a press of a screen reader. `MenuFilter.query.test.ts` tests a key and the query while the popup leaves."
     }
   ],
   "surfaceAdditions": [
@@ -737,7 +790,64 @@
       "reason": "Base UI documents the return type as `MenuFilter`. The function returns `Filter`, and `MenuFilter` is that type under another name."
     }
   ],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "7191b19147be24d2ad567acf92b30fa0babfa730",
+      "reason": "The filter of `Select` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "sha": "5956d0ecdd3dc16539637d0d0c56d3eadd594164",
+      "reason": "It moves the npm dependencies of Base UI."
+    },
+    {
+      "sha": "92d35f8ddacc4ba09f57dcafaa96899f6429baca",
+      "reason": "The stack of `popup/layer.ts` has one entry for each root. Vue has no popup tree in a context."
+    },
+    {
+      "sha": "47af3741b7893ce16ec7035a7ed4f755d618d39c",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "cec282cbd2a515d671dc398b054b6c4ce1296a63",
+      "reason": "A DOM event goes up the DOM tree one time. Vue has no second event tree."
+    },
+    {
+      "sha": "f34af0f420052dc95c2836b5b3f7c8aab17bad6e",
+      "reason": "It is for React 17, which has no `useId`. A trigger takes `useId` of Vue."
+    },
+    {
+      "sha": "9999b74fe865e6479c8bbaf480e65217a6c37227",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "8b8989e3f73faff52e90f54523c844cc73e7a098",
+      "reason": "The `disabled` state of a trigger is a computed value of its root, so the two change in one update."
+    },
+    {
+      "sha": "ca7a6c6b605b24269cf8743770933d54eaf1774a",
+      "reason": "It is for the Strict Mode of React, which mounts each component two times. Vue has no such mode."
+    },
+    {
+      "sha": "03fb4c0c2bacd0c847a39a1c3b563333801ee6fe",
+      "reason": "It moves tests of Base UI into shared suites. Each popup family tests the same behavior in its own test file."
+    },
+    {
+      "sha": "a56f1c592997d833106d1e32fcbe95d444ad88ca",
+      "reason": "It moves the code of a menubar out of the menu trigger, so that a bundle with no menubar is smaller. The behavior stays."
+    },
+    {
+      "sha": "e6db2cbad96cc7ddc6ea0ee06b91a84e7fafcfad",
+      "reason": "It changes only tests of Base UI."
+    },
+    {
+      "sha": "7e8f36dde5715304f1d8a7c93f4c4e4faf9f1a86",
+      "reason": "It is for React Server Components, which Vue does not have."
+    },
+    {
+      "sha": "67e690bb2fab54434794f66cbbe88258de581b81",
+      "reason": "`Listbox` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/menu/arrow/MenuArrow.tsx",
@@ -863,13 +973,6 @@
       "relation": "merged-into",
       "destination": "packages/vue/src/menu/filter.ts",
       "behavior": "The keys of the input.",
-      "witness": "packages/vue/src/menu/MenuFilter.test.ts"
-    },
-    {
-      "upstream": "packages/react/src/menu/filter-root/useMenuFilterPopup.ts",
-      "relation": "merged-into",
-      "destination": "packages/vue/src/menu/filter.ts",
-      "behavior": "A key on an item or on the list goes to the input.",
       "witness": "packages/vue/src/menu/MenuFilter.test.ts"
     },
     {
@@ -1090,13 +1193,6 @@
       "witness": "packages/vue/src/menu/Menu.test.ts"
     },
     {
-      "upstream": "packages/react/src/menu/trigger/useMixedToggleClickHandler.ts",
-      "relation": "merged-into",
-      "destination": "packages/vue/src/popup/trigger.ts",
-      "behavior": "A mouse press acts at `pointerdown`, and its click does nothing.",
-      "witness": "packages/vue/src/menu/Menu.test.ts"
-    },
-    {
       "upstream": "packages/react/src/menu/utils/findRootOwnerId.ts",
       "relation": "merged-into",
       "destination": "packages/vue/src/menu/root.ts",
@@ -1104,24 +1200,10 @@
       "witness": "packages/vue/src/menu/Menu.test.ts"
     },
     {
-      "upstream": "packages/react/src/menu/utils/isKeyboardOpen.ts",
-      "relation": "merged-into",
-      "destination": "packages/vue/src/menu/root.ts",
-      "behavior": "A key open highlights the first or the last item.",
-      "witness": "packages/vue/src/menu/Menu.test.ts"
-    },
-    {
       "upstream": "packages/react/src/menu/utils/stateAttributesMapping.ts",
       "relation": "merged-into",
       "destination": "packages/vue/src/menu/MenuItem.vue",
       "behavior": "The attributes of the state of the items.",
-      "witness": "packages/vue/src/menu/Menu.test.ts"
-    },
-    {
-      "upstream": "packages/react/src/menu/utils/types.ts",
-      "relation": "merged-into",
-      "destination": "packages/vue/src/menu/types.ts",
-      "behavior": "The types of the menu.",
       "witness": "packages/vue/src/menu/Menu.test.ts"
     },
     {

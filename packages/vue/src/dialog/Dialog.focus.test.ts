@@ -203,6 +203,34 @@ describe.each([
     expect(calls).toEqual(['mouse', 'keyboard']);
   });
 
+  test('a `finalFocus` function runs while the template refs of the popup are set', async () => {
+    const { exposed } = mount(DialogParts, {
+      root: { modal, defaultOpen: true },
+      popup: { finalFocus: () => (exposed.popup ? document.getElementById('after') : false) },
+    });
+    await opened();
+    await waitFor(() => expect(byTestId('field')).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    await waitFor(() => expect(document.getElementById('after')).toHaveFocus());
+  });
+
+  test('a close by the parent after a close by a key gives `finalFocus` no type', async () => {
+    const calls: string[] = [];
+    const root = reactive<Props>({ modal, open: true });
+    root['onUpdate:open'] = (open: boolean) => (root.open = open);
+    mount(DialogParts, { root, popup: { finalFocus: (type: string) => void calls.push(type) } });
+    await opened();
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    root.open = true;
+    await opened();
+    await waitSingleFrame();
+    root.open = false;
+    await closed();
+    await waitFor(() => expect(calls).toEqual(['keyboard', '']));
+  });
+
   // A dialog that is not modal closes when the focus leaves it.
   test.runIf(modal === true)(
     'after an `initialFocus` outside the popup, the close gives the focus to `finalFocus`, else to the trigger',
@@ -516,6 +544,39 @@ describe('the focus of a dialog', () => {
       await waitFor(() => expect(get('source-trigger')).toHaveFocus());
     },
   );
+});
+
+describe('the focus of a dialog that a menu item opened, with a popover in it', () => {
+  async function openPopover(keepMounted: boolean) {
+    mount(DialogFromItem, { source: 'menu', popover: { keepMounted } });
+    await nextTick();
+    await userEvent.click(get('source-trigger'));
+    await waitFor(() => expect(document.querySelector('[role="menuitem"]')).not.toBe(null));
+    await userEvent.click(document.querySelector('[role="menuitem"]')!);
+    await waitFor(() => expect(get('close')).toHaveFocus());
+    get('popover-trigger').focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(get('close-all')).toHaveFocus());
+  }
+
+  test.each([false, true])(
+    'goes back to the menu trigger when a button in the popover closes the two (keepMounted: %s)',
+    async (keepMounted) => {
+      await openPopover(keepMounted);
+      await userEvent.keyboard('{Enter}');
+      await closed();
+      await waitFor(() => expect(get('source-trigger')).toHaveFocus());
+    },
+  );
+
+  test('goes back to the popover trigger, then to the menu trigger, when Escape closes the kept popover and then the dialog', async () => {
+    await openPopover(true);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(get('popover-trigger')).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    await waitFor(() => expect(get('source-trigger')).toHaveFocus());
+  });
 });
 
 /** Mounts `DialogShownOpen`. Its first dialog is in the page while `scene.shown`. */

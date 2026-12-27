@@ -312,7 +312,10 @@ export function usePopupFocus(
     const inside = !!active && (popup.contains(active) || isInPopup(layer, active));
     const origin = inside ? openedFrom : active;
     openedFrom = null;
-    before = origin === doc.body ? null : origin;
+    // A press gives the focus to its trigger, in some browsers after the open. So the element that
+    // had the focus before it is no target when the trigger leaves the DOM.
+    const pressed = !['', 'keyboard'].includes(root.interaction) && focusableTrigger();
+    before = pressed || origin === doc.body ? null : origin;
     befores.set(root, before);
     took = true;
     const target = resolve(options.initialFocus(), root.interaction);

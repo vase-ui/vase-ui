@@ -118,7 +118,7 @@ export interface PopupRoot<Payload = unknown> {
   readonly reason: string | undefined;
   /** The input of the last accepted open. An open by the `open` prop has none. */
   readonly interaction: InteractionType;
-  /** The input of the last accepted close. */
+  /** The input of the last accepted close. A close by the `open` prop has none. */
   readonly closeInteraction: InteractionType;
   /** The `instant` state of the last change. A change by the `open` prop has none. */
   readonly instant: string | undefined;
@@ -550,7 +550,7 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
       if (requestedOpen !== isOpen) {
         reason.value = undefined;
         instant.value = undefined;
-        if (isOpen) interaction.value = '';
+        (isOpen ? interaction : closeInteraction).value = '';
       }
       requestedOpen = undefined;
       if (instant.value === 'trigger-change') instant.value = undefined;

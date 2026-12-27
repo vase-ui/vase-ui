@@ -964,6 +964,7 @@ describe('the focus', () => {
     expect(element).toHaveAttribute('data-instant', 'focus');
     expect(byTestId('arrow-t')).toHaveAttribute('data-instant', 'focus');
     expect(byTestId('viewport-t')).toHaveAttribute('data-instant', 'focus');
+    expect(positioner()).toHaveAttribute('data-instant', 'focus');
     expect(byTestId('positioner-instant-t')).toHaveTextContent('focus');
     await userEvent.keyboard('{Tab}');
     await closed();
@@ -1420,7 +1421,7 @@ describe('the group', () => {
     });
   });
 
-  test('the group stays active for `timeout` after the last close; then a hover waits its delay; a tooltip reads `timeout` at its close', async () => {
+  test('the group stays active for `timeout` after the last close; then a hover waits its delay', async () => {
     const provider = reactive({ delay: 10_000, timeout: 10_000 });
     await mountTooltips({
       provider,
@@ -1440,6 +1441,30 @@ describe('the group', () => {
     await sleep(200);
     expect(popup('b')).toBe(null);
   });
+
+  test.each([
+    { from: 10_000, to: 0, after: 0, active: false },
+    { from: 10_000, to: 50, after: 150, active: false },
+    { from: 200, to: 10_000, after: 400, active: true },
+  ])(
+    'a `timeout` that changes from $from to $to after the last close applies from the change',
+    async ({ from, to, after, active }) => {
+      const provider = reactive({ delay: 10_000, timeout: from });
+      await mountTooltips({
+        provider,
+        tooltips: [{ name: 'a', triggers: [{ key: 'a', attrs: { delay: 0 } }] }, { name: 'b' }],
+      });
+      await userEvent.hover(trigger('a'));
+      await opened('a');
+      await hoverAway();
+      await closed('a');
+      provider.timeout = to;
+      await sleep(after);
+      await userEvent.hover(trigger('b'));
+      await sleep(100);
+      expect(popup('b') !== null).toBe(active);
+    },
+  );
 
   test('a tooltip that opens again while the timer of its close runs keeps the group active after that timer', async () => {
     const a: Props = reactive({ open: true, 'onUpdate:open': (open: boolean) => (a.open = open) });
@@ -1645,6 +1670,7 @@ describe('the pointer anchor (`trackCursorAxis`)', () => {
       await userEvent.hover(trigger(), { position: { x: 200, y: 70 } });
       await atPointer();
       expect(byTestId('positioner-instant-t')).toHaveTextContent('tracking-cursor');
+      expect(positioner()).toHaveAttribute('data-instant', 'tracking-cursor');
       expect(positioner()!.style.pointerEvents).toBe(axis === 'both' ? 'none' : '');
     },
   );

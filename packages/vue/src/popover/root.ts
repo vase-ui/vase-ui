@@ -108,6 +108,7 @@ export function usePopoverRoot<Payload>(
     placed: () => placed.value,
     initialFocus: () => root.popupFocus?.initialFocus,
     finalFocus: () => root.popupFocus?.finalFocus,
+    lostFocus: () => root.popup,
   });
 
   const context: PopoverRootContext<Payload> = {

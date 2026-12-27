@@ -1,12 +1,10 @@
 {
-  "upstreamPaths": ["packages/react/src/utils/popups/portal/**"],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "upstreamPaths": [
+    "packages/react/src/utils/popups/portal/**",
+    "packages/react/test/portalConformanceTests.tsx"
+  ],
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
-    {
-      "upstream": "packages/react/src/utils/popups/portal/FloatingPortal.test.tsx",
-      "kind": "not-applicable",
-      "reason": "`src/popup/portal.ts` replaces the file. Each portal part teleports its popup with `<Teleport>` of Vue and tests it in the test file of its family. `src/popup/owner.test.ts` tests the element that owns the popup."
-    },
     {
       "upstream": "packages/react/src/utils/popups/portal/FloatingPortal.tsx",
       "kind": "not-applicable",
@@ -16,10 +14,32 @@
       "upstream": "packages/react/src/utils/popups/portal/FloatingPortalLite.tsx",
       "kind": "not-applicable",
       "reason": "`src/popup/portal.ts` replaces the file. Each portal part teleports its popup with `<Teleport>` of Vue and tests it in the test file of its family."
+    },
+    {
+      "upstream": "packages/react/test/portalConformanceTests.tsx",
+      "kind": "not-applicable",
+      "reason": "The file is a suite that the popup families share. `Popover.test.ts` tests the portal: a container, a container that comes after the first render, a move to a new container, and a portal in the popup of another one. `to` is an element or a selector, not a ref, so the cases of a ref that is empty or that changes have no counterpart. The portal is a `<Teleport>`, with no element of its own for `render`. A DOM event in it goes up the DOM tree one time, and not to the component that renders the portal. The cases with a view transition are for the commits of React. `src/popup/owner.test.ts` tests the element that owns the popup."
     }
   ],
   "surfaceAdditions": [],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "eafaf0befe8c9d7cdb9452d7383e09f8d32546f6",
+      "reason": "`popup/portal.ts` takes no element out of the tab order."
+    },
+    {
+      "sha": "02d0e2276357c0d8f9cf4246940bf410f87e26be",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "cec282cbd2a515d671dc398b054b6c4ce1296a63",
+      "reason": "A DOM event goes up the DOM tree one time. Vue has no second event tree."
+    },
+    {
+      "sha": "03fb4c0c2bacd0c847a39a1c3b563333801ee6fe",
+      "reason": "It moves tests of Base UI into shared suites. Each popup family tests the same behavior in its own test file."
+    }
+  ],
   "relocations": []
 }

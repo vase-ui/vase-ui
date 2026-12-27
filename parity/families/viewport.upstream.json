@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/utils/popups/viewport/**",
     "packages/react/test/viewportConformanceTests.tsx"
@@ -62,6 +62,15 @@
             "Viewport conformance"
           ],
           "title": "anchors the popup for side=$side in $direction mode"
+        },
+        {
+          "describe": [
+            "Viewport conformance"
+          ],
+          "title": "anchors a transitioning fixed positioner with $name",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
         },
         {
           "describe": [

@@ -2,6 +2,7 @@
 import { computed, mergeProps, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
+import { CANDIDATES } from '../common/tabbable';
 import { injectMenu } from './root';
 import type { MenuListProps, MenuListState } from './types';
 
@@ -44,6 +45,12 @@ watch(
   { flush: 'post' },
 );
 
+/** Keeps the focus on the input at a press that gives it to the list. */
+function onMousedown(event: MouseEvent) {
+  const focusable = (event.target as Element).closest(CANDIDATES);
+  if (menu.list.virtual && focusable === event.currentTarget) event.preventDefault();
+}
+
 function elementProps() {
   const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
   return mergeProps(
@@ -53,6 +60,7 @@ function elementProps() {
       tabindex: -1,
       'aria-labelledby': named ? undefined : menu.root.activeTriggerId || undefined,
       'aria-orientation': menu.orientation === 'horizontal' ? 'horizontal' : undefined,
+      onMousedown,
     },
     attrs,
   );

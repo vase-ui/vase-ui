@@ -8,12 +8,13 @@ import { ScrollArea } from '../../src/scroll-area';
 // An open dialog with buttons outside it, by `variant`:
 // - `scroll-area`: a scroll area with no overflow in the popup of a `'trap-focus'` dialog.
 // - `display-contents`: the popup of a `'trap-focus'` dialog in a form with `display: contents`.
+// - `text`: a modal dialog with no tab stop in its popup.
 // - `menu`: a closed dialog that an item of a menu opens.
 // - `popover`: a closed dialog that a button in the popup of a popover opens, and the popover
 //   closes.
 defineProps({
   variant: {
-    type: String as PropType<'scroll-area' | 'display-contents' | 'menu' | 'popover'>,
+    type: String as PropType<'scroll-area' | 'display-contents' | 'text' | 'menu' | 'popover'>,
     required: true,
   },
   /** The open state of the dialog and of the popover. `set` writes it. */
@@ -49,6 +50,11 @@ defineProps({
           <button type="button" data-testid="second">Second</button>
         </Dialog.Popup>
       </form>
+    </Dialog.Portal>
+  </Dialog.Root>
+  <Dialog.Root v-else-if="variant === 'text'" default-open>
+    <Dialog.Portal>
+      <Dialog.Popup data-testid="popup">Text</Dialog.Popup>
     </Dialog.Portal>
   </Dialog.Root>
   <template v-else-if="variant === 'popover'">

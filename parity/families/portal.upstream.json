@@ -1,148 +1,191 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
-    "packages/react/src/utils/popups/portal/**"
+    "packages/react/src/utils/popups/portal/**",
+    "packages/react/test/portalConformanceTests.tsx"
   ],
   "sources": [
     "packages/react/src/utils/popups/portal/FloatingPortal.tsx",
-    "packages/react/src/utils/popups/portal/FloatingPortalLite.tsx"
+    "packages/react/src/utils/popups/portal/FloatingPortalLite.tsx",
+    "packages/react/test/portalConformanceTests.tsx"
   ],
   "typeTests": [],
   "cases": [
     {
-      "file": "packages/react/src/utils/popups/portal/FloatingPortal.test.tsx",
+      "file": "packages/react/test/portalConformanceTests.tsx",
       "rows": [
         {
           "describe": [
-            "FloatingPortal"
+            "Portal conformance",
+            "prop: container"
           ],
-          "title": "allows custom containers",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
+          "title": "renders the popup inside an element"
         },
         {
           "describe": [
-            "FloatingPortal"
+            "Portal conformance",
+            "prop: container"
           ],
-          "title": "allows refs as containers",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
+          "title": "renders the popup inside the element of a ref"
         },
         {
           "describe": [
-            "FloatingPortal"
+            "Portal conformance",
+            "prop: container"
           ],
-          "title": "allows containers to be initially null",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
+          "title": "renders the popup inside a container that is set after the first render"
         },
         {
           "describe": [
-            "FloatingPortal"
+            "Portal conformance",
+            "prop: container"
           ],
-          "title": "reattaches the portal when the container changes",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
+          "title": "moves the popup when the container changes"
         },
         {
           "describe": [
-            "FloatingPortal"
+            "Portal conformance",
+            "prop: container"
           ],
-          "title": "forwards HTML props to the portal element",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
+          "title": "mounts only inside the ref of $name attached in the same commit (strict: $strict)"
         },
         {
           "describe": [
-            "FloatingPortal"
+            "Portal conformance",
+            "event propagation"
           ],
-          "title": "uses the rendered portal ID for the aria-owns relationship",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
+          "title": "dispatches a nested popup click once per ancestor (stopPropagation: $stopPropagation)"
         },
         {
           "describe": [
-            "FloatingPortal"
+            "Portal conformance",
+            "event propagation"
           ],
-          "title": "FloatingPortalLite forwards HTML props to the portal element",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
+          "title": "dispatches a bubbling event from the popup to React ancestors once"
         },
         {
           "describe": [
-            "$name container resolution"
+            "Portal conformance",
+            "event propagation"
           ],
-          "title": "mounts directly inside a ref attached later in the commit (ancestor=$ancestor, strict=$strict)"
+          "title": "dispatches a bubbling event from the popup to the portal element once"
         },
         {
           "describe": [
-            "$name container resolution"
+            "Portal conformance",
+            "container resolution"
           ],
           "title": "mounts inside an ancestor ref before the next paint"
         },
         {
           "describe": [
-            "$name container resolution"
+            "Portal conformance",
+            "container resolution"
           ],
-          "title": "$name without canceling a view transition",
-          "conditions": [
-            "skipIf(isJSDOM || !React.ViewTransition || typeof document.startViewTransition !== 'function')"
-          ]
+          "title": "mounts the popup once in a connected container when later updates replace its ref"
         },
         {
           "describe": [
-            "$name container resolution"
+            "Portal conformance",
+            "container resolution"
           ],
-          "title": "does not cancel a view transition that reveals a hidden pending portal",
-          "conditions": [
-            "skipIf(isJSDOM || !React.ViewTransition || !React.Activity || typeof document.startViewTransition !== 'function')"
-          ]
+          "title": "$name a container that replaces a ref before it attaches"
         },
         {
           "describe": [
-            "$name container resolution"
+            "Portal conformance",
+            "container resolution"
           ],
-          "title": "keeps content connected when an indicator exit removes the container in the same checkpoint",
+          "title": "renders the popup in the default container when a ref stays empty"
+        },
+        {
+          "describe": [
+            "Portal conformance",
+            "container resolution"
+          ],
+          "title": "mounts a popup $name inside the portal it is rendered in"
+        },
+        {
+          "describe": [
+            "Portal conformance",
+            "container resolution"
+          ],
+          "title": "mounts deeply nested popups inside the refs of their ancestors"
+        },
+        {
+          "describe": [
+            "Portal conformance",
+            "container resolution"
+          ],
+          "title": "mounts sibling popups in their ancestor refs without a commit for each"
+        },
+        {
+          "describe": [
+            "Portal conformance",
+            "container resolution"
+          ],
+          "title": "keeps the popup connected when an exit animation removes its container in the same checkpoint",
           "conditions": [
             "skipIf(isJSDOM)"
           ]
         },
         {
           "describe": [
-            "$name container resolution"
+            "Portal conformance",
+            "container resolution",
+            "during a view transition"
           ],
-          "title": "mounts children once in a connected container when a later update replaces its ref"
+          "title": "$name without canceling the transition",
+          "conditions": [
+            "skipIf(isJSDOM || !React.ViewTransition || typeof document.startViewTransition !== 'function')"
+          ]
         },
         {
           "describe": [
-            "$name container resolution"
+            "Portal conformance",
+            "container resolution",
+            "during a view transition"
           ],
-          "title": "mounts deeply nested portals inside their ancestor refs"
+          "title": "does not cancel a transition that reveals a hidden pending popup",
+          "conditions": [
+            "skipIf(isJSDOM || !React.ViewTransition || typeof document.startViewTransition !== 'function')",
+            "skipIf(!React.Activity)"
+          ]
         },
         {
           "describe": [
-            "$name container resolution"
+            "Portal conformance",
+            "prop: render",
+            "$name"
           ],
-          "title": "batches sibling portals without adding commits for each container ref"
+          "title": "renders the popup after the own children of the portal element"
         },
         {
           "describe": [
-            "$name container resolution"
+            "Portal conformance",
+            "prop: render",
+            "$name"
           ],
-          "title": "uses the fallback container when a ref stays empty (nested=$nested)"
+          "title": "dispatches a bubbling event from the popup to React ancestors once",
+          "conditions": [
+            "skipIf(!nested)"
+          ]
         },
         {
           "describe": [
-            "$name container resolution"
+            "Portal conformance",
+            "prop: render",
+            "$name"
           ],
-          "title": "cancels a queued container check when the container prop changes (clear=$clear)"
+          "title": "dispatches a bubbling event from the popup to the portal element once"
+        },
+        {
+          "describe": [
+            "Portal conformance",
+            "prop: render",
+            "$name"
+          ],
+          "title": "mounts the popup content in the document when the portal element is replaced"
         }
       ]
     }
