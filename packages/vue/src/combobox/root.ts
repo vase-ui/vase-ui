@@ -56,17 +56,8 @@ export type SelectionMode = 'single' | 'multiple' | 'none';
 /** The `mode` of Autocomplete. */
 export type CompletionMode = 'list' | 'both' | 'inline' | 'none';
 
-/** The props of a root, as getters. */
-export interface RootSource {
-  readonly family: 'Combobox' | 'Autocomplete';
-  readonly mode: SelectionMode;
-  readonly completion: CompletionMode;
-  /** The model of the value. `undefined`: uncontrolled. */
-  readonly value: unknown;
-  readonly defaultValue: unknown;
-  /** The model of the text. `undefined`: uncontrolled. */
-  readonly text: string | undefined;
-  readonly defaultText: string | undefined;
+/** The props that `Combobox.Root` and `Autocomplete.Root` share. */
+export interface RootProps {
   readonly open: boolean | undefined;
   readonly defaultOpen: boolean;
   readonly items: unknown;
@@ -82,17 +73,30 @@ export interface RootSource {
   readonly loopFocus: boolean;
   readonly openOnInputClick: boolean;
   readonly autoHighlight: boolean | 'always';
-  readonly keepHighlight: boolean;
-  readonly submitOnItemClick: boolean;
-  readonly isItemEqualToValue: ((itemValue: any, value: any) => boolean) | undefined;
-  readonly itemToStringLabel: ((value: any) => string) | undefined;
   readonly itemToStringValue: ((value: any) => string) | undefined;
-  readonly autocomplete: string | undefined;
   readonly name: string | undefined;
   readonly form: string | undefined;
   readonly required: boolean;
   readonly disabled: boolean;
   readonly readonly: boolean;
+}
+
+/** The other values of a root, as getters. */
+export interface RootSource {
+  readonly family: 'Combobox' | 'Autocomplete';
+  readonly mode: SelectionMode;
+  readonly completion: CompletionMode;
+  /** The model of the value. `undefined`: uncontrolled. */
+  readonly value: unknown;
+  readonly defaultValue: unknown;
+  /** The model of the text. `undefined`: uncontrolled. */
+  readonly text: string | undefined;
+  readonly defaultText: string | undefined;
+  readonly keepHighlight: boolean;
+  readonly submitOnItemClick: boolean;
+  readonly isItemEqualToValue: ((itemValue: any, value: any) => boolean) | undefined;
+  readonly itemToStringLabel: ((value: any) => string) | undefined;
+  readonly autocomplete: string | undefined;
 }
 
 /** The events of a root. Each change event comes before its `update:*` event. */
@@ -285,17 +289,17 @@ export function createComboboxDetails(
   };
 }
 
-export function useComboboxRoot(source: RootSource, emit: RootEmit) {
+export function useComboboxRoot(props: RootProps, source: RootSource, emit: RootEmit) {
   const field = inject(fieldKey, null);
   const generatedId = useId();
-  const locale = useLocale(() => source.locale);
+  const locale = useLocale(() => props.locale);
   const multiple = () => source.mode === 'multiple';
 
   // The items.
-  const collection = computed(() => (isItemCollection(source.items) ? source.items : null));
+  const collection = computed(() => (isItemCollection(props.items) ? props.items : null));
   const data = computed(
     () =>
-      (collection.value ? collection.value.data : source.items) as readonly unknown[] | undefined,
+      (collection.value ? collection.value.data : props.items) as readonly unknown[] | undefined,
   );
   const isEqual = computed(() => source.isItemEqualToValue ?? defaultItemEquality);
   const toValue = (item: unknown) => (collection.value ? collection.value.value(item) : item);
@@ -305,7 +309,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     if (!items) return stringifyAsLabel(value, source.itemToStringLabel);
     return items.label(value, isEqual.value, (unknown) => {
       // A value that is not in the data can be in the items of `filteredItems`.
-      const flat = source.filteredItems ? flattenLeafItems(source.filteredItems) : [];
+      const flat = props.filteredItems ? flattenLeafItems(props.filteredItems) : [];
       const item = flat.find((each) =>
         compareItemEquality(items.value(each), unknown, isEqual.value),
       );
@@ -316,7 +320,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   }
 
   function formTextOf(value: unknown): string {
-    if (source.itemToStringValue && value != null) return source.itemToStringValue(value) ?? '';
+    if (props.itemToStringValue && value != null) return props.itemToStringValue(value) ?? '';
     if (value && typeof value === 'object' && 'value' in value && 'label' in value) {
       return stringifyAsLabel((value as { value: unknown }).value);
     }
@@ -325,7 +329,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
 
   function identityOf(item: unknown): unknown {
     if (collection.value) return collection.value.value(item);
-    if (source.itemToStringValue && item != null) return source.itemToStringValue(item);
+    if (props.itemToStringValue && item != null) return props.itemToStringValue(item);
     if (item && typeof item === 'object' && 'value' in item && 'label' in item) {
       return (item as { value: unknown }).value;
     }
@@ -396,10 +400,10 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   const query = computed(() => (kept.value ? kept.value.query : liveQuery.value));
   const filteredItems = computed<readonly unknown[]>((previous) => {
     let next: readonly unknown[];
-    if (source.filteredItems) next = source.filteredItems;
+    if (props.filteredItems) next = props.filteredItems;
     else if (!data.value) next = EMPTY_ARRAY;
     else {
-      const filter = source.filter;
+      const filter = props.filter;
       const queryText = query.value;
       const keepsEach =
         filter === null ||
@@ -413,7 +417,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
         const toLabel = itemToString.value;
         keeps = (item) => item != null && matches(item, queryText, toLabel);
       }
-      next = filterItems(data.value as unknown[] | Group[], keeps, source.limit);
+      next = filterItems(data.value as unknown[] | Group[], keeps, props.limit);
     }
     // The same items give the same list, so a key that keeps them renders no item.
     return previous && sameItems(previous, next) ? previous : next;
@@ -422,7 +426,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     flattenLeafItems(filteredItems.value as unknown[]).map(toValue),
   );
   const empty = computed(() =>
-    data.value !== undefined || source.filteredItems
+    data.value !== undefined || props.filteredItems
       ? filteredValues.value.length === 0
       : list.empty,
   );
@@ -437,11 +441,9 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     }[]
   >([]);
   const triggerNames = shallowReactive<Record<string, unknown>[]>([]);
-  const inputIsControl = computed(
-    () => source.inline || inputs.some((input) => !input.insidePopup),
-  );
+  const inputIsControl = computed(() => props.inline || inputs.some((input) => !input.insidePopup));
   const controlInputEntry = computed(
-    () => inputs.find((input) => source.inline || !input.insidePopup) ?? null,
+    () => inputs.find((input) => props.inline || !input.insidePopup) ?? null,
   );
   const controlInput = computed(() => controlInputEntry.value?.element ?? null);
   const triggerElement = shallowRef<HTMLElement | null>(null);
@@ -461,7 +463,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     textInput.value ??
     (source.mode === 'none' ? ((controlInput.value as HTMLInputElement | null) ?? null) : null);
   const inDisabledFieldset = useInDisabledFieldset(formElement);
-  const disabled = computed(() => source.disabled || !!field?.disabled || inDisabledFieldset.value);
+  const disabled = computed(() => props.disabled || !!field?.disabled || inDisabledFieldset.value);
   const itemEntries = new Map<Element, ItemEntry>();
   const listElement = computed(() => lists.at(-1)?.element ?? null);
 
@@ -476,8 +478,8 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
 
   // The popup.
   const root = usePopupRoot({
-    open: () => source.open,
-    defaultOpen: source.defaultOpen,
+    open: () => props.open,
+    defaultOpen: props.defaultOpen,
     triggerId: () => undefined,
     defaultTriggerId: null,
     handle: () => undefined,
@@ -498,11 +500,11 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   const side = shallowRef<Side | null>(null);
   const fullWidth = useFullWidth(positioner, placed);
   const layer = useLayer(root, () => {
-    const modal = source.modal && !source.inline && !!positioner.value;
+    const modal = props.modal && !props.inline && !!positioner.value;
     return {
-      escape: !source.inline,
-      outsidePress: !source.inline,
-      focusOut: !source.inline,
+      escape: !props.inline,
+      outsidePress: !props.inline,
+      focusOut: !props.inline,
       pressStart: true,
       block: modal,
       hide: false,
@@ -523,9 +525,9 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     initialFocus: () => root.popupFocus?.initialFocus,
     finalFocus: () => root.popupFocus?.finalFocus,
     tabIntoPopup: () => inputIsControl.value,
-    inputKeepsFocus: () => inputIsControl.value && !source.inline,
+    inputKeepsFocus: () => inputIsControl.value && !props.inline,
   });
-  const expanded = computed(() => root.open || source.inline);
+  const expanded = computed(() => root.open || props.inline);
 
   // The highlight.
   let lastHighlight: { value: unknown; index: number } = { value: undefined, index: -1 };
@@ -543,7 +545,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     const entry = itemEntries.get(item.element);
     const given = entry?.index();
     if (given !== undefined) return given;
-    if (source.virtualized)
+    if (props.virtualized)
       return findItemIndex(filteredValues.value, entry?.value(), isEqual.value);
     return list.indexOf(item);
   }
@@ -561,23 +563,22 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
 
   const list = useList({
     orientation: () => 'vertical',
-    loop: () => source.loopFocus,
+    loop: () => props.loopFocus,
     container: () => listElement.value,
     owner: () => control.value,
-    canLeave: () => source.loopFocus && !source.autoHighlight,
-    hover: () => source.highlightItemOnHover,
+    canLeave: () => props.loopFocus && !props.autoHighlight,
+    hover: () => props.highlightItemOnHover,
     keepOnLeave: () => source.keepHighlight,
-    rows: () => source.grid,
+    rows: () => props.grid,
     onHighlight(item, reason, event) {
       // An inline completion shows the text of an item that a key highlights. A read-only root
       // keeps its text.
       completes.value =
         reason === 'keyboard' &&
-        !source.readonly &&
+        !props.readonly &&
         (source.completion === 'both' || source.completion === 'inline');
       if (item) emitHighlight(valueOf(item), highlightedIndex.value, reason, event);
-      else if (!source.virtualized || reason !== 'none')
-        emitHighlight(undefined, -1, reason, event);
+      else if (!props.virtualized || reason !== 'none') emitHighlight(undefined, -1, reason, event);
       clearedByPointer = !item && reason === 'pointer';
       // An event of the user ends the highlight of `autoHighlight`, and the wait for an item.
       if (event) {
@@ -618,7 +619,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
         : undefined;
     const selected = picked ?? list.find((item) => isSelected(valueOf(item)));
     if (selected) list.highlight(selected, 'none');
-    else if (source.virtualized && hasValue.value && source.mode !== 'none') {
+    else if (props.virtualized && hasValue.value && source.mode !== 'none') {
       const index = filteredValues.value.findIndex((each) => isSelected(each));
       if (index !== -1) emitHighlight(filteredValues.value[index], index, 'none', undefined);
     }
@@ -627,7 +628,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
 
   // A root that turns read-only drops the inline text of the highlight.
   watch(
-    () => source.readonly,
+    () => props.readonly,
     (readonly) => {
       if (readonly) completes.value = false;
     },
@@ -656,14 +657,14 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
       typed.value = false;
       completes.value = false;
       highlightLater.value = null;
-      followsFirst.value = open && source.autoHighlight === 'always';
+      followsFirst.value = open && props.autoHighlight === 'always';
       const key = openKey;
       openKey = undefined;
       if (!open) {
         list.highlight(null, 'none');
         // The highlight event of no item resets the last highlight. A virtualized list emits none
         // for a highlight that it removes.
-        if (source.virtualized) lastHighlight = { value: undefined, index: -1 };
+        if (props.virtualized) lastHighlight = { value: undefined, index: -1 };
         resetText(new Event('vase-ui'), root.reason === 'item-press');
         return;
       }
@@ -675,7 +676,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
           highlightLater.value = isSelected;
           return;
         }
-        if (key && (source.mode !== 'none' || source.autoHighlight)) {
+        if (key && (source.mode !== 'none' || props.autoHighlight)) {
           list.highlight(
             list.edge(key.key === 'ArrowUp' ? 'last' : 'first') ?? null,
             'keyboard',
@@ -690,11 +691,11 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   // no text. Autocomplete keeps its text, which is its value. Gives `false` when the text stays.
   function resetText(event: Event, itemPress = false) {
     if (source.mode === 'none') return false;
-    if (source.mode === 'single' && inputIsControl.value && !source.inline) {
+    if (source.mode === 'single' && inputIsControl.value && !props.inline) {
       const label = labelOf(valueModel.value);
       return setText(label, createComboboxDetails(label === '' ? 'input-clear' : 'none', event));
     }
-    if (text.value === '' || (source.inline && source.mode === 'single')) return true;
+    if (text.value === '' || (props.inline && source.mode === 'single')) return true;
     return setText('', createComboboxDetails('input-clear', event, itemPress));
   }
 
@@ -702,7 +703,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     // An input in the popup starts with no text: the label of the value is in the trigger.
     if (followsLabel() && !inputIsControl.value) textState.setOwn('');
     // An inline list gives the highlight to the selected item once it mounts, as in Base UI.
-    if (source.inline && hasValue.value && source.mode !== 'none') {
+    if (props.inline && hasValue.value && source.mode !== 'none') {
       highlightLater.value = isSelected;
     }
   });
@@ -715,11 +716,11 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   // value.
   let resetTextWaits = false;
   watch(
-    [() => labelOf(valueModel.value), () => source.items, text] as const,
+    [() => labelOf(valueModel.value), () => props.items, text] as const,
     ([label, items, current], [oldLabel, oldItems, previous]) => {
       if (!followsLabel() || !inputIsControl.value || current === label || resetTextWaits) return;
       const newLabel = label !== oldLabel;
-      if (!newLabel && (items === oldItems || source.inline)) return;
+      if (!newLabel && (items === oldItems || props.inline)) return;
       const ofUser =
         current === ''
           ? typed.value && current !== previous
@@ -765,7 +766,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   let keyOfClick: KeyboardEvent | undefined;
 
   function select(itemValue: unknown, event: MouseEvent) {
-    if (disabled.value || source.readonly) return;
+    if (disabled.value || props.readonly) return;
     const pick = keyOfClick ?? event;
     const details = createComboboxDetails('item-press', pick);
     // A link in an item does its own action.
@@ -790,7 +791,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
       if (!setValue(next, details)) return;
       if (!selected) lastPick = { value: itemValue };
       if (text.value.trim() === '') return;
-      if (inputIsControl.value && !source.inline) {
+      if (inputIsControl.value && !props.inline) {
         request(false, 'item-press', pick);
         return;
       }
@@ -833,20 +834,20 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     // With `autoHighlight`, an emptied text gives the highlight to the selected item. With no
     // value, it keeps the highlighted item (Base UI).
     const previous =
-      !hasText && source.autoHighlight === true && !hadValue ? list.highlighted : null;
+      !hasText && props.autoHighlight === true && !hadValue ? list.highlighted : null;
     if (!previous) {
       list.highlight(null, 'none', event);
       // A virtual list keeps the highlight of a value whose item leaves the window. Typed text
       // removes that highlight too.
-      if (source.virtualized) emitHighlight(undefined, -1, 'none', event);
+      if (props.virtualized) emitHighlight(undefined, -1, 'none', event);
     }
     // Each typed text shows the list from its top.
     const first = list.find()?.element ?? listElement.value;
-    if (!source.virtualized && first) resetScroll(first);
-    if (hasText && !disabled.value && !source.readonly) request(true, 'input-change', event);
+    if (!props.virtualized && first) resetScroll(first);
+    if (hasText && !disabled.value && !props.readonly) request(true, 'input-change', event);
     void nextTick(() => {
       if (!expanded.value) return;
-      if (hasText ? !!source.autoHighlight : source.autoHighlight === 'always') {
+      if (hasText ? !!props.autoHighlight : props.autoHighlight === 'always') {
         followsFirst.value = true;
         return;
       }
@@ -856,7 +857,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   }
 
   watch(
-    () => source.autoHighlight === 'always' || (source.autoHighlight && text.value.trim() !== ''),
+    () => props.autoHighlight === 'always' || (props.autoHighlight && text.value.trim() !== ''),
     (follows) => {
       if (!follows) followsFirst.value = false;
     },
@@ -893,31 +894,30 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   // An inline list has a highlight only while its input has the focus, as in ComboboxInput.
   function isAway() {
     const input = control.value;
-    return source.inline && !!input && activeElement(ownerDocument(input)) !== input;
+    return props.inline && !!input && activeElement(ownerDocument(input)) !== input;
   }
   // With `'always'`, a list with items always has a highlight, as in Base UI. A virtual list keeps
   // the highlight of a value whose item is not mounted. This watcher comes after the one of
   // `onHighlight`, which ends `followsFirst` at an event of the user.
   watch(
     () => {
-      const isMissing =
-        source.autoHighlight === 'always' && !source.virtualized && !list.highlighted;
+      const isMissing = props.autoHighlight === 'always' && !props.virtualized && !list.highlighted;
       if (!expanded.value || !(followsFirst.value || isMissing)) return null;
       // A new order of the items registers no item, so the values are a source too.
       const values = filteredValues.value;
       const item = list.find();
       // A virtual window can start after the first value.
-      const isFirst = item && (!source.virtualized || indexOf(item) === 0);
+      const isFirst = item && (!props.virtualized || indexOf(item) === 0);
       return { values, item: isFirst ? item : null, highlighted: list.highlighted };
     },
     (first) => {
       if (!first || (first.item && first.item === first.highlighted)) return;
-      if (source.autoHighlight !== 'always' && isAway()) return;
+      if (props.autoHighlight !== 'always' && isAway()) return;
       if (first.item) {
         followsFirst.value = true;
         // A pointer scrolls nothing, so the list does not move under it.
         list.highlight(first.item, 'none', undefined, { scroll: !clearedByPointer });
-      } else if (source.virtualized && lastHighlight.index === -1 && first.values.length > 0) {
+      } else if (props.virtualized && lastHighlight.index === -1 && first.values.length > 0) {
         // The event lets the developer scroll to the first value, whose item then mounts.
         emitHighlight(first.values[0], 0, 'none', undefined);
       }
@@ -943,7 +943,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     if (event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return false;
     const current = lastHighlight.index;
     const rowStep = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-    const cellStep = source.grid && current !== -1 ? stepInRow(event.key) : 0;
+    const cellStep = props.grid && current !== -1 ? stepInRow(event.key) : 0;
     if (rowStep === 0 && cellStep === 0) return false;
     const count = filteredValues.value.length;
     if (count === 0) return false;
@@ -968,12 +968,12 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   // The value of the same column in the next row. A shorter last row gives its last value.
   function nextRow(current: number, step: number, count: number) {
     if (current === -1) return step === 1 ? 0 : count - 1;
-    const columns = source.grid ? columnCount() : 1;
+    const columns = props.grid ? columnCount() : 1;
     const rows = Math.ceil(count / columns);
     let row = Math.floor(current / columns) + step;
     if (row < 0 || row >= rows) {
-      if (source.loopFocus && !source.autoHighlight) return -1;
-      if (!source.loopFocus) return current;
+      if (props.loopFocus && !props.autoHighlight) return -1;
+      if (!props.loopFocus) return current;
       row = step === 1 ? 0 : rows - 1;
     }
     return Math.min(row * columns + (current % columns), count - 1);
@@ -982,7 +982,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
   function nextCell(current: number, step: number, count: number) {
     const next = current + step;
     if (next >= 0 && next < count) return next;
-    if (!source.loopFocus) return current;
+    if (!props.loopFocus) return current;
     return step === 1 ? 0 : count - 1;
   }
 
@@ -1070,28 +1070,28 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
       return disabled.value;
     },
     get readonly() {
-      return source.readonly;
+      return props.readonly;
     },
     get required() {
-      return source.required;
+      return props.required;
     },
     get name() {
-      return field?.name ?? source.name;
+      return field?.name ?? props.name;
     },
     get form() {
-      return source.form;
+      return props.form;
     },
     get grid() {
-      return source.grid;
+      return props.grid;
     },
     get inline() {
-      return source.inline;
+      return props.inline;
     },
     get openOnInputClick() {
-      return source.openOnInputClick;
+      return props.openOnInputClick;
     },
     get autoHighlight() {
-      return source.autoHighlight;
+      return props.autoHighlight;
     },
     get expanded() {
       return expanded.value;
@@ -1182,7 +1182,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
       if (resetText(event)) typed.value = false;
     },
     onListKeydown(event) {
-      const used = source.virtualized ? onVirtualKeydown(event) : list.onKeydown(event);
+      const used = props.virtualized ? onVirtualKeydown(event) : list.onKeydown(event);
       // A key that stays on its item, as in a list of one item, also makes a highlight of the user.
       if (used) followsFirst.value = false;
     },
@@ -1219,7 +1219,7 @@ export function useComboboxRoot(source: RootSource, emit: RootEmit) {
     addItem(element, item) {
       itemEntries.set(element, item);
       // The item of the value that a key reached in a virtual window gets the highlight.
-      if (source.virtualized && lastHighlight.index !== -1) {
+      if (props.virtualized && lastHighlight.index !== -1) {
         const listItem = list.itemAt(element);
         if (listItem && indexOf(listItem) === lastHighlight.index) list.highlight(listItem, 'none');
       }
