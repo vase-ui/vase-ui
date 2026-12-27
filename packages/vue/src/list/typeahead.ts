@@ -4,7 +4,7 @@ import { isComposing } from '../popup/layer';
 import type { List, ListItem } from './list';
 
 /** The time in milliseconds after the last key, after which a typed string starts again. */
-export const TYPEAHEAD_RESET_MS = 500;
+const TYPEAHEAD_RESET_MS = 500;
 
 /**
  * The index of the next text that starts with the typed string, with no regard to case, or -1.
@@ -45,23 +45,21 @@ export interface MatchOptions {
 }
 
 /**
- * The typeahead of a list: the keys of one character make a string, and the string goes 500 ms
- * after the last key. The match follows `nextTextMatch`.
+ * The keys of one character make a string, and the string goes 500 ms after the last key. The match
+ * follows `nextTextMatch`.
  */
-export function useTypeahead(
-  list: List,
-  options: MatchOptions & {
-    resetMs?: number | undefined;
-    /** The item that a new string starts after. The default is the highlighted item. */
-    current?: (() => ListItem | null) | undefined;
-    /** Acts on a match. The default highlights the item. */
-    onMatch?: ((item: ListItem, event: KeyboardEvent) => void) | undefined;
-  } = {},
-) {
+export function useTextTypeahead<T>(options: {
+  resetMs?: number | undefined;
+  /** Each item with its text, in their order. An empty text does not match. */
+  texts(): (readonly [T, string])[];
+  /** The item that a new string starts after. */
+  current(items: readonly T[]): T | null | undefined;
+  onMatch(item: T, event: KeyboardEvent): void;
+}) {
   const typed = shallowRef('');
   const timer = useTimeout();
-  let from: ListItem | null = null;
-  let last: ListItem | null = null;
+  let from: T | null | undefined;
+  let last: T | null | undefined;
 
   return {
     /** A string is in progress, so Space is a character of it. */
@@ -75,29 +73,22 @@ export function useTypeahead(
       if (isComposing(event) || !/^.$/u.test(key) || (key === ' ' && !typed.value)) {
         return false;
       }
-      if (!typed.value) {
-        from = options.current ? options.current() : list.highlighted;
-        last = from;
-      }
-      const text = typed.value + key;
-      typed.value = text;
+      const texts = options.texts();
+      const items = texts.map(([item]) => item);
+      if (!typed.value) last = from = options.current(items);
+      typed.value += key;
       timer.start(options.resetMs ?? TYPEAHEAD_RESET_MS, () => (typed.value = ''));
       event.preventDefault();
-      const items = list.items({ hidden: options.hidden });
-      const texts = items.map((item) =>
-        options.skipDisabled && item.disabled ? '' : list.text(item),
-      );
       const index = nextTextMatch(
-        texts,
-        text,
-        from ? items.indexOf(from) : -1,
-        last ? items.indexOf(last) : -1,
+        texts.map(([, text]) => text),
+        typed.value,
+        items.indexOf(from as T),
+        items.indexOf(last as T),
       );
       const match = items[index];
-      if (!match) return true;
+      if (match === undefined) return true;
       last = match;
-      if (options.onMatch) options.onMatch(match, event);
-      else list.highlight(match, 'keyboard', event);
+      options.onMatch(match, event);
       return true;
     },
     /** Ends the string. */
@@ -106,4 +97,26 @@ export function useTypeahead(
       typed.value = '';
     },
   };
+}
+
+/** The typeahead of a list. */
+export function useTypeahead(
+  list: List,
+  options: MatchOptions & {
+    resetMs?: number | undefined;
+    /** The item that a new string starts after. The default is the highlighted item. */
+    current?: (() => ListItem | null) | undefined;
+    /** Acts on a match. The default highlights the item. */
+    onMatch?: ((item: ListItem, event: KeyboardEvent) => void) | undefined;
+  } = {},
+) {
+  return useTextTypeahead<ListItem>({
+    resetMs: options.resetMs,
+    texts: () =>
+      list
+        .items({ hidden: options.hidden })
+        .map((item) => [item, options.skipDisabled && item.disabled ? '' : list.text(item)]),
+    current: options.current ?? (() => list.highlighted),
+    onMatch: options.onMatch ?? ((item, event) => list.highlight(item, 'keyboard', event)),
+  });
 }

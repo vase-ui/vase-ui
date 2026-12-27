@@ -73,8 +73,9 @@ function onKeydown(event: KeyboardEvent) {
   if (trigger.button.disabled.value) return;
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
-    context.openKey = event.key;
-    root.request(true, 'list-navigation', event, element.value);
+    if (!root.request(true, 'list-navigation', event, element.value).isCanceled) {
+      context.openEdge.set(event.key === 'ArrowUp' ? 'last' : 'first', event);
+    }
     return;
   }
   // A key on a closed native select selects the next option whose text starts with it

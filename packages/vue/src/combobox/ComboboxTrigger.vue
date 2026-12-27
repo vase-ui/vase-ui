@@ -10,7 +10,7 @@ import {
   joinDescribedBy,
   useControlId,
 } from '../field/control';
-import { nextTextMatch, TYPEAHEAD_RESET_MS } from '../list/typeahead';
+import { useTextTypeahead } from '../list/typeahead';
 import { interactionOf } from '../popup/root';
 import { isMouseClick, isVirtualPress, usePopupTrigger } from '../popup/trigger';
 import { createComboboxDetails, injectComboboxRoot, useTriggerIsControl } from './root';
@@ -113,36 +113,22 @@ function onMousedown(event: MouseEvent) {
 
 // The typeahead of a closed trigger: a typed character selects the next item whose label starts
 // with the typed string.
-let typed = '';
-let typedFrom = -1;
-let typedTimer: ReturnType<typeof setTimeout> | undefined;
-onScopeDispose(() => clearTimeout(typedTimer));
-
-function typeahead(event: KeyboardEvent) {
-  if (context.mode !== 'single' || context.readonly || root.open) return;
-  if (event.key.length !== 1 || event.ctrlKey || event.altKey || event.metaKey) return;
-  if (event.key === ' ' && typed === '') return;
-  // The labels come from `items`, else from the mounted items, or those of the last close.
-  const mounted = context.lastItems();
-  const values = context.data ? context.dataValues : mounted.map((item) => item.value);
-  const current = values.findIndex((value) => context.isSelected(value));
-  if (typed === '') typedFrom = current;
-  typed += event.key;
-  clearTimeout(typedTimer);
-  typedTimer = setTimeout(() => (typed = ''), TYPEAHEAD_RESET_MS);
-  if (event.key === ' ') event.preventDefault();
-  // A mounted item that is disabled gives no match.
-  const disabled = new Set(mounted.filter((item) => item.disabled).map((item) => item.value));
-  const index = nextTextMatch(
-    values.map((value) => (disabled.has(value) ? '' : context.labelOf(value))),
-    typed,
-    typedFrom,
-    current,
-  );
-  if (index !== -1 && index !== current) {
-    context.setValue(values[index], createComboboxDetails('none', event));
-  }
-}
+const typeahead = useTextTypeahead<unknown>({
+  texts() {
+    // The labels come from `items`, else from the mounted items, or those of the last close.
+    const mounted = context.lastItems();
+    const values = context.data ? context.dataValues : mounted.map((item) => item.value);
+    // A mounted item that is disabled gives no match.
+    const disabled = new Set(mounted.filter((item) => item.disabled).map((item) => item.value));
+    return values.map((value) => [value, disabled.has(value) ? '' : context.labelOf(value)]);
+  },
+  current: (values) => values.find((value) => context.isSelected(value)),
+  onMatch(value, event) {
+    if (!context.isSelected(value)) {
+      context.setValue(value, createComboboxDetails('none', event));
+    }
+  },
+});
 
 function onKeydown(event: KeyboardEvent) {
   if (isDisabled.value) return;
@@ -155,7 +141,9 @@ function onKeydown(event: KeyboardEvent) {
     context.openByKey(event);
     return;
   }
-  if (isControl.value) typeahead(event);
+  if (isControl.value && context.mode === 'single' && !context.readonly && !root.open) {
+    typeahead.onKeydown(event);
+  }
 }
 
 function elementProps() {

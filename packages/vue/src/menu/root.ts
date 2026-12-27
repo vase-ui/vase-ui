@@ -1,7 +1,6 @@
 import {
   computed,
   inject,
-  nextTick,
   onScopeDispose,
   provide,
   shallowReactive,
@@ -10,9 +9,10 @@ import {
   type ShallowRef,
 } from 'vue';
 import { createError } from '../common/createError';
-import { ownerWindow } from '../common/owner';
+import { isRtl } from '../common/element';
 import { useTimeout } from '../common/useTimeout';
 import { useList, type List, type ListItem } from '../list/list';
+import { useOpenEdge } from '../list/openEdge';
 import { useTypeahead } from '../list/typeahead';
 import { menubarKey, menubarOfTrigger, type MenubarForMenu } from '../menubar/menu';
 import { popupFamily } from '../popup/family';
@@ -96,6 +96,12 @@ export interface MenuContext<Payload = unknown> {
   ): void;
   /** A key in the popup, or on the active trigger. `true`: the menu used the key. */
   onKeydown(event: KeyboardEvent): boolean;
+  /**
+   * A key across the list: toward the end it opens the submenu of the highlighted item, and toward
+   * the start it closes the submenu. An `input` with the focus keeps the keys that move its caret.
+   * `true`: the menu used the key.
+   */
+  onCrossKey(event: KeyboardEvent, input?: HTMLInputElement): boolean;
   /** Asks the root menu for a close. */
   close(reason: MenuRootChangeEventReason, event: Event): void;
   /** The press that opened the menu, whose release acts by its place. */
@@ -185,8 +191,6 @@ export function useMenuRoot<Payload>(
   let replacesSibling = false;
   // The event of the last accepted open, for the close of the menu that it replaces.
   let openEvent: Event | undefined;
-  // The item that the last accepted key open asks for. The first focus of the popup highlights it.
-  let pendingEdge: 'first' | 'last' | null = null;
   const root = usePopupRoot<Payload>({
     open: () => props.open,
     defaultOpen: props.defaultOpen,
@@ -200,7 +204,7 @@ export function useMenuRoot<Payload>(
       }
       emit('openChange', open, details);
       if (details.isCanceled) return;
-      pendingEdge = null;
+      openEdge.drop();
       const trigger = open ? (details.trigger ?? null) : root.activeTrigger;
       changeBar = place === 'root' ? (injectedBar ?? menubarOfTrigger(trigger) ?? null) : null;
       if (!open) {
@@ -224,6 +228,8 @@ export function useMenuRoot<Payload>(
       return pressPopupInstant(open, reason, interaction);
     },
   });
+
+  const openEdge = useOpenEdge(root);
 
   const menubar = computed<MenubarForMenu | null>(
     () => injectedBar ?? menubarOfTrigger(root.activeTrigger) ?? null,
@@ -286,8 +292,7 @@ export function useMenuRoot<Payload>(
     takesFocus: () => !hoverOpen.value,
     placed: () => placed.value,
     initialFocus: () => () => {
-      const edge = pendingEdge;
-      pendingEdge = null;
+      const edge = openEdge.take()?.edge;
       if (filter?.input.value) {
         // A tap and a pen would raise the keyboard of the screen. A submenu takes the focus only
         // from a key or a mouse, and a root also from code.
@@ -382,8 +387,6 @@ export function useMenuRoot<Payload>(
       }
       openEvent = undefined;
     } else {
-      // A close drops the edge, also when the `open` prop closes the menu.
-      pendingEdge = null;
       // A typed string ends at the close, so a Space of the next open is a press.
       typeahead.reset();
       if (list.highlighted) list.highlight(null, 'none');
@@ -411,12 +414,9 @@ export function useMenuRoot<Payload>(
   // `root.open` stays `true` when the menu unmounts while it is open.
   onScopeDispose(() => menubar.value?.setOpen(context, false));
 
-  const cross = () => {
-    const container = listElement.value ?? root.popup;
-    const rtl =
-      !!container && ownerWindow(container).getComputedStyle(container).direction === 'rtl';
+  const crossKeys = (element: Element | null) => {
     if (props.orientation === 'horizontal') return { end: 'ArrowDown', start: 'ArrowUp' };
-    return rtl
+    return element && isRtl(element)
       ? { end: 'ArrowLeft', start: 'ArrowRight' }
       : { end: 'ArrowRight', start: 'ArrowLeft' };
   };
@@ -425,14 +425,23 @@ export function useMenuRoot<Payload>(
     if (disabled.value) return false;
     if (typeahead.onKeydown(event) || list.onKeydown(event)) return true;
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return false;
-    const keys = cross();
-    const submenu = submenuOf(list.highlighted?.element);
-    if (event.key === keys.end && submenu && !submenu.disabled) {
+    return onCrossKey(event) || passUp(event);
+  }
+
+  function onCrossKey(event: KeyboardEvent, input?: HTMLInputElement): boolean {
+    const { end, start } = crossKeys(input ?? listElement.value ?? root.popup);
+    if (event.key === end) {
+      // Down does not move the caret along the text, so it opens a submenu from each place of it.
+      const movesCaret =
+        input && end !== 'ArrowDown' && input.selectionStart !== input.value.length;
+      const submenu = submenuOf(list.highlighted?.element);
+      if (movesCaret || !submenu || submenu.disabled) return false;
       event.preventDefault();
       submenu.openWithKey('first', 'list-navigation', event, list.highlighted?.element);
       return true;
     }
-    if (event.key === keys.start && parent) {
+    if (event.key !== start || (input && input.selectionEnd !== 0)) return false;
+    if (parent) {
       // The key of a horizontal parent also moves its highlight, as in a menubar. A filterable
       // parent keeps the highlight on the trigger at its start.
       const trigger = parent.list.highlighted;
@@ -445,16 +454,10 @@ export function useMenuRoot<Payload>(
     }
     // The key toward the start on the trigger of the open submenu closes the submenu.
     const child = openChild.value;
-    if (
-      event.key === keys.start &&
-      child &&
-      child.root.activeTrigger === list.highlighted?.element
-    ) {
-      event.preventDefault();
-      child.root.request(false, 'list-navigation', event);
-      return true;
-    }
-    return passUp(event);
+    if (!child || child.root.activeTrigger !== list.highlighted?.element) return false;
+    event.preventDefault();
+    child.root.request(false, 'list-navigation', event);
+    return true;
   }
 
   // A key that the menu did not use goes to the parent menu, or to the menubar.
@@ -541,14 +544,9 @@ export function useMenuRoot<Payload>(
       const wasHoverOpen = hoverOpen.value;
       if (root.request(true, reason, event, trigger).isCanceled) return;
       // A closed menu, or a hover-opened menu that takes focus after this request, highlights the
-      // item at its first focus. A controlled root that stays closed after the update drops it.
+      // item at its first focus.
       if (!wasOpen || (wasHoverOpen && !hoverOpen.value)) {
-        pendingEdge = edge;
-        if (!root.open) {
-          void nextTick(() => {
-            if (!root.open) pendingEdge = null;
-          });
-        }
+        openEdge.set(edge, event);
         return;
       }
       // An open menu with no first focus highlights the item at once.
@@ -558,6 +556,7 @@ export function useMenuRoot<Payload>(
       }
     },
     onKeydown,
+    onCrossKey,
     passUp,
     close(reason, event) {
       context.rootMenu.root.request(false, reason, event);

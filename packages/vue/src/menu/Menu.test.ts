@@ -451,6 +451,41 @@ describe('the trigger', () => {
     }
   });
 
+  test.each([
+    { key: '{ArrowDown}', edge: 'a', when: 'at once' },
+    { key: '{ArrowUp}', edge: 'c', when: 'at once' },
+    { key: '{ArrowDown}', edge: 'a', when: 'a tick later' },
+    { key: '{ArrowUp}', edge: 'c', when: 'a tick later' },
+  ])('$key highlights $edge when the parent follows $when', async ({ key, edge, when }) => {
+    const root = heldOpen();
+    root['onUpdate:open'] = (open: boolean) => {
+      if (when === 'at once') root.open = open;
+      else void nextTick(() => (root.open = open));
+    };
+    const { trigger } = await mountMenu({ root });
+    trigger.focus();
+    await userEvent.keyboard(key);
+    await opened();
+    await waitFor(() => expect(active()).toBe(item(edge)));
+    expect(item(edge)).toHaveAttribute('data-highlighted');
+  });
+
+  test('a key that the parent refuses leaves its item to no later key', async () => {
+    let applies = false;
+    const root = heldOpen();
+    root['onUpdate:open'] = (open: boolean) => {
+      if (applies) root.open = open;
+    };
+    const { trigger } = await mountMenu({ root });
+    trigger.focus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(popup()).toBe(null);
+    applies = true;
+    await userEvent.keyboard('{Enter}');
+    await opened();
+    await waitFor(() => expect(active()).toBe(item('a')));
+  });
+
   test('a key open that closes before the first focus leaves no highlight for a later open by the `open` prop', async () => {
     let closeImmediately = true;
     const root = heldOpen();
