@@ -25,9 +25,6 @@ function surfacePart(name: string): SurfacePart {
     state: null,
     actions: null,
     changeEventReason: null,
-    changeEventDetails: null,
-    dataAttributes: [],
-    cssVariables: [],
   };
 }
 
@@ -41,12 +38,12 @@ function familyFiles(
     upstreamPaths: [],
     sources: [],
     typeTests: [],
-    cases: [],
+    testFiles: [],
     surface: [
       {
         file: `${DOCS}/${name}/types.md`,
         parts: parts.map(surfacePart),
-        functions: functions.map((title) => ({ name: title, tables: [], code: [] })),
+        functions: functions.map((title) => ({ name: title, code: [] })),
         types: [],
         additionalTypes: [],
         externalTypes: [],

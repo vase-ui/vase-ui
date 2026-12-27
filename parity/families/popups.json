@@ -243,15 +243,7 @@
     {
       "upstream": "packages/react/test/dialogPopupKeyTests.tsx",
       "kind": "not-applicable",
-      "reason": "The file is a suite that the popup families share. `Toolbar.compose.test.ts` tests an arrow key in the popup of a dialog, a popover and a menu in a toolbar. `Menu.test.ts` tests an arrow key in a dialog and a drawer that a submenu holds with no portal: the key reaches `document`, and the submenu stays open. Dialog and Drawer have no code for these keys."
-    },
-    {
-      "upstream": "packages/react/test/dialogPopupKeyTests.tsx",
-      "describe": ["composite key propagation"],
-      "title": "keeps focus in a popup portaled $name the toolbar",
-      "kind": "replaced",
-      "test": "packages/vue/src/toolbar/Toolbar.compose.test.ts",
-      "reason": "An arrow key in a dialog in the toolbar moves no focus of the toolbar, and it reaches the listeners of the document (`VUE-227`)."
+      "reason": "The file is a suite that the popup families share. `Toolbar.compose.test.ts` tests an arrow key in the popup of a dialog, a popover and a menu in a toolbar. `Menu.test.ts` tests an arrow key in a dialog and a drawer that a submenu holds with no portal: the key reaches `document`, and the submenu stays open. Dialog and Drawer have no code for these keys. An arrow key in a dialog in the toolbar moves no focus of the toolbar, and it reaches the listeners of the document (`VUE-227`)."
     }
   ],
   "surfaceAdditions": [],

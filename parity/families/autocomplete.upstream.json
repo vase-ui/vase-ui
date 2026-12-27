@@ -18,831 +18,13 @@
     "packages/react/src/autocomplete/trigger/AutocompleteTriggerDataAttributes.ts",
     "packages/react/src/autocomplete/value/AutocompleteValue.tsx"
   ],
+  "testFiles": [
+    "packages/react/src/autocomplete/item/AutocompleteItem.test.tsx",
+    "packages/react/src/autocomplete/root/AutocompleteRoot.test.tsx",
+    "packages/react/src/autocomplete/value/AutocompleteValue.test.tsx"
+  ],
   "typeTests": [
     "packages/react/src/autocomplete/root/AutocompleteRoot.spec.tsx"
-  ],
-  "cases": [
-    {
-      "file": "packages/react/src/autocomplete/item/AutocompleteItem.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Autocomplete.Item />",
-            "prop: onClick"
-          ],
-          "title": "calls onClick when clicked with a pointer"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Item />",
-            "prop: onClick"
-          ],
-          "title": "calls onClick when selected with Enter key (via root interaction)"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Item />"
-          ],
-          "title": "does not expose data-selected when reopening after a value is chosen"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/autocomplete/root/AutocompleteRoot.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Autocomplete.Root />"
-          ],
-          "title": "exposes the orientation attribute rendered by Separator"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "manual unmount lifecycle"
-          ],
-          "title": "automatically unmounts with an actions ref and completes closing once"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "manual unmount lifecycle"
-          ],
-          "title": "keeps the popup mounted until the unmount action completes closing"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "manual unmount lifecycle"
-          ],
-          "title": "clears the opt-out when a controlled reopen interrupts a pending unmount"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "manual unmount lifecycle"
-          ],
-          "title": "ignores an opt-out on a canceled close"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "manual unmount lifecycle"
-          ],
-          "title": "keeps the opt-out when a controlled close is applied in a transition"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "manual unmount lifecycle"
-          ],
-          "title": "closes through the `close` action so `onOpenChange` can opt out"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "manual unmount lifecycle"
-          ],
-          "title": "ignores `unmount` while the popup is open"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "manual unmount lifecycle"
-          ],
-          "title": "unmounts when `close` and `unmount` are called in one batch"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "manual unmount lifecycle"
-          ],
-          "title": "still unmounts on a later close after `unmount` was called while open"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "manual unmount lifecycle"
-          ],
-          "title": "still unmounts on a later close after `unmount` and a reopen in one batch"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "manual unmount lifecycle"
-          ],
-          "title": "does not call `onOpenChange` when the `close` action is called while closed"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "manual unmount lifecycle"
-          ],
-          "title": "completes closing once when `unmount` is called twice in one batch"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "keyboard interactions"
-          ],
-          "title": "does not fill the input with the highlighted item on an Enter that commits IME text"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "keyboard interactions"
-          ],
-          "title": "closes popup on Tab after selecting with Enter and typing again"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "keyboard interactions"
-          ],
-          "title": "fills the input with the highlighted item on Space while the input is empty"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "input inside popup composition"
-          ],
-          "title": "commits a keyboard selection, restores trigger focus, and preserves it on reopen"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "input inside popup composition"
-          ],
-          "title": "preserves the typed value when the popup is dismissed with Escape"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />"
-          ],
-          "title": "applies hidden-input autofill to the popup input value"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />"
-          ],
-          "title": "ignores hidden-input autofill when the visible input owns the form value"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />"
-          ],
-          "title": "ignores hidden-input autofill when $name"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />"
-          ],
-          "title": "opens the list with the arrow keys but does not commit on item press when readOnly"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />"
-          ],
-          "title": "does not fill the input with the highlighted item when readOnly"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />"
-          ],
-          "title": "drops a pending inline completion when readOnly is turned on"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />"
-          ],
-          "title": "exposes aria-autocomplete=\"none\" when readOnly"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />"
-          ],
-          "title": "should pass autoComplete to the visible input"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />"
-          ],
-          "title": "does not expose data-placeholder on Trigger or InputGroup"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "highlight when items change"
-          ],
-          "title": "preserves the typed input when a hovered item moves in $mode mode (keepHighlight=$keepHighlight)"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "highlight when items change"
-          ],
-          "title": "updates the $mode keyboard completion when a moved item changes its label"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "highlight when items change"
-          ],
-          "title": "accepts the first async result with $name"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "highlight when items change"
-          ],
-          "title": "resets a keyboard highlight when typing restarts autoHighlight under the same trimmed query"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "highlight when items change"
-          ],
-          "title": "$name when refreshed results reorder the matches"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: onItemHighlighted"
-          ],
-          "title": "passes native mouse and pointer events for pointer highlights"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight"
-          ],
-          "title": "calls onItemHighlighted when the popup auto highlights on open"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight"
-          ],
-          "title": "highlights the first item when typing and keeps it during filtering"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight"
-          ],
-          "title": "does not highlight on open via click or when pressing arrow keys initially"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight"
-          ],
-          "title": "highlights the first item when opening via ArrowDown"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight"
-          ],
-          "title": "links aria-activedescendant to the highlighted item after filtering"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight"
-          ],
-          "title": "does not highlight first/last item when pressing ArrowDown/ArrowUp initially"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight"
-          ],
-          "title": "retains highlight when clearing the query with autoHighlight enabled"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight"
-          ],
-          "title": "highlights the first item immediately when behavior is \"always\""
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight"
-          ],
-          "title": "keeps the latest pointer highlight on outside blur when behavior is \"always\""
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight",
-            "asynchronous items"
-          ],
-          "title": "highlights a candidate arriving after typing"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight",
-            "asynchronous items"
-          ],
-          "title": "highlights asynchronous results while an inline input stays focused"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight",
-            "asynchronous items"
-          ],
-          "title": "handles asynchronous results after an inline input blurs with autoHighlight=%s"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight",
-            "asynchronous items"
-          ],
-          "title": "discards the request when the clear button clears the query"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight",
-            "asynchronous items"
-          ],
-          "title": "discards the request when closing with keepMounted=%s"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: autoHighlight",
-            "asynchronous items"
-          ],
-          "title": "discards the request when a controlled popup closes"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: keepHighlight"
-          ],
-          "title": "keeps the current highlight when the pointer leaves the list"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: keepHighlight"
-          ],
-          "title": "clears the highlight when the pointer leaves the list without keepHighlight"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: keepHighlight"
-          ],
-          "title": "continues keyboard navigation from the kept highlight after pointer leave"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: mode"
-          ],
-          "title": "mode=\"%s\": uses the locale when applying the default filter"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: mode"
-          ],
-          "title": "mode=\"list\" (default): no inline overlay, consumer handles filtering"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: mode"
-          ],
-          "title": "mode=\"both\": inline overlay + autocomplete handles filtering"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: mode"
-          ],
-          "title": "mode=\"both\": hovering items should not change the inline overlay (preserve temporary value)"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: mode"
-          ],
-          "title": "mode=\"both\": external controlled updates replace the temporary inline value"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: mode"
-          ],
-          "title": "mode=\"both\": a completion queued after a pointer highlight does not replace an external controlled update"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: mode"
-          ],
-          "title": "mode=\"inline\": static items with inline overlay"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: mode"
-          ],
-          "title": "mode=\"none\": static items without inline overlay"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "scroll reset on input value change"
-          ],
-          "title": "resets the list scroll position to the top when typing",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "scroll reset on input value change"
-          ],
-          "title": "mode=\"both\": inline navigation does not reset the scroll to the top",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: filter"
-          ],
-          "title": "mode=\"both\": keeps filtering against the typed query during inline completion"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: filter"
-          ],
-          "title": "mode=\"inline\": does not call a custom filter"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: filter"
-          ],
-          "title": "mode=\"%s\": uses a custom filter instead of the locale-aware default"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: filter"
-          ],
-          "title": "mode=\"%s\": does not apply default filtering when filter is null"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: value"
-          ],
-          "title": "treats a controlled null value as an empty query"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: value"
-          ],
-          "title": "delivers a burst of controlled input without exceeding the update depth (mode=\"$mode\")"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: submitOnItemClick"
-          ],
-          "title": "prevents submit on Enter when an item is highlighted by default (false)"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: submitOnItemClick"
-          ],
-          "title": "when true, clicking with pointer submits the owning form"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: submitOnItemClick"
-          ],
-          "title": "submits the form of the input when only the input is inside the form"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: submitOnItemClick"
-          ],
-          "title": "submits its own form when an unscoped control in another form owns the validation ref"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: submitOnItemClick"
-          ],
-          "title": "when true, pressing Enter in the Input submits the owning form when an item is highlighted"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: submitOnItemClick"
-          ],
-          "title": "when true, clicking with pointer submits an associated external form when `form` is provided",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "prop: submitOnItemClick"
-          ],
-          "title": "focusing the listbox should keep the input focused and maintain functionality"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "submits the typed input value when wrapped in Field.Root"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "submits the typed input value when name is provided on Autocomplete.Root"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "submits the popup input value through native FormData when rendering a field-aware input"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "submits the inline input value through native FormData"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "server-renders only the inline input name for native FormData"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "server-renders only the outside-popup input name for native FormData"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "submits a default popup input value through native FormData before the popup opens"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "server-renders the default popup input value without a form name before hydration"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "submits to an external form when `form` is provided",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "triggers native validation when required and empty"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "clears external errors on change"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "submits the input value directly (not selection value)"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "Enter submits when no item is highlighted"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "pressing Enter in the Input submits the owning form when no item is highlighted"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Form"
-          ],
-          "title": "pressing Enter in the List when it has focus submits the owning form"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "object item stringification"
-          ],
-          "title": "filters and displays using label for {label} objects"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "object item stringification"
-          ],
-          "title": "uses itemToStringValue when object lacks label"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "object item stringification"
-          ],
-          "title": "filters and displays using value for {value} objects"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field"
-          ],
-          "title": "sets `required` on the visible input"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field"
-          ],
-          "title": "[data-touched]"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field"
-          ],
-          "title": "[data-dirty]"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field",
-            "[data-filled]"
-          ],
-          "title": "adds [data-filled] attribute when input has content"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field",
-            "[data-filled]"
-          ],
-          "title": "adds [data-filled] attribute when already filled with defaultValue"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field"
-          ],
-          "title": "[data-focused]"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field"
-          ],
-          "title": "[data-invalid]"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field"
-          ],
-          "title": "[data-valid]"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field"
-          ],
-          "title": "prop: validate"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field"
-          ],
-          "title": "prop: validationMode=onSubmit"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field"
-          ],
-          "title": "prop: validationMode=onChange",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field"
-          ],
-          "title": "prop: validationMode=onBlur",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field"
-          ],
-          "title": "Field.Label"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Root />",
-            "Field"
-          ],
-          "title": "Field.Description"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/autocomplete/value/AutocompleteValue.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Autocomplete.Value />",
-            "prop: children"
-          ],
-          "title": "renders current input value via function child"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Value />",
-            "prop: children"
-          ],
-          "title": "renders function child with empty string when no value typed"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Value />",
-            "prop: children"
-          ],
-          "title": "overrides the display when children is a static ReactNode"
-        },
-        {
-          "describe": [
-            "<Autocomplete.Value />",
-            "prop: children"
-          ],
-          "title": "renders complex ReactNode children"
-        }
-      ]
-    }
   ],
   "surface": [
     {
@@ -1059,17 +241,12 @@
           ],
           "state": {
             "name": "AutocompleteRootState",
-            "fields": [],
-            "code": "type AutocompleteRootState = {};"
+            "fields": []
           },
-          "actions": {
-            "name": "AutocompleteRootActions",
-            "members": [
-              "unmount",
-              "close"
-            ],
-            "code": "type AutocompleteRootActions = {\n    unmount: () => void;\n    close: () => void;\n};"
-          },
+          "actions": [
+            "unmount",
+            "close"
+          ],
           "changeEventReason": {
             "name": "AutocompleteRootChangeEventReason",
             "values": [
@@ -1088,15 +265,8 @@
               "cancel-open",
               "imperative-action",
               "none"
-            ],
-            "code": "type AutocompleteRootChangeEventReason = 'trigger-press' | 'input-press' | 'outside-press' | 'item-press' | 'close-press' | 'escape-key' | 'list-navigation' | 'focus-out' | 'input-change' | 'input-clear' | 'clear-press' | 'chip-remove-press' | 'cancel-open' | 'imperative-action' | 'none';"
-          },
-          "changeEventDetails": {
-            "name": "AutocompleteRootChangeEventDetails",
-            "code": "type AutocompleteRootChangeEventDetails = ({\n    reason: 'trigger-press';\n    event: MouseEvent | PointerEvent | TouchEvent | KeyboardEvent;\n} | {\n    reason: 'input-press';\n    event: MouseEvent | PointerEvent | TouchEvent | KeyboardEvent;\n} | {\n    reason: 'outside-press';\n    event: MouseEvent | PointerEvent | TouchEvent;\n} | {\n    reason: 'item-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'close-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'escape-key';\n    event: KeyboardEvent;\n} | {\n    reason: 'list-navigation';\n    event: KeyboardEvent;\n} | {\n    reason: 'focus-out';\n    event: KeyboardEvent | FocusEvent;\n} | {\n    reason: 'input-change';\n    event: Event | InputEvent;\n} | {\n    reason: 'input-clear';\n    event: Event | FocusEvent | InputEvent;\n} | {\n    reason: 'clear-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'chip-remove-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'cancel-open';\n    event: MouseEvent;\n} | {\n    reason: 'imperative-action';\n    event: Event;\n} | {\n    reason: 'none';\n    event: Event;\n}) & {\n    cancel: () => void;\n    allowPropagation: () => void;\n    isCanceled: boolean;\n    isPropagationAllowed: boolean;\n    trigger: Element | undefined;\n};"
-          },
-          "dataAttributes": [],
-          "cssVariables": []
+            ]
+          }
         },
         {
           "name": "Trigger",
@@ -1136,117 +306,20 @@
           "state": {
             "name": "AutocompleteTriggerState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "disabled",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "popupSide",
-                "optional": false,
-                "type": "Side | null"
-              },
-              {
-                "name": "listEmpty",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "readOnly",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "touched",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "dirty",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "valid",
-                "optional": false,
-                "type": "boolean | null"
-              },
-              {
-                "name": "filled",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "focused",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type AutocompleteTriggerState = {\n    open: boolean;\n    disabled: boolean;\n    popupSide: Side | null;\n    listEmpty: boolean;\n    readOnly: boolean;\n    touched: boolean;\n    dirty: boolean;\n    valid: boolean | null;\n    filled: boolean;\n    focused: boolean;\n};"
+              "open",
+              "disabled",
+              "popupSide",
+              "listEmpty",
+              "readOnly",
+              "touched",
+              "dirty",
+              "valid",
+              "filled",
+              "focused"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-popup-open",
-              "type": null
-            },
-            {
-              "name": "data-popup-side",
-              "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start' | null"
-            },
-            {
-              "name": "data-list-empty",
-              "type": null
-            },
-            {
-              "name": "data-pressed",
-              "type": null
-            },
-            {
-              "name": "data-disabled",
-              "type": null
-            },
-            {
-              "name": "data-readonly",
-              "type": null
-            },
-            {
-              "name": "data-required",
-              "type": null
-            },
-            {
-              "name": "data-valid",
-              "type": null
-            },
-            {
-              "name": "data-invalid",
-              "type": null
-            },
-            {
-              "name": "data-dirty",
-              "type": null
-            },
-            {
-              "name": "data-touched",
-              "type": null
-            },
-            {
-              "name": "data-filled",
-              "type": null
-            },
-            {
-              "name": "data-focused",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Value",
@@ -1261,14 +334,10 @@
           ],
           "state": {
             "name": "AutocompleteValueState",
-            "fields": [],
-            "code": "type AutocompleteValueState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Input",
@@ -1302,117 +371,20 @@
           "state": {
             "name": "AutocompleteInputState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "popupSide",
-                "optional": false,
-                "type": "Side | null"
-              },
-              {
-                "name": "listEmpty",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "readOnly",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "disabled",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "touched",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "dirty",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "valid",
-                "optional": false,
-                "type": "boolean | null"
-              },
-              {
-                "name": "filled",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "focused",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type AutocompleteInputState = {\n    open: boolean;\n    popupSide: Side | null;\n    listEmpty: boolean;\n    readOnly: boolean;\n    disabled: boolean;\n    touched: boolean;\n    dirty: boolean;\n    valid: boolean | null;\n    filled: boolean;\n    focused: boolean;\n};"
+              "open",
+              "popupSide",
+              "listEmpty",
+              "readOnly",
+              "disabled",
+              "touched",
+              "dirty",
+              "valid",
+              "filled",
+              "focused"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-popup-open",
-              "type": null
-            },
-            {
-              "name": "data-popup-side",
-              "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start' | null"
-            },
-            {
-              "name": "data-list-empty",
-              "type": null
-            },
-            {
-              "name": "data-pressed",
-              "type": null
-            },
-            {
-              "name": "data-disabled",
-              "type": null
-            },
-            {
-              "name": "data-readonly",
-              "type": null
-            },
-            {
-              "name": "data-required",
-              "type": null
-            },
-            {
-              "name": "data-valid",
-              "type": null
-            },
-            {
-              "name": "data-invalid",
-              "type": null
-            },
-            {
-              "name": "data-dirty",
-              "type": null
-            },
-            {
-              "name": "data-touched",
-              "type": null
-            },
-            {
-              "name": "data-filled",
-              "type": null
-            },
-            {
-              "name": "data-focused",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Icon",
@@ -1439,14 +411,10 @@
           ],
           "state": {
             "name": "AutocompleteIconState",
-            "fields": [],
-            "code": "type AutocompleteIconState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Clear",
@@ -1492,55 +460,14 @@
           "state": {
             "name": "AutocompleteClearState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "disabled",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "visible",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "transitionStatus",
-                "optional": false,
-                "type": "TransitionStatus"
-              }
-            ],
-            "code": "type AutocompleteClearState = {\n    open: boolean;\n    disabled: boolean;\n    visible: boolean;\n    transitionStatus: TransitionStatus;\n};"
+              "open",
+              "disabled",
+              "visible",
+              "transitionStatus"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-popup-open",
-              "type": null
-            },
-            {
-              "name": "data-disabled",
-              "type": null
-            },
-            {
-              "name": "data-visible",
-              "type": null
-            },
-            {
-              "name": "data-starting-style",
-              "type": null
-            },
-            {
-              "name": "data-ending-style",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "List",
@@ -1574,19 +501,11 @@
           "state": {
             "name": "AutocompleteListState",
             "fields": [
-              {
-                "name": "empty",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type AutocompleteListState = {\n    empty: boolean;\n};"
+              "empty"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Portal",
@@ -1625,14 +544,10 @@
           ],
           "state": {
             "name": "AutocompletePortalState",
-            "fields": [],
-            "code": "type AutocompletePortalState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Backdrop",
@@ -1660,41 +575,12 @@
           "state": {
             "name": "AutocompleteBackdropState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "transitionStatus",
-                "optional": false,
-                "type": "TransitionStatus"
-              }
-            ],
-            "code": "type AutocompleteBackdropState = {\n    open: boolean;\n    transitionStatus: TransitionStatus;\n};"
+              "open",
+              "transitionStatus"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-open",
-              "type": null
-            },
-            {
-              "name": "data-closed",
-              "type": null
-            },
-            {
-              "name": "data-starting-style",
-              "type": null
-            },
-            {
-              "name": "data-ending-style",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Positioner",
@@ -1794,94 +680,16 @@
           "state": {
             "name": "AutocompletePositionerState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "side",
-                "optional": false,
-                "type": "Side"
-              },
-              {
-                "name": "align",
-                "optional": false,
-                "type": "Align"
-              },
-              {
-                "name": "anchorHidden",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "empty",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "instant",
-                "optional": false,
-                "type": "'click' | 'dismiss' | undefined"
-              }
-            ],
-            "code": "type AutocompletePositionerState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    anchorHidden: boolean;\n    empty: boolean;\n    instant: 'click' | 'dismiss' | undefined;\n};"
+              "open",
+              "side",
+              "align",
+              "anchorHidden",
+              "empty",
+              "instant"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-open",
-              "type": null
-            },
-            {
-              "name": "data-closed",
-              "type": null
-            },
-            {
-              "name": "data-anchor-hidden",
-              "type": null
-            },
-            {
-              "name": "data-align",
-              "type": "'start' | 'center' | 'end'"
-            },
-            {
-              "name": "data-empty",
-              "type": null
-            },
-            {
-              "name": "data-instant",
-              "type": "'click' | 'dismiss'"
-            },
-            {
-              "name": "data-side",
-              "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start'"
-            }
-          ],
-          "cssVariables": [
-            {
-              "name": "--anchor-height",
-              "type": "number"
-            },
-            {
-              "name": "--anchor-width",
-              "type": "number"
-            },
-            {
-              "name": "--available-height",
-              "type": "number"
-            },
-            {
-              "name": "--available-width",
-              "type": "number"
-            },
-            {
-              "name": "--transform-origin",
-              "type": "string"
-            }
-          ]
+          "changeEventReason": null
         },
         {
           "name": "Popup",
@@ -1921,86 +729,17 @@
           "state": {
             "name": "AutocompletePopupState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "side",
-                "optional": false,
-                "type": "Side"
-              },
-              {
-                "name": "align",
-                "optional": false,
-                "type": "Align"
-              },
-              {
-                "name": "anchorHidden",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "transitionStatus",
-                "optional": false,
-                "type": "TransitionStatus"
-              },
-              {
-                "name": "empty",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "instant",
-                "optional": false,
-                "type": "'click' | 'dismiss' | undefined"
-              }
-            ],
-            "code": "type AutocompletePopupState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    anchorHidden: boolean;\n    transitionStatus: TransitionStatus;\n    empty: boolean;\n    instant: 'click' | 'dismiss' | undefined;\n};"
+              "open",
+              "side",
+              "align",
+              "anchorHidden",
+              "transitionStatus",
+              "empty",
+              "instant"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-open",
-              "type": null
-            },
-            {
-              "name": "data-closed",
-              "type": null
-            },
-            {
-              "name": "data-anchor-hidden",
-              "type": null
-            },
-            {
-              "name": "data-align",
-              "type": "'start' | 'center' | 'end'"
-            },
-            {
-              "name": "data-empty",
-              "type": null
-            },
-            {
-              "name": "data-instant",
-              "type": "'click' | 'dismiss'"
-            },
-            {
-              "name": "data-side",
-              "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start'"
-            },
-            {
-              "name": "data-starting-style",
-              "type": null
-            },
-            {
-              "name": "data-ending-style",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Arrow",
@@ -2028,55 +767,14 @@
           "state": {
             "name": "AutocompleteArrowState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "side",
-                "optional": false,
-                "type": "Side"
-              },
-              {
-                "name": "align",
-                "optional": false,
-                "type": "Align"
-              },
-              {
-                "name": "uncentered",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type AutocompleteArrowState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    uncentered: boolean;\n};"
+              "open",
+              "side",
+              "align",
+              "uncentered"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-open",
-              "type": null
-            },
-            {
-              "name": "data-closed",
-              "type": null
-            },
-            {
-              "name": "data-uncentered",
-              "type": null
-            },
-            {
-              "name": "data-align",
-              "type": "'start' | 'center' | 'end'"
-            },
-            {
-              "name": "data-side",
-              "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start'"
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Item",
@@ -2140,33 +838,12 @@
           "state": {
             "name": "AutocompleteItemState",
             "fields": [
-              {
-                "name": "disabled",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "highlighted",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type AutocompleteItemState = {\n    disabled: boolean;\n    highlighted: boolean;\n};"
+              "disabled",
+              "highlighted"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-highlighted",
-              "type": null
-            },
-            {
-              "name": "data-disabled",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Group",
@@ -2199,14 +876,10 @@
           ],
           "state": {
             "name": "AutocompleteGroupState",
-            "fields": [],
-            "code": "type AutocompleteGroupState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "GroupLabel",
@@ -2233,14 +906,10 @@
           ],
           "state": {
             "name": "AutocompleteGroupLabelState",
-            "fields": [],
-            "code": "type AutocompleteGroupLabelState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Separator",
@@ -2274,24 +943,11 @@
           "state": {
             "name": "AutocompleteSeparatorState",
             "fields": [
-              {
-                "name": "orientation",
-                "optional": false,
-                "type": "Orientation"
-              }
-            ],
-            "code": "type AutocompleteSeparatorState = {\n    orientation: Orientation;\n};"
+              "orientation"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-orientation",
-              "type": "'horizontal' | 'vertical'"
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Status",
@@ -2318,14 +974,10 @@
           ],
           "state": {
             "name": "AutocompleteStatusState",
-            "fields": [],
-            "code": "type AutocompleteStatusState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Empty",
@@ -2352,14 +1004,10 @@
           ],
           "state": {
             "name": "AutocompleteEmptyState",
-            "fields": [],
-            "code": "type AutocompleteEmptyState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Collection",
@@ -2374,14 +1022,10 @@
           ],
           "state": {
             "name": "AutocompleteCollectionState",
-            "fields": [],
-            "code": "type AutocompleteCollectionState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Row",
@@ -2408,14 +1052,10 @@
           ],
           "state": {
             "name": "AutocompleteRowState",
-            "fields": [],
-            "code": "type AutocompleteRowState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "InputGroup",
@@ -2443,160 +1083,44 @@
           "state": {
             "name": "AutocompleteInputGroupState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "disabled",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "readOnly",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "popupSide",
-                "optional": false,
-                "type": "Side | null"
-              },
-              {
-                "name": "listEmpty",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "touched",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "dirty",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "valid",
-                "optional": false,
-                "type": "boolean | null"
-              },
-              {
-                "name": "filled",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "focused",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type AutocompleteInputGroupState = {\n    open: boolean;\n    disabled: boolean;\n    readOnly: boolean;\n    popupSide: Side | null;\n    listEmpty: boolean;\n    touched: boolean;\n    dirty: boolean;\n    valid: boolean | null;\n    filled: boolean;\n    focused: boolean;\n};"
+              "open",
+              "disabled",
+              "readOnly",
+              "popupSide",
+              "listEmpty",
+              "touched",
+              "dirty",
+              "valid",
+              "filled",
+              "focused"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-popup-open",
-              "type": null
-            },
-            {
-              "name": "data-popup-side",
-              "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start' | null"
-            },
-            {
-              "name": "data-list-empty",
-              "type": null
-            },
-            {
-              "name": "data-pressed",
-              "type": null
-            },
-            {
-              "name": "data-disabled",
-              "type": null
-            },
-            {
-              "name": "data-readonly",
-              "type": null
-            },
-            {
-              "name": "data-valid",
-              "type": null
-            },
-            {
-              "name": "data-invalid",
-              "type": null
-            },
-            {
-              "name": "data-dirty",
-              "type": null
-            },
-            {
-              "name": "data-touched",
-              "type": null
-            },
-            {
-              "name": "data-filled",
-              "type": null
-            },
-            {
-              "name": "data-focused",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         }
       ],
       "functions": [
         {
           "name": "useFilter",
-          "tables": [
-            {
-              "label": "Parameters",
-              "rows": [
-                {
-                  "name": "options?",
-                  "type": "AutocompleteFilterOptions",
-                  "default": "{}"
-                }
-              ]
-            }
-          ],
           "code": [
             "type ReturnValue = AutocompleteFilter;"
           ]
         },
         {
           "name": "useFilteredItems",
-          "tables": [],
           "code": [
             "type ReturnValue = T[];"
           ]
         }
       ],
       "types": [
-        {
-          "name": "Root.HighlightEventReason",
-          "code": "type AutocompleteRootHighlightEventReason = 'keyboard' | 'pointer' | 'none';"
-        },
-        {
-          "name": "Root.HighlightEventDetails",
-          "code": "type AutocompleteRootHighlightEventDetails = {\n    reason: 'none';\n    event: Event;\n    index: number;\n} | {\n    reason: 'keyboard';\n    event: KeyboardEvent;\n    index: number;\n} | {\n    reason: 'pointer';\n    event: MouseEvent | PointerEvent;\n    index: number;\n};"
-        },
-        {
-          "name": "Root.OpenChangeEventDetails",
-          "code": "type AutocompleteRootOpenChangeEventDetails = ({\n    reason: 'trigger-press';\n    event: MouseEvent | PointerEvent | TouchEvent | KeyboardEvent;\n} | {\n    reason: 'input-press';\n    event: MouseEvent | PointerEvent | TouchEvent | KeyboardEvent;\n} | {\n    reason: 'outside-press';\n    event: MouseEvent | PointerEvent | TouchEvent;\n} | {\n    reason: 'item-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'close-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'escape-key';\n    event: KeyboardEvent;\n} | {\n    reason: 'list-navigation';\n    event: KeyboardEvent;\n} | {\n    reason: 'focus-out';\n    event: KeyboardEvent | FocusEvent;\n} | {\n    reason: 'input-change';\n    event: Event | InputEvent;\n} | {\n    reason: 'input-clear';\n    event: Event | FocusEvent | InputEvent;\n} | {\n    reason: 'clear-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'chip-remove-press';\n    event: MouseEvent | PointerEvent | KeyboardEvent;\n} | {\n    reason: 'cancel-open';\n    event: MouseEvent;\n} | {\n    reason: 'imperative-action';\n    event: Event;\n} | {\n    reason: 'none';\n    event: Event;\n}) & {\n    cancel: () => void;\n    allowPropagation: () => void;\n    isCanceled: boolean;\n    isPropagationAllowed: boolean;\n    trigger: Element | undefined;\n    preventUnmountOnClose: () => void;\n};"
-        }
+        "Root.HighlightEventReason",
+        "Root.HighlightEventDetails",
+        "Root.OpenChangeEventDetails"
       ],
       "additionalTypes": [
         {
           "name": "AutocompleteArrowDataAttributes",
-          "code": "declare namespace AutocompleteArrowDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const side: 'data-side';\n    const align: 'data-align';\n    const uncentered: 'data-uncentered';\n}",
           "constants": [
             {
               "name": "open",
@@ -2622,7 +1146,6 @@
         },
         {
           "name": "AutocompleteBackdropDataAttributes",
-          "code": "declare namespace AutocompleteBackdropDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
           "constants": [
             {
               "name": "open",
@@ -2644,7 +1167,6 @@
         },
         {
           "name": "AutocompleteClearDataAttributes",
-          "code": "declare namespace AutocompleteClearDataAttributes {\n    const popupOpen: 'data-popup-open';\n    const disabled: 'data-disabled';\n    const visible: 'data-visible';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
           "constants": [
             {
               "name": "popupOpen",
@@ -2669,16 +1191,13 @@
           ]
         },
         {
-          "name": "AutocompleteFilter",
-          "code": "type AutocompleteFilter = {\n    contains: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean;\n    startsWith: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean;\n    endsWith: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean;\n};"
+          "name": "AutocompleteFilter"
         },
         {
-          "name": "AutocompleteFilterOptions",
-          "code": "type AutocompleteFilterOptions = {\n    locale?: Intl.LocalesArgument;\n};"
+          "name": "AutocompleteFilterOptions"
         },
         {
           "name": "AutocompleteInputDataAttributes",
-          "code": "declare namespace AutocompleteInputDataAttributes {\n    const popupOpen: 'data-popup-open';\n    const pressed: 'data-pressed';\n    const disabled: 'data-disabled';\n    const readonly: 'data-readonly';\n    const popupSide: 'data-popup-side';\n    const required: 'data-required';\n    const valid: 'data-valid';\n    const invalid: 'data-invalid';\n    const touched: 'data-touched';\n    const dirty: 'data-dirty';\n    const filled: 'data-filled';\n    const focused: 'data-focused';\n    const listEmpty: 'data-list-empty';\n}",
           "constants": [
             {
               "name": "popupOpen",
@@ -2736,7 +1255,6 @@
         },
         {
           "name": "AutocompleteInputGroupDataAttributes",
-          "code": "declare namespace AutocompleteInputGroupDataAttributes {\n    const popupOpen: 'data-popup-open';\n    const pressed: 'data-pressed';\n    const disabled: 'data-disabled';\n    const readonly: 'data-readonly';\n    const popupSide: 'data-popup-side';\n    const valid: 'data-valid';\n    const invalid: 'data-invalid';\n    const touched: 'data-touched';\n    const dirty: 'data-dirty';\n    const filled: 'data-filled';\n    const focused: 'data-focused';\n    const listEmpty: 'data-list-empty';\n}",
           "constants": [
             {
               "name": "popupOpen",
@@ -2790,7 +1308,6 @@
         },
         {
           "name": "AutocompleteItemDataAttributes",
-          "code": "declare namespace AutocompleteItemDataAttributes {\n    const highlighted: 'data-highlighted';\n    const disabled: 'data-disabled';\n}",
           "constants": [
             {
               "name": "highlighted",
@@ -2804,7 +1321,6 @@
         },
         {
           "name": "AutocompletePopupDataAttributes",
-          "code": "declare namespace AutocompletePopupDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const side: 'data-side';\n    const align: 'data-align';\n    const anchorHidden: 'data-anchor-hidden';\n    const empty: 'data-empty';\n    const instant: 'data-instant';\n}",
           "constants": [
             {
               "name": "open",
@@ -2846,7 +1362,6 @@
         },
         {
           "name": "AutocompletePositionerCssVariables",
-          "code": "declare namespace AutocompletePositionerCssVariables {\n    const availableWidth: '--available-width';\n    const availableHeight: '--available-height';\n    const anchorWidth: '--anchor-width';\n    const anchorHeight: '--anchor-height';\n    const transformOrigin: '--transform-origin';\n}",
           "constants": [
             {
               "name": "availableWidth",
@@ -2872,7 +1387,6 @@
         },
         {
           "name": "AutocompletePositionerDataAttributes",
-          "code": "declare namespace AutocompletePositionerDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n    const empty: 'data-empty';\n    const instant: 'data-instant';\n}",
           "constants": [
             {
               "name": "open",
@@ -2906,7 +1420,6 @@
         },
         {
           "name": "AutocompleteSeparatorDataAttributes",
-          "code": "declare namespace AutocompleteSeparatorDataAttributes {\n    const orientation: 'data-orientation';\n}",
           "constants": [
             {
               "name": "orientation",
@@ -2916,7 +1429,6 @@
         },
         {
           "name": "AutocompleteTriggerDataAttributes",
-          "code": "declare namespace AutocompleteTriggerDataAttributes {\n    const popupOpen: 'data-popup-open';\n    const pressed: 'data-pressed';\n    const disabled: 'data-disabled';\n    const readonly: 'data-readonly';\n    const popupSide: 'data-popup-side';\n    const required: 'data-required';\n    const valid: 'data-valid';\n    const invalid: 'data-invalid';\n    const touched: 'data-touched';\n    const dirty: 'data-dirty';\n    const filled: 'data-filled';\n    const focused: 'data-focused';\n    const listEmpty: 'data-list-empty';\n}",
           "constants": [
             {
               "name": "popupOpen",
@@ -2974,26 +1486,11 @@
         }
       ],
       "externalTypes": [
-        {
-          "name": "Side",
-          "code": "type Side = 'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start';"
-        },
-        {
-          "name": "Align",
-          "code": "type Align = 'start' | 'center' | 'end';"
-        },
-        {
-          "name": "OffsetFunction",
-          "code": "type OffsetFunction = (data: {\n    side: 'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start';\n    align: 'start' | 'center' | 'end';\n    anchor: {\n        width: number;\n        height: number;\n    };\n    positioner: {\n        width: number;\n        height: number;\n    };\n}) => number;"
-        },
-        {
-          "name": "InteractionType",
-          "code": "type InteractionType = 'mouse' | 'touch' | 'pen' | 'keyboard' | '';"
-        },
-        {
-          "name": "Orientation",
-          "code": "type Orientation = 'horizontal' | 'vertical';"
-        }
+        "Side",
+        "Align",
+        "OffsetFunction",
+        "InteractionType",
+        "Orientation"
       ]
     }
   ],

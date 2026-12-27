@@ -119,8 +119,8 @@ function makeExtract(): FamilyExtract {
     commit: SECOND,
     upstreamPaths: ['packages/utils/src/**'],
     sources: [],
+    testFiles: [],
     typeTests: [],
-    cases: [],
     surface: [],
     pages: [],
   };
@@ -388,15 +388,13 @@ test('a moved type test must belong to the type test project', (t) => {
   );
 });
 
-test('two families can share a test file but each occurrence belongs to one upstream suite', (t) => {
+test('two families can share a test file', (t) => {
   const { write, family, check } = relocationFixture(t);
   const a = 'packages/utils/src/a.test.tsx';
   const b = 'packages/utils/src/b.test.ts';
   const destination = 'packages/vue/src/common/a.test.ts';
-  const port = (describe: string[], title: string) => ({ describe, title });
-  const shared = port(['shared'], 'fires');
-  family('a', { cases: [{ file: a, rows: [port(['A'], 'opens'), shared] }] });
-  family('b', { cases: [{ file: b, rows: [port(['B'], 'opens'), shared] }] }, [
+  family('a', { testFiles: [a] });
+  family('b', { testFiles: [b] }, [
     {
       upstream: b,
       relation: 'moved-test',
@@ -405,89 +403,13 @@ test('two families can share a test file but each occurrence belongs to one upst
       witness: destination,
     },
   ]);
-  const cases = [
-    "describe('B', () => { it('opens', () => {}); it('local case', () => {}); });",
-    "describe('shared', () => { it('fires', () => {}); it('fires', () => {}); });",
-    "describe('A', () => { it('opens', () => {}); });",
-  ].join('\n');
-  write(destination, cases);
+  write(destination, "it('opens', () => {});");
   const result = check();
   assert.deepEqual(result.problems, []);
   assert.deepEqual(
-    result.families.map(({ summary }) => [summary.cases.matched, summary.rowsWithoutUpstream]),
-    [
-      [2, 0],
-      [2, 1],
-    ],
+    result.families.map(({ summary }) => summary.testFiles.ported),
+    [1, 1],
   );
-  write(destination, cases.replace("it('fires', () => {}); ", ''));
-  assert.ok(
-    check().problems.some((problem) =>
-      problem.includes(`uncovered case "shared > fires" in ${b}:`),
-    ),
-  );
-  write(
-    destination,
-    cases.replace("describe('B', () => { it('opens'", "describe('B', () => { it('opens later'"),
-  );
-  assert.ok(
-    check().problems.some((problem) => problem.includes(`uncovered case "B > opens" in ${b}:`)),
-  );
-});
-
-test('families that share a title keep their own engine conditions and exceptions', (t) => {
-  const { write, family, check, parity } = relocationFixture(t);
-  const a = 'packages/utils/src/a.test.ts';
-  const b = 'packages/utils/src/b.test.ts';
-  const destination = 'packages/vue/src/common/b.test.ts';
-  const portable = { describe: ['point'], title: 'tracks' };
-  const guarded = { ...portable, conditions: ['skipIf(isWebKit)'] };
-  family('a', { cases: [{ file: a, rows: [portable] }] }, [
-    {
-      upstream: a,
-      relation: 'moved-test',
-      destination,
-      behavior: 'Track A.',
-      witness: destination,
-    },
-  ]);
-  family('b', { cases: [{ file: b, rows: [guarded] }] });
-  write(
-    destination,
-    "describe('point', () => { it.skipIf(isWebKit)('tracks', () => {}); it('tracks', () => {}); });",
-  );
-  assert.deepEqual(check().problems, []);
-  write(destination, "describe('point', () => { it.skipIf(isWebKit)('tracks', () => {}); });");
-  const { problems } = check();
-  assert.equal(problems.length, 1);
-  assert.ok(problems[0].includes(`uncovered case "point > tracks" in ${a}`), problems[0]);
-  const firstFamily = parity.families[0].family as FamilyFile;
-  firstFamily.exceptions.push({
-    upstream: a,
-    ...portable,
-    kind: 'not-applicable',
-    reason: 'The first suite checks a React hook.',
-  });
-  const result = check();
-  assert.deepEqual(result.problems, []);
-  assert.equal(result.families[0].summary.cases['not-applicable'], 1);
-  assert.equal(result.families[1].summary.cases.matched, 1);
-  firstFamily.exceptions = [
-    {
-      upstream: a,
-      ...portable,
-      kind: 'engine',
-      engine: 'webkit',
-      link: 'https://example.com/issue',
-      reason: 'The first suite skips WebKit.',
-    },
-  ];
-  write(
-    destination,
-    "describe('point', () => { it('tracks', () => {}); it.skipIf(isWebKit)('tracks', () => {}); });",
-  );
-  assert.deepEqual(check().problems, []);
-  assert.equal(check().families[0].summary.cases.engine.webkit, 1);
 });
 
 test('a moved browser suite cannot become a Node test', (t) => {
@@ -495,7 +417,7 @@ test('a moved browser suite cannot become a Node test', (t) => {
   const upstream = 'packages/utils/src/point.test.ts';
   const destination = 'packages/vue/test/point.node.test.ts';
   write(destination, "it('tracks', () => {});");
-  family('point', { cases: [{ file: upstream, rows: [{ describe: [], title: 'tracks' }] }] }, [
+  family('point', { testFiles: [upstream] }, [
     {
       upstream,
       relation: 'moved-test',
@@ -513,7 +435,7 @@ test('a family with no problem gives a summary line and makes no project', () =>
   const result = run(makeParity());
   assert.deepEqual(result.problems, []);
   assert.deepEqual(formatSummary(result), [
-    'sample: sources 0; type tests 0; cases 0; suite calls 0; 0 Vase UI rows with no upstream row',
+    'sample: sources 0; test files 0; type tests 0',
     'parity/better: 0 rows, 0 due',
   ]);
 });
@@ -686,9 +608,6 @@ test('a test file that the reader refuses is one problem, and the other families
   const refusal = `${refusedFile}:6: \`.only\` is not allowed. Remove it.`;
   const parity = makeParity();
   parity.families[0].name = 'refused';
-  parity.families[0].extract!.cases = [
-    { file: 'packages/utils/src/refused.test.ts', rows: [{ describe: [], title: 'a' }] },
-  ];
   parity.families.push({
     name: 'other',
     family: makeFamily(),
@@ -713,13 +632,6 @@ test('a test file that the reader refuses is one problem, and the other families
     },
   });
   assert.equal(result.problems.filter((problem) => problem === refusal).length, 1);
-  assert.equal(
-    result.problems.some((problem) =>
-      problem.startsWith('refused: uncovered case "a" in packages/utils/src/refused.test.ts'),
-    ),
-    true,
-    result.problems.join('\n'),
-  );
   assert.equal(
     result.problems.some((problem) => problem.startsWith('other: uncovered source file')),
     true,

@@ -1,4 +1,3 @@
-import { isSourceFileTarget, targetOf } from '../parity/parityFiles.ts';
 import type { FamilyFile } from '../parity/parityFiles.ts';
 import { DOCS_FOLDER_PREFIX } from '../parity/paths.ts';
 import type { FamilyFiles } from '../parity/repository.ts';
@@ -17,18 +16,6 @@ export function isComponentFamily(family: FamilyFile, components: readonly strin
   return folder !== undefined && components.includes(folder);
 }
 
-/** A `waits-on` row on a test waits for another family. Only a row on a source file, an entry or a prop row holds back this family. */
-export function isCompleteFamily(family: FamilyFile): boolean {
-  return !family.exceptions.some((row) => {
-    const target = targetOf(row);
-    return (
-      row.kind === 'waits-on' &&
-      target !== undefined &&
-      (isSourceFileTarget(target) || target.type === 'entry' || target.type === 'prop')
-    );
-  });
-}
-
 /** `components` is the list of components in `parity/upstream.json`. `notStarted` holds the names that no family file names. */
 export function countComponents(
   families: FamilyFiles[],
@@ -37,8 +24,7 @@ export function countComponents(
   const folders = families.map(({ family }) => family && componentFolderOf(family));
   return {
     done: families.filter(
-      ({ family }) =>
-        family !== undefined && isComponentFamily(family, components) && isCompleteFamily(family),
+      ({ family }) => family !== undefined && isComponentFamily(family, components),
     ).length,
     total: components.length,
     notStarted: components.filter((name) => !folders.includes(name)),

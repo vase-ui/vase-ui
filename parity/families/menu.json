@@ -168,78 +168,13 @@
       "upstream": "packages/react/src/menu/filter-root/MenuFilterRoot.scoping.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/MenuFilter.test.ts",
-      "reason": "`MenuFilter.test.ts` tests the scope of a provider: the root directly in it filters, and a submenu with no provider of its own stays plain."
-    },
-    {
-      "upstream": "packages/react/src/menu/filter-root/MenuFilterRoot.scoping.test.tsx",
-      "describe": [
-        "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
-        "prop: onItemHighlighted"
-      ],
-      "title": "does not report the item that takes the highlighted index when an item is inserted",
-      "kind": "replaced",
-      "test": "packages/vue/src/menu/MenuFilter.parts.test.ts",
-      "reason": "An item that mounts before the highlighted item leaves the highlight on its item, and the root reports nothing (`VUE-206`)."
+      "reason": "`MenuFilter.test.ts` tests the scope of a provider: the root directly in it filters, and a submenu with no provider of its own stays plain. `MenuFilter.parts.test.ts` tests an item that mounts before the highlighted item: the highlight stays on its item, and the root reports nothing (`VUE-206`)."
     },
     {
       "upstream": "packages/react/src/menu/filter-root/MenuFilterRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/MenuFilter.test.ts",
-      "reason": "`MenuFilter.test.ts` tests the filter: the match with `hidden`, the label, `filter` and `null`, the highlight with `autoHighlight`, the keys of the input, Enter and Space, Home and End, the query and its four reasons, the clear button, the real focus on an item, a horizontal list and a submenu that the query hides. `MenuFilter.query.test.ts` tests the query and the items while the popup leaves. `MenuFilter.highlight.test.ts` tests the highlight of `autoHighlight` and `data-highlighted` of the input at a press."
-    },
-    {
-      "upstream": "packages/react/src/menu/filter-root/MenuFilterRoot.test.tsx",
-      "describe": ["<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>", "filtering"],
-      "title": "supports a detached trigger in a filterable menu",
-      "kind": "replaced",
-      "test": "packages/vue/src/menu/MenuFilter.parts.test.ts",
-      "reason": "A trigger outside the root opens the menu, and the popup and the list name it. `Menu.Empty` keeps its `status` region in the DOM with no content while an item shows (`VUE-209`)."
-    },
-    {
-      "upstream": "packages/react/src/menu/filter-root/MenuFilterRoot.test.tsx",
-      "describe": ["<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>", "filtering"],
-      "title": "opens a virtually focused submenu with Enter from the input",
-      "kind": "replaced",
-      "test": "packages/vue/src/menu/MenuFilter.submenu.test.ts",
-      "reason": "Enter opens the submenu with the focus in its input, and the parent keeps the trigger highlighted (`VUE-207`)."
-    },
-    {
-      "upstream": "packages/react/src/menu/filter-root/MenuFilterRoot.test.tsx",
-      "describe": ["<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>", "accessible names"],
-      "title": "omits aria-controls when the list renders with an explicitly empty id",
-      "kind": "replaced",
-      "test": "packages/vue/src/menu/MenuFilter.parts.test.ts",
-      "reason": "An empty `id` counts as no `id`: the list gets a generated id, and the input names it in `aria-controls` (`VUE-93`)."
-    },
-    {
-      "upstream": "packages/react/src/menu/filter-root/MenuFilterRoot.test.tsx",
-      "describe": ["<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>", "accessible names"],
-      "title": "omits the list label when the trigger renders with an explicitly empty id",
-      "kind": "replaced",
-      "test": "packages/vue/src/menu/MenuFilter.parts.test.ts",
-      "reason": "An empty `id` counts as no `id`: the trigger gets a generated id, and the list names it in `aria-labelledby` (`VUE-93`)."
-    },
-    {
-      "upstream": "packages/react/src/menu/filter-root/MenuFilterRoot.test.tsx",
-      "describe": [
-        "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
-        "prop: onItemHighlighted"
-      ],
-      "title": "passes the keydown events when entering and leaving a filterable submenu",
-      "kind": "replaced",
-      "test": "packages/vue/src/menu/MenuFilter.focus.test.ts",
-      "reason": "The keys that open and close a filterable submenu leave the trigger highlighted, so the parent reports no change of the highlight (`VUE-207`)."
-    },
-    {
-      "upstream": "packages/react/src/menu/filter-root/MenuFilterRoot.test.tsx",
-      "describe": [
-        "<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>",
-        "prop: onItemHighlighted"
-      ],
-      "title": "reports no keyboard reason when Enter opens a filterable submenu",
-      "kind": "replaced",
-      "test": "packages/vue/src/menu/MenuFilter.focus.test.ts",
-      "reason": "Enter opens a filterable submenu, and the parent keeps the trigger highlighted and reports nothing (`VUE-207`)."
+      "reason": "`MenuFilter.test.ts` tests the filter: the match with `hidden`, the label, `filter` and `null`, the highlight with `autoHighlight`, the keys of the input, Enter and Space, Home and End, the query and its four reasons, the clear button, the real focus on an item, a horizontal list and a submenu that the query hides. `MenuFilter.query.test.ts` tests the query and the items while the popup leaves. `MenuFilter.highlight.test.ts` tests the highlight of `autoHighlight` and `data-highlighted` of the input at a press. `MenuFilter.parts.test.ts` tests a trigger outside the root. `Menu.Empty` keeps its `status` region in the DOM with no content while an item shows (`VUE-209`). An empty `id` counts as no `id`, so the list and the trigger get a generated one, which gives the names (`VUE-93`). `MenuFilter.submenu.test.ts` and `MenuFilter.focus.test.ts` test a filterable submenu: Enter opens it with the focus in its input, and the parent keeps the trigger highlighted and reports no change of the highlight (`VUE-207`)."
     },
     {
       "upstream": "packages/react/src/menu/filter-root/MenuFilterRoot.webkit.test.tsx",
@@ -359,15 +294,7 @@
       "upstream": "packages/react/src/menu/root/MenuRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/Menu.test.ts",
-      "reason": "`Menu.test.ts` tests the root through the parts: the open state with its reasons, `cancel()`, the template ref, `itemHighlighted`, the press and its drag, the keys and the typeahead, the focus, the items, the submenus, the modal state, the press of the right button outside, and a menu and a popover in each other. `Menu.focus.test.ts` tests the focus after the trigger left the DOM with its open menu. `Menu.hover.test.ts` tests a hover on the trigger while the popup leaves. `src/popup/owner.test.ts` tests the element that owns the popup of a menu and of a submenu."
-    },
-    {
-      "upstream": "packages/react/src/menu/root/MenuRoot.test.tsx",
-      "describe": ["<Menu.Root />", "open change requests"],
-      "title": "reports a close after the parent declined a hover open without canceling it",
-      "kind": "replaced",
-      "test": "packages/vue/src/menu/Menu.pointer.test.ts",
-      "reason": "A hover open that a controlled root does not apply reports no close when the pointer leaves, because the menu did not open (`VUE-208`)."
+      "reason": "`Menu.test.ts` tests the root through the parts: the open state with its reasons, `cancel()`, the template ref, `itemHighlighted`, the press and its drag, the keys and the typeahead, the focus, the items, the submenus, the modal state, the press of the right button outside, and a menu and a popover in each other. `Menu.focus.test.ts` tests the focus after the trigger left the DOM with its open menu. `Menu.hover.test.ts` tests a hover on the trigger while the popup leaves. `src/popup/owner.test.ts` tests the element that owns the popup of a menu and of a submenu. `Menu.pointer.test.ts` tests a hover open that a controlled root does not apply: it reports no close when the pointer leaves, because the menu did not open (`VUE-208`)."
     },
     {
       "upstream": "packages/react/src/menu/root/MenuRoot.triggerless.test.tsx",
@@ -418,15 +345,7 @@
       "upstream": "packages/react/src/menu/trigger/MenuTrigger.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/menu/Menu.test.ts",
-      "reason": "`Menu.test.ts` tests the trigger: its element and its attributes, the open at `pointerdown`, the keys that open the menu, `data-pressed`, the instant of a key click, `openOnHover`, a disabled root and a fieldset."
-    },
-    {
-      "upstream": "packages/react/src/menu/trigger/MenuTrigger.test.tsx",
-      "describe": ["<Menu.Trigger />"],
-      "title": "does not move toolbar focus with arrow keys pressed inside the menu but lets other keys through when $name",
-      "kind": "replaced",
-      "test": "packages/vue/src/toolbar/Toolbar.compose.test.ts",
-      "reason": "An arrow key in a menu in the toolbar moves no focus of the toolbar, and it reaches the listeners around the menu (`VUE-227`)."
+      "reason": "`Menu.test.ts` tests the trigger: its element and its attributes, the open at `pointerdown`, the keys that open the menu, `data-pressed`, the instant of a key click, `openOnHover`, a disabled root and a fieldset. `Toolbar.compose.test.ts` tests an arrow key in a menu in the toolbar: it moves no focus of the toolbar, and it reaches the listeners around the menu (`VUE-227`)."
     },
     {
       "upstream": "packages/react/src/menu/trigger/MenuTrigger.react17.test.tsx",

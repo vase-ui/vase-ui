@@ -6,41 +6,6 @@
   "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
-      "upstream": "packages/react/src/radio-group/RadioGroup.test.tsx",
-      "describe": ["<RadioGroup />"],
-      "title": "supports inputRef as a function",
-      "kind": "not-applicable",
-      "reason": "The case gives `inputRef` as a ref callback. Vue has no `inputRef` prop. The `element` of the template ref of each `Radio` is its input."
-    },
-    {
-      "upstream": "packages/react/src/radio-group/RadioGroup.test.tsx",
-      "describe": ["<RadioGroup />"],
-      "title": "does not detach a stable inputRef callback on unrelated re-renders",
-      "kind": "not-applicable",
-      "reason": "The case tests that a ref callback stays attached when the parent renders again. Vue has no `inputRef` prop. The `element` of the template ref of each `Radio` is its input."
-    },
-    {
-      "upstream": "packages/react/src/radio-group/RadioGroup.test.tsx",
-      "describe": ["<RadioGroup />"],
-      "title": "transfers the current input when the object inputRef changes",
-      "kind": "not-applicable",
-      "reason": "The case changes the `inputRef` prop from one ref object to another. Vue has no `inputRef` prop. The `element` of the template ref of each `Radio` is its input."
-    },
-    {
-      "upstream": "packages/react/src/radio-group/RadioGroup.test.tsx",
-      "describe": ["<RadioGroup />"],
-      "title": "detaches the previous callback inputRef when it changes (cleanup: %s)",
-      "kind": "not-applicable",
-      "reason": "The case changes the `inputRef` prop between ref callbacks, with and without a cleanup function. Vue has no `inputRef` prop. The `element` of the template ref of each `Radio` is its input."
-    },
-    {
-      "upstream": "packages/react/src/radio-group/RadioGroup.test.tsx",
-      "describe": ["<RadioGroup />"],
-      "title": "cleans up inputRef bindings when selecting, clearing, and unmounting",
-      "kind": "not-applicable",
-      "reason": "The case counts the cleanups of a ref callback. Vue has no `inputRef` prop. The `element` of the template ref of each `Radio` is its input."
-    },
-    {
       "upstream": "docs/src/app/(docs)/react/components/radio-group/types.md",
       "entry": "Root",
       "kind": "not-applicable",
@@ -73,7 +38,7 @@
       "upstream": "packages/react/src/radio-group/RadioGroup.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/radio-group/RadioGroup.test.ts",
-      "reason": "`RadioGroup.test.ts` tests the value, the arrow keys, the tab stop, the read-only and disabled states, the fieldset, the form and the field of the group, with native radios."
+      "reason": "`RadioGroup.test.ts` tests the value, the arrow keys, the tab stop, the read-only and disabled states, the fieldset, the form and the field of the group, with native radios. Vue has no `inputRef` prop. The `element` of the template ref of each `Radio` is its input."
     },
     {
       "upstream": "docs/src/app/(docs)/react/components/radio-group/types.md",

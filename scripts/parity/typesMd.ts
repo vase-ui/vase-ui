@@ -9,48 +9,25 @@ export interface PropRow {
   default: string | null;
 }
 
-export interface StateField {
-  name: string;
-  optional: boolean;
-  type: string;
-}
-
-export interface AttributeRow {
-  name: string;
-  type: string | null;
-}
-
-export interface TableRows {
-  label: string;
-  rows: Record<string, string | null>[];
-}
-
 export interface SurfacePart {
   name: string;
   tag: string | null;
   props: PropRow[] | null;
-  state: { name: string; fields: StateField[]; code: string } | null;
-  actions: { name: string; members: string[]; code: string } | null;
-  changeEventReason: { name: string; values: string[]; code: string } | null;
-  changeEventDetails: { name: string; code: string } | null;
-  dataAttributes: AttributeRow[];
-  cssVariables: AttributeRow[];
-  tables?: TableRows[];
+  /** The exported type of the state and the names of its fields. */
+  state: { name: string; fields: string[] } | null;
+  /** The names of the members of the `Actions` type. */
+  actions: string[] | null;
+  changeEventReason: { name: string; values: string[] } | null;
   code?: string[];
 }
 
 export interface SurfaceFunction {
   name: string;
-  tables: TableRows[];
   code: string[];
 }
 
-export interface NamedCode {
+export interface AdditionalType {
   name: string;
-  code: string;
-}
-
-export interface AdditionalType extends NamedCode {
   constants?: { name: string; value: string }[];
 }
 
@@ -58,9 +35,9 @@ export interface SurfaceFile {
   file: string;
   parts: SurfacePart[];
   functions: SurfaceFunction[];
-  types: NamedCode[];
+  types: string[];
   additionalTypes: AdditionalType[];
-  externalTypes: NamedCode[];
+  externalTypes: string[];
 }
 
 type LabelKind =
@@ -84,15 +61,10 @@ interface Section {
   entries: Entry[];
 }
 
-interface EntryTable {
-  kind: LabelKind;
-  header: string[];
-  rows: string[][];
-}
-
 interface EntryContent {
   description: string;
-  tables: EntryTable[];
+  /** The rows of the table of the props. */
+  props?: string[][];
   code: { lang: string; text: string }[];
 }
 
@@ -116,11 +88,6 @@ const HEADERS: Partial<Record<LabelKind, string[]>> = {
   cssVariables: ['Variable', 'Type', 'Description'],
   parameters: ['Parameter', 'Type', 'Default', 'Description'],
   properties: ['Property', 'Type', 'Modifiers', 'Description'],
-};
-
-const TABLE_LABELS: Partial<Record<LabelKind, string>> = {
-  parameters: 'Parameters',
-  properties: 'Properties',
 };
 
 const FOLDED_SUFFIXES = new Set([
@@ -214,7 +181,7 @@ function labelOf(token: Token): string | undefined {
 }
 
 function readEntry(file: string, entry: Entry): EntryContent {
-  const content: EntryContent = { description: '', tables: [], code: [] };
+  const content: EntryContent = { description: '', code: [] };
   const description: string[] = [];
   let label: { text: string; kind: LabelKind } | undefined;
   for (const token of entry.nodes) {
@@ -244,7 +211,9 @@ function readEntry(file: string, entry: Entry): EntryContent {
           `${file}: "${entry.title}": the table under "${label.text}" has the header "${table.header.join(' | ')}". The reader knows the header "${expected.join(' | ')}" here.`,
         );
       }
-      content.tables.push({ kind: label.kind, ...table });
+      if (label.kind === 'props') {
+        content.props = table.rows;
+      }
     } else if (token.type === 'code') {
       if (label?.kind !== 'skipped') {
         const { lang = '', text } = token as Tokens.Code;
@@ -286,18 +255,18 @@ function onlyCode(file: string, title: string, content: EntryContent) {
 function firstStatement(file: string, title: string, content: EntryContent) {
   const block = onlyCode(file, title, content);
   const source = parseCode(file, title, block);
-  return { source, statement: source.statements[0], code: printCode(file, title, block) };
+  return { source, statement: source.statements[0] };
 }
 
 function aliasOf(file: string, title: string, content: EntryContent) {
-  const { source, statement, code } = firstStatement(file, title, content);
+  const { statement } = firstStatement(file, title, content);
   if (
     !statement ||
     (!ts.isTypeAliasDeclaration(statement) && !ts.isInterfaceDeclaration(statement))
   ) {
     throw new Error(`${file}: "${title}": the code is not a type alias or an interface.`);
   }
-  return { source, declaration: statement, name: statement.name.text, code };
+  return { declaration: statement, name: statement.name.text };
 }
 
 function memberName(file: string, title: string, member: ts.TypeElement): string {
@@ -324,25 +293,21 @@ function membersOf(
   throw new Error(`${file}: "${title}": the type is not an object type.`);
 }
 
-function readState(file: string, title: string, content: EntryContent) {
-  const { source, declaration, name, code } = aliasOf(file, title, content);
-  const fields = membersOf(file, title, declaration).map((member) => ({
-    name: memberName(file, title, member),
-    optional: member.questionToken !== undefined,
-    type:
-      ts.isPropertySignature(member) && member.type
-        ? squash(member.type.getText(source))
-        : squash(member.getText(source)),
-  }));
-  return { name, fields, code };
+function memberNames(
+  file: string,
+  title: string,
+  declaration: ts.TypeAliasDeclaration | ts.InterfaceDeclaration,
+): string[] {
+  return membersOf(file, title, declaration).map((member) => memberName(file, title, member));
 }
 
-function readActions(file: string, title: string, content: EntryContent) {
-  const { declaration, name, code } = aliasOf(file, title, content);
-  const members = membersOf(file, title, declaration).map((member) =>
-    memberName(file, title, member),
-  );
-  return { name, members, code };
+function readState(file: string, title: string, content: EntryContent) {
+  const { declaration, name } = aliasOf(file, title, content);
+  return { name, fields: memberNames(file, title, declaration) };
+}
+
+function readActions(file: string, title: string, content: EntryContent): string[] {
+  return memberNames(file, title, aliasOf(file, title, content).declaration);
 }
 
 function stringLiteralValues(file: string, title: string, type: ts.TypeNode): string[] {
@@ -356,16 +321,11 @@ function stringLiteralValues(file: string, title: string, type: ts.TypeNode): st
 }
 
 function readReason(file: string, title: string, content: EntryContent) {
-  const { declaration, name, code } = aliasOf(file, title, content);
+  const { declaration, name } = aliasOf(file, title, content);
   if (!ts.isTypeAliasDeclaration(declaration)) {
     throw new Error(`${file}: "${title}": the code is not a type alias.`);
   }
-  return { name, values: stringLiteralValues(file, title, declaration.type), code };
-}
-
-function readDetails(file: string, title: string, content: EntryContent) {
-  const { name, code } = aliasOf(file, title, content);
-  return { name, code };
+  return { name, values: stringLiteralValues(file, title, declaration.type) };
 }
 
 function readConstants(file: string, title: string, content: EntryContent) {
@@ -391,22 +351,6 @@ function readConstants(file: string, title: string, content: EntryContent) {
       }
       return { name: item.name.getText(source), value: type.literal.text };
     });
-  });
-}
-
-function tableRows(table: EntryTable): Record<string, string | null>[] {
-  const keys = table.header.map((title, index) => (index === 0 ? 'name' : title.toLowerCase()));
-  return table.rows.map((row) =>
-    Object.fromEntries(
-      keys.flatMap((key, index) => (key === 'description' ? [] : [[key, dash(row[index])]])),
-    ),
-  );
-}
-
-function otherTables(content: EntryContent): TableRows[] {
-  return content.tables.flatMap((table) => {
-    const label = TABLE_LABELS[table.kind];
-    return label ? [{ label, rows: tableRows(table) }] : [];
   });
 }
 
@@ -437,11 +381,6 @@ function propRow(row: string[]): PropRow {
   };
 }
 
-function attributeRows(content: EntryContent, kind: LabelKind): AttributeRow[] {
-  const table = content.tables.find((item) => item.kind === kind);
-  return (table?.rows ?? []).map(([name, type]) => ({ name, type: dash(type) }));
-}
-
 function tagOf(description: string): string | null {
   return /\bRenders an? <([a-z][a-z0-9-]*)>/.exec(description)?.[1] ?? null;
 }
@@ -450,51 +389,40 @@ function readApiReference(file: string, entries: Entry[]) {
   const contents = new Map(entries.map((entry) => [entry.title, readEntry(file, entry)]));
   const isPart = (title: string): boolean => {
     const content = contents.get(title);
-    return (
-      content !== undefined &&
-      (content.tables.some((table) => table.kind === 'props') || contents.has(`${title}.State`))
-    );
+    return content !== undefined && (content.props !== undefined || contents.has(`${title}.State`));
   };
   const parts: SurfacePart[] = [];
   const functions: SurfaceFunction[] = [];
-  const types: NamedCode[] = [];
+  const types: string[] = [];
   for (const [title, content] of contents) {
     const dot = title.indexOf('.');
     if (dot !== -1) {
       if (FOLDED_SUFFIXES.has(title.slice(dot + 1)) && isPart(title.slice(0, dot))) {
         continue;
       }
-      types.push({ name: title, code: printCode(file, title, onlyCode(file, title, content)) });
+      types.push(title);
     } else if (isPart(title)) {
       const folded = (suffix: string): { title: string; content: EntryContent } | undefined => {
         const foldedTitle = `${title}.${suffix}`;
         const foldedContent = contents.get(foldedTitle);
         return foldedContent && { title: foldedTitle, content: foldedContent };
       };
-      const props = content.tables.find((table) => table.kind === 'props');
       const state = folded('State');
       const actions = folded('Actions');
       const reason = folded('ChangeEventReason');
-      const details = folded('ChangeEventDetails');
-      const tables = otherTables(content);
       const code = printedCode(file, title, content);
       parts.push({
         name: title,
         tag: tagOf(content.description),
-        props: props ? props.rows.map(propRow) : null,
+        props: content.props ? content.props.map(propRow) : null,
         state: state ? readState(file, state.title, state.content) : null,
         actions: actions ? readActions(file, actions.title, actions.content) : null,
         changeEventReason: reason ? readReason(file, reason.title, reason.content) : null,
-        changeEventDetails: details ? readDetails(file, details.title, details.content) : null,
-        dataAttributes: attributeRows(content, 'dataAttributes'),
-        cssVariables: attributeRows(content, 'cssVariables'),
-        ...(tables.length > 0 ? { tables } : {}),
         ...(code.length > 0 ? { code } : {}),
       });
     } else {
       functions.push({
         name: title,
-        tables: otherTables(content),
         code: printedCode(file, title, content),
       });
     }
@@ -532,16 +460,14 @@ export function readTypesMd(file: string, text: string): SurfaceFile {
       Object.assign(surface, readApiReference(file, section.entries));
       continue;
     }
-    const target =
-      section.title === 'Additional Types' ? surface.additionalTypes : surface.externalTypes;
     for (const entry of section.entries) {
       const content = readEntry(file, entry);
-      const code = printCode(file, entry.title, onlyCode(file, entry.title, content));
-      const constants =
-        section.title === 'Additional Types'
-          ? readConstants(file, entry.title, content)
-          : undefined;
-      target.push({ name: entry.title, code, ...(constants ? { constants } : {}) });
+      if (section.title === 'External Types') {
+        surface.externalTypes.push(entry.title);
+        continue;
+      }
+      const constants = readConstants(file, entry.title, content);
+      surface.additionalTypes.push({ name: entry.title, ...(constants ? { constants } : {}) });
     }
   }
   return surface;

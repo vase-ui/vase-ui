@@ -290,9 +290,9 @@ export function buildApiClasses(
 export function buildApiTypes(
   project: VaseProject,
   entryFile: string,
-  file: { types: readonly Named[]; additionalTypes: readonly Named[] },
+  file: { types: readonly string[]; additionalTypes: readonly Named[] },
 ): ApiType[] {
-  return [...file.types, ...file.additionalTypes].flatMap(({ name }) => {
+  return [...file.types, ...file.additionalTypes.map(({ name }) => name)].flatMap((name) => {
     const match = project.findExportAt(entryFile, name);
     // TypeScript gives the properties of a mapped type, such as an `Omit`, in an order that changes
     // with the order in which it reads the program.
@@ -372,7 +372,7 @@ export function buildOwnApiReference(
     functions: buildApiFunctions(project, entryFile, { parts: [], functions }),
     classes: buildApiClasses(project, entryFile, { functions }),
     types: buildApiTypes(project, entryFile, {
-      types: named(record.types),
+      types: record.types ?? [],
       additionalTypes: [],
     }),
     homes: [],

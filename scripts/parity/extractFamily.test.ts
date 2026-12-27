@@ -34,7 +34,7 @@ const texts: Record<string, string> = {
 const files = Object.keys(texts);
 const read = (path: string): string => texts[path];
 
-test('buildExtract sorts the files of a family into sources, type tests, cases, the surface and the pages', () => {
+test('buildExtract sorts the files of a family into sources, test files, type tests, the surface and the pages', () => {
   const extract = buildExtract(
     makeFamily('packages/utils/src/**', 'docs/src/app/(docs)/react/utils/clamp/*'),
     files,
@@ -48,14 +48,8 @@ test('buildExtract sorts the files of a family into sources, type tests, cases, 
     'packages/utils/src/store/Store.tsx',
     'packages/utils/src/types.d.ts',
   ]);
+  assert.deepEqual(extract.testFiles, ['packages/utils/src/clamp.test.ts']);
   assert.deepEqual(extract.typeTests, ['packages/utils/src/clamp.spec.ts']);
-  assert.deepEqual(extract.cases, [
-    {
-      file: 'packages/utils/src/clamp.test.ts',
-      rows: [{ describe: ['clamp'], title: 'clamps' }],
-    },
-    { file: 'packages/utils/src/shared.tsx', rows: [{ describe: [], title: 'shared case' }] },
-  ]);
   assert.deepEqual(
     extract.surface.map(({ file, functions }) => [file, functions.map(({ name }) => name)]),
     [['docs/src/app/(docs)/react/utils/clamp/types.md', ['clamp']]],

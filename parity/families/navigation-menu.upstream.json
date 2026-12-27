@@ -40,1160 +40,26 @@
     "packages/react/src/navigation-menu/utils/useFocusOutClose.ts",
     "packages/react/src/navigation-menu/viewport/NavigationMenuViewport.tsx"
   ],
+  "testFiles": [
+    "packages/react/src/navigation-menu/arrow/NavigationMenuArrow.test.tsx",
+    "packages/react/src/navigation-menu/backdrop/NavigationMenuBackdrop.test.tsx",
+    "packages/react/src/navigation-menu/content/NavigationMenuContent.test.tsx",
+    "packages/react/src/navigation-menu/icon/NavigationMenuIcon.test.tsx",
+    "packages/react/src/navigation-menu/item/NavigationMenuItem.test.tsx",
+    "packages/react/src/navigation-menu/link/NavigationMenuLink.test.tsx",
+    "packages/react/src/navigation-menu/list/NavigationMenuList.test.tsx",
+    "packages/react/src/navigation-menu/popup/NavigationMenuPopup.test.tsx",
+    "packages/react/src/navigation-menu/portal/NavigationMenuPortal.test.tsx",
+    "packages/react/src/navigation-menu/positioner/NavigationMenuPositioner.test.tsx",
+    "packages/react/src/navigation-menu/root/NavigationMenuRoot.test.tsx",
+    "packages/react/src/navigation-menu/root/NavigationMenuRoot.webkit.test.tsx",
+    "packages/react/src/navigation-menu/root/NavigationMenuRootContext.test.ts",
+    "packages/react/src/navigation-menu/trigger/NavigationMenuTrigger.test.tsx",
+    "packages/react/src/navigation-menu/viewport/NavigationMenuViewport.test.tsx"
+  ],
   "typeTests": [
     "packages/react/src/navigation-menu/link/NavigationMenuLink.spec.tsx",
     "packages/react/src/navigation-menu/root/NavigationMenuRoot.spec.tsx"
-  ],
-  "cases": [
-    {
-      "file": "packages/react/src/navigation-menu/arrow/NavigationMenuArrow.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.Arrow />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Arrow />"
-          ],
-          "title": "throws a descriptive error when rendered outside <NavigationMenu.Positioner>"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/backdrop/NavigationMenuBackdrop.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.Backdrop />"
-          ],
-          "suite": "describeConformance"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/content/NavigationMenuContent.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.Content />"
-          ],
-          "suite": "describeConformance",
-          "conditions": [
-            "skip"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Content />",
-            "server-side rendering"
-          ],
-          "title": "keeps the content mounted (hidden) in the DOM when keepMounted is true"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Content />",
-            "server-side rendering"
-          ],
-          "title": "does not keep the content mounted in the DOM when keepMounted is false"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Content />"
-          ],
-          "title": "keeps the content mounted (hidden) post-hydration when keepMounted is true"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Content />"
-          ],
-          "title": "does not keep the content mounted post-hydration when keepMounted is false"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Content />"
-          ],
-          "title": "moves content into the popup and keeps it there when switching triggers"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Content />"
-          ],
-          "title": "keeps content mounted inside the popup when closed if the portal is kept mounted"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Content />"
-          ],
-          "title": "does not move focus to the next trigger with arrow keys pressed inside the content"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/icon/NavigationMenuIcon.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.Icon />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Icon />"
-          ],
-          "title": "throws a descriptive error when rendered outside <NavigationMenu.Item>"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/item/NavigationMenuItem.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.Item />"
-          ],
-          "suite": "describeConformance"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/link/NavigationMenuLink.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.Link />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Link />",
-            "prop: closeOnClick"
-          ],
-          "title": "closes the menu when clicking a link when true",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Link />",
-            "prop: closeOnClick"
-          ],
-          "title": "does not close the menu when clicking a link when false",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Link />",
-            "prop: active"
-          ],
-          "title": "when `true`, renders with aria-current=\"page\""
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Link />",
-            "prop: active"
-          ],
-          "title": "when `false`, does not render with aria-current=\"page\""
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Link />"
-          ],
-          "title": "keeps the menu open when a link loses focus without a related target"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/list/NavigationMenuList.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.List />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.List />"
-          ],
-          "title": "throws a descriptive error when rendered outside <NavigationMenu.Root>"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.List />"
-          ],
-          "title": "stops vertical navigation keys from escaping the list"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.List />",
-            "item removal"
-          ],
-          "title": "navigates from the focused trigger after an earlier item is removed"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/popup/NavigationMenuPopup.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.Popup />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Popup />",
-            "size transitions"
-          ],
-          "title": "transitions from the previous panel size when switching items by hover",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Popup />",
-            "size transitions"
-          ],
-          "title": "transitions from the previous panel size when the controlled value switches",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Popup />",
-            "size transitions"
-          ],
-          "title": "does not start from the closed panel size when reopening a kept-mounted popup",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/portal/NavigationMenuPortal.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.Portal />"
-          ],
-          "suite": "describeConformance"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/positioner/NavigationMenuPositioner.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.Positioner />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Positioner />"
-          ],
-          "title": "uses the layout viewport"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Positioner />"
-          ],
-          "title": "throws a descriptive error when rendered outside <NavigationMenu.Portal>"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/root/NavigationMenuRoot.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.Root />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />"
-          ],
-          "title": "does not apply aria-orientation to the top-level list or root element"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />"
-          ],
-          "title": "does not apply aria-orientation to nested lists or root elements"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "opens on hover with mouse input"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "blocks pointer events on the list while traversing from a top-level trigger to the popup"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "reapplies top-level safePolygon pointer events after returning from the popup and switching triggers"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "keeps top-level safePolygon pointer events active when switching directly to a different trigger"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "clears top-level safePolygon pointer events on trigger pointerdown"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "scopes safePolygon pointer events to the document for a custom list element"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "blocks pointer events on sibling top-level triggers when opened through real hover",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "opens on click with mouse input"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "does not open on hover with touch input"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "reports %s activation direction when switching in either direction"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "opens on click with touch input"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "restores hover open after a touch click closes outside",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "restores hover open after touching a nested submenu trigger and closing outside",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "restores hover open after a quick click then trigger switch"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "closes after pointerdown on a link in a hover-open popup when pointer leaves"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "does not close menu when clicking a different trigger with mouse"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "does not close menu when clicking a different trigger on touch"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "returns focus to trigger when closing menu"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "respects focus outside when clicking menu"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "does not restore focus to the trigger when closed via hover"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "interactions"
-          ],
-          "title": "does not restore focus to the trigger when focus moves outside"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "patient click threshold"
-          ],
-          "title": "stays open if hovered then clicked within the patient threshold"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "patient click threshold"
-          ],
-          "title": "closes if hovered then clicked after the patient threshold"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: defaultValue"
-          ],
-          "title": "should respect defaultValue"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: defaultValue"
-          ],
-          "title": "disables popup and arrow transitions while a kept portal opens"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: onValueChange"
-          ],
-          "title": "should call onValueChange when value changes"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: onValueChange"
-          ],
-          "title": "does not open when onValueChange cancels the interaction"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: onValueChange"
-          ],
-          "title": "does not emit a duplicate onValueChange when switching items via keyboard"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: onValueChange"
-          ],
-          "title": "treats a falsy item value (%s) as a valid open value"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: onValueChange"
-          ],
-          "title": "should be controlled by value prop"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: onValueChange"
-          ],
-          "title": "preserves popup size when controlled value closes externally"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: onValueChange"
-          ],
-          "title": "preserves popup size when controlled value closes externally with keepMounted portal"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: onValueChange"
-          ],
-          "title": "clears activation direction when controlled value closes externally after switching triggers"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: delay"
-          ],
-          "title": "respects custom delay value"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: closeDelay"
-          ],
-          "title": "respects custom closeDelay value"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: disabled"
-          ],
-          "title": "does not open on hover when the trigger is disabled"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: disabled"
-          ],
-          "title": "does not open on click when the trigger is disabled"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: disabled"
-          ],
-          "title": "does not open on touch when the trigger is disabled"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: disabled"
-          ],
-          "title": "does not open via keyboard when the trigger is disabled"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: actionsRef"
-          ],
-          "title": "automatically unmounts with an actions ref and completes closing once"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: actionsRef"
-          ],
-          "title": "keeps the popup mounted until the unmount action completes closing"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: actionsRef"
-          ],
-          "title": "closes through the `close` action so `onValueChange` can opt out"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: actionsRef"
-          ],
-          "title": "keeps the opt-out when the `close` action is called again while closed"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: actionsRef"
-          ],
-          "title": "keeps the opt-out when focus leaves the trigger during a manual exit"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: actionsRef"
-          ],
-          "title": "ignores `unmount` while the popup is open"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: actionsRef"
-          ],
-          "title": "still unmounts on a later close after `unmount` was called while open"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: actionsRef"
-          ],
-          "title": "unmounts immediately when called while the popup is closing"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "prop: side"
-          ],
-          "title": "pins the popup to the right edge when side is %s so it grows leftward"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "tabbing"
-          ],
-          "title": "moves focus through the menu correctly"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "tabbing"
-          ],
-          "title": "closes the menu when tabbing forward out"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "tabbing"
-          ],
-          "title": "closes after tabbing out of arbitrary tabbable content"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "tabbing"
-          ],
-          "title": "returns focus to the trigger when no viewport focus guard is rendered"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "tabbing"
-          ],
-          "title": "returns to the last submenu item when shift+tabbing after tabbing out of it"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "tabbing"
-          ],
-          "title": "closes the menu when tabbing back out"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "inside another popup"
-          ],
-          "title": "renders a navigation landmark with working links inside $name"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested popups"
-          ],
-          "title": "keeps a hover-open menu open when pointerdown happens on a nested dialog trigger"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested popups"
-          ],
-          "title": "keeps the menu open when interacting with a nested dialog"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested popups"
-          ],
-          "title": "keeps the menu open when interacting with a nested popover"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus"
-          ],
-          "title": "renders a nested menu as a div and keeps it open on hover"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus"
-          ],
-          "title": "handles inline nested menu without positioner/popup correctly"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus"
-          ],
-          "title": "keeps parent menu open when hovering inline nested triggers without defaultValue"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus"
-          ],
-          "title": "closes the parent menu after a nested submenu closes on delayed hover-out"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus"
-          ],
-          "title": "closes the parent menu when a nested link with closeOnClick is clicked"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus"
-          ],
-          "title": "calls onValueChange on the parent root when nested closeOnClick link is clicked"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus"
-          ],
-          "title": "closes all levels when a deeply nested link with closeOnClick is clicked"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "renders viewport content correctly for inline nested menu"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "switches content in viewport when hovering different nested triggers"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "scopes inline safePolygon pointer events to the submenu list while traversing to the viewport"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "keeps an inline submenu open while traversing toward a viewport on the %s"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "clears inline safePolygon pointer events when the pointer leaves the traversal path"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "keeps inline safePolygon pointer events when returning to the original trigger before traversing again"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "closes inline nested viewport when parent menu closes"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "maintains inline viewport state when hovering between triggers and content"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "handles click interactions on inline nested menu triggers"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "adds popup-open data attributes to the active icon"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "treats a falsy value (%s) as open for inline nested trigger interactions"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "propagates a nested close with a falsy open value to the parent root"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "allows arrow key navigation to submenu triggers"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "allows arrow key navigation with 3+ levels of nesting"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "updates popup sizing when inline nested content is inserted while active"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "does not animate popup sizing when nested default content mounts during opening"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "does not animate popup sizing when kept nested default content first moves into the portal"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "updates popup sizing when switching kept inline nested content"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "updates popup sizing when a kept nested content hidden attribute changes"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "keeps inline mutation resize interruptible when content updates again mid-transition"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "preserves the current size when an interrupted mutation temporarily measures zero"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "updates popup sizing when the window is resized while the popup is open"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "updates popup sizing immediately when switching to a keepMounted trigger"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "ignores the initial open size reset once a trigger switch has started"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "seeds the popup width from the exiting panel when reopening after hovering a top-level link"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "closes on the short exit path after switching content",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "does not collapse auto-sized popup to zero on close if measurement temporarily returns 0"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "tabs from the last link of the last nested panel to the next top-level trigger"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "tabs between nested triggers and links without opening inactive panels"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root />",
-            "nested menus",
-            "inline nested viewport"
-          ],
-          "title": "returns to the last inline submenu item when shift+tabbing after leaving it"
-        },
-        {
-          "describe": [
-            "initial open"
-          ],
-          "title": "suppresses the positioner transition for the first frame while initially open"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/root/NavigationMenuRoot.webkit.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.Root /> (Safari)"
-          ],
-          "title": "blocks top-level pointer events for hover-open menus"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Root /> (Safari)"
-          ],
-          "title": "keeps nested safePolygon pointer events scoped on WebKit"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/root/NavigationMenuRootContext.test.ts",
-      "rows": [
-        {
-          "describe": [
-            "NavigationMenuRootContext"
-          ],
-          "title": "sets a development display name"
-        },
-        {
-          "describe": [
-            "NavigationMenuRootContext"
-          ],
-          "title": "omits the display name in production",
-          "conditions": [
-            "skipIf(!isJSDOM)"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/trigger/NavigationMenuTrigger.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.Trigger />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Trigger />"
-          ],
-          "title": "applies the data-disabled style hook only when disabled"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Trigger />"
-          ],
-          "title": "opens a vertical menu with the mirrored arrow key in RTL mode"
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Trigger />"
-          ],
-          "title": "keeps focus on the trigger when opened with %s",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Trigger />"
-          ],
-          "title": "handles focus and positioner height",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Trigger />"
-          ],
-          "title": "handles positioner width correctly",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Trigger />"
-          ],
-          "title": "repositions the positioner when switching triggers via hover",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Trigger />"
-          ],
-          "title": "does not let a previously hovered trigger reapply popup sizes after a later switch",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Trigger />"
-          ],
-          "title": "does not let interrupted mutation resizing reapply popup sizes after a later switch",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Trigger />"
-          ],
-          "title": "releases the pointer-events lock on the list when the open trigger unmounts",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<NavigationMenu.Trigger />"
-          ],
-          "title": "releases the pointer-events lock when the pointer sweeps across a trigger without the menu opening",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/navigation-menu/viewport/NavigationMenuViewport.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<NavigationMenu.Viewport />"
-          ],
-          "suite": "describeConformance"
-        }
-      ]
-    }
   ],
   "surface": [
     {
@@ -1273,27 +139,14 @@
           "state": {
             "name": "NavigationMenuRootState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "nested",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type NavigationMenuRootState = {\n    open: boolean;\n    nested: boolean;\n};"
+              "open",
+              "nested"
+            ]
           },
-          "actions": {
-            "name": "NavigationMenuRootActions",
-            "members": [
-              "unmount",
-              "close"
-            ],
-            "code": "type NavigationMenuRootActions = {\n    unmount: () => void;\n    close: () => void;\n};"
-          },
+          "actions": [
+            "unmount",
+            "close"
+          ],
           "changeEventReason": {
             "name": "NavigationMenuRootChangeEventReason",
             "values": [
@@ -1306,15 +159,8 @@
               "link-press",
               "imperative-action",
               "none"
-            ],
-            "code": "type NavigationMenuRootChangeEventReason = 'trigger-press' | 'trigger-hover' | 'outside-press' | 'list-navigation' | 'focus-out' | 'escape-key' | 'link-press' | 'imperative-action' | 'none';"
-          },
-          "changeEventDetails": {
-            "name": "NavigationMenuRootChangeEventDetails",
-            "code": "type NavigationMenuRootChangeEventDetails = ({\n    reason: 'trigger-press';\n    event: MouseEvent | PointerEvent | TouchEvent | KeyboardEvent;\n} | {\n    reason: 'trigger-hover';\n    event: MouseEvent;\n} | {\n    reason: 'outside-press';\n    event: MouseEvent | PointerEvent | TouchEvent;\n} | {\n    reason: 'list-navigation';\n    event: KeyboardEvent;\n} | {\n    reason: 'focus-out';\n    event: KeyboardEvent | FocusEvent;\n} | {\n    reason: 'escape-key';\n    event: KeyboardEvent;\n} | {\n    reason: 'link-press';\n    event: MouseEvent | PointerEvent;\n} | {\n    reason: 'imperative-action';\n    event: Event;\n} | {\n    reason: 'none';\n    event: Event;\n}) & {\n    cancel: () => void;\n    allowPropagation: () => void;\n    isCanceled: boolean;\n    isPropagationAllowed: boolean;\n    trigger: Element | undefined;\n    preventUnmountOnClose: () => void;\n};"
-          },
-          "dataAttributes": [],
-          "cssVariables": []
+            ]
+          }
         },
         {
           "name": "Trigger",
@@ -1354,37 +200,12 @@
           "state": {
             "name": "NavigationMenuTriggerState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "disabled",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type NavigationMenuTriggerState = {\n    open: boolean;\n    disabled: boolean;\n};"
+              "open",
+              "disabled"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-popup-open",
-              "type": null
-            },
-            {
-              "name": "data-pressed",
-              "type": null
-            },
-            {
-              "name": "data-disabled",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Icon",
@@ -1412,24 +233,11 @@
           "state": {
             "name": "NavigationMenuIconState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type NavigationMenuIconState = {\n    open: boolean;\n};"
+              "open"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-popup-open",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "List",
@@ -1457,19 +265,11 @@
           "state": {
             "name": "NavigationMenuListState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type NavigationMenuListState = {\n    open: boolean;\n};"
+              "open"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Portal",
@@ -1508,14 +308,10 @@
           ],
           "state": {
             "name": "NavigationMenuPortalState",
-            "fields": [],
-            "code": "type NavigationMenuPortalState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Backdrop",
@@ -1543,41 +339,12 @@
           "state": {
             "name": "NavigationMenuBackdropState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "transitionStatus",
-                "optional": false,
-                "type": "TransitionStatus"
-              }
-            ],
-            "code": "type NavigationMenuBackdropState = {\n    open: boolean;\n    transitionStatus: TransitionStatus;\n};"
+              "open",
+              "transitionStatus"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-open",
-              "type": null
-            },
-            {
-              "name": "data-closed",
-              "type": null
-            },
-            {
-              "name": "data-starting-style",
-              "type": null
-            },
-            {
-              "name": "data-ending-style",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Positioner",
@@ -1677,93 +444,15 @@
           "state": {
             "name": "NavigationMenuPositionerState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "side",
-                "optional": false,
-                "type": "Side"
-              },
-              {
-                "name": "align",
-                "optional": false,
-                "type": "Align"
-              },
-              {
-                "name": "anchorHidden",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "instant",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type NavigationMenuPositionerState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    anchorHidden: boolean;\n    instant: boolean;\n};"
+              "open",
+              "side",
+              "align",
+              "anchorHidden",
+              "instant"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-open",
-              "type": null
-            },
-            {
-              "name": "data-closed",
-              "type": null
-            },
-            {
-              "name": "data-anchor-hidden",
-              "type": null
-            },
-            {
-              "name": "data-align",
-              "type": "'start' | 'center' | 'end'"
-            },
-            {
-              "name": "data-instant",
-              "type": null
-            },
-            {
-              "name": "data-side",
-              "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start'"
-            }
-          ],
-          "cssVariables": [
-            {
-              "name": "--anchor-height",
-              "type": "number"
-            },
-            {
-              "name": "--anchor-width",
-              "type": "number"
-            },
-            {
-              "name": "--available-height",
-              "type": "number"
-            },
-            {
-              "name": "--available-width",
-              "type": "number"
-            },
-            {
-              "name": "--positioner-height",
-              "type": "number"
-            },
-            {
-              "name": "--positioner-width",
-              "type": "number"
-            },
-            {
-              "name": "--transform-origin",
-              "type": "string"
-            }
-          ]
+          "changeEventReason": null
         },
         {
           "name": "Popup",
@@ -1791,77 +480,15 @@
           "state": {
             "name": "NavigationMenuPopupState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "transitionStatus",
-                "optional": false,
-                "type": "TransitionStatus"
-              },
-              {
-                "name": "side",
-                "optional": false,
-                "type": "Side"
-              },
-              {
-                "name": "align",
-                "optional": false,
-                "type": "Align"
-              },
-              {
-                "name": "anchorHidden",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type NavigationMenuPopupState = {\n    open: boolean;\n    transitionStatus: TransitionStatus;\n    side: Side;\n    align: Align;\n    anchorHidden: boolean;\n};"
+              "open",
+              "transitionStatus",
+              "side",
+              "align",
+              "anchorHidden"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-open",
-              "type": null
-            },
-            {
-              "name": "data-closed",
-              "type": null
-            },
-            {
-              "name": "data-anchor-hidden",
-              "type": null
-            },
-            {
-              "name": "data-align",
-              "type": "'start' | 'center' | 'end'"
-            },
-            {
-              "name": "data-side",
-              "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start'"
-            },
-            {
-              "name": "data-starting-style",
-              "type": null
-            },
-            {
-              "name": "data-ending-style",
-              "type": null
-            }
-          ],
-          "cssVariables": [
-            {
-              "name": "--popup-height",
-              "type": "number"
-            },
-            {
-              "name": "--popup-width",
-              "type": "number"
-            }
-          ]
+          "changeEventReason": null
         },
         {
           "name": "Arrow",
@@ -1889,55 +516,14 @@
           "state": {
             "name": "NavigationMenuArrowState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "side",
-                "optional": false,
-                "type": "Side"
-              },
-              {
-                "name": "align",
-                "optional": false,
-                "type": "Align"
-              },
-              {
-                "name": "uncentered",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type NavigationMenuArrowState = {\n    open: boolean;\n    side: Side;\n    align: Align;\n    uncentered: boolean;\n};"
+              "open",
+              "side",
+              "align",
+              "uncentered"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-open",
-              "type": null
-            },
-            {
-              "name": "data-closed",
-              "type": null
-            },
-            {
-              "name": "data-uncentered",
-              "type": null
-            },
-            {
-              "name": "data-align",
-              "type": "'start' | 'center' | 'end'"
-            },
-            {
-              "name": "data-side",
-              "type": "'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start'"
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Item",
@@ -1970,14 +556,10 @@
           ],
           "state": {
             "name": "NavigationMenuItemState",
-            "fields": [],
-            "code": "type NavigationMenuItemState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Content",
@@ -2011,50 +593,13 @@
           "state": {
             "name": "NavigationMenuContentState",
             "fields": [
-              {
-                "name": "open",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "transitionStatus",
-                "optional": false,
-                "type": "TransitionStatus"
-              },
-              {
-                "name": "activationDirection",
-                "optional": false,
-                "type": "'left' | 'right' | 'up' | 'down' | null"
-              }
-            ],
-            "code": "type NavigationMenuContentState = {\n    open: boolean;\n    transitionStatus: TransitionStatus;\n    activationDirection: 'left' | 'right' | 'up' | 'down' | null;\n};"
+              "open",
+              "transitionStatus",
+              "activationDirection"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-open",
-              "type": null
-            },
-            {
-              "name": "data-closed",
-              "type": null
-            },
-            {
-              "name": "data-activation-direction",
-              "type": "'left' | 'right' | 'up' | 'down'"
-            },
-            {
-              "name": "data-starting-style",
-              "type": null
-            },
-            {
-              "name": "data-ending-style",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Viewport",
@@ -2081,14 +626,10 @@
           ],
           "state": {
             "name": "NavigationMenuViewportState",
-            "fields": [],
-            "code": "type NavigationMenuViewportState = {};"
+            "fields": []
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Link",
@@ -2128,37 +669,20 @@
           "state": {
             "name": "NavigationMenuLinkState",
             "fields": [
-              {
-                "name": "active",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type NavigationMenuLinkState = {\n    active: boolean;\n};"
+              "active"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-active",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         }
       ],
       "functions": [],
       "types": [
-        {
-          "name": "Root.Value",
-          "code": "type NavigationMenuRootValue<TValue = any> = TValue | null;"
-        }
+        "Root.Value"
       ],
       "additionalTypes": [
         {
           "name": "NavigationMenuArrowDataAttributes",
-          "code": "declare namespace NavigationMenuArrowDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const side: 'data-side';\n    const align: 'data-align';\n    const uncentered: 'data-uncentered';\n}",
           "constants": [
             {
               "name": "open",
@@ -2184,7 +708,6 @@
         },
         {
           "name": "NavigationMenuBackdropDataAttributes",
-          "code": "declare namespace NavigationMenuBackdropDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n}",
           "constants": [
             {
               "name": "open",
@@ -2206,7 +729,6 @@
         },
         {
           "name": "NavigationMenuContentDataAttributes",
-          "code": "declare namespace NavigationMenuContentDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const activationDirection: 'data-activation-direction';\n}",
           "constants": [
             {
               "name": "open",
@@ -2232,7 +754,6 @@
         },
         {
           "name": "NavigationMenuIconDataAttributes",
-          "code": "declare namespace NavigationMenuIconDataAttributes {\n    const popupOpen: 'data-popup-open';\n}",
           "constants": [
             {
               "name": "popupOpen",
@@ -2242,7 +763,6 @@
         },
         {
           "name": "NavigationMenuLinkDataAttributes",
-          "code": "declare namespace NavigationMenuLinkDataAttributes {\n    const active: 'data-active';\n}",
           "constants": [
             {
               "name": "active",
@@ -2252,7 +772,6 @@
         },
         {
           "name": "NavigationMenuPopupCssVariables",
-          "code": "declare namespace NavigationMenuPopupCssVariables {\n    const popupWidth: '--popup-width';\n    const popupHeight: '--popup-height';\n}",
           "constants": [
             {
               "name": "popupWidth",
@@ -2266,7 +785,6 @@
         },
         {
           "name": "NavigationMenuPopupDataAttributes",
-          "code": "declare namespace NavigationMenuPopupDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const startingStyle: 'data-starting-style';\n    const endingStyle: 'data-ending-style';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n}",
           "constants": [
             {
               "name": "open",
@@ -2300,7 +818,6 @@
         },
         {
           "name": "NavigationMenuPositionerCssVariables",
-          "code": "declare namespace NavigationMenuPositionerCssVariables {\n    const availableWidth: '--available-width';\n    const availableHeight: '--available-height';\n    const anchorWidth: '--anchor-width';\n    const anchorHeight: '--anchor-height';\n    const transformOrigin: '--transform-origin';\n    const positionerWidth: '--positioner-width';\n    const positionerHeight: '--positioner-height';\n}",
           "constants": [
             {
               "name": "availableWidth",
@@ -2334,7 +851,6 @@
         },
         {
           "name": "NavigationMenuPositionerDataAttributes",
-          "code": "declare namespace NavigationMenuPositionerDataAttributes {\n    const open: 'data-open';\n    const closed: 'data-closed';\n    const anchorHidden: 'data-anchor-hidden';\n    const side: 'data-side';\n    const align: 'data-align';\n    const instant: 'data-instant';\n}",
           "constants": [
             {
               "name": "open",
@@ -2364,7 +880,6 @@
         },
         {
           "name": "NavigationMenuTriggerDataAttributes",
-          "code": "declare namespace NavigationMenuTriggerDataAttributes {\n    const popupOpen: 'data-popup-open';\n    const pressed: 'data-pressed';\n    const disabled: 'data-disabled';\n}",
           "constants": [
             {
               "name": "popupOpen",
@@ -2382,18 +897,9 @@
         }
       ],
       "externalTypes": [
-        {
-          "name": "Side",
-          "code": "type Side = 'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start';"
-        },
-        {
-          "name": "Align",
-          "code": "type Align = 'start' | 'center' | 'end';"
-        },
-        {
-          "name": "OffsetFunction",
-          "code": "type OffsetFunction = (data: {\n    side: 'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start';\n    align: 'start' | 'center' | 'end';\n    anchor: {\n        width: number;\n        height: number;\n    };\n    positioner: {\n        width: number;\n        height: number;\n    };\n}) => number;"
-        }
+        "Side",
+        "Align",
+        "OffsetFunction"
       ]
     }
   ],

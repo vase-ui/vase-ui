@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import type { TestRow } from '../parity/cases.ts';
-import type { FileTally, RowTally } from '../parity/checkFamily.ts';
+import type { FileTally } from '../parity/checkFamily.ts';
 import type { FamilyReport } from '../parity/checkRepository.ts';
 import type {
   BetterRow,
@@ -110,16 +110,6 @@ const fileTally = (total: number): FileTally => ({
   ported: total,
   replaced: 0,
   'not-applicable': 0,
-  'waits-on': 0,
-});
-
-const rowTally = (total: number): RowTally => ({
-  total,
-  matched: total,
-  replaced: 0,
-  'not-applicable': 0,
-  'waits-on': 0,
-  engine: { chromium: 0, firefox: 0, webkit: 0 },
 });
 
 function makeFamilyReport(name: string): FamilyReport {
@@ -128,10 +118,8 @@ function makeFamilyReport(name: string): FamilyReport {
     summary: {
       name,
       sources: fileTally(3),
+      testFiles: fileTally(2),
       typeTests: fileTally(1),
-      cases: rowTally(9),
-      suiteCalls: rowTally(1),
-      rowsWithoutUpstream: 4,
     },
   };
 }
@@ -343,46 +331,30 @@ test('the status counts the complete components and names the components that no
 test('an exception row keeps its kind, its reason and the label of the thing', () => {
   const row: ExceptionRow = {
     upstream: 'packages/react/src/alpha/Alpha.test.tsx',
-    describe: ['<Alpha />'],
-    title: 'renders',
-    kind: 'engine',
-    engine: 'webkit',
-    link: 'https://example.com/bug',
-    reason: 'A browser bug.',
+    kind: 'replaced',
+    test: 'packages/vue/src/alpha/Alpha.test.ts',
+    reason: 'A Vase UI test covers it.',
   };
   const report = buildParityReport(
-    makeInput({ families: [familyFiles('alpha', { ...alpha, exceptions: [row] })] }),
+    makeInput({
+      families: [familyFiles('alpha', { ...alpha, exceptions: [row] })],
+      rowsOf: () => [],
+    }),
   );
   assert.deepEqual(report.families[0].exceptions, [
     {
-      thing: 'packages/react/src/alpha/Alpha.test.tsx, case "<Alpha /> > renders"',
-      kind: 'engine',
-      reason: 'A browser bug.',
-      test: undefined,
-      engine: 'webkit',
-      link: 'https://example.com/bug',
-      waitsOn: undefined,
+      thing: 'packages/react/src/alpha/Alpha.test.tsx',
+      kind: 'replaced',
+      reason: 'A Vase UI test covers it.',
+      test: 'packages/vue/src/alpha/Alpha.test.ts',
     },
   ]);
 });
 
-test('a case that a Vase UI test replaces is covered, as a matched case is, and a not-applicable case is not', () => {
-  const alphaReport = makeFamilyReport('alpha');
-  const cases = { ...rowTally(9), matched: 0, replaced: 7, 'not-applicable': 2 };
-  const onlyReplaced = { ...alphaReport, summary: { ...alphaReport.summary, cases } };
-  const report = buildParityReport(
-    makeInput({
-      check: { ...makeInput().check, families: [onlyReplaced, makeFamilyReport('beta')] },
-    }),
-  );
-  const [alphaEntry, betaEntry] = report.families;
-  assert.equal(alphaEntry.coveredCases, 7);
-  assert.equal(betaEntry.coveredCases, 9);
-});
-
-test('the Vase UI tests of a family are the cases of each file that holds or replaces its cases, once', () => {
+test('the Vase UI tests of a family are the cases of each file that ports or replaces its test files, once', () => {
   const testFile = 'packages/react/src/alpha/Alpha.test.tsx';
   const replacedFile = 'packages/react/src/alpha/useAlpha.test.tsx';
+  const sharedFile = 'packages/react/src/alpha/AlphaContext.test.tsx';
   const typeTest = 'packages/react/src/alpha/Alpha.spec.tsx';
   const counterpart = 'packages/vue/src/alpha/Alpha.test.ts';
   const replacement = 'packages/vue/src/alpha/state.test.ts';
@@ -397,23 +369,14 @@ test('the Vase UI tests of a family are the cases of each file that holds or rep
     commit: SECOND,
     upstreamPaths: alpha.upstreamPaths,
     sources: [],
+    testFiles: [testFile, replacedFile, sharedFile],
     typeTests: [typeTest],
-    cases: [
-      { file: testFile, rows: [{ describe: [], title: 'renders' }] },
-      {
-        file: replacedFile,
-        rows: [
-          { describe: [], title: 'changes' },
-          { describe: [], title: 'resets' },
-        ],
-      },
-    ],
     surface: [],
     pages: [],
   };
   const exceptions = [
-    { ...replaced(replacedFile, replacement), describe: [], title: 'changes' },
-    { ...replaced(replacedFile, counterpart), describe: [], title: 'resets' },
+    replaced(replacedFile, replacement),
+    replaced(sharedFile, counterpart),
     replaced(typeTest, typeReplacement),
   ];
   const rows: Record<string, TestRow[]> = {

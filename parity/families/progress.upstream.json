@@ -20,262 +20,14 @@
     "packages/react/src/progress/value/ProgressValue.tsx",
     "packages/react/src/progress/value/ProgressValueDataAttributes.ts"
   ],
-  "typeTests": [],
-  "cases": [
-    {
-      "file": "packages/react/src/progress/indicator/ProgressIndicator.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Progress.Indicator />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Progress.Indicator />",
-            "internal styles"
-          ],
-          "title": "determinate",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<Progress.Indicator />",
-            "internal styles"
-          ],
-          "title": "sets zero width when value is 0",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        },
-        {
-          "describe": [
-            "<Progress.Indicator />",
-            "internal styles"
-          ],
-          "title": "indeterminate",
-          "conditions": [
-            "skipIf(isJSDOM)"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/progress/label/ProgressLabel.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Progress.Label />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Progress.Label />"
-          ],
-          "title": "updates and clears the progress bar label association"
-        },
-        {
-          "describe": [
-            "<Progress.Label />"
-          ],
-          "title": "throws a descriptive error when rendered outside <Progress.Root>"
-        },
-        {
-          "describe": [
-            "<Progress.Label />",
-            "prop: render"
-          ],
-          "title": "labels the progressbar with the id of the render element"
-        },
-        {
-          "describe": [
-            "<Progress.Label />",
-            "prop: render"
-          ],
-          "title": "does not reference a missing id when the render element removes it"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/progress/root/ProgressRoot.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Progress.Root />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "ARIA attributes"
-          ],
-          "title": "sets the correct aria attributes"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "ARIA attributes"
-          ],
-          "title": "should update aria-valuenow when value changes"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "data attributes"
-          ],
-          "title": "keeps every composed part synchronized through the status cycle"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "range"
-          ],
-          "title": "normalizes the formatted value, aria-valuetext, and indicator within a custom range"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "range"
-          ],
-          "title": "clamps aria-valuenow, the value text, and the indicator when the value overshoots max"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "range"
-          ],
-          "title": "clamps aria-valuenow, the value text, and the indicator when the value undershoots min"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "range"
-          ],
-          "title": "formats the clamped value $expectedValue when a custom-formatted value $value is outside the range"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "range"
-          ],
-          "title": "reports complete when the value reaches or exceeds max"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "range"
-          ],
-          "title": "normalizes aria attributes when min equals max"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "range"
-          ],
-          "title": "keeps non-finite value %s indeterminate"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "prop: getAriaValueText"
-          ],
-          "title": "receives the formatted and raw values for determinate and indeterminate states"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "prop: format"
-          ],
-          "title": "formats the value"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "prop: format"
-          ],
-          "title": "reflects format changes without lagging a commit"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "prop: locale"
-          ],
-          "title": "sets the locale when formatting the value"
-        },
-        {
-          "describe": [
-            "<Progress.Root />",
-            "server-side rendering"
-          ],
-          "title": "formats with en-US until hydrated, then with the runtime locale"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/progress/track/ProgressTrack.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Progress.Track />"
-          ],
-          "suite": "describeConformance"
-        }
-      ]
-    },
-    {
-      "file": "packages/react/src/progress/value/ProgressValue.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Progress.Value />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Progress.Value />",
-            "prop: children"
-          ],
-          "title": "renders the value when children is not provided"
-        },
-        {
-          "describe": [
-            "<Progress.Value />",
-            "prop: children"
-          ],
-          "title": "renders a formatted value when a format is provided"
-        },
-        {
-          "describe": [
-            "<Progress.Value />",
-            "prop: children",
-            "it accepts a render function"
-          ],
-          "title": "numerical value"
-        },
-        {
-          "describe": [
-            "<Progress.Value />",
-            "prop: children",
-            "it accepts a render function"
-          ],
-          "title": "indeterminate value %s"
-        },
-        {
-          "describe": [
-            "<Progress.Value />",
-            "server-side rendering"
-          ],
-          "title": "hydrates $name without a mismatch, then uses the runtime locale"
-        }
-      ]
-    }
+  "testFiles": [
+    "packages/react/src/progress/indicator/ProgressIndicator.test.tsx",
+    "packages/react/src/progress/label/ProgressLabel.test.tsx",
+    "packages/react/src/progress/root/ProgressRoot.test.tsx",
+    "packages/react/src/progress/track/ProgressTrack.test.tsx",
+    "packages/react/src/progress/value/ProgressValue.test.tsx"
   ],
+  "typeTests": [],
   "surface": [
     {
       "file": "docs/src/app/(docs)/react/components/progress/types.md",
@@ -348,32 +100,11 @@
           "state": {
             "name": "ProgressRootState",
             "fields": [
-              {
-                "name": "status",
-                "optional": false,
-                "type": "Progress.Status"
-              }
-            ],
-            "code": "type ProgressRootState = {\n    status: Progress.Status;\n};"
+              "status"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-complete",
-              "type": null
-            },
-            {
-              "name": "data-indeterminate",
-              "type": null
-            },
-            {
-              "name": "data-progressing",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Value",
@@ -407,32 +138,11 @@
           "state": {
             "name": "ProgressValueState",
             "fields": [
-              {
-                "name": "status",
-                "optional": false,
-                "type": "Progress.Status"
-              }
-            ],
-            "code": "type ProgressValueState = {\n    status: Progress.Status;\n};"
+              "status"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-complete",
-              "type": null
-            },
-            {
-              "name": "data-indeterminate",
-              "type": null
-            },
-            {
-              "name": "data-progressing",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Indicator",
@@ -460,32 +170,11 @@
           "state": {
             "name": "ProgressIndicatorState",
             "fields": [
-              {
-                "name": "status",
-                "optional": false,
-                "type": "Progress.Status"
-              }
-            ],
-            "code": "type ProgressIndicatorState = {\n    status: Progress.Status;\n};"
+              "status"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-complete",
-              "type": null
-            },
-            {
-              "name": "data-indeterminate",
-              "type": null
-            },
-            {
-              "name": "data-progressing",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Track",
@@ -513,32 +202,11 @@
           "state": {
             "name": "ProgressTrackState",
             "fields": [
-              {
-                "name": "status",
-                "optional": false,
-                "type": "Progress.Status"
-              }
-            ],
-            "code": "type ProgressTrackState = {\n    status: Progress.Status;\n};"
+              "status"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-complete",
-              "type": null
-            },
-            {
-              "name": "data-indeterminate",
-              "type": null
-            },
-            {
-              "name": "data-progressing",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         },
         {
           "name": "Label",
@@ -566,44 +234,21 @@
           "state": {
             "name": "ProgressLabelState",
             "fields": [
-              {
-                "name": "status",
-                "optional": false,
-                "type": "Progress.Status"
-              }
-            ],
-            "code": "type ProgressLabelState = {\n    status: Progress.Status;\n};"
+              "status"
+            ]
           },
           "actions": null,
-          "changeEventReason": null,
-          "changeEventDetails": null,
-          "dataAttributes": [
-            {
-              "name": "data-complete",
-              "type": null
-            },
-            {
-              "name": "data-indeterminate",
-              "type": null
-            },
-            {
-              "name": "data-progressing",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+          "changeEventReason": null
         }
       ],
       "functions": [],
       "types": [],
       "additionalTypes": [
         {
-          "name": "Progress.Status",
-          "code": "type ProgressStatus = 'indeterminate' | 'progressing' | 'complete';"
+          "name": "Progress.Status"
         },
         {
           "name": "ProgressIndicatorDataAttributes",
-          "code": "declare namespace ProgressIndicatorDataAttributes {\n    const complete: 'data-complete';\n    const indeterminate: 'data-indeterminate';\n    const progressing: 'data-progressing';\n}",
           "constants": [
             {
               "name": "complete",
@@ -621,7 +266,6 @@
         },
         {
           "name": "ProgressLabelDataAttributes",
-          "code": "declare namespace ProgressLabelDataAttributes {\n    const complete: 'data-complete';\n    const indeterminate: 'data-indeterminate';\n    const progressing: 'data-progressing';\n}",
           "constants": [
             {
               "name": "complete",
@@ -639,7 +283,6 @@
         },
         {
           "name": "ProgressRootDataAttributes",
-          "code": "declare namespace ProgressRootDataAttributes {\n    const complete: 'data-complete';\n    const indeterminate: 'data-indeterminate';\n    const progressing: 'data-progressing';\n}",
           "constants": [
             {
               "name": "complete",
@@ -657,7 +300,6 @@
         },
         {
           "name": "ProgressTrackDataAttributes",
-          "code": "declare namespace ProgressTrackDataAttributes {\n    const complete: 'data-complete';\n    const indeterminate: 'data-indeterminate';\n    const progressing: 'data-progressing';\n}",
           "constants": [
             {
               "name": "complete",
@@ -675,7 +317,6 @@
         },
         {
           "name": "ProgressValueDataAttributes",
-          "code": "declare namespace ProgressValueDataAttributes {\n    const complete: 'data-complete';\n    const indeterminate: 'data-indeterminate';\n    const progressing: 'data-progressing';\n}",
           "constants": [
             {
               "name": "complete",

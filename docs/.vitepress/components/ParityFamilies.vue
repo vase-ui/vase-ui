@@ -9,14 +9,8 @@ type Family = (typeof data.families)[number];
 function fileRows(family: Family) {
   return [
     { label: 'Sources', tally: family.sources },
+    { label: 'Test files', tally: family.testFiles },
     { label: 'Type tests', tally: family.typeTests },
-  ];
-}
-
-function caseRows(family: Family) {
-  return [
-    { label: 'Cases', tally: family.cases },
-    { label: 'Suite calls', tally: family.suiteCalls },
   ];
 }
 
@@ -54,7 +48,6 @@ function surfaceRows({ surface }: Family) {
         The oldest is from {{ family.queued.oldest }}.
       </template>
     </p>
-    <p>Vase UI rows with no upstream row: {{ family.rowsWithoutUpstream }}.</p>
     <ScrollBox :label="`Files of ${family.name}`">
       <table>
         <thead>
@@ -64,7 +57,6 @@ function surfaceRows({ surface }: Family) {
             <th scope="col">Ported</th>
             <th scope="col">Replaced</th>
             <th scope="col">Not applicable</th>
-            <th scope="col">Waits on</th>
           </tr>
         </thead>
         <tbody>
@@ -74,37 +66,6 @@ function surfaceRows({ surface }: Family) {
             <td>{{ row.tally.ported }}</td>
             <td>{{ row.tally.replaced }}</td>
             <td>{{ row.tally['not-applicable'] }}</td>
-            <td>{{ row.tally['waits-on'] }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </ScrollBox>
-    <ScrollBox :label="`Tests of ${family.name}`">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Tests</th>
-            <th scope="col">Total</th>
-            <th scope="col">Matched</th>
-            <th scope="col">Replaced</th>
-            <th scope="col">Not applicable</th>
-            <th scope="col">Waits on</th>
-            <th scope="col">Engine Chromium</th>
-            <th scope="col">Engine Firefox</th>
-            <th scope="col">Engine WebKit</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in caseRows(family)" :key="row.label">
-            <td>{{ row.label }}</td>
-            <td>{{ row.tally.total }}</td>
-            <td>{{ row.tally.matched }}</td>
-            <td>{{ row.tally.replaced }}</td>
-            <td>{{ row.tally['not-applicable'] }}</td>
-            <td>{{ row.tally['waits-on'] }}</td>
-            <td>{{ row.tally.engine.chromium }}</td>
-            <td>{{ row.tally.engine.firefox }}</td>
-            <td>{{ row.tally.engine.webkit }}</td>
           </tr>
         </tbody>
       </table>
@@ -151,10 +112,6 @@ function surfaceRows({ surface }: Family) {
               <template v-if="row.test">
                 Test: <a :href="vaseUiFileUrl(row.test)">{{ row.test }}</a>
               </template>
-              <template v-else-if="row.engine">
-                Engine: <a :href="row.link">{{ row.engine }}</a>
-              </template>
-              <template v-else-if="row.waitsOn">Waits on: {{ row.waitsOn }}</template>
             </td>
           </tr>
         </tbody>

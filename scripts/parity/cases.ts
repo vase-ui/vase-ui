@@ -23,53 +23,14 @@ export function titlesOf(row: TestRow): string[] {
   return isSuiteRow(row) ? row.describe : [...row.describe, row.title];
 }
 
-type TitleKind = 'describe' | 'case';
-
-function visitTitles(
-  rows: TestRow[],
-  visit: (parents: string[], title: string, kind: TitleKind) => void,
-): void {
-  for (const row of rows) {
-    row.describe.forEach((title, index) => visit(row.describe.slice(0, index), title, 'describe'));
-    if (!isSuiteRow(row)) {
-      visit(row.describe, row.title, 'case');
-    }
-  }
-}
-
-export function portedTitleName(upstreamRows: TestRow[]) {
-  const key = (parents: string[], title: string, kind: TitleKind) =>
-    JSON.stringify([
-      kind,
-      parents.map((part) => toVaseName(part, 'title')),
-      toVaseName(title, 'title'),
-    ]);
-  const spaced = new Set<string>();
-  visitTitles(upstreamRows, (parents, title, kind) => {
-    if (title.includes('Base UI') || title.includes('Vase UI')) {
-      spaced.add(key(parents, title, kind));
-    }
-  });
-  return (parents: string[], title: string, kind: TitleKind): string => {
-    // A title of our own can cite Base UI, even if a ported block uses the same words.
-    const ported = title.includes('Base UI') && spaced.has(key(parents, title, kind));
-    return toVaseName(title, ported ? 'title' : 'path');
-  };
-}
-
-export function checkTitleNames(
-  path: string,
-  rows: TestRow[],
-  upstreamRows: TestRow[] = [],
-): string[] {
-  const nameOf = portedTitleName(upstreamRows);
+export function checkTitleNames(path: string, rows: TestRow[]): string[] {
   const problems = new Set<string>();
-  visitTitles(rows, (parents, title, kind) => {
-    const name = nameOf(parents, title, kind);
+  for (const title of rows.flatMap(titlesOf)) {
+    const name = toVaseName(title);
     if (name !== title) {
       problems.add(`${path}: use "${name}" for the test title "${title}".`);
     }
-  });
+  }
   return [...problems];
 }
 
@@ -237,27 +198,4 @@ export function readTestRows(path: string, text: string): TestRow[] {
 
   visit(file, { describe: [], conditions: [] });
   return rows;
-}
-
-function operandsOf(node: ts.Expression): ts.Expression[] {
-  return ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.BarBarToken
-    ? [...operandsOf(node.left), ...operandsOf(node.right)]
-    : [node];
-}
-
-/**
- * The terms of a condition. Each operand of a `||` of a `skipIf` is a term, because each operand
- * skips the case by itself. Each other condition is one term.
- */
-export function conditionTerms(condition: string): string[] {
-  if (!condition.startsWith('skipIf(')) {
-    return [condition];
-  }
-  const file = ts.createSourceFile('condition.ts', condition, ts.ScriptTarget.Latest);
-  const statement = file.statements.at(0);
-  const call = statement && ts.isExpressionStatement(statement) ? statement.expression : undefined;
-  const argument = call && ts.isCallExpression(call) ? call.arguments.at(0) : undefined;
-  return argument
-    ? operandsOf(argument).map((operand) => `skipIf(${operand.getText(file)})`)
-    : [condition];
 }

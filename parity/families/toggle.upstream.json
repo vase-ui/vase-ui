@@ -9,69 +9,10 @@
     "packages/react/src/toggle/ToggleDataAttributes.ts",
     "packages/react/src/toggle/index.ts"
   ],
-  "typeTests": [],
-  "cases": [
-    {
-      "file": "packages/react/src/toggle/Toggle.test.tsx",
-      "rows": [
-        {
-          "describe": [
-            "<Toggle />"
-          ],
-          "suite": "describeConformance"
-        },
-        {
-          "describe": [
-            "<Toggle />",
-            "pressed state"
-          ],
-          "title": "controlled"
-        },
-        {
-          "describe": [
-            "<Toggle />",
-            "pressed state"
-          ],
-          "title": "uncontrolled"
-        },
-        {
-          "describe": [
-            "<Toggle />",
-            "prop: onPressedChange"
-          ],
-          "title": "is called when the pressed state changes"
-        },
-        {
-          "describe": [
-            "<Toggle />",
-            "prop: onPressedChange"
-          ],
-          "title": "does not change the pressed state when the event is canceled"
-        },
-        {
-          "describe": [
-            "<Toggle />",
-            "prop: onPressedChange"
-          ],
-          "title": "canceling in a grouped Toggle prevents the group value from changing"
-        },
-        {
-          "describe": [
-            "<Toggle />",
-            "prop: disabled"
-          ],
-          "title": "disables the component"
-        },
-        {
-          "describe": [
-            "<Toggle />",
-            "prop: render"
-          ],
-          "title": "should pass composite props"
-        }
-      ]
-    }
+  "testFiles": [
+    "packages/react/src/toggle/Toggle.test.tsx"
   ],
+  "typeTests": [],
   "surface": [
     {
       "file": "docs/src/app/(docs)/react/components/toggle/types.md",
@@ -138,42 +79,17 @@
           "state": {
             "name": "ToggleState",
             "fields": [
-              {
-                "name": "pressed",
-                "optional": false,
-                "type": "boolean"
-              },
-              {
-                "name": "disabled",
-                "optional": false,
-                "type": "boolean"
-              }
-            ],
-            "code": "type ToggleState = {\n    pressed: boolean;\n    disabled: boolean;\n};"
+              "pressed",
+              "disabled"
+            ]
           },
           "actions": null,
           "changeEventReason": {
             "name": "ToggleChangeEventReason",
             "values": [
               "none"
-            ],
-            "code": "type ToggleChangeEventReason = 'none';"
-          },
-          "changeEventDetails": {
-            "name": "ToggleChangeEventDetails",
-            "code": "type ToggleChangeEventDetails = {\n    reason: 'none';\n    event: Event;\n    cancel: () => void;\n    allowPropagation: () => void;\n    isCanceled: boolean;\n    isPropagationAllowed: boolean;\n    trigger: Element | undefined;\n};"
-          },
-          "dataAttributes": [
-            {
-              "name": "data-pressed",
-              "type": null
-            },
-            {
-              "name": "data-disabled",
-              "type": null
-            }
-          ],
-          "cssVariables": []
+            ]
+          }
         }
       ],
       "functions": [],
@@ -181,7 +97,6 @@
       "additionalTypes": [
         {
           "name": "ToggleDataAttributes",
-          "code": "declare namespace ToggleDataAttributes {\n    const pressed: 'data-pressed';\n    const disabled: 'data-disabled';\n}",
           "constants": [
             {
               "name": "pressed",

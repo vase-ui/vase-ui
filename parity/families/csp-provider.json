@@ -18,17 +18,9 @@
     },
     {
       "upstream": "packages/react/src/csp-provider/CSPProvider.test.tsx",
-      "describe": ["<CSPProvider />"],
-      "title": "does not render PasswordField inline style tags when disableStyleElements is true",
-      "kind": "not-applicable",
-      "reason": "`Password Field` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
-    },
-    {
-      "upstream": "packages/react/src/csp-provider/CSPProvider.test.tsx",
-      "describe": ["<CSPProvider />"],
-      "title": "applies nonce to the PasswordField inline style tag",
-      "kind": "not-applicable",
-      "reason": "`Password Field` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+      "kind": "replaced",
+      "test": "packages/vue/src/csp-provider/CSPProvider.test.ts",
+      "reason": "`Password Field` is a Base UI preview, so its cases have no counterpart."
     }
   ],
   "surfaceAdditions": [],
