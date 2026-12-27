@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { usePopupPart } from '../popup/portal';
+import { closedAttributes, usePopupPart } from '../popup/portal';
 import { injectPortal, injectPreviewCardRoot } from './root';
 import type { PreviewCardBackdropProps, PreviewCardBackdropState } from './types';
 
@@ -22,12 +22,10 @@ const { entered, shown } = usePopupPart(root, element);
 const state = computed<PreviewCardBackdropState>(() => ({ open: root.open }));
 
 function elementProps() {
-  const closed = !root.open;
   return mergeProps(
     {
       role: 'presentation',
-      hidden: closed && root.keepMounted ? true : undefined,
-      inert: closed ? true : undefined,
+      ...closedAttributes(root),
       // The page stays in use under a preview card.
       style: { pointerEvents: 'none' },
     },

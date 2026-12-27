@@ -2,7 +2,7 @@
 import { computed, mergeProps, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
-import { usePopupPart } from '../popup/portal';
+import { closedAttributes, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge } from '../popup/viewport';
 import { injectPopoverRoot, injectPositioner } from './root';
@@ -43,7 +43,6 @@ usePopupEdge(
 );
 
 function elementProps() {
-  const closed = !root.open;
   return mergeProps(
     {
       id: givenId(props.id) ?? generatedId,
@@ -55,9 +54,7 @@ function elementProps() {
       'data-side': state.value.side,
       'data-align': state.value.align,
       'data-instant': root.instant,
-      // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
-      hidden: closed && root.keepMounted ? true : undefined,
-      inert: closed ? true : undefined,
+      ...closedAttributes(root),
       style: sizeVariables('popup', context.viewport.value?.popup),
     },
     attrs,

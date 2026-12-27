@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { keepFocus, usePopupPart } from '../popup/portal';
+import { closedAttributes, keepFocus, usePopupPart } from '../popup/portal';
 import { injectDialog, injectDialogPortal } from './root';
 import type { DialogBackdropProps, DialogBackdropState } from './types';
 
@@ -29,12 +29,10 @@ watch(element, (backdrop, _, onCleanup) => {
 });
 
 function elementProps() {
-  const closed = !root.open;
   return mergeProps(
     {
       role: 'presentation',
-      hidden: closed && root.keepMounted ? true : undefined,
-      inert: closed ? true : undefined,
+      ...closedAttributes(root),
       onMousedown: keepFocus,
     },
     attrs,

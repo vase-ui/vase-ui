@@ -6,7 +6,7 @@ import { f6Loops } from '../common/f6';
 import { useIsHydrated } from '../common/hydration';
 import { activeElement, contains } from '../common/shadowDom';
 import { tabbables } from '../common/tabbable';
-import { visuallyHidden } from '../common/visuallyHidden';
+import { sentinel } from '../common/visuallyHidden';
 import { isComposing, shadowRootsOf } from '../popup/layer';
 import { injectToastProvider, toastPortalKey, useToastRegion } from './provider';
 import type { ToastViewportProps, ToastViewportState } from './types';
@@ -411,54 +411,18 @@ defineExpose({ element });
 
 <template>
   <template v-if="$slots.element">
-    <span
-      v-if="sentinels"
-      tabindex="0"
-      aria-hidden="true"
-      :style="visuallyHidden"
-      @focus="onSentinelFocus('first', $event)"
-    />
+    <span v-if="sentinels" v-bind="sentinel" @focus="onSentinelFocus('first', $event)" />
     <slot name="element" :props="elementProps()" :elementRef="setElement" :state="state" />
-    <span
-      v-if="sentinels"
-      tabindex="0"
-      aria-hidden="true"
-      :style="visuallyHidden"
-      @focus="onSentinelFocus('last', $event)"
-    />
+    <span v-if="sentinels" v-bind="sentinel" @focus="onSentinelFocus('last', $event)" />
   </template>
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
-    <span
-      v-if="sentinels"
-      tabindex="0"
-      aria-hidden="true"
-      :style="visuallyHidden"
-      @focus="onSentinelFocus('first', $event)"
-    />
+    <span v-if="sentinels" v-bind="sentinel" @focus="onSentinelFocus('first', $event)" />
     <slot :state="state" />
-    <span
-      v-if="sentinels"
-      tabindex="0"
-      aria-hidden="true"
-      :style="visuallyHidden"
-      @focus="onSentinelFocus('last', $event)"
-    />
+    <span v-if="sentinels" v-bind="sentinel" @focus="onSentinelFocus('last', $event)" />
   </component>
   <div v-else v-bind="elementProps()" :ref="setElement">
-    <span
-      v-if="sentinels"
-      tabindex="0"
-      aria-hidden="true"
-      :style="visuallyHidden"
-      @focus="onSentinelFocus('first', $event)"
-    />
+    <span v-if="sentinels" v-bind="sentinel" @focus="onSentinelFocus('first', $event)" />
     <slot :state="state" />
-    <span
-      v-if="sentinels"
-      tabindex="0"
-      aria-hidden="true"
-      :style="visuallyHidden"
-      @focus="onSentinelFocus('last', $event)"
-    />
+    <span v-if="sentinels" v-bind="sentinel" @focus="onSentinelFocus('last', $event)" />
   </div>
 </template>

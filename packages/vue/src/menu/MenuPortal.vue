@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { inject } from 'vue';
+import { sentinel, visuallyHidden } from '../common/visuallyHidden';
 import { menubarKey } from '../menubar/menu';
 import { usePopupPortal, usePortalOwner } from '../popup/portal';
 import { injectMenu, providePortal } from './root';
@@ -26,7 +27,7 @@ providePortal();
     v-if="owner"
     :role="inMenu ? 'group' : undefined"
     :aria-owns="owner"
-    :style="portal.sentinelStyle"
+    :style="visuallyHidden"
   />
   <Teleport
     v-if="portal.rendered.value"
@@ -43,18 +44,14 @@ providePortal();
     <span
       v-if="portal.sentinels.value"
       :ref="portal.setBefore"
-      tabindex="0"
-      aria-hidden="true"
-      :style="portal.sentinelStyle"
+      v-bind="sentinel"
       @focus="context.focus.onSentinelFocus('before', $event)"
     />
     <slot />
     <span
       v-if="portal.sentinels.value"
       :ref="portal.setAfter"
-      tabindex="0"
-      aria-hidden="true"
-      :style="portal.sentinelStyle"
+      v-bind="sentinel"
       @focus="context.focus.onSentinelFocus('after', $event)"
     />
   </Teleport>

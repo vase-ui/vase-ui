@@ -2,7 +2,7 @@
 import { computed, mergeProps, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
-import { usePopupPart } from '../popup/portal';
+import { closedAttributes, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { injectComboboxRoot, injectPositioner, useTriggerIsControl } from './root';
 import type { ComboboxPopupProps, ComboboxPopupState } from './types';
@@ -40,7 +40,6 @@ const state = computed<ComboboxPopupState>(() => ({
 usePopupElement(root, element, props);
 
 function elementProps() {
-  const closed = !root.open;
   return mergeProps(
     {
       ...(isDialog.value ? { role: 'dialog', tabindex: -1 } : { role: 'presentation' }),
@@ -50,9 +49,7 @@ function elementProps() {
       'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,
       'data-empty': state.value.empty ? '' : undefined,
       'data-instant': state.value.instant,
-      // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
-      hidden: closed && root.keepMounted ? true : undefined,
-      inert: closed ? true : undefined,
+      ...closedAttributes(root),
       // A press on the popup keeps the focus on the input (test/measurements/combobox.test.ts, "a
       // press in a popup while a text input has the focus").
       onMousedown: (event: MouseEvent) => {

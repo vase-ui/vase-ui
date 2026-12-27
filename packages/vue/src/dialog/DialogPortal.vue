@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sentinel } from '../common/visuallyHidden';
 import { usePopupPortal } from '../popup/portal';
 import { injectDialog, provideDialogPortal } from './root';
 import type { DialogPortalProps } from './types';
@@ -33,18 +34,14 @@ provideDialogPortal(context);
     <span
       v-if="portal.sentinels.value"
       :ref="portal.setBefore"
-      tabindex="0"
-      aria-hidden="true"
-      :style="portal.sentinelStyle"
+      v-bind="sentinel"
       @focus="context.focus.onSentinelFocus('before', $event)"
     />
     <slot />
     <span
       v-if="portal.sentinels.value"
       :ref="portal.setAfter"
-      tabindex="0"
-      aria-hidden="true"
-      :style="portal.sentinelStyle"
+      v-bind="sentinel"
       @focus="context.focus.onSentinelFocus('after', $event)"
     />
   </Teleport>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, watch } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, mergeProps, useAttrs } from 'vue';
+import type { ElementSlotProps } from '../common/element';
+import { useArrowPart } from '../popup/arrow';
 import { injectPositioner, injectTooltipRoot } from './root';
 import type { TooltipArrowProps, TooltipArrowState } from './types';
 
@@ -15,14 +16,7 @@ defineSlots<{
 const context = injectTooltipRoot('Arrow');
 const placement = injectPositioner('Arrow');
 const attrs = useAttrs();
-const { element, setElement } = useElement<HTMLElement>();
-watch(
-  element,
-  (arrow, _, onCleanup) => {
-    if (arrow) onCleanup(placement.arrow.addElement(arrow));
-  },
-  { immediate: true },
-);
+const { element, setElement, attributes } = useArrowPart(placement);
 
 const state = computed<TooltipArrowState>(() => ({
   open: context.root.open,
@@ -33,17 +27,7 @@ const state = computed<TooltipArrowState>(() => ({
 }));
 
 function elementProps() {
-  return mergeProps(
-    {
-      'aria-hidden': 'true',
-      style: placement.arrow.style.value,
-      'data-side': state.value.side,
-      'data-align': state.value.align,
-      'data-uncentered': state.value.uncentered ? '' : undefined,
-      'data-instant': state.value.instant,
-    },
-    attrs,
-  );
+  return mergeProps(attributes(), { 'data-instant': state.value.instant }, attrs);
 }
 
 defineExpose({ element });

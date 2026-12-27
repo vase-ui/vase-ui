@@ -12,7 +12,6 @@ import {
   type Ref,
 } from 'vue';
 import { useIsHydrated } from '../common/hydration';
-import { visuallyHidden } from '../common/visuallyHidden';
 import type { Layer } from './layer';
 import type { PopupRoot } from './root';
 
@@ -162,7 +161,6 @@ export function usePopupPortal(
     sentinels,
     blocks,
     blockStyle,
-    sentinelStyle: visuallyHidden,
     before,
     after,
     onBlockMousedown: keepFocus,
@@ -224,4 +222,34 @@ export function usePortalOwner(root: PopupRoot, layer: Layer, sentinels: Readonl
     { immediate: true },
   );
   return id;
+}
+
+/**
+ * The attributes that a part of a popup has while the popup is closed. With `shown`, a kept popup
+ * stays in view, as for a submenu that leaves.
+ */
+export function closedAttributes(root: PopupRoot, shown = false) {
+  // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
+  return {
+    hidden: !root.open && root.keepMounted && !shown ? true : undefined,
+    inert: root.open ? undefined : true,
+  };
+}
+
+/**
+ * The attributes of a backdrop. With `passes`, a press goes through it to the page, as under a popup
+ * that a hover opened.
+ */
+export function backdropAttributes(root: PopupRoot, passes = false) {
+  return {
+    role: 'presentation',
+    ...closedAttributes(root),
+    style: {
+      pointerEvents: passes ? 'none' : undefined,
+      // A double click selects text of the page in Firefox and WebKit
+      // (test/measurements/popup.test.ts).
+      'user-select': 'none',
+      '-webkit-user-select': 'none',
+    },
+  };
 }

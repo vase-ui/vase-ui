@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { usePopupPart } from '../popup/portal';
+import { backdropAttributes, usePopupPart } from '../popup/portal';
 import { injectNavigationMenuRoot, injectPortal } from './root';
 import type { NavigationMenuBackdropProps, NavigationMenuBackdropState } from './types';
 
@@ -22,23 +22,7 @@ const { entered, shown } = usePopupPart(root, element);
 const state = computed<NavigationMenuBackdropState>(() => ({ open: root.open }));
 
 function elementProps() {
-  const closed = !root.open;
-  return mergeProps(
-    {
-      role: 'presentation',
-      hidden: closed && root.keepMounted ? true : undefined,
-      inert: closed ? true : undefined,
-      style: {
-        // The page stays in use under a menu that a hover opened.
-        pointerEvents: root.reason === 'trigger-hover' ? 'none' : undefined,
-        // A double click selects text of the page in Firefox and WebKit
-        // (test/measurements/popup.test.ts).
-        'user-select': 'none',
-        '-webkit-user-select': 'none',
-      },
-    },
-    attrs,
-  );
+  return mergeProps(backdropAttributes(root, root.reason === 'trigger-hover'), attrs);
 }
 
 defineExpose({ element });

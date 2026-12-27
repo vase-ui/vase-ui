@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onScopeDispose } from 'vue';
+import { sentinel } from '../common/visuallyHidden';
 import { usePopupPortal } from '../popup/portal';
 import { injectNavigationMenuRoot, providePortal } from './root';
 import type { NavigationMenuPortalProps } from './types';
@@ -37,18 +38,14 @@ onScopeDispose(
     <span
       v-if="portal.sentinels.value"
       :ref="portal.setBefore"
-      tabindex="0"
-      aria-hidden="true"
-      :style="portal.sentinelStyle"
+      v-bind="sentinel"
       @focus="root.onSentinelFocus('before', $event)"
     />
     <slot />
     <span
       v-if="portal.sentinels.value"
       :ref="portal.setAfter"
-      tabindex="0"
-      aria-hidden="true"
-      :style="portal.sentinelStyle"
+      v-bind="sentinel"
       @focus="root.onSentinelFocus('after', $event)"
     />
   </Teleport>

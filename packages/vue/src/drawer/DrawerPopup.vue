@@ -5,7 +5,7 @@ import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { observeResize } from '../common/observeResize';
 import { injectDialogPortal } from '../dialog/root';
-import { usePopupPart } from '../popup/portal';
+import { closedAttributes, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { injectDrawer, viewportKey } from './root';
 import { useSwipeStyle } from './swipeStyle';
@@ -103,7 +103,6 @@ const swipeStyle = useSwipeStyle(element, () => {
 });
 
 function elementProps() {
-  const closed = !root.open;
   const held = drawer.leaving;
   const offset = (held ? held.offset : drawer.snap.offset) ?? 0;
   return mergeProps(
@@ -119,9 +118,7 @@ function elementProps() {
       'data-nested-drawer-swiping': state.value.nestedDrawerSwiping ? '' : undefined,
       'data-swipe-direction': drawer.swipeDirection,
       'data-swiping': drawer.swiping ? '' : undefined,
-      // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
-      hidden: closed && root.keepMounted ? true : undefined,
-      inert: closed ? true : undefined,
+      ...closedAttributes(root),
       style: {
         // The popup follows the pointer with no delay of its own transition.
         transition: drawer.swiping ? 'none' : undefined,

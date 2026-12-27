@@ -3,7 +3,7 @@ import { computed, mergeProps, provide, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { layersAbove } from '../popup/layer';
-import { usePopupPart } from '../popup/portal';
+import { closedAttributes, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge } from '../popup/viewport';
 import PopupContent from '../popup/PopupContent.vue';
@@ -79,7 +79,6 @@ usePopupEdge(
 );
 
 function elementProps() {
-  const closed = !root.open;
   const hasList = !!menu.listElement.value;
   const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
   const role = menu.filter ? 'dialog' : hasList ? 'presentation' : 'menu';
@@ -96,9 +95,7 @@ function elementProps() {
       'data-align': state.align,
       'data-nested': state.nested ? '' : undefined,
       'data-instant': root.instant,
-      // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
-      hidden: closed && root.keepMounted && !menu.childLeaving ? true : undefined,
-      inert: closed ? true : undefined,
+      ...closedAttributes(root, menu.childLeaving),
       style: sizeVariables('popup', menu.viewport.value?.popup),
       onKeydown,
       onPointermove: menu.filter
