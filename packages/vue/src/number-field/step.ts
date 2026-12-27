@@ -74,7 +74,7 @@ export function intoRange(value: number, min: number | undefined, max: number | 
 /** The number with 15 significant digits, if that moves it by one unit of its last place or less. */
 function withoutNoise(value: number, limit: number) {
   const clean = Number(value.toPrecision(15));
-  const lastPlace = Number.EPSILON * Math.max(1, Math.abs(value));
+  const lastPlace = Number.EPSILON * Math.abs(value);
   return Math.abs(clean - value) <= Math.min(lastPlace, limit) ? clean : value;
 }
 

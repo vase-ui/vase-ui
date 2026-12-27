@@ -44,6 +44,8 @@ import type {
   SelectRootChangeEventDetails,
   SelectRootChangeEventReason,
   SelectRootEmits,
+  SelectRootHighlightEventDetails,
+  SelectRootHighlightEventReason,
   SelectRootOpenChangeEventDetails,
   SelectRootOpenChangeEventReason,
   SelectRootProps,
@@ -81,6 +83,8 @@ export namespace Root {
   export type ChangeEventDetails = SelectRootChangeEventDetails;
   export type OpenChangeEventReason = SelectRootOpenChangeEventReason;
   export type OpenChangeEventDetails = SelectRootOpenChangeEventDetails;
+  export type HighlightEventReason = SelectRootHighlightEventReason;
+  export type HighlightEventDetails = SelectRootHighlightEventDetails;
 }
 
 /**

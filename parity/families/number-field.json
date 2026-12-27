@@ -3,7 +3,7 @@
     "packages/react/src/number-field/**",
     "docs/src/app/(docs)/react/components/number-field/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/number-field/decrement/NumberFieldDecrementDataAttributes.ts",
@@ -286,6 +286,14 @@
       "reason": "The hidden input is 1 px with `visuallyHiddenInput` for each name. The browser focuses it at an invalid submit and shows its message there (`test/measurements/number-field.test.ts`)."
     },
     {
+      "upstream": "packages/react/src/number-field/root/NumberFieldRoot.test.tsx",
+      "describe": ["<NumberField />", "prop: step"],
+      "title": "keeps a small difference when the previous value has more than 15 significant digits",
+      "kind": "replaced",
+      "test": "packages/vue/src/number-field/step.test.ts",
+      "reason": "The step adds the digits of each number, so the result has no binary rest (`VUE-243`). The case \"adds the digits of each number\" tests it."
+    },
+    {
       "upstream": "packages/react/src/number-field/scrub-area/NumberFieldScrubArea.test.tsx",
       "describe": ["<NumberField.ScrubArea />"],
       "title": "tracks visual viewport scale and removes scrub listeners after pointer lock exits",
@@ -393,7 +401,16 @@
   ],
   "surfaceAdditions": [],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "37875b2980b4161f780ea306d31cbf428020eb1d",
+      "reason": "It changes only the internals of the parts of Base UI."
+    },
+    {
+      "sha": "3ab18a727f8d5812136a4aba022722dce3d84062",
+      "reason": "It makes the bundle of the constants for data attributes smaller. The family has no namespace of constants."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/number-field/index.parts.ts",

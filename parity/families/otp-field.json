@@ -3,7 +3,7 @@
     "packages/react/src/otp-field/**",
     "docs/src/app/(docs)/react/components/otp-field/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/otp-field/input/OTPFieldInputDataAttributes.ts",
@@ -285,6 +285,13 @@
       "reason": "The case tests `flushSync` of React. The case of a `Form` that blocks the submit tests the blocked submit and the focus."
     },
     {
+      "upstream": "packages/react/src/otp-field/root/OTPFieldRoot.test.tsx",
+      "describe": ["<OTPField.Root />", "accessibility"],
+      "title": "omits aria-describedby when there are no description IDs",
+      "kind": "not-applicable",
+      "reason": "White space in `aria-describedby` names no element, so the text of the developer stays as it is on a field with no description."
+    },
+    {
       "upstream": "docs/src/app/(docs)/react/components/otp-field/types.md",
       "entry": "Root",
       "kind": "not-applicable",
@@ -317,7 +324,16 @@
   ],
   "surfaceAdditions": [],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "37875b2980b4161f780ea306d31cbf428020eb1d",
+      "reason": "It changes only the internals of the parts of Base UI."
+    },
+    {
+      "sha": "95ec4b4778dac8506cf2f6d50bf63f11b6ae20ba",
+      "reason": "It changes how a part of Base UI reads the ids of `aria-describedby`, with the same ids as the result."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/otp-field/index.parts.ts",

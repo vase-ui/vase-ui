@@ -1,5 +1,5 @@
 import type { InjectionKey } from 'vue';
-import type { ChangeEventDetails } from '../common/changeEventDetails';
+import type { CheckedPress } from '../common/checked';
 
 /** A checkbox with a `value` in a group, while it is mounted. The properties are reactive. */
 export interface GroupCheckbox {
@@ -21,13 +21,10 @@ export interface CheckboxGroupForCheckbox {
     /** The ids of the checkboxes that the parent controls. */
     readonly controls: string | undefined;
   };
-  /** The value and the checked state of the parent after a press on the parent. */
-  nextOfParent(): { value: string[]; checked: boolean };
-  /**
-   * The user asks for `value`. Returns `false` when a listener cancelled it. `byChild` is `true`
-   * for a press on a checkbox that is not the parent.
-   */
-  change(value: string[], details: ChangeEventDetails<'none'>, byChild: boolean): boolean;
+  /** A press on the parent checkbox. `indeterminate` is the prop of the developer on it. */
+  pressParent(indeterminate: boolean): CheckedPress;
+  /** A press on the checkbox with `value`. */
+  pressChild(value: string, checked: boolean): CheckedPress;
   /** The user changed the value. The checkbox calls it after the render of the change. */
   onEdit(): void;
   /** A native reset of a form that owns a checkbox of the group. The group acts one time. */

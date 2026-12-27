@@ -4,17 +4,19 @@ import { createChangeEventDetails, type ChangeEventDetails } from './changeEvent
 import { useFormListener, useFormReset } from './formEvents';
 import { useModel } from './model';
 
+/** A press on a checkbox of a group. */
+export interface CheckedPress {
+  /** The checked state after the press. */
+  checked: boolean;
+  /** Asks the group for the change. Returns `false` when a listener cancelled it. */
+  change(details: ChangeEventDetails<'none'>): boolean;
+}
+
 /** A group that holds the checked state of a checkbox. The properties are reactive. */
 export interface CheckedOwner {
   readonly checked: boolean;
-  /**
-   * The checked state after a press, and the change that the press asks the group for. `pressed`
-   * is the state that the browser gave the element.
-   */
-  press(pressed: boolean): {
-    checked: boolean;
-    change(details: ChangeEventDetails<'none'>): boolean;
-  };
+  /** `pressed` is the state that the browser gave the element. */
+  press(pressed: boolean): CheckedPress;
   /** The user changed the state. Called after the render of the change. */
   onEdit(): void;
   onReset(event: Event): void;

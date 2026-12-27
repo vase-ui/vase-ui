@@ -2,6 +2,7 @@
 import { computed, mergeProps, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
+import { CANDIDATES } from '../common/tabbable';
 import { injectMenu } from './root';
 import type { MenuListProps, MenuListState } from './types';
 
@@ -44,6 +45,14 @@ watch(
   { flush: 'post' },
 );
 
+/** A press beside the items, such as on the label of a group, keeps the focus in the input. */
+function onMousedown(event: MouseEvent) {
+  const target = event.target as Element;
+  if (menu.filter?.inputFocused && target.closest(CANDIDATES) === element.value) {
+    event.preventDefault();
+  }
+}
+
 function elementProps() {
   const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
   return mergeProps(
@@ -53,6 +62,7 @@ function elementProps() {
       tabindex: -1,
       'aria-labelledby': named ? undefined : menu.root.activeTriggerId || undefined,
       'aria-orientation': menu.orientation === 'horizontal' ? 'horizontal' : undefined,
+      onMousedown,
     },
     attrs,
   );

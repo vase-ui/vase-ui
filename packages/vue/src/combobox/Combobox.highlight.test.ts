@@ -1,6 +1,6 @@
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { nextTick, reactive, watch } from 'vue';
+import { nextTick, reactive, shallowReactive, watch } from 'vue';
 import type { ComboboxRootHighlightEventDetails } from '@vase-ui/vue/combobox';
 import ComboboxChipScene from '../../test/fixtures/ComboboxChipScene.vue';
 import ComboboxInlineScene from '../../test/fixtures/ComboboxInlineScene.vue';
@@ -341,6 +341,107 @@ describe('the highlight of a single combobox', () => {
     await userEvent.click(input());
     await opened();
     await expectHighlight('banana');
+  });
+
+  test.each([
+    { name: 'an inline list', scene: ComboboxInlineScene },
+    { name: 'a list with no `items`', scene: ComboboxStatic },
+  ])(
+    'in $name, a value of the parent whose item mounts later takes the highlight from another item',
+    async ({ scene }) => {
+      const items = reactive(['apple', 'banana']);
+      const root = reactive<Props>({ modelValue: 'apple', inputValue: '' });
+      mount(scene, { items, root });
+      await userEvent.click(input());
+      await expectHighlight('apple');
+      await userEvent.keyboard('{ArrowDown}');
+      await expectHighlight('banana');
+      root.modelValue = 'cherry';
+      await settle();
+      await expectHighlight('banana');
+      items.push('cherry');
+      await expectHighlight('cherry');
+    },
+  );
+
+  test('a value of the parent whose item is in the list leaves the highlight of the user', async () => {
+    const root = reactive<Props>({ modelValue: 'Apple' });
+    mount(ComboboxParts, { root });
+    await userEvent.click(input());
+    await expectHighlight('Apple');
+    await userEvent.keyboard('{ArrowDown}');
+    await expectHighlight('Apricot');
+    root.modelValue = 'Banana';
+    await waitFor(() => expect(item('Banana')).toHaveAttribute('aria-selected', 'true'));
+    await settle();
+    await expectHighlight('Apricot');
+  });
+
+  test('new objects that `isItemEqualToValue` finds equal keep the highlight on the value, and Enter picks the new object', async () => {
+    const fruit = (label: string, rank: number) => ({ label, rank });
+    type Fruit = ReturnType<typeof fruit>;
+    const picks: Fruit[] = [];
+    const root = shallowReactive<Props>({
+      items: ['Pear', 'Plum', 'Lime'].map(fruit),
+      isItemEqualToValue: (a: Fruit, b: Fruit) => a.rank === b.rank,
+      onValueChange: (value: Fruit) => picks.push(value),
+    });
+    mount(ComboboxParts, { labels: true, root });
+    await userEvent.click(input());
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await expectHighlight('Lime');
+    // The ranks of the new objects belong to other fruits.
+    const items = ['Lime', 'Pear', 'Plum'].map(fruit);
+    root.items = items;
+    root.isItemEqualToValue = (a: Fruit, b: Fruit) => a.label === b.label;
+    await waitFor(() => expect(item('Lime').nextElementSibling).toBe(item('Pear')));
+    await expectHighlight('Lime');
+    await userEvent.keyboard('{Enter}');
+    expect(picks).toEqual([items[0]]);
+  });
+
+  test('a new object for the same value and a new order of the items leave the highlight of the user', async () => {
+    const objects = ['A', 'B', 'C'].map((label) => ({ label }));
+    const log: string[] = [];
+    const root = shallowReactive<Props>({
+      modelValue: { label: 'A' },
+      items: objects,
+      isItemEqualToValue: (a: { label: string }, b: { label: string }) => a.label === b.label,
+      onItemHighlighted: (value: { label: string }, details: ComboboxRootHighlightEventDetails) =>
+        log.push(`${value.label} ${details.index}`),
+    });
+    mount(ComboboxParts, { labels: true, root });
+    await userEvent.click(input());
+    await expectHighlight('A');
+    await userEvent.keyboard('{ArrowDown}');
+    await expectHighlight('B');
+    log.length = 0;
+    root.modelValue = { label: 'A' };
+    root.items = [objects[1], objects[2], objects[0]];
+    await waitFor(() => expect(log).toEqual(['B 0']));
+    root.modelValue = { label: 'A' };
+    root.items = [objects[2], objects[1], objects[0]];
+    await waitFor(() => expect(log).toEqual(['B 0', 'B 1']));
+    await expectHighlight('B');
+  });
+
+  test('BUG-6367: the highlight of a key stays on its item when the parent changes the text and the items in one update', async () => {
+    const root = shallowReactive<Props>({
+      items: ['Apple', 'Apricot', 'Avocado'],
+      modelValue: 'Apple',
+      inputValue: 'Apple',
+      filter: null,
+    });
+    mount(ComboboxParts, { root });
+    await userEvent.click(input());
+    await expectHighlight('Apple');
+    await userEvent.keyboard('{ArrowDown}');
+    await expectHighlight('Apricot');
+    root.inputValue = '';
+    root.items = ['Apricot', 'Avocado', 'Apple'];
+    await waitFor(() => expect(item('Apricot').nextElementSibling).toBe(item('Avocado')));
+    await settle();
+    await expectHighlight('Apricot');
   });
 
   test('Enter picks the item of the pointer after a status text above it moves it away from a pointer that rests', async () => {

@@ -1,11 +1,16 @@
 {
   "upstreamPaths": ["packages/react/src/field/**", "docs/src/app/(docs)/react/components/field/**"],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/field/control/FieldControlDataAttributes.ts",
       "kind": "not-applicable",
       "reason": "The part writes the attribute names that the API reference lists, and CSS selects them as text. The family has no namespace of constants."
+    },
+    {
+      "upstream": "packages/react/src/field/control/FieldControlOwnerContext.ts",
+      "kind": "not-applicable",
+      "reason": "The file came with `Password Field`, a Base UI preview. `Input` is its own control and takes no owner from a context."
     },
     {
       "upstream": "packages/react/src/field/description/FieldDescriptionDataAttributes.ts",
@@ -48,13 +53,20 @@
       "upstream": "packages/react/src/field/description/FieldDescription.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/field/Field.test.ts",
-      "reason": "`Field.test.ts` tests the id of the description and the `aria-describedby` of the control."
+      "reason": "`Field.test.ts` tests the id of the description and the `aria-describedby` of the control. `packages/vue/test/elementIds.test.ts` tests that the control names the `id` that the element has, also after a change, and nothing when it has none."
     },
     {
       "upstream": "packages/react/src/field/error/FieldError.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/field/Field.test.ts",
-      "reason": "`Field.test.ts` tests when the error shows, `match`, the messages and the error in `<Transition>`."
+      "reason": "`Field.test.ts` tests when the error shows, `match`, the messages and the error in `<Transition>`. `packages/vue/test/elementIds.test.ts` tests that the control names the `id` that the element has, also after a change, and nothing when it has none."
+    },
+    {
+      "upstream": "packages/react/src/field/error/FieldError.test.tsx",
+      "describe": ["<Field.Error />", "prop: render"],
+      "title": "does not unwrap a pending lazy render element while hidden",
+      "kind": "not-applicable",
+      "reason": "React Server Components wrap an element in a lazy one. Vue has no such element."
     },
     {
       "upstream": "packages/react/src/field/item/FieldItem.test.tsx",
@@ -66,7 +78,7 @@
       "upstream": "packages/react/src/field/label/FieldLabel.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/field/Field.test.ts",
-      "reason": "`Field.test.ts` tests the id of the label, `for`, a label that is not a `<label>`, and a label around the control."
+      "reason": "`Field.test.ts` tests the id of the label, `for`, a label that is not a `<label>`, and a label around the control. `packages/vue/test/elementIds.test.ts` tests that the control names the `id` that the element has, also after a change, and nothing when it has none. The first of two labels that have an `id` gives the name."
     },
     {
       "upstream": "packages/react/src/field/label/FieldLabel.test.tsx",
@@ -214,13 +226,36 @@
     }
   ],
   "returnTypeDifferences": [],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "c5719bd25cc479c58bdf572c972e1a3cd6e3a39f",
+      "reason": "`Password Field` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    },
+    {
+      "sha": "37875b2980b4161f780ea306d31cbf428020eb1d",
+      "reason": "It changes only the internals of the parts of Base UI."
+    }
+  ],
   "relocations": [
+    {
+      "upstream": "packages/react/src/field/control/FieldControl.spec.tsx",
+      "relation": "moved-test",
+      "destination": "packages/vue/src/input/Input.spec.tsx",
+      "behavior": "The types of the template ref and the listeners of `Input`.",
+      "witness": "packages/vue/src/input/Input.spec.tsx"
+    },
     {
       "upstream": "packages/react/src/field/control/FieldControl.tsx",
       "relation": "merged-into",
       "destination": "packages/vue/src/input/Input.vue",
       "behavior": "`Input` is the control of a field: the field gets its value, its state and its validation.",
+      "witness": "packages/vue/src/input/Input.field.test.ts"
+    },
+    {
+      "upstream": "packages/react/src/field/control/useFieldControl.ts",
+      "relation": "merged-into",
+      "destination": "packages/vue/src/input/Input.vue",
+      "behavior": "`Input` gives its value, its focus and its changes to the field, and takes the state of the field.",
       "witness": "packages/vue/src/input/Input.field.test.ts"
     },
     {
@@ -287,18 +322,25 @@
       "witness": "packages/vue/src/field/Field.test.ts"
     },
     {
+      "upstream": "packages/react/src/field/utils/getFormError.ts",
+      "relation": "merged-into",
+      "destination": "packages/vue/src/field/FieldRoot.vue",
+      "behavior": "The field shows the errors that its `Form` has for the name of the field.",
+      "witness": "packages/vue/src/form/Form.test.ts"
+    },
+    {
+      "upstream": "packages/react/src/field/utils/useFieldMessageId.ts",
+      "relation": "merged-into",
+      "destination": "packages/vue/src/common/id.ts",
+      "behavior": "`useElementId` gives the `aria-describedby` of the control the id that the element of a description or an error has.",
+      "witness": "packages/vue/test/elementIds.test.ts"
+    },
+    {
       "upstream": "packages/react/src/field/validity/FieldValidity.tsx",
       "relation": "merged-into",
       "destination": "packages/vue/src/field/FieldRoot.vue",
       "behavior": "The default slot of `Field.Root` gives the validity, the errors, the value and the first value.",
       "witness": "packages/vue/src/field/Field.test.ts"
-    },
-    {
-      "upstream": "packages/react/src/field/control/FieldControl.spec.tsx",
-      "relation": "moved-test",
-      "destination": "packages/vue/src/input/Input.spec.tsx",
-      "behavior": "The types of the template ref and the listeners of `Input`.",
-      "witness": "packages/vue/src/input/Input.spec.tsx"
     }
   ]
 }

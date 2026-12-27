@@ -35,6 +35,8 @@ export type {
   SelectRootChangeEventDetails,
   SelectRootChangeEventReason,
   SelectRootEmits,
+  SelectRootHighlightEventDetails,
+  SelectRootHighlightEventReason,
   SelectRootOpenChangeEventDetails,
   SelectRootOpenChangeEventReason,
   SelectRootProps,

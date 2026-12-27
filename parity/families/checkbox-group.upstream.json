@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/checkbox-group/**",
     "docs/src/app/(docs)/react/components/checkbox-group/**"
@@ -119,6 +119,13 @@
             "Field"
           ],
           "title": "[data-dirty]"
+        },
+        {
+          "describe": [
+            "<CheckboxGroup />",
+            "Field"
+          ],
+          "title": "[data-dirty] is removed when the parent checkbox returns to the initial value"
         },
         {
           "describe": [
@@ -667,6 +674,12 @@
           "describe": [
             "useCheckboxGroupParent"
           ],
+          "title": "returns to the mixed value in its original order"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent"
+          ],
           "title": "lets a parent checkbox cancel a parent-enabled group change"
         },
         {
@@ -685,7 +698,7 @@
           "describe": [
             "useCheckboxGroupParent"
           ],
-          "title": "does not pollute the parent snapshot when the group cancels a child change"
+          "title": "does not remember a child change the group cancels"
         },
         {
           "describe": [
@@ -698,6 +711,188 @@
             "useCheckboxGroupParent"
           ],
           "title": "handles checked disabled checkboxes"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "child disabled after the parent was clicked"
+          ],
+          "title": "keeps it checked when it was disabled after checking all"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "child disabled after the parent was clicked"
+          ],
+          "title": "keeps it unchecked when it was disabled after unchecking all"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "child disabled after the parent was clicked"
+          ],
+          "title": "returns to the mixed value around it"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent"
+          ],
+          "title": "checks every child once a child is enabled after checking all from an empty group"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent"
+          ],
+          "title": "checks every remaining child after unchecking all and the list shrinks"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent"
+          ],
+          "title": "checks every child after unchecking all and the list grows"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent"
+          ],
+          "title": "unchecks every child once a disabled checked child is enabled after checking all"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent"
+          ],
+          "title": "cycles an uncontrolled group through all, none and the mixed value"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent"
+          ],
+          "title": "checks every child after a child is checked and unchecked following a full cycle"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent"
+          ],
+          "title": "returns to the mixed value after a child change is canceled"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value changed from outside"
+          ],
+          "title": "returns to a mixed value set $name"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value changed from outside"
+          ],
+          "title": "unchecks every child after all of them were checked from outside"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value changed from outside"
+          ],
+          "title": "keeps the cycle when the same values are set from outside in another order"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value changed from outside"
+          ],
+          "title": "returns to the second of two mixed values set from outside"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value changed from outside"
+          ],
+          "title": "keeps a disabled child checked from outside while toggling the others"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value changed from outside"
+          ],
+          "title": "checks every child once a child is enabled after checking all around a disabled checked one"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value changed from outside"
+          ],
+          "title": "does not return to a mixed value that was cleared from outside"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value changed from outside"
+          ],
+          "title": "treats an outside value after a canceled change as a new mixed value"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value changed from outside"
+          ],
+          "title": "treats an outside value after an ignored change as a new mixed value"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value changed from outside"
+          ],
+          "title": "keeps the mixed value when a forced indeterminate change is canceled"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value stored by onValueChange"
+          ],
+          "title": "keeps the cycle when a change is landed synchronously"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value stored by onValueChange"
+          ],
+          "title": "keeps the cycle when the handler filters the value"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value stored by onValueChange"
+          ],
+          "title": "retries a parent change when $name group keeps the same selection in a new array"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value stored by onValueChange"
+          ],
+          "title": "keeps a child change that lands after the parent was clicked"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value stored by onValueChange"
+          ],
+          "title": "returns to a mixed value set from outside while changes are deferred"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "value stored by onValueChange"
+          ],
+          "title": "keeps the cycle when a derived value rerenders before a deferred change lands"
+        },
+        {
+          "describe": [
+            "useCheckboxGroupParent",
+            "nested group"
+          ],
+          "title": "$name"
         }
       ]
     }

@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/number-field/**",
     "docs/src/app/(docs)/react/components/number-field/**"
@@ -518,6 +518,12 @@
           "describe": [
             "<NumberField.Input />"
           ],
+          "title": "$name inside the existing currency label"
+        },
+        {
+          "describe": [
+            "<NumberField.Input />"
+          ],
           "title": "commits an edited negative pt-BR currency value on blur"
         },
         {
@@ -613,7 +619,7 @@
             "<NumberField.Input />",
             "single sign character"
           ],
-          "title": "allows a minus sign that replaces the selected existing sign"
+          "title": "allows a $name sign to replace the selected minus sign"
         },
         {
           "describe": [
@@ -1129,6 +1135,21 @@
             "<NumberField />",
             "prop: step"
           ],
+          "title": "preserves consecutive tiny steps $name"
+        },
+        {
+          "describe": [
+            "<NumberField />",
+            "prop: step",
+            "controlled keyboard stepping $name"
+          ],
+          "title": "$name"
+        },
+        {
+          "describe": [
+            "<NumberField />",
+            "prop: step"
+          ],
           "title": "defaults to 1"
         },
         {
@@ -1172,6 +1193,48 @@
             "prop: step"
           ],
           "title": "cleans binary floating point noise introduced by stepping"
+        },
+        {
+          "describe": [
+            "<NumberField />",
+            "prop: step"
+          ],
+          "title": "cleans cancellation noise when a step leaves a much smaller value"
+        },
+        {
+          "describe": [
+            "<NumberField />",
+            "prop: step"
+          ],
+          "title": "keeps a small difference when the previous value has more than 15 significant digits"
+        },
+        {
+          "describe": [
+            "<NumberField />",
+            "prop: step"
+          ],
+          "title": "cleans cancellation noise when snapping to a step grid based at `min`"
+        },
+        {
+          "describe": [
+            "<NumberField />",
+            "prop: step"
+          ],
+          "title": "advances on consecutive steps when snapping to a grid based at a distant `min`"
+        },
+        {
+          "describe": [
+            "<NumberField />",
+            "prop: step"
+          ],
+          "title": "increments a price calculated by subtraction from its displayed cent"
+        },
+        {
+          "describe": [
+            "<NumberField />",
+            "prop: step"
+          ],
+          "title": "advances when dividing by the step lands just short of a tick"
         },
         {
           "describe": [
@@ -1259,6 +1322,34 @@
           "conditions": [
             "skipIf(isJSDOM)"
           ]
+        },
+        {
+          "describe": [
+            "<NumberField />",
+            "prop: format"
+          ],
+          "title": "pastes and submits $name with grouping disabled"
+        },
+        {
+          "describe": [
+            "<NumberField />",
+            "prop: format"
+          ],
+          "title": "accepts either Swiss grouping apostrophe while editing with grouping disabled"
+        },
+        {
+          "describe": [
+            "<NumberField />",
+            "prop: format"
+          ],
+          "title": "commits a typed comma group and dot decimal in a comma-decimal locale with grouping disabled"
+        },
+        {
+          "describe": [
+            "<NumberField />",
+            "prop: format"
+          ],
+          "title": "keeps the thousands when the fraction is deleted after a US decimal in de-DE"
         },
         {
           "describe": [
@@ -1799,6 +1890,13 @@
             "<NumberField />",
             "pasting at the caret"
           ],
+          "title": "submits the space-grouped paste \"$text\" in $locale"
+        },
+        {
+          "describe": [
+            "<NumberField />",
+            "pasting at the caret"
+          ],
           "title": "does not paste into a readOnly field"
         },
         {
@@ -2294,6 +2392,12 @@
           "describe": [
             "<NumberField.ScrubArea />"
           ],
+          "title": "applies the full pointer movement when scrubbing $name"
+        },
+        {
+          "describe": [
+            "<NumberField.ScrubArea />"
+          ],
           "title": "tracks visual viewport scale and removes scrub listeners after pointer lock exits"
         },
         {
@@ -2433,6 +2537,21 @@
             "parseNumber"
           ],
           "title": "parses a number"
+        },
+        {
+          "describe": [
+            "NumberField parse",
+            "parseNumber"
+          ],
+          "title": "reads $name with grouping disabled in de-DE"
+        },
+        {
+          "describe": [
+            "NumberField parse",
+            "parseNumber",
+            "with a $name label and grouping disabled in de-DE"
+          ],
+          "title": "reads $name"
         },
         {
           "describe": [
@@ -2712,6 +2831,13 @@
             "NumberField parse",
             "parseNumber"
           ],
+          "title": "reads a space between digits as grouping in a locale that does not group with spaces"
+        },
+        {
+          "describe": [
+            "NumberField parse",
+            "parseNumber"
+          ],
           "title": "handles Swiss grouping apostrophe"
         },
         {
@@ -2970,6 +3096,20 @@
             "parseNumber"
           ],
           "title": "maps both Han zero forms to 0"
+        },
+        {
+          "describe": [
+            "NumberField parse",
+            "formatter round trip"
+          ],
+          "title": "reads plain and currency amounts in every supported locale ($name)"
+        },
+        {
+          "describe": [
+            "NumberField parse",
+            "formatter round trip"
+          ],
+          "title": "reads grouped clipboard amounts across display formats ($name)"
         },
         {
           "describe": [
@@ -3297,6 +3437,132 @@
             "toValidatedNumber"
           ],
           "title": "cleans arithmetic noise when stepping"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "advances through representable values beyond the safe integer scale $name"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "steps from balances calculated by $name"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "steps from calculated balances on an offset price grid"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "preserves a one-unit difference $name on a coarse grid"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "keeps a large fractional operand when a coarse step nearly cancels it"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "cleans cancellation noise when stepping to a much smaller value"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "cleans cancellation noise when the value moved by several steps"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "snaps to a grid whose base has more decimal places than the step"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "ignores the decimal places of `min` when not snapping"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "uses the floating-point fallback when the scaled integer for $name is unsafe"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "leaves a step to floating point when the value is not a whole number of steps away"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "cleans cancellation noise before explicit rounding"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "rounds a small step halfway between ticks in its direction when $name"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "moves exactly one tick for $name"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "cleans cancellation noise larger than the cleanup cap when snapping"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "cleans cancellation noise when snapping to a step grid based at `min`"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "advances when dividing by the step lands just short of a tick"
+        },
+        {
+          "describe": [
+            "NumberField validate",
+            "toValidatedNumber"
+          ],
+          "title": "advances to the next tick when the snap base is far from the value"
         },
         {
           "describe": [

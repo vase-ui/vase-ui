@@ -828,6 +828,40 @@ describe('the highlight when the items change', () => {
     },
   );
 
+  test.each(['inline', 'both'])(
+    'mode %s: a new order of the items keeps a pointer highlight on its item, gives its new index once, and writes no text',
+    async (mode) => {
+      const items = reactive(['feature', 'fix', 'format'].map(tag));
+      const log: string[] = [];
+      await mountAutocomplete({ root: { mode, ...logOf(log) }, items });
+      input().focus();
+      await userEvent.keyboard('f');
+      await opened();
+      await userEvent.hover(byTestId('item-format')!);
+      await waitFor(() => expect(highlighted()).toBe('format'));
+      log.length = 0;
+      items.reverse();
+      await waitFor(() => expect(itemNames()).toEqual(['format', 'fix', 'feature']));
+      await settle();
+      expect(highlighted()).toBe('format');
+      expect(input().value).toBe('f');
+      expect(log).toEqual(['format 0']);
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(input().value).toBe('format'));
+    },
+  );
+
+  test('the inline text of a key highlight follows a new label of its item', async () => {
+    const items = reactive(['feature', 'fix'].map(tag));
+    await mountAutocomplete({ root: { mode: 'both' }, items });
+    input().focus();
+    await userEvent.keyboard('f{ArrowDown}{ArrowDown}');
+    await waitFor(() => expect(input().value).toBe('fix'));
+    items[1]!.label = 'fixed';
+    await waitFor(() => expect(highlighted()).toBe('fixed'));
+    expect(input().value).toBe('fixed');
+  });
+
   test('with `autoHighlight: true`, an arrow key on the only match keeps the highlight on it at new results', async () => {
     const items = reactive([tag('fix')]);
     await mountAutocomplete({ root: { autoHighlight: true, filter: null }, items });

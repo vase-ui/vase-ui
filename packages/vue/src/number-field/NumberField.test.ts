@@ -462,6 +462,9 @@ describe('the characters that the input takes', () => {
     input.setSelectionRange(2, 3);
     await userEvent.keyboard('.');
     expect(input.value).toBe('-1.5');
+    input.setSelectionRange(0, 1);
+    await userEvent.keyboard('+');
+    expect(input.value).toBe('+1.5');
     input.select();
     await userEvent.keyboard('.');
     expect(input.value).toBe('.');

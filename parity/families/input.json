@@ -1,6 +1,6 @@
 {
   "upstreamPaths": ["packages/react/src/input/**", "docs/src/app/(docs)/react/components/input/**"],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/input/InputDataAttributes.ts",
@@ -53,5 +53,10 @@
     }
   ],
   "returnTypeDifferences": [],
-  "notApplicableCommits": []
+  "notApplicableCommits": [
+    {
+      "sha": "c5719bd25cc479c58bdf572c972e1a3cd6e3a39f",
+      "reason": "`Password Field` is a Base UI preview, whose API can change. Vase UI adds it when it becomes stable."
+    }
+  ]
 }

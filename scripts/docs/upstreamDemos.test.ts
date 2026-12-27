@@ -82,6 +82,15 @@ test('the record has the files of each demo, the Tailwind files too, and leaves 
   assert.equal(Object.hasOwn(record, 'classes'), false);
 });
 
+test('the record leaves out a demo that Vase UI does not have', () => {
+  const select = makeFamily(['docs/src/app/(docs)/react/components/select/**']);
+  const demos = 'docs/src/app/(docs)/react/components/select/demos';
+  const paths = ['filter', 'hero'].map((demo) => `${demos}/${demo}/css-modules/index.module.css`);
+  const { record, styles } = readUpstreamDemos('select', select, paths, (path) => path);
+  assert.deepEqual(Object.keys(record.files), [STYLE_PATH]);
+  assert.deepEqual([...styles.keys()], [STYLE_PATH]);
+});
+
 test('the record has the class strings of each folder by element name', () => {
   const { record } = readTexts(
     new Map([
@@ -711,8 +720,8 @@ test('an own demo with one variant is a problem that names the absent file', () 
     'docs/demos/sample/loading/tailwind/index.vue': '<template></template>\n',
   });
   assert.deepEqual(checkDemos(loadDemoFamilies(root), ENTRY_POINTS), [
-    "docs/demos/sample/hero/tailwind/index.vue does not exist. A demo of a component of Vase UI's own has the two variants. Add the Tailwind demo.",
-    "docs/demos/sample/loading/css-modules/index.vue does not exist. A demo of a component of Vase UI's own has the two variants. Add the CSS-module demo.",
+    "docs/demos/sample/hero/tailwind/index.vue does not exist. A demo of Vase UI's own has the two variants. Add the Tailwind demo.",
+    "docs/demos/sample/loading/css-modules/index.vue does not exist. A demo of Vase UI's own has the two variants. Add the CSS-module demo.",
   ]);
 });
 
@@ -723,6 +732,24 @@ test('an own demo whose Tailwind variant has another text is a problem that name
   });
   assert.deepEqual(checkDemos(loadDemoFamilies(root), ENTRY_POINTS), [
     'docs/demos/sample/hero: the Tailwind demo differs from the CSS-module demo in more than its classes. css-modules/index.vue has "Open" where tailwind/index.vue has "Close". Make the two demos equal apart from the classes.',
+  ]);
+});
+
+test('an own demo in a family of Base UI needs no record, and its two variants differ only in their classes', () => {
+  const folder = 'input-inside-popup';
+  const family = makeDemoFamily({
+    name: 'combobox',
+    files: new Map([
+      ...makeDemoFamily().files,
+      [`${folder}/css-modules/index.module.css`, sha256(STYLE)],
+      [`${folder}/css-modules/index.vue`, sha256('css modules')],
+      [`${folder}/tailwind/index.vue`, sha256('tailwind')],
+    ]),
+  });
+  assert.deepEqual(checkDemos([family], ENTRY_POINTS), []);
+  const vueVariants = new Map([[folder, { form: FORM_DIFFERENCE, text: undefined }]]);
+  assert.deepEqual(checkDemos([{ ...family, vueVariants }], ENTRY_POINTS), [
+    `docs/demos/combobox/${folder}: the Tailwind demo differs from the CSS-module demo in more than its classes. ${FORM_DIFFERENCE}. Make the two demos equal apart from the classes.`,
   ]);
 });
 

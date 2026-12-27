@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { SelectRootOpenChangeEventDetails } from '@vase-ui/vue/select';
@@ -209,6 +209,51 @@ describe('`data-instant`', () => {
   });
 });
 
+describe('`data-instant` of a select that the parent opens and closes', () => {
+  async function openWithKey() {
+    const root = reactive<Props>({
+      open: false,
+      'onUpdate:open': (open: boolean) => (root.open = open),
+    });
+    await mountSelect({ root });
+    trigger().focus();
+    await userEvent.keyboard('{Enter}');
+    await opened();
+    expect(popup()).toHaveAttribute('data-instant', 'click');
+    return root;
+  }
+
+  test('goes when the parent closes a popup that a key opened', async () => {
+    const root = await openWithKey();
+    root.open = false;
+    await closed();
+    expect(popup()).not.toHaveAttribute('data-instant');
+  });
+
+  test('is `dismiss` after Escape, and goes when the parent opens the popup again', async () => {
+    const root = await openWithKey();
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    expect(popup()).toHaveAttribute('data-instant', 'dismiss');
+    root.open = true;
+    await opened();
+    expect(popup()).not.toHaveAttribute('data-instant');
+  });
+
+  test('is absent after a drag from the trigger to an item', async () => {
+    await mountSelect();
+    await pressAndRelease(centerOf(trigger()), centerOf(trigger()));
+    await opened();
+    const target = centerOf(item('banana'));
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    await pressAndRelease(centerOf(trigger()), target);
+    await waitFor(() => expect(valueText()).toBe('banana'));
+    await closed();
+    expect(popup()).not.toHaveAttribute('data-instant');
+  });
+});
+
 describe('the place of the popup', () => {
   test('the positioner rests at `sideOffset`, a number or a function of the sizes, and at `alignOffset`', async () => {
     const box = { style: 'width: 72px; height: 36px; box-sizing: border-box; margin: 0' };
@@ -308,6 +353,60 @@ describe('the place of the popup', () => {
       shown: ['apple', 'apricot', 'banana', 'cherry'],
       focused: true,
     });
+  });
+
+  test('with no value, the aligned popup covers the trigger in each frame of the open', async () => {
+    await mountSelect({ ...aligned, value: { placeholder: 'Pick one' } });
+    await userEvent.click(trigger());
+    const sides: (string | null)[] = [];
+    for (let frame = 0; frame < 10; frame += 1) {
+      sides.push(positioner().getAttribute('data-side'));
+      await new Promise(requestAnimationFrame);
+    }
+    expect(new Set(sides)).toEqual(new Set(['none']));
+  });
+
+  test('puts the text over the value while an animation scales the popup', async () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    onTestFinished(() => style.remove());
+    style.textContent = `
+      @keyframes select-scale { from, to { transform: scale(0.5); } }
+      .select-scaled { animation: select-scale 10s; }`;
+    await mountSelect({
+      ...aligned,
+      root: { defaultValue: 'banana', open: true },
+      popup: { class: 'select-scaled' },
+    });
+    await opened();
+    expect(positioner()).toHaveAttribute('data-side', 'none');
+    for (const animation of popup().getAnimations()) animation.cancel();
+    expectTextOverValue();
+  });
+
+  test('an aligned popup keeps its height when a pick gives each item a new object', async () => {
+    const objects = () =>
+      Array.from({ length: 60 }, (_, index) => ({ value: { id: index }, text: `Item ${index}` }));
+    const items = reactive(objects());
+    const root = reactive<Props>({
+      multiple: true,
+      modelValue: [{ id: 30 }],
+      isItemEqualToValue: (a: { id: number }, b: { id: number }) => a.id === b.id,
+      'onUpdate:modelValue': (value: unknown) => {
+        root.modelValue = value;
+        items.splice(0, 60, ...objects());
+      },
+    });
+    await mountSelect({ ...aligned, root, items, popup: { style: 'min-height: 100px' } });
+    await userEvent.click(trigger());
+    await opened();
+    const option = () => popup().querySelectorAll('[role="option"]')[30]!;
+    await waitFor(() => expect(document.activeElement).toBe(option()));
+    expect(positioner()).toHaveAttribute('data-side', 'none');
+    const { height } = popup().getBoundingClientRect();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(option()).toHaveAttribute('aria-selected', 'false'));
+    await wait(50);
+    expect(popup().getBoundingClientRect().height).toBe(height);
   });
 
   test('puts the text over the value with a padding of the popup', async () => {
