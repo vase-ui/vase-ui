@@ -3,6 +3,7 @@ import { createError } from '../common/createError';
 import { popupFamily } from '../popup/family';
 import { isInPopup, useLayer, type Layer } from '../popup/layer';
 import {
+  hoverPopupInstant,
   PopupHandle,
   useCloseWhenTriggerLeaves,
   usePopupRoot,
@@ -39,18 +40,6 @@ const family = /* @__PURE__ */ popupFamily<PreviewCardRootContext>('PreviewCard'
 });
 export const { providePortal, injectPortal, providePositioner, injectPositioner } = family;
 export const { injectRoot: injectPreviewCardRoot, useTriggerRoot } = family;
-
-/**
- * The `instant` state of a popup that opens on hover: `'focus'` after an open by the focus,
- * `'dismiss'` after a close by Escape, none after a hover or a change by code. Each other reason
- * keeps the value.
- */
-export function hoverPopupInstant(open: boolean, reason: string, instant: string | undefined) {
-  if (open && reason === 'trigger-focus') return 'focus';
-  if (!open && reason === 'escape-key') return 'dismiss';
-  if (reason === 'trigger-hover' || reason === 'imperative-action') return undefined;
-  return instant;
-}
 
 export function usePreviewCardRoot<Payload>(
   props: Required<Pick<PreviewCardRootProps<Payload>, 'defaultOpen' | 'defaultTriggerId'>> &
