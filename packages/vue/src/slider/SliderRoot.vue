@@ -20,6 +20,7 @@ import { useFormReset } from '../common/formEvents';
 import { getNumberFormat } from '../common/formatNumber';
 import { firstId } from '../common/id';
 import { useModel } from '../common/model';
+import { hasName } from '../common/name';
 import { register, type Named } from '../common/registry';
 import { warn } from '../common/warn';
 import { fieldKey, fieldStateOf, useFieldControl } from '../field/control';
@@ -276,11 +277,10 @@ provide(sliderKey, {
 defineExpose({ element });
 
 function elementProps() {
-  const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
   return mergeProps(
     {
       role: 'group',
-      'aria-labelledby': named ? undefined : labelId.value,
+      'aria-labelledby': hasName(attrs) ? undefined : labelId.value,
       ...stateAttributes(state.value),
     },
     attrs,

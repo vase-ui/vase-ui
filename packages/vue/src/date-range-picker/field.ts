@@ -3,6 +3,7 @@ import type { DateTimeFieldChangeEventDetails } from '../common/date-time-field/
 import { laterMinimum } from '../common/date-time-field/limits';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import type { DateValue } from '../common/date-time/temporal';
+import { hasName } from '../common/name';
 import { usePickerField } from '../common/picker/field';
 import { fieldKey } from '../field/control';
 import { injectDateRangePicker, type RangeEnd } from './root';
@@ -36,7 +37,7 @@ export function useRangeField(end: RangeEnd, part: string) {
   function labelledBy() {
     const labelId = picker.labelId;
     if (labelId === undefined || attrs['aria-labelledby'] !== undefined) return undefined;
-    return attrs['aria-label'] === undefined ? labelId : `${groupId} ${labelId}`;
+    return hasName(attrs) ? `${groupId} ${labelId}` : labelId;
   }
 
   function fieldProps() {

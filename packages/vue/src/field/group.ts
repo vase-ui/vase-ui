@@ -1,4 +1,5 @@
 import { inject, provide, type Ref } from 'vue';
+import { hasName } from '../common/name';
 import { fieldsetKey } from '../fieldset/part';
 import { fieldKey, useFieldControl, type FieldForControl, type NativeControl } from './control';
 
@@ -98,7 +99,7 @@ export function useFieldGroup(group: {
     field,
     /** The `aria-labelledby` of the group, when no attribute of the developer names it. */
     labelledBy(attrs: Record<string, unknown>) {
-      if ('aria-label' in attrs || 'aria-labelledby' in attrs) return undefined;
+      if (hasName(attrs)) return undefined;
       return field?.labelId ?? fieldset?.legendId;
     },
     onFocusout(event: FocusEvent) {

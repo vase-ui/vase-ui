@@ -7,7 +7,7 @@ import { useFormReset } from '../common/formEvents';
 import { useModel } from '../common/model';
 import { register } from '../common/registry';
 import { sameValue } from '../common/values';
-import { fieldStateAttributes, fieldStateOf, joinDescribedBy } from '../field/control';
+import { fieldStateAttributes, fieldStateOf, givenAttributes } from '../field/control';
 import { useFieldGroup } from '../field/group';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { checkboxGroupKey, type GroupCheckbox } from './checkbox';
@@ -159,7 +159,7 @@ function elementProps() {
       ...fieldStateAttributes(state.value, isDisabled.value),
       onFocusout,
     },
-    joinDescribedBy(attrs, field),
+    givenAttributes(attrs, field),
   );
 }
 

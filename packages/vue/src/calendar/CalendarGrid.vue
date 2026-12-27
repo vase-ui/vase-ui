@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { mergeProps, onBeforeUnmount, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { hasName } from '../common/name';
 import { injectRequiredMonth } from './month';
 import { injectCalendar, stateAttributes } from './root';
 import type { CalendarGridProps, CalendarGridState } from './types';
@@ -29,18 +30,17 @@ function elementProps() {
   const on = (value: boolean) => (value ? 'true' : undefined);
   // A caption names the grid, and the name of the month is the name without one. A name of the
   // developer replaces both. A caption after the grid names it from the mount.
-  const named = attrs['aria-label'] != null || attrs['aria-labelledby'] != null;
+  const named = hasName(attrs);
   return mergeProps(
     {
       role: 'grid',
       'aria-labelledby': named ? undefined : month.captionId,
-      'aria-label': attrs['aria-labelledby'] == null ? month.text : undefined,
       'aria-multiselectable': on(calendar.multiselectable),
       'aria-readonly': on(state.readonly),
       'aria-disabled': on(state.disabled),
       ...stateAttributes(state, ['disabled', 'readonly']),
     },
-    attrs,
+    { ...attrs, ...(!named && { 'aria-label': month.text }) },
   );
 }
 </script>

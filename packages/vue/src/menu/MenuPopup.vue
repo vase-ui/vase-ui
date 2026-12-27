@@ -2,6 +2,7 @@
 import { computed, mergeProps, provide, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
+import { hasName } from '../common/name';
 import { layersAbove } from '../popup/layer';
 import { closedAttributes, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
@@ -80,7 +81,6 @@ usePopupEdge(
 
 function elementProps() {
   const hasList = !!menu.listElement.value;
-  const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
   const role = menu.filter ? 'dialog' : hasList ? 'presentation' : 'menu';
   return mergeProps(
     {
@@ -88,7 +88,7 @@ function elementProps() {
       role,
       tabindex: -1,
       'aria-labelledby':
-        role === 'presentation' || named ? undefined : root.activeTriggerId || undefined,
+        role === 'presentation' || hasName(attrs) ? undefined : root.activeTriggerId || undefined,
       'aria-orientation':
         role === 'menu' && menu.orientation === 'horizontal' ? 'horizontal' : undefined,
       'data-side': state.side,

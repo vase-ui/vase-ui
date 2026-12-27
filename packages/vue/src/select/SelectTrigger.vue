@@ -3,7 +3,7 @@ import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
-import { controlAttributes, fieldStateOf, joinDescribedBy, useControlId } from '../field/control';
+import { controlAttributes, fieldStateOf, givenAttributes, useControlId } from '../field/control';
 import { isInPopup } from '../popup/layer';
 import { usePopupTrigger } from '../popup/trigger';
 import { injectSelectRoot } from './root';
@@ -124,7 +124,7 @@ function elementProps() {
       onFocus,
       onBlur,
     },
-    joinDescribedBy(attrs, field),
+    givenAttributes(attrs, field),
   );
   // A key listener of the developer that prevents the default stops the keys of the select.
   return mergeProps(merged, { onMousedown: trigger.onMousedown, onKeydown });

@@ -11,6 +11,7 @@ import FieldElementIds from '../../test/fixtures/FieldElementIds.vue';
 import FieldGroupOrInput from '../../test/fixtures/FieldGroupOrInput.vue';
 import FieldInGroup from '../../test/fixtures/FieldInGroup.vue';
 import FieldPartsReplaced from '../../test/fixtures/FieldPartsReplaced.vue';
+import FieldSpanLabel from '../../test/fixtures/FieldSpanLabel.vue';
 import FieldSlots from '../../test/fixtures/FieldSlots.vue';
 import FieldsInForm from '../../test/fixtures/FieldsInForm.vue';
 import FieldWithInput from '../../test/fixtures/FieldWithInput.vue';
@@ -306,6 +307,54 @@ describe('the label', () => {
     await userEvent.click(label);
     expect(input).toHaveFocus();
   });
+
+  test.each(['input', 'number-field', 'combobox', 'combobox-trigger', 'select'] as const)(
+    'an aria-label or an aria-labelledby of the developer on a control (%s) wins over a label that is not a <label>; a blank or undefined one does not, and null removes the name',
+    async (control) => {
+      const attrs = reactive<Record<string, unknown>>({});
+      const { root } = mount(FieldSpanLabel, { control, attrs });
+      await settle();
+      const element = root.querySelector('.Control')!;
+      expect(element).toHaveAccessibleName('Storage');
+      for (const [given, name] of [
+        [{ 'aria-label': 'Files' }, 'Files'],
+        [{ 'aria-label': 'Files', 'aria-labelledby': '' }, 'Files'],
+        [{ 'aria-label': 'Files', 'aria-labelledby': 'heading' }, 'Disks'],
+        [{ 'aria-labelledby': 'heading' }, 'Disks'],
+        [{ 'aria-label': '' }, 'Storage'],
+        [{ 'aria-label': ' \n\t' }, 'Storage'],
+        [{ 'aria-label': undefined }, 'Storage'],
+        [{ 'aria-labelledby': '' }, 'Storage'],
+        [{ 'aria-labelledby': undefined }, 'Storage'],
+        [{ 'aria-labelledby': null }, ''],
+      ] as const) {
+        Object.assign(attrs, given);
+        await nextTick();
+        expect.soft(element, JSON.stringify(Object.entries(given))).toHaveAccessibleName(name);
+        for (const key of Object.keys(given)) delete attrs[key];
+        await nextTick();
+      }
+      expect(element).toHaveAccessibleName('Storage');
+    },
+  );
+
+  test.each(['radio-group', 'checkbox-group', 'slider', 'otp-field', 'date-field'] as const)(
+    'names a group (%s) with a blank or undefined aria-label',
+    async (control) => {
+      const attrs = reactive<Record<string, unknown>>({});
+      const { root } = mount(FieldSpanLabel, { control, attrs });
+      await settle();
+      const group = root.querySelector('.Control')!;
+      for (const label of ['', ' \n\t', undefined]) {
+        attrs['aria-label'] = label;
+        await nextTick();
+        expect.soft(group, JSON.stringify(label)).toHaveAccessibleName('Storage');
+      }
+      attrs['aria-label'] = 'Files';
+      await nextTick();
+      expect(group).toHaveAccessibleName('Files');
+    },
+  );
 
   test('the control loses aria-labelledby when the label that is not a <label> unmounts', async () => {
     const scene = reactive({ label: true });

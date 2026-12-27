@@ -59,6 +59,12 @@ describe('server render and hydration', () => {
 
   test.each([
     { name: 'a label with an id', parts: { label: { id: 'own' } }, server: 'made', after: 'own' },
+    {
+      name: 'a blank aria-label and a label',
+      parts: { root: { 'aria-label': '' }, label: { id: 'own' } },
+      server: 'made',
+      after: 'own',
+    },
     { name: 'no label and no name', parts: { label: null }, server: 'made', after: null },
     {
       name: 'an aria-label',

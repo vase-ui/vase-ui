@@ -11,6 +11,7 @@ import {
   watch,
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { hasName } from '../common/name';
 import { closedAttributes, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge, usePopupSizes } from '../popup/viewport';
@@ -93,7 +94,7 @@ function elementProps() {
     {
       tabindex: -1,
       // A name of the developer wins over the name of the trigger.
-      'aria-labelledby': attrs['aria-label'] ? undefined : root.triggerIdOf(root.shown),
+      'aria-labelledby': hasName(attrs) ? undefined : root.triggerIdOf(root.shown),
       'data-side': state.value.side,
       'data-align': state.value.align,
       'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,

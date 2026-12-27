@@ -6,7 +6,7 @@ import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { ownerWindow } from '../common/owner';
-import { controlAttributes, fieldKey, joinDescribedBy, useControlId } from '../field/control';
+import { controlAttributes, fieldKey, givenAttributes, useControlId } from '../field/control';
 import { isComposing, isInPopup } from '../popup/layer';
 import {
   createComboboxDetails,
@@ -285,7 +285,7 @@ function elementProps() {
     });
   }
   const fieldOwn = isControl.value && field ? controlAttributes(field) : {};
-  return mergeProps(fieldOwn, own, joinDescribedBy(attrs, isControl.value ? field : null));
+  return mergeProps(fieldOwn, own, givenAttributes(attrs, isControl.value ? field : null));
 }
 
 defineExpose({ element });

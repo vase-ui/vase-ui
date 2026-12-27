@@ -1,4 +1,4 @@
-import { computed, nextTick, useAttrs, type Ref } from 'vue';
+import { computed, nextTick, type Ref } from 'vue';
 import { controlAttributes, type FieldForControl } from '../field/control';
 import { createChangeEventDetails, type ChangeEventDetails } from './changeEventDetails';
 import { useFormListener, useFormReset } from './formEvents';
@@ -46,9 +46,6 @@ export function keepClickForChange() {
   };
 }
 
-// AccName skips a blank `aria-label`.
-const isName = (label: unknown) => typeof label === 'string' && label.trim() !== '';
-
 /**
  * The checked state of a native checkbox that a part renders: `Checkbox` and `Switch`. It gives
  * the model, a change that a listener can cancel, read-only, `required`, `uncheckedValue`, a
@@ -73,7 +70,6 @@ export function useChecked(options: {
   show?(element: HTMLInputElement): void;
 }) {
   const { field } = options;
-  const attrs = useAttrs();
   const own = useModel(options.model, options.model() ?? options.defaultChecked());
   const owner = () => options.owner?.();
   const checked = computed(() => owner()?.checked ?? own.value.value);
@@ -144,8 +140,6 @@ export function useChecked(options: {
     'aria-readonly': options.readonly() ? 'true' : undefined,
     ...(field && {
       ...controlAttributes(field),
-      // The `aria-label` of the developer wins over a `<label>`, so it wins over each other label.
-      'aria-labelledby': isName(attrs['aria-label']) ? undefined : field.labelledBy,
       // `:checked` matches a filled checkbox.
       'data-filled': undefined,
     }),

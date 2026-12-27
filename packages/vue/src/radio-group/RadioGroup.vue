@@ -22,7 +22,7 @@ import { useFormReset } from '../common/formEvents';
 import { focusFirst, keyTargets } from '../common/keys';
 import { useModel } from '../common/model';
 import { register } from '../common/registry';
-import { fieldStateAttributes, fieldStateOf, joinDescribedBy } from '../field/control';
+import { fieldStateAttributes, fieldStateOf, givenAttributes } from '../field/control';
 import { useFieldGroup } from '../field/group';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { radioGroupKey, type GroupRadio } from './radio';
@@ -162,7 +162,7 @@ function elementProps() {
       onFocusin: (event: FocusEvent) => (focused.value = event.target),
       onFocusout: [() => (focused.value = null), onFocusout],
     },
-    joinDescribedBy(attrs, field),
+    givenAttributes(attrs, field),
   );
 }
 

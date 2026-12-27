@@ -107,7 +107,7 @@ describe('the name of the group', () => {
   });
 
   test.each(['radio', 'checkbox', 'slider'] as const)(
-    'a %s group that the element slot renders has the name of the legend once, and an attribute of the developer wins',
+    'a %s group that the element slot renders has the name of the legend once; an attribute of the developer wins, but a blank aria-label does not',
     async (group) => {
       const attrs = reactive<Record<string, unknown>>({});
       const { root } = mount(FieldsetGroupRoot, { group, root: attrs });
@@ -118,7 +118,6 @@ describe('the name of the group', () => {
       expect(element).toHaveAccessibleName('Storage');
       for (const [name, value] of [
         ['aria-label', 'Disks'],
-        ['aria-label', ''],
         ['aria-labelledby', ''],
       ]) {
         attrs[name!] = value;
@@ -129,6 +128,10 @@ describe('the name of the group', () => {
         await nextTick();
         expect(element).toHaveAttribute('aria-labelledby', legendId);
       }
+      attrs['aria-label'] = '';
+      await nextTick();
+      expect(element).toHaveAttribute('aria-labelledby', legendId);
+      expect(element).toHaveAccessibleName('Storage');
     },
   );
 

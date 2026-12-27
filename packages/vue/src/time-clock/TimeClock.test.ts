@@ -148,6 +148,16 @@ describe('the parts', () => {
     expect(range().id).toBe('clock-hour');
   });
 
+  test.each([
+    { 'aria-label': '' },
+    { 'aria-label': undefined },
+    { 'aria-labelledby': '' },
+    { 'aria-labelledby': undefined },
+  ])('the name of the view names the face with the blank attribute %o', async (face) => {
+    const { range } = await mountClock({ face });
+    expect(range()).toHaveAccessibleName('hour');
+  });
+
   test('the triggers and the day periods are buttons with `aria-pressed`', async () => {
     const { byTestId } = await mountClock({ clock: { defaultValue: time('15:30') } });
     const pm = byTestId('pm') as HTMLButtonElement;

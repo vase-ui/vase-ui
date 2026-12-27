@@ -15,6 +15,7 @@ import {
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
+import { hasName } from '../common/name';
 import { closest } from '../common/shadowDom';
 import { isComposing, shadowRootsOf } from '../popup/layer';
 import { hasContent } from './label';
@@ -169,8 +170,6 @@ const state = computed<ToastRootState>(() => ({
   swipeDirection: swipe.direction.value,
 }));
 
-const isText = (value: unknown) => typeof value === 'string' && value.trim() !== '';
-
 function labelId(kind: Label['kind']) {
   // A server writes the group attributes before the labels register.
   if (mounted.value) return lastLabel(kind)?.id;
@@ -180,8 +179,7 @@ function labelId(kind: Label['kind']) {
 function elementProps() {
   const titleId = labelId('title');
   const descriptionId = labelId('description');
-  const named = isText(attrs['aria-label']) || isText(attrs['aria-labelledby']);
-  const byDescription = !titleId && !named;
+  const byDescription = !titleId && !hasName(attrs);
   const { height } = props.toast;
   return mergeProps(
     {
