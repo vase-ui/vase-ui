@@ -1,7 +1,7 @@
 // Measurements with native elements, with no code of the library. Each one states what the browser
 // does with a press that captures its pointer, so that `usePointerPress` of `src/common` has code
-// only where the browser does not do it. Slider and Resizable use it. Where the browsers differ,
-// the measurement states each one.
+// only where the browser does not do it. Slider, Resizable, RangeCalendar and TimeClock use it.
+// Where the browsers differ, the measurement states each one.
 import { afterEach, describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { settle } from '../render';

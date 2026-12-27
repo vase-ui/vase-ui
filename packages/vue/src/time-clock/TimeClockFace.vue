@@ -12,6 +12,7 @@ import { createChangeEventDetails } from '../common/changeEventDetails';
 import { getDisplayNames } from '../common/displayNames';
 import { useElement } from '../common/element';
 import { formatNumber } from '../common/formatNumber';
+import { usePointerPress } from '../common/pointerPress';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
 import { writeAttributes } from '../common/writeAttributes';
 import { clockAttributes, injectClock } from './clock';
@@ -25,6 +26,14 @@ import {
   ratioOfPoint,
   type TimeClockFaceNumber,
 } from './views';
+
+/** A press on the face, from its `pointerdown` to its end. */
+interface Press {
+  /** The radius of the outer ring at the press. */
+  radius: number;
+  /** The press selected a number. */
+  selected: boolean;
+}
 
 defineOptions({ inheritAttrs: false });
 
@@ -51,11 +60,6 @@ const clock = injectClock();
 const { element, setElement } = useElement<HTMLElement>();
 const inputElement = shallowRef<HTMLInputElement | null>(null);
 const state = computed<TimeClockFaceState>(() => clock.state);
-// The pointer of the press, the radius of the outer ring at the press, and whether the press
-// selected a number.
-let pointerId: number | null = null;
-let radius = 0;
-let selected = false;
 
 // The attributes of the range input: the `id` and each ARIA attribute of the developer, and the
 // rest for the face.
@@ -125,7 +129,7 @@ function onInput(event: Event) {
   });
 }
 
-function selectAt(event: PointerEvent) {
+function selectAt(press: Press, event: PointerEvent) {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
   const point = { x: event.clientX, y: event.clientY };
   const number = faceNumberOfPoint(
@@ -133,50 +137,34 @@ function selectAt(event: PointerEvent) {
     clock.hourCycle,
     clock.grid.step,
     angleOfPoint(point, rect),
-    ratioOfPoint(point, rect, radius),
+    ratioOfPoint(point, rect, press.radius),
   );
-  if (clock.selectNumber(number, createChangeEventDetails('drag', event))) selected = true;
+  if (clock.selectNumber(number, createChangeEventDetails('drag', event))) press.selected = true;
 }
 
-function endPress() {
-  if (pointerId === null) return;
-  pointerId = null;
-  clock.setDragging(false);
-}
-
-function onPointerdown(event: PointerEvent) {
-  const { disabled, readonly } = clock.state;
-  if (event.button !== 0 || disabled || readonly || pointerId !== null) return;
-  const face = event.currentTarget as HTMLElement;
-  pointerId = event.pointerId;
-  // The style sheet of the developer places the numbers, so the press measures the outer ring.
-  radius = outerRingRadius(
-    face.getBoundingClientRect(),
-    clock.outerNumbers.map((number) => number.getBoundingClientRect()),
-  );
-  selected = false;
-  // `setPointerCapture` throws for the pointer of an event that a script made.
-  if (event.isTrusted) face.setPointerCapture(event.pointerId);
-  clock.setDragging(true);
-  // The browser would move the focus and select text.
-  event.preventDefault();
-  inputElement.value?.focus({ preventScroll: true });
-  selectAt(event);
-}
-
-function onPointermove(event: PointerEvent) {
-  if (event.pointerId === pointerId) selectAt(event);
-}
-
-function onPointerup(event: PointerEvent) {
-  if (event.pointerId !== pointerId) return;
-  endPress();
-  if (selected) clock.commit({ reason: 'drag', event });
-}
-
-function onPointercancel(event: PointerEvent) {
-  if (event.pointerId === pointerId) endPress();
-}
+const pointer = usePointerPress<Press>({
+  start(event) {
+    const { disabled, readonly } = clock.state;
+    if (disabled || readonly) return undefined;
+    // The style sheet of the developer places the numbers, so the press measures the outer ring.
+    const radius = outerRingRadius(
+      (event.currentTarget as HTMLElement).getBoundingClientRect(),
+      clock.outerNumbers.map((number) => number.getBoundingClientRect()),
+    );
+    const press = { radius, selected: false };
+    clock.setDragging(true);
+    // The browser would move the focus and select text.
+    event.preventDefault();
+    inputElement.value?.focus({ preventScroll: true });
+    selectAt(press, event);
+    return press;
+  },
+  move: selectAt,
+  end(press, event, released) {
+    clock.setDragging(false);
+    if (event && released && press.selected) clock.commit({ reason: 'drag', event });
+  },
+});
 
 // The browsers differ in the keys of a range input: the size of a page, the wrap, the direction and
 // Enter (test/measurements/time-clock.test.ts). The face handles each key itself.
@@ -224,7 +212,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 // No event of the pointer reaches a face that goes away.
-onBeforeUnmount(endPress);
+onBeforeUnmount(pointer.cancel);
 
 onMounted(() => {
   if (inputElement.value) writeAttributes(inputElement.value, inputProps());
@@ -242,11 +230,7 @@ function elementProps() {
       ...clockAttributes(clock.state),
       style: { touchAction: 'none' },
       onKeydown,
-      onPointerdown,
-      onPointermove,
-      onPointerup,
-      onPointercancel,
-      onLostpointercapture: onPointercancel,
+      ...pointer.listeners,
     },
     faceAttrs.value,
   );

@@ -16,18 +16,17 @@ type Attrs = Record<string, unknown>;
 
 /**
  * Mounts a slider whose control is 100 px long, so that one pixel is one percent. Each made
- * pointer event goes to the control or to a thumb. A browser refuses `setPointerCapture` for a
- * pointer that a script makes, so the control records the calls.
+ * pointer event goes to the control or to a thumb.
  */
-async function mountSlider(
-  props: { root?: Attrs; thumbs?: Attrs[]; control?: Attrs; field?: Attrs },
-  madePointers = true,
-) {
+async function mountSlider(props: {
+  root?: Attrs;
+  thumbs?: Attrs[];
+  control?: Attrs;
+  field?: Attrs;
+}) {
   const { root } = mount(SliderParts, props);
   await nextTick();
   const control = root.querySelector<HTMLElement>('[style*="touch-action"]')!;
-  const captures: number[] = [];
-  if (madePointers) control.setPointerCapture = (pointerId: number) => captures.push(pointerId);
   const inputs = () => [...root.querySelectorAll<HTMLInputElement>('input[type=range]')];
   const vertical = props.root?.orientation === 'vertical';
   /** The client point of a value on the axis, in the middle of the other axis. */
@@ -55,7 +54,6 @@ async function mountSlider(
   return {
     root,
     control,
-    captures,
     inputs,
     values: () => inputs().map((input) => input.valueAsNumber),
     thumb: (index = 0) => inputs()[index]!.parentElement!,
@@ -97,7 +95,6 @@ describe('a press on the control', () => {
       const slider = await mountSlider({ root: sliderModel(log, [20, 60]), thumbs: [{}, {}] });
       const down = await slider.down(50, { pointerType, pointerId: 5 });
       expect(down.defaultPrevented).toBe(true);
-      expect(slider.captures).toEqual([5]);
       expect(document.activeElement).toBe(slider.inputs()[1]);
       expect(slider.group).toHaveAttribute('data-dragging');
       await slider.move(55, { pointerType, pointerId: 5 });
@@ -389,7 +386,6 @@ describe('the element of the control', () => {
     const { root } = mount(SliderControlSwap, { root: sliderModel(log, 40), scene });
     await nextTick();
     const control = root.querySelector<HTMLElement>('[style*="touch-action"]')!;
-    control.setPointerCapture = () => {};
     const rect = control.getBoundingClientRect();
     const init = {
       bubbles: true,
@@ -785,7 +781,7 @@ describe('thumbAlignment edge', () => {
 describe('a real pointer', () => {
   test('a mouse press and drag move the thumb and give the input the focus', async () => {
     const log: string[] = [];
-    const slider = await mountSlider({ root: sliderModel(log, 0) }, false);
+    const slider = await mountSlider({ root: sliderModel(log, 0) });
     const rect = slider.control.getBoundingClientRect();
     const y = rect.top + 5;
     let held = true;
@@ -804,6 +800,25 @@ describe('a real pointer', () => {
     expect(log.at(-1)).toBe('commit 60 drag pointerup');
   });
 
+  test('the press ends when another element takes the pointer, and the next press moves the thumb', async () => {
+    const log: string[] = [];
+    const slider = await mountSlider({ root: sliderModel(log, 0) });
+    const rect = slider.control.getBoundingClientRect();
+    const at = (value: number) => ({ x: rect.left + value, y: rect.top + 5 });
+    let pointerId = 0;
+    slider.root.addEventListener('pointerdown', (event) => (pointerId = event.pointerId));
+    onTestFinished(() => userEvent.pointer({ keys: '[/MouseLeft]' }));
+    await userEvent.pointer({ coords: at(20), keys: '[MouseLeft>]' });
+    slider.root.setPointerCapture(pointerId);
+    await userEvent.pointer({ coords: at(40) });
+    await settle();
+    expect(slider.group).not.toHaveAttribute('data-dragging');
+    expect(log).toEqual(['change 20 track-press 0', 'commit 20 track-press lostpointercapture']);
+    await userEvent.pointer({ keys: '[/MouseLeft]' });
+    await userEvent.pointer({ coords: at(60), keys: '[MouseLeft]' });
+    expect(log.slice(2)).toEqual(['change 60 track-press 0', 'commit 60 track-press pointerup']);
+  });
+
   test('a mouse press gives the input no focus ring; a key that changes the value shows it, with no focus event for the field and the listeners of the page', async () => {
     const events: string[] = [];
     const record = (part: string) => (event: FocusEvent) => events.push(`${part} ${event.type}`);
@@ -812,23 +827,20 @@ describe('a real pointer', () => {
       document.addEventListener(type, onDocument, true);
       onTestFinished(() => document.removeEventListener(type, onDocument, true));
     }
-    const slider = await mountSlider(
-      {
-        root: { defaultValue: 100, onFocusin: record('root'), onFocusout: record('root') },
-        thumbs: [
-          {
-            onFocus: record('thumb'),
-            onBlur: record('thumb'),
-            onFocusCapture: record('thumb capture'),
-            onBlurCapture: record('thumb capture'),
-            onFocusin: record('thumb'),
-            onFocusout: record('thumb'),
-          },
-        ],
-        field: {},
-      },
-      false,
-    );
+    const slider = await mountSlider({
+      root: { defaultValue: 100, onFocusin: record('root'), onFocusout: record('root') },
+      thumbs: [
+        {
+          onFocus: record('thumb'),
+          onBlur: record('thumb'),
+          onFocusCapture: record('thumb capture'),
+          onBlurCapture: record('thumb capture'),
+          onFocusin: record('thumb'),
+          onFocusout: record('thumb'),
+        },
+      ],
+      field: {},
+    });
     const input = slider.inputs()[0]!;
     const rect = slider.thumb().getBoundingClientRect();
     const point = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };

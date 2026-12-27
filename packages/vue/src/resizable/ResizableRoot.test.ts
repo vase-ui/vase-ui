@@ -323,8 +323,6 @@ describe('one drag in a root', () => {
       ],
     });
     const inner = root.querySelector<HTMLElement>('[data-key="inner-root"] [role="separator"]')!;
-    // A made pointer has no capture.
-    inner.setPointerCapture = () => {};
     await press(at('h1'));
     inner.dispatchEvent(
       new PointerEvent('pointerdown', { pointerId: 9, button: 0, buttons: 1, bubbles: true }),
