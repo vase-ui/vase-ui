@@ -42,6 +42,7 @@ const {
   close,
   form: formInputs,
 } = useComboboxRoot(
+  props,
   {
     family: 'Combobox',
     get mode() {
@@ -60,51 +61,6 @@ const {
     get defaultText() {
       return props.defaultInputValue;
     },
-    get open() {
-      return props.open;
-    },
-    get defaultOpen() {
-      return props.defaultOpen;
-    },
-    get items() {
-      return props.items;
-    },
-    get filteredItems() {
-      return props.filteredItems;
-    },
-    get filter() {
-      return props.filter;
-    },
-    get limit() {
-      return props.limit;
-    },
-    get locale() {
-      return props.locale;
-    },
-    get grid() {
-      return props.grid;
-    },
-    get virtualized() {
-      return props.virtualized;
-    },
-    get inline() {
-      return props.inline;
-    },
-    get modal() {
-      return props.modal;
-    },
-    get highlightItemOnHover() {
-      return props.highlightItemOnHover;
-    },
-    get loopFocus() {
-      return props.loopFocus;
-    },
-    get openOnInputClick() {
-      return props.openOnInputClick;
-    },
-    get autoHighlight() {
-      return props.autoHighlight;
-    },
     keepHighlight: false,
     submitOnItemClick: false,
     get isItemEqualToValue() {
@@ -113,26 +69,8 @@ const {
     get itemToStringLabel() {
       return props.itemToStringLabel;
     },
-    get itemToStringValue() {
-      return props.itemToStringValue;
-    },
     get autocomplete() {
       return props.autocomplete;
-    },
-    get name() {
-      return props.name;
-    },
-    get form() {
-      return props.form;
-    },
-    get required() {
-      return props.required;
-    },
-    get disabled() {
-      return props.disabled;
-    },
-    get readonly() {
-      return props.readonly;
     },
   },
   {
