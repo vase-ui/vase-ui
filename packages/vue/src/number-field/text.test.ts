@@ -641,17 +641,19 @@ describe('the number of a text', () => {
       },
     );
 
+    // In each engine, `de-AT` writes another group sign in a currency than in a number. WebKit on
+    // macOS writes EUR in `en-BE` and JPY in `en-DE` with the signs of a number.
     it.each([
       ['de-DE', eurOff, '12.345 €', 12345],
       ['de-DE', kilogramOff, '12.345 kg', 12345],
       ['de-DE', percentOff, '1.234 %', 12.34],
       ['en-US', off, '1,234', 1234],
       ['en-US', eurOff, '€12,345', 12345],
-      ['en-BE', eurOff, '€12,345', 12345],
+      ['de-AT', eurOff, '€ 12.345', 12345],
       ['en-US', {}, '1,2', 12],
       ['en-US', {}, ',234', 234],
       ['de-DE', {}, '1.23', 123],
-      ['en-DE', { style: 'currency', currency: 'JPY' }, '1,35', 135],
+      ['de-AT', { style: 'currency', currency: 'JPY' }, '1.35', 135],
       ['en-US', { minimumIntegerDigits: 4 }, '0,005', 5],
     ] as [string, Intl.NumberFormatOptions, string, number][])(
       'one sign is a group sign before three digits, or where the format writes it: %s %j %j',
@@ -1074,8 +1076,9 @@ describe('a second separator, sign, percent sign or label', () => {
     ['de-DE', {}, '1,5,', true],
     ['de-DE', { useGrouping: false }, '1,234.56', false],
     ['fr-FR', {}, '1.234,5', false],
-    ['en-BE', { style: 'currency', currency: 'EUR' }, '€1,234,567.8', false],
-    ['en-BE', { style: 'currency', currency: 'EUR' }, '€1.5.', true],
+    ['de-AT', { style: 'currency', currency: 'EUR' }, '€ 1.234.567,8', false],
+    // The currency format of `pt-CV` writes `$` as its decimal sign.
+    ['pt-CV', { style: 'currency', currency: 'EUR' }, '1$5$ €', true],
     ['en-US', {}, '-5', false],
     ['en-US', {}, '-5-', true],
     ['en-US', {}, '+-5', true],
