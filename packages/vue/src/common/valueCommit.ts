@@ -1,4 +1,5 @@
-import { nextTick, watch, type Ref } from 'vue';
+import { watch, type Ref } from 'vue';
+import { afterRender } from './afterRender';
 import type { GenericEventDetails } from './changeEventDetails';
 
 /**
@@ -43,12 +44,9 @@ export function useValueCommit<Value, Reason extends string = string>(options: {
      */
     change(next: Value) {
       sent = { value: next };
-      // The listener queues the render that `nextTick` waits for.
-      const answered = Promise.resolve()
-        .then(() => nextTick())
-        .then(() => {
-          if (answer === answered) answer = undefined;
-        });
+      const answered = afterRender(() => {
+        if (answer === answered) answer = undefined;
+      });
       answer = answered;
     },
     /** The user ended the entry. */

@@ -1,22 +1,12 @@
-import { shallowRef, watch } from 'vue';
+import { nextTick } from 'vue';
 
 /**
- * When no change waits for a render yet, a parent listener later in the same event can change a
- * model. `nextTick` runs before that render, and this post watcher runs after it
- * (test/measurements/input.test.ts).
+ * Runs `callback` after the render of each change that the listeners of the event make. `nextTick`
+ * alone runs before the render of a change that a later listener of the same event makes
+ * (test/measurements/input.test.ts). The render can unmount the part, and `callback` still runs.
  */
-export function useAfterRender() {
-  const requests = shallowRef(0);
-  const callbacks: (() => void)[] = [];
-  watch(
-    requests,
-    () => {
-      for (const callback of callbacks.splice(0)) callback();
-    },
-    { flush: 'post' },
-  );
-  return (callback: () => void) => {
-    callbacks.push(callback);
-    requests.value += 1;
-  };
+export function afterRender(callback: () => void): Promise<void> {
+  return Promise.resolve()
+    .then(() => nextTick())
+    .then(callback);
 }

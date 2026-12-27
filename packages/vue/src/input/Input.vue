@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from 'vue';
-import { useAfterRender } from '../common/afterRender';
+import { afterRender } from '../common/afterRender';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useFormReset } from '../common/formEvents';
@@ -31,7 +31,6 @@ const { field, elementId, isDisabled } = useNativeControl(element, {
   disabled: () => props.disabled,
   readOnly: () => props.readonly,
 });
-const afterRender = useAfterRender();
 
 const { value, setOwn, resetValue } = useModel(
   () => (props.modelValue === undefined ? undefined : String(props.modelValue)),
@@ -90,7 +89,9 @@ function onInput(event: Event) {
   emit('valueChange', next, details);
   if (!details.isCanceled) changeValue(next);
   // The parent can refuse or change a controlled value, also in its own `input` listener.
-  afterRender(() => {
+  void afterRender(() => {
+    // An input that this render unmounted is no control of the field.
+    if (!element.value) return;
     showValue();
     if (!details.isCanceled) field?.onEdit();
   });
