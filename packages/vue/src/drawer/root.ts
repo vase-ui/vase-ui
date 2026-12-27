@@ -11,6 +11,7 @@ import {
 } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { createError } from '../common/createError';
+import type { EmitOf } from '../common/emit';
 import { useModel } from '../common/model';
 import { ownerWindow } from '../common/owner';
 import { platform } from '../common/platform';
@@ -24,8 +25,8 @@ import {
 } from './snap';
 import type {
   DrawerRootChangeEventDetails,
+  DrawerRootEmits,
   DrawerRootProps,
-  DrawerRootSnapPointChangeEventDetails,
   DrawerRootSnapPointChangeEventReason,
   DrawerSnapPoint,
   DrawerSwipeDirection,
@@ -173,20 +174,7 @@ type RootProps<Payload> = Required<
 > &
   DrawerRootProps<Payload>;
 
-export function useDrawerRoot<Payload>(
-  props: RootProps<Payload>,
-  emit: {
-    (event: 'openChange', open: boolean, details: DrawerRootChangeEventDetails): void;
-    (event: 'update:open', open: boolean): void;
-    (event: 'update:triggerId', id: string | null): void;
-    (
-      event: 'snapPointChange',
-      point: DrawerSnapPoint | null,
-      details: DrawerRootSnapPointChangeEventDetails,
-    ): void;
-    (event: 'update:snapPoint', point: DrawerSnapPoint | null): void;
-  },
-) {
+export function useDrawerRoot<Payload>(props: RootProps<Payload>, emit: EmitOf<DrawerRootEmits>) {
   const parent = inject(drawerKey, null);
   let lastClose: DrawerRootChangeEventDetails | undefined;
 

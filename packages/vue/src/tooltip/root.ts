@@ -1,5 +1,6 @@
 import { computed, shallowRef, watch, type ShallowRef } from 'vue';
 import { createError } from '../common/createError';
+import type { EmitOf } from '../common/emit';
 import { popupFamily } from '../popup/family';
 import { useLayer, type Layer } from '../popup/layer';
 import {
@@ -16,6 +17,7 @@ import type {
   TooltipInstant,
   TooltipRootChangeEventDetails,
   TooltipRootChangeEventReason,
+  TooltipRootEmits,
   TooltipRootProps,
 } from './types';
 
@@ -64,11 +66,7 @@ export function useTooltipRoot<Payload>(
     >
   > &
     TooltipRootProps<Payload>,
-  emit: {
-    (event: 'openChange', open: boolean, details: TooltipRootChangeEventDetails): void;
-    (event: 'update:open', open: boolean): void;
-    (event: 'update:triggerId', id: string | null): void;
-  },
+  emit: EmitOf<TooltipRootEmits>,
 ) {
   const root: PopupRoot<Payload> = usePopupRoot<Payload>({
     open: () => props.open,

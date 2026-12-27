@@ -1,5 +1,6 @@
 import { shallowRef, watch, type ShallowRef } from 'vue';
 import { createError } from '../common/createError';
+import type { EmitOf } from '../common/emit';
 import { popupFamily } from '../popup/family';
 import { isInPopup, useLayer, type Layer } from '../popup/layer';
 import {
@@ -11,7 +12,11 @@ import {
 } from '../popup/root';
 import type { ViewportSizes } from '../popup/viewport';
 import { hoveredLineOf, type Line } from './line';
-import type { PreviewCardRootChangeEventDetails, PreviewCardRootProps } from './types';
+import type {
+  PreviewCardRootChangeEventDetails,
+  PreviewCardRootEmits,
+  PreviewCardRootProps,
+} from './types';
 
 /** Opens and closes a preview card from code, and connects triggers outside the root to it. */
 export class PreviewCardHandle<Payload = unknown> extends PopupHandle<Payload> {}
@@ -44,11 +49,7 @@ export const { injectRoot: injectPreviewCardRoot, useTriggerRoot } = family;
 export function usePreviewCardRoot<Payload>(
   props: Required<Pick<PreviewCardRootProps<Payload>, 'defaultOpen' | 'defaultTriggerId'>> &
     PreviewCardRootProps<Payload>,
-  emit: {
-    (event: 'openChange', open: boolean, details: PreviewCardRootChangeEventDetails): void;
-    (event: 'update:open', open: boolean): void;
-    (event: 'update:triggerId', id: string | null): void;
-  },
+  emit: EmitOf<PreviewCardRootEmits>,
 ) {
   const line = shallowRef<Line | null>(null);
   const root: PopupRoot<Payload> = usePopupRoot<Payload>({

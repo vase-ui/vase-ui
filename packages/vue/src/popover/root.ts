@@ -1,5 +1,6 @@
 import { computed, shallowRef, type ShallowRef } from 'vue';
 import { createError } from '../common/createError';
+import type { EmitOf } from '../common/emit';
 import { popupFamily } from '../popup/family';
 import { usePopupFocus } from '../popup/focus';
 import { isInPopup, type Layer } from '../popup/layer';
@@ -7,7 +8,7 @@ import { useModalLayer } from '../popup/modal';
 import { PopupHandle, pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import { useFullWidth } from '../popup/placement';
 import type { ViewportSizes } from '../popup/viewport';
-import type { PopoverRootChangeEventDetails, PopoverRootProps } from './types';
+import type { PopoverRootChangeEventDetails, PopoverRootEmits, PopoverRootProps } from './types';
 
 /** Opens and closes a popover from code, and connects triggers outside the root to it. */
 export class PopoverHandle<Payload = unknown> extends PopupHandle<Payload> {}
@@ -51,11 +52,7 @@ export const { injectRoot: injectPopoverRoot, useTriggerRoot } = family;
 export function usePopoverRoot<Payload>(
   props: Required<Pick<PopoverRootProps<Payload>, 'defaultOpen' | 'defaultTriggerId' | 'modal'>> &
     PopoverRootProps<Payload>,
-  emit: {
-    (event: 'openChange', open: boolean, details: PopoverRootChangeEventDetails): void;
-    (event: 'update:open', open: boolean): void;
-    (event: 'update:triggerId', id: string | null): void;
-  },
+  emit: EmitOf<PopoverRootEmits>,
 ) {
   const root = usePopupRoot<Payload>({
     open: () => props.open,

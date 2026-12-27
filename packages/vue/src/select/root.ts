@@ -12,6 +12,7 @@ import {
 } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { createError } from '../common/createError';
+import type { EmitOf } from '../common/emit';
 import { firstId } from '../common/id';
 import { useModel } from '../common/model';
 import type { FieldForControl } from '../field/control';
@@ -30,9 +31,8 @@ import { pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import { useScrollLock } from '../popup/useScrollLock';
 import type {
   SelectItems,
-  SelectRootChangeEventDetails,
   SelectRootChangeEventReason,
-  SelectRootHighlightEventDetails,
+  SelectRootEmits,
   SelectRootOpenChangeEventDetails,
   SelectRootProps,
 } from './types';
@@ -125,13 +125,7 @@ export function useSelectRoot(
     triggerId: () => string;
     disabled: () => boolean;
   },
-  emit: {
-    (event: 'valueChange', value: any, details: SelectRootChangeEventDetails): void;
-    (event: 'update:modelValue', value: any): void;
-    (event: 'openChange', open: boolean, details: SelectRootOpenChangeEventDetails): void;
-    (event: 'update:open', open: boolean): void;
-    (event: 'itemHighlighted', value: any, details: SelectRootHighlightEventDetails): void;
-  },
+  emit: EmitOf<SelectRootEmits>,
 ) {
   const { field } = options;
   const multiple = computed(() => !!props.multiple);
