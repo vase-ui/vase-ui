@@ -14,12 +14,19 @@ import type { ViewportSizes } from '../popup/viewport';
 import { useCursorAnchor } from './cursor';
 import { injectGroup, useGroupMember } from './group';
 import type {
-  TooltipInstant,
   TooltipRootChangeEventDetails,
   TooltipRootChangeEventReason,
   TooltipRootEmits,
   TooltipRootProps,
 } from './types';
+
+/**
+ * Why a style should skip its animation: `'delay'` (the tooltip opened while another tooltip of its
+ * group was open or in the `timeout` after its close, or it closed because another tooltip of the
+ * group opened or its active trigger left the DOM), `'focus'` (the focus opened the tooltip),
+ * `'dismiss'` (Escape or a press on the trigger closed it).
+ */
+export type TooltipInstant = 'delay' | 'focus' | 'dismiss' | undefined;
 
 /** Opens and closes a tooltip from code, and connects triggers outside the root to it. */
 export class TooltipHandle<Payload = unknown> extends PopupHandle<Payload> {}

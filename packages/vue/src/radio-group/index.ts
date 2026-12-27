@@ -1,11 +1,5 @@
 import RadioGroupComponent from './RadioGroup.vue';
-import type {
-  RadioGroupChangeEventDetails,
-  RadioGroupChangeEventReason,
-  RadioGroupEmits,
-  RadioGroupProps,
-  RadioGroupState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Holds the shared state of a series of radio buttons.
@@ -21,17 +15,11 @@ import type {
  */
 export const RadioGroup: typeof RadioGroupComponent = RadioGroupComponent;
 export namespace RadioGroup {
-  export type Props<Value = any> = RadioGroupProps<Value>;
-  export type Emits<Value = any> = RadioGroupEmits<Value>;
-  export type State = RadioGroupState;
-  export type ChangeEventReason = RadioGroupChangeEventReason;
-  export type ChangeEventDetails = RadioGroupChangeEventDetails;
+  export type Props<Value = any> = T.RadioGroupProps<Value>;
+  export type Emits<Value = any> = T.RadioGroupEmits<Value>;
+  export type State = T.RadioGroupState;
+  export type ChangeEventReason = T.RadioGroupChangeEventReason;
+  export type ChangeEventDetails = T.RadioGroupChangeEventDetails;
 }
 
-export type {
-  RadioGroupChangeEventDetails,
-  RadioGroupChangeEventReason,
-  RadioGroupEmits,
-  RadioGroupProps,
-  RadioGroupState,
-};
+export type * from './types';

@@ -8,40 +8,7 @@ import TimePickerField from './TimePickerField.vue';
 import TimePickerItem from './TimePickerItem.vue';
 import TimePickerList from './TimePickerList.vue';
 import TimePickerRoot from './TimePickerRoot.vue';
-import type {
-  TimePickerClockEmits,
-  TimePickerClockProps,
-  TimePickerClockState,
-  TimePickerColumnItemProps,
-  TimePickerColumnItemState,
-  TimePickerColumnProps,
-  TimePickerColumnState,
-  TimePickerColumnUnit,
-  TimePickerColumnValue,
-  TimePickerFieldProps,
-  TimePickerFieldState,
-  TimePickerItemProps,
-  TimePickerItemState,
-  TimePickerListProps,
-  TimePickerListState,
-  TimePickerPopupProps,
-  TimePickerPopupState,
-  TimePickerPositionerProps,
-  TimePickerPositionerState,
-  TimePickerRootChangeEventDetails,
-  TimePickerRootChangeEventReason,
-  TimePickerRootCommitEventDetails,
-  TimePickerRootCommitEventReason,
-  TimePickerRootEmits,
-  TimePickerRootGranularity,
-  TimePickerRootOpenChangeEventDetails,
-  TimePickerRootOpenChangeEventReason,
-  TimePickerRootProps,
-  TimePickerRootState,
-  TimePickerRootValue,
-  TimePickerTriggerProps,
-  TimePickerTriggerState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups the parts of the picker and holds its value. It renders `Popover.Root`, so each part of
@@ -50,19 +17,19 @@ import type {
  */
 export const Root: typeof TimePickerRoot = TimePickerRoot;
 export namespace Root {
-  export type Props<Value extends TimePickerRootValue = Temporal.PlainTime> =
-    TimePickerRootProps<Value>;
-  export type Emits<Value extends TimePickerRootValue = Temporal.PlainTime> =
-    TimePickerRootEmits<Value>;
-  export type State = TimePickerRootState;
-  export type Value = TimePickerRootValue;
-  export type Granularity = TimePickerRootGranularity;
-  export type ChangeEventReason = TimePickerRootChangeEventReason;
-  export type ChangeEventDetails = TimePickerRootChangeEventDetails;
-  export type CommitEventReason = TimePickerRootCommitEventReason;
-  export type CommitEventDetails = TimePickerRootCommitEventDetails;
-  export type OpenChangeEventReason = TimePickerRootOpenChangeEventReason;
-  export type OpenChangeEventDetails = TimePickerRootOpenChangeEventDetails;
+  export type Props<Value extends T.TimePickerRootValue = Temporal.PlainTime> =
+    T.TimePickerRootProps<Value>;
+  export type Emits<Value extends T.TimePickerRootValue = Temporal.PlainTime> =
+    T.TimePickerRootEmits<Value>;
+  export type State = T.TimePickerRootState;
+  export type Value = T.TimePickerRootValue;
+  export type Granularity = T.TimePickerRootGranularity;
+  export type ChangeEventReason = T.TimePickerRootChangeEventReason;
+  export type ChangeEventDetails = T.TimePickerRootChangeEventDetails;
+  export type CommitEventReason = T.TimePickerRootCommitEventReason;
+  export type CommitEventDetails = T.TimePickerRootCommitEventDetails;
+  export type OpenChangeEventReason = T.TimePickerRootOpenChangeEventReason;
+  export type OpenChangeEventDetails = T.TimePickerRootOpenChangeEventDetails;
 }
 
 /**
@@ -73,8 +40,8 @@ export namespace Root {
  */
 export const Field: typeof TimePickerField = TimePickerField;
 export namespace Field {
-  export type Props = TimePickerFieldProps;
-  export type State = TimePickerFieldState;
+  export type Props = T.TimePickerFieldProps;
+  export type State = T.TimePickerFieldState;
 }
 
 /**
@@ -88,8 +55,8 @@ export namespace Field {
  */
 export const Trigger: typeof PickerTrigger = PickerTrigger;
 export namespace Trigger {
-  export type Props = TimePickerTriggerProps;
-  export type State = TimePickerTriggerState;
+  export type Props = T.TimePickerTriggerProps;
+  export type State = T.TimePickerTriggerState;
 }
 
 /**
@@ -106,8 +73,8 @@ export namespace Trigger {
  */
 export const Positioner: typeof PickerPositioner = PickerPositioner;
 export namespace Positioner {
-  export type Props = TimePickerPositionerProps;
-  export type State = TimePickerPositionerState;
+  export type Props = T.TimePickerPositionerProps;
+  export type State = T.TimePickerPositionerState;
 }
 
 /**
@@ -121,8 +88,8 @@ export namespace Positioner {
  */
 export const Popup: typeof PickerPopup = PickerPopup;
 export namespace Popup {
-  export type Props = TimePickerPopupProps;
-  export type State = TimePickerPopupState;
+  export type Props = T.TimePickerPopupProps;
+  export type State = T.TimePickerPopupState;
 }
 
 /**
@@ -133,8 +100,8 @@ export namespace Popup {
  */
 export const List: typeof TimePickerList = TimePickerList;
 export namespace List {
-  export type Props = TimePickerListProps;
-  export type State = TimePickerListState;
+  export type Props = T.TimePickerListProps;
+  export type State = T.TimePickerListState;
 }
 
 /**
@@ -146,8 +113,8 @@ export namespace List {
  */
 export const Item: typeof TimePickerItem = TimePickerItem;
 export namespace Item {
-  export type Props = TimePickerItemProps;
-  export type State = TimePickerItemState;
+  export type Props = T.TimePickerItemProps;
+  export type State = T.TimePickerItemState;
 }
 
 /**
@@ -159,10 +126,10 @@ export namespace Item {
  */
 export const Column: typeof TimePickerColumn = TimePickerColumn;
 export namespace Column {
-  export type Props = TimePickerColumnProps;
-  export type State = TimePickerColumnState;
-  export type Unit = TimePickerColumnUnit;
-  export type Value = TimePickerColumnValue;
+  export type Props = T.TimePickerColumnProps;
+  export type State = T.TimePickerColumnState;
+  export type Unit = T.TimePickerColumnUnit;
+  export type Value = T.TimePickerColumnValue;
 }
 
 /**
@@ -175,8 +142,8 @@ export namespace Column {
  */
 export const ColumnItem: typeof TimePickerColumnItem = TimePickerColumnItem;
 export namespace ColumnItem {
-  export type Props = TimePickerColumnItemProps;
-  export type State = TimePickerColumnItemState;
+  export type Props = T.TimePickerColumnItemProps;
+  export type State = T.TimePickerColumnItemState;
 }
 
 /**
@@ -188,7 +155,7 @@ export namespace ColumnItem {
  */
 export const Clock: typeof TimePickerClock = TimePickerClock;
 export namespace Clock {
-  export type Props = TimePickerClockProps;
-  export type Emits = TimePickerClockEmits;
-  export type State = TimePickerClockState;
+  export type Props = T.TimePickerClockProps;
+  export type Emits = T.TimePickerClockEmits;
+  export type State = T.TimePickerClockState;
 }

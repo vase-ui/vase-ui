@@ -6,6 +6,8 @@ import type { FocusTarget } from '../popup/focus';
 import type { Align, PlacementProps, Side } from '../popup/placement';
 import type { PopupPortalProps } from '../popup/portal';
 import type { PopupChangeEventDetails } from '../popup/root';
+import type { SelectScrollArrowProps, SelectScrollArrowState } from './scrollArrowTypes';
+import type { SelectOutputValue, SelectValue } from './value';
 
 export type {
   Align,
@@ -57,16 +59,6 @@ export interface SelectRootHighlightEventDetails {
   /** The index of the item, or -1 for no item. */
   index: number;
 }
-
-/** The value that a root takes: an array of values with `multiple`. */
-export type SelectValue<Value, Multiple extends boolean | undefined> = Multiple extends true
-  ? readonly Value[]
-  : Value;
-
-/** The value that a root gives: an array of values with `multiple`, else a value or `null`. */
-export type SelectOutputValue<Value, Multiple extends boolean | undefined> = Multiple extends true
-  ? Value[]
-  : Value | null;
 
 export interface SelectRootProps<Value = any, Multiple extends boolean | undefined = false>
   extends AsProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as' | 'id'> {
@@ -168,7 +160,7 @@ export interface SelectRootEmits<Value = any, Multiple extends boolean | undefin
 
 export interface SelectRootState {}
 
-export interface SelectFieldState {
+interface SelectFieldState {
   /** The focus left the control one time or more. */
   touched: boolean;
   /** The value differs from the first value. */
@@ -358,22 +350,6 @@ export interface SelectSeparatorProps
 
 export interface SelectSeparatorState {
   orientation: 'horizontal' | 'vertical';
-}
-
-export interface SelectScrollArrowProps
-  extends AsProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as'> {
-  /**
-   * The arrow stays in the DOM, with `hidden`, while the list cannot scroll in its direction.
-   * @default false
-   */
-  keepMounted?: boolean | undefined;
-}
-
-export interface SelectScrollArrowState {
-  direction: 'up' | 'down';
-  /** The list can scroll in the direction of the arrow. */
-  visible: boolean;
-  side: Side | 'none';
 }
 
 export type SelectScrollUpArrowProps = SelectScrollArrowProps;

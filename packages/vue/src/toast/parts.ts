@@ -9,30 +9,7 @@ import ToastProvider from './ToastProvider.vue';
 import ToastRoot from './ToastRoot.vue';
 import ToastTitle from './ToastTitle.vue';
 import ToastViewport from './ToastViewport.vue';
-import type {
-  ToastActionProps,
-  ToastActionState,
-  ToastArrowProps,
-  ToastArrowState,
-  ToastCloseProps,
-  ToastCloseState,
-  ToastContentProps,
-  ToastContentState,
-  ToastDescriptionProps,
-  ToastDescriptionState,
-  ToastPortalProps,
-  ToastPortalState,
-  ToastPositionerProps,
-  ToastPositionerState,
-  ToastProviderProps,
-  ToastProviderState,
-  ToastRootProps,
-  ToastRootState,
-  ToastTitleProps,
-  ToastTitleState,
-  ToastViewportProps,
-  ToastViewportState,
-} from './types';
+import type * as T from './types';
 
 export { createToastManager } from './manager';
 export { useToastManager } from './provider';
@@ -43,8 +20,8 @@ export { useToastManager } from './provider';
  */
 export const Provider: typeof ToastProvider = ToastProvider;
 export namespace Provider {
-  export type Props = ToastProviderProps;
-  export type State = ToastProviderState;
+  export type Props = T.ToastProviderProps;
+  export type State = T.ToastProviderState;
 }
 
 /**
@@ -53,8 +30,8 @@ export namespace Provider {
  */
 export const Portal: typeof ToastPortal = ToastPortal;
 export namespace Portal {
-  export type Props = ToastPortalProps;
-  export type State = ToastPortalState;
+  export type Props = T.ToastPortalProps;
+  export type State = T.ToastPortalState;
 }
 
 /**
@@ -65,8 +42,8 @@ export namespace Portal {
  */
 export const Viewport: typeof ToastViewport = ToastViewport;
 export namespace Viewport {
-  export type Props = ToastViewportProps;
-  export type State = ToastViewportState;
+  export type Props = T.ToastViewportProps;
+  export type State = T.ToastViewportState;
 }
 
 /**
@@ -85,8 +62,8 @@ export namespace Viewport {
  */
 export const Root: typeof ToastRoot = ToastRoot;
 export namespace Root {
-  export type Props = ToastRootProps;
-  export type State = ToastRootState;
+  export type Props = T.ToastRootProps;
+  export type State = T.ToastRootState;
 }
 
 /**
@@ -97,8 +74,8 @@ export namespace Root {
  */
 export const Content: typeof ToastContent = ToastContent;
 export namespace Content {
-  export type Props = ToastContentProps;
-  export type State = ToastContentState;
+  export type Props = T.ToastContentProps;
+  export type State = T.ToastContentState;
 }
 
 /**
@@ -108,8 +85,8 @@ export namespace Content {
  */
 export const Title: typeof ToastTitle = ToastTitle;
 export namespace Title {
-  export type Props = ToastTitleProps;
-  export type State = ToastTitleState;
+  export type Props = T.ToastTitleProps;
+  export type State = T.ToastTitleState;
 }
 
 /**
@@ -119,8 +96,8 @@ export namespace Title {
  */
 export const Description: typeof ToastDescription = ToastDescription;
 export namespace Description {
-  export type Props = ToastDescriptionProps;
-  export type State = ToastDescriptionState;
+  export type Props = T.ToastDescriptionProps;
+  export type State = T.ToastDescriptionState;
 }
 
 /**
@@ -132,8 +109,8 @@ export namespace Description {
  */
 export const Action: typeof ToastAction = ToastAction;
 export namespace Action {
-  export type Props = ToastActionProps;
-  export type State = ToastActionState;
+  export type Props = T.ToastActionProps;
+  export type State = T.ToastActionState;
 }
 
 /**
@@ -145,8 +122,8 @@ export namespace Action {
  */
 export const Close: typeof ToastClose = ToastClose;
 export namespace Close {
-  export type Props = ToastCloseProps;
-  export type State = ToastCloseState;
+  export type Props = T.ToastCloseProps;
+  export type State = T.ToastCloseState;
 }
 
 /**
@@ -164,8 +141,8 @@ export namespace Close {
  */
 export const Positioner: typeof ToastPositioner = ToastPositioner;
 export namespace Positioner {
-  export type Props = ToastPositionerProps;
-  export type State = ToastPositionerState;
+  export type Props = T.ToastPositionerProps;
+  export type State = T.ToastPositionerState;
 }
 
 /**
@@ -178,6 +155,6 @@ export namespace Positioner {
  */
 export const Arrow: typeof ToastArrow = ToastArrow;
 export namespace Arrow {
-  export type Props = ToastArrowProps;
-  export type State = ToastArrowState;
+  export type Props = T.ToastArrowProps;
+  export type State = T.ToastArrowState;
 }

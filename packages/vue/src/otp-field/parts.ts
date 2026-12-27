@@ -1,18 +1,6 @@
 import OTPFieldInput from './OTPFieldInput.vue';
 import OTPFieldRoot from './OTPFieldRoot.vue';
-import type {
-  OTPFieldInputState,
-  OTPFieldRootChangeEventDetails,
-  OTPFieldRootChangeEventReason,
-  OTPFieldRootCompleteEventDetails,
-  OTPFieldRootCompleteEventReason,
-  OTPFieldRootEmits,
-  OTPFieldRootInvalidEventDetails,
-  OTPFieldRootInvalidEventReason,
-  OTPFieldRootProps,
-  OTPFieldRootState,
-  OTPFieldRootValidationType,
-} from './types';
+import type * as T from './types';
 
 // The API reference of the docs reads the description of a part from the JSDoc of its export.
 
@@ -32,16 +20,16 @@ import type {
  */
 export const Root: typeof OTPFieldRoot = OTPFieldRoot;
 export namespace Root {
-  export type Props = OTPFieldRootProps;
-  export type Emits = OTPFieldRootEmits;
-  export type State = OTPFieldRootState;
-  export type ValidationType = OTPFieldRootValidationType;
-  export type ChangeEventReason = OTPFieldRootChangeEventReason;
-  export type ChangeEventDetails = OTPFieldRootChangeEventDetails;
-  export type InvalidEventReason = OTPFieldRootInvalidEventReason;
-  export type InvalidEventDetails = OTPFieldRootInvalidEventDetails;
-  export type CompleteEventReason = OTPFieldRootCompleteEventReason;
-  export type CompleteEventDetails = OTPFieldRootCompleteEventDetails;
+  export type Props = T.OTPFieldRootProps;
+  export type Emits = T.OTPFieldRootEmits;
+  export type State = T.OTPFieldRootState;
+  export type ValidationType = T.OTPFieldRootValidationType;
+  export type ChangeEventReason = T.OTPFieldRootChangeEventReason;
+  export type ChangeEventDetails = T.OTPFieldRootChangeEventDetails;
+  export type InvalidEventReason = T.OTPFieldRootInvalidEventReason;
+  export type InvalidEventDetails = T.OTPFieldRootInvalidEventDetails;
+  export type CompleteEventReason = T.OTPFieldRootCompleteEventReason;
+  export type CompleteEventDetails = T.OTPFieldRootCompleteEventDetails;
 }
 
 /**
@@ -59,7 +47,7 @@ export namespace Root {
  */
 export const Input: typeof OTPFieldInput = OTPFieldInput;
 export namespace Input {
-  export type State = OTPFieldInputState;
+  export type State = T.OTPFieldInputState;
 }
 
 export { Separator } from '../separator';

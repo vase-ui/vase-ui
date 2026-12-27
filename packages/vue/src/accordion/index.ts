@@ -1,20 +1,2 @@
 export * as Accordion from './parts';
-export type {
-  AccordionHeaderProps,
-  AccordionHeaderState,
-  AccordionItemChangeEventDetails,
-  AccordionItemChangeEventReason,
-  AccordionItemEmits,
-  AccordionItemProps,
-  AccordionItemState,
-  AccordionPanelProps,
-  AccordionPanelState,
-  AccordionRootChangeEventDetails,
-  AccordionRootChangeEventReason,
-  AccordionRootEmits,
-  AccordionRootProps,
-  AccordionRootState,
-  AccordionTriggerProps,
-  AccordionTriggerState,
-  AccordionValue,
-} from './types';
+export type * from './types';

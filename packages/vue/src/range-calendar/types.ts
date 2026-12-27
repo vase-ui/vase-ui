@@ -1,6 +1,7 @@
 /// <reference lib="esnext.temporal" preserve="true" />
 import type { ChangeEventDetails } from '../common/changeEventDetails';
-import type { CalendarBaseProps, CalendarRootState } from '../calendar/types';
+import type { CalendarBaseProps } from '../calendar/baseProps';
+import type { CalendarRootState } from '../calendar/types';
 import type { DateValue } from '../common/date-time/temporal';
 
 /** The first and the last day of a range. A range in progress has its first day and `null`. */

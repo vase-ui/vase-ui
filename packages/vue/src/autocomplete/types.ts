@@ -6,9 +6,9 @@ import type {
   ComboboxRootChangeEventDetails,
   ComboboxRootHighlightEventDetails as AutocompleteRootHighlightEventDetails,
   ComboboxRootOpenChangeEventDetails as AutocompleteRootOpenChangeEventDetails,
-  ComboboxSharedRootProps,
   ComboboxTriggerState,
 } from '../combobox/types';
+import type { ComboboxSharedRootProps } from '../combobox/sharedRootProps';
 
 export type {
   Align,

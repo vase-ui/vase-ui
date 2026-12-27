@@ -7,29 +7,7 @@ import DialogRoot from './DialogRoot.vue';
 import DialogTitle from './DialogTitle.vue';
 import DialogTrigger from './DialogTrigger.vue';
 import DialogViewport from './DialogViewport.vue';
-import type {
-  DialogBackdropProps,
-  DialogBackdropState,
-  DialogCloseProps,
-  DialogCloseState,
-  DialogDescriptionProps,
-  DialogDescriptionState,
-  DialogPopupProps,
-  DialogPopupState,
-  DialogPortalProps,
-  DialogPortalState,
-  DialogRootChangeEventDetails,
-  DialogRootChangeEventReason,
-  DialogRootEmits,
-  DialogRootProps,
-  DialogRootState,
-  DialogTitleProps,
-  DialogTitleState,
-  DialogTriggerProps,
-  DialogTriggerState,
-  DialogViewportProps,
-  DialogViewportState,
-} from './types';
+import type * as T from './types';
 
 export { createHandle, DialogHandle as Handle } from './root';
 
@@ -39,11 +17,11 @@ export { createHandle, DialogHandle as Handle } from './root';
  */
 export const Root: typeof DialogRoot = DialogRoot;
 export namespace Root {
-  export type Props<Payload = unknown> = DialogRootProps<Payload>;
-  export type Emits = DialogRootEmits;
-  export type State = DialogRootState;
-  export type ChangeEventReason = DialogRootChangeEventReason;
-  export type ChangeEventDetails = DialogRootChangeEventDetails;
+  export type Props<Payload = unknown> = T.DialogRootProps<Payload>;
+  export type Emits = T.DialogRootEmits;
+  export type State = T.DialogRootState;
+  export type ChangeEventReason = T.DialogRootChangeEventReason;
+  export type ChangeEventDetails = T.DialogRootChangeEventDetails;
 }
 
 /**
@@ -55,8 +33,8 @@ export namespace Root {
  */
 export const Trigger: typeof DialogTrigger = DialogTrigger;
 export namespace Trigger {
-  export type Props<Payload = unknown> = DialogTriggerProps<Payload>;
-  export type State = DialogTriggerState;
+  export type Props<Payload = unknown> = T.DialogTriggerProps<Payload>;
+  export type State = T.DialogTriggerState;
 }
 
 /**
@@ -65,8 +43,8 @@ export namespace Trigger {
  */
 export const Portal: typeof DialogPortal = DialogPortal;
 export namespace Portal {
-  export type Props = DialogPortalProps;
-  export type State = DialogPortalState;
+  export type Props = T.DialogPortalProps;
+  export type State = T.DialogPortalState;
 }
 
 /**
@@ -76,8 +54,8 @@ export namespace Portal {
  */
 export const Backdrop: typeof DialogBackdrop = DialogBackdrop;
 export namespace Backdrop {
-  export type Props = DialogBackdropProps;
-  export type State = DialogBackdropState;
+  export type Props = T.DialogBackdropProps;
+  export type State = T.DialogBackdropState;
 }
 
 /**
@@ -90,8 +68,8 @@ export namespace Backdrop {
  */
 export const Viewport: typeof DialogViewport = DialogViewport;
 export namespace Viewport {
-  export type Props = DialogViewportProps;
-  export type State = DialogViewportState;
+  export type Props = T.DialogViewportProps;
+  export type State = T.DialogViewportState;
 }
 
 /**
@@ -104,8 +82,8 @@ export namespace Viewport {
  */
 export const Popup: typeof DialogPopup = DialogPopup;
 export namespace Popup {
-  export type Props = DialogPopupProps;
-  export type State = DialogPopupState;
+  export type Props = T.DialogPopupProps;
+  export type State = T.DialogPopupState;
 }
 
 /**
@@ -114,8 +92,8 @@ export namespace Popup {
  */
 export const Title: typeof DialogTitle = DialogTitle;
 export namespace Title {
-  export type Props = DialogTitleProps;
-  export type State = DialogTitleState;
+  export type Props = T.DialogTitleProps;
+  export type State = T.DialogTitleState;
 }
 
 /**
@@ -124,8 +102,8 @@ export namespace Title {
  */
 export const Description: typeof DialogDescription = DialogDescription;
 export namespace Description {
-  export type Props = DialogDescriptionProps;
-  export type State = DialogDescriptionState;
+  export type Props = T.DialogDescriptionProps;
+  export type State = T.DialogDescriptionState;
 }
 
 /**
@@ -136,6 +114,6 @@ export namespace Description {
  */
 export const Close: typeof DialogClose = DialogClose;
 export namespace Close {
-  export type Props = DialogCloseProps;
-  export type State = DialogCloseState;
+  export type Props = T.DialogCloseProps;
+  export type State = T.DialogCloseState;
 }

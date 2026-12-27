@@ -2,6 +2,8 @@ import { inject, type InjectionKey } from 'vue';
 import { createError } from '../common/createError';
 import type { FieldRootState, FieldValidity } from './types';
 
+export type FieldValidateResult = string | string[] | null | undefined | void;
+
 /**
  * What `Field.Root` or `Field.Item` gives to its label, descriptions and errors. The properties
  * are reactive.

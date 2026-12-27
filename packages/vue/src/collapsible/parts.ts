@@ -1,17 +1,7 @@
 import CollapsiblePanel from './CollapsiblePanel.vue';
 import CollapsibleRoot from './CollapsibleRoot.vue';
 import CollapsibleTrigger from './CollapsibleTrigger.vue';
-import type {
-  CollapsiblePanelProps,
-  CollapsiblePanelState,
-  CollapsibleRootChangeEventDetails,
-  CollapsibleRootChangeEventReason,
-  CollapsibleRootEmits,
-  CollapsibleRootProps,
-  CollapsibleRootState,
-  CollapsibleTriggerProps,
-  CollapsibleTriggerState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups all parts of the collapsible.
@@ -21,11 +11,11 @@ import type {
  */
 export const Root: typeof CollapsibleRoot = CollapsibleRoot;
 export namespace Root {
-  export type Props = CollapsibleRootProps;
-  export type Emits = CollapsibleRootEmits;
-  export type State = CollapsibleRootState;
-  export type ChangeEventReason = CollapsibleRootChangeEventReason;
-  export type ChangeEventDetails = CollapsibleRootChangeEventDetails;
+  export type Props = T.CollapsibleRootProps;
+  export type Emits = T.CollapsibleRootEmits;
+  export type State = T.CollapsibleRootState;
+  export type ChangeEventReason = T.CollapsibleRootChangeEventReason;
+  export type ChangeEventDetails = T.CollapsibleRootChangeEventDetails;
 }
 
 /**
@@ -37,8 +27,8 @@ export namespace Root {
  */
 export const Trigger: typeof CollapsibleTrigger = CollapsibleTrigger;
 export namespace Trigger {
-  export type Props = CollapsibleTriggerProps;
-  export type State = CollapsibleTriggerState;
+  export type Props = T.CollapsibleTriggerProps;
+  export type State = T.CollapsibleTriggerState;
 }
 
 /**
@@ -51,6 +41,6 @@ export namespace Trigger {
  */
 export const Panel: typeof CollapsiblePanel = CollapsiblePanel;
 export namespace Panel {
-  export type Props = CollapsiblePanelProps;
-  export type State = CollapsiblePanelState;
+  export type Props = T.CollapsiblePanelProps;
+  export type State = T.CollapsiblePanelState;
 }

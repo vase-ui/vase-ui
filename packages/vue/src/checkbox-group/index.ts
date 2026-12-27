@@ -1,11 +1,5 @@
 import CheckboxGroupComponent from './CheckboxGroup.vue';
-import type {
-  CheckboxGroupChangeEventDetails,
-  CheckboxGroupChangeEventReason,
-  CheckboxGroupEmits,
-  CheckboxGroupProps,
-  CheckboxGroupState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Holds the shared state of a series of checkboxes.
@@ -19,17 +13,11 @@ import type {
  */
 export const CheckboxGroup: typeof CheckboxGroupComponent = CheckboxGroupComponent;
 export namespace CheckboxGroup {
-  export type Props = CheckboxGroupProps;
-  export type Emits = CheckboxGroupEmits;
-  export type State = CheckboxGroupState;
-  export type ChangeEventReason = CheckboxGroupChangeEventReason;
-  export type ChangeEventDetails = CheckboxGroupChangeEventDetails;
+  export type Props = T.CheckboxGroupProps;
+  export type Emits = T.CheckboxGroupEmits;
+  export type State = T.CheckboxGroupState;
+  export type ChangeEventReason = T.CheckboxGroupChangeEventReason;
+  export type ChangeEventDetails = T.CheckboxGroupChangeEventDetails;
 }
 
-export type {
-  CheckboxGroupChangeEventDetails,
-  CheckboxGroupChangeEventReason,
-  CheckboxGroupEmits,
-  CheckboxGroupProps,
-  CheckboxGroupState,
-};
+export type * from './types';

@@ -1,26 +1,3 @@
 export * as AlertDialog from './parts';
 export type { AlertDialogHandle } from '../dialog/root';
-export type {
-  AlertDialogBackdropProps,
-  AlertDialogBackdropState,
-  AlertDialogCloseProps,
-  AlertDialogCloseState,
-  AlertDialogDescriptionProps,
-  AlertDialogDescriptionState,
-  AlertDialogPopupProps,
-  AlertDialogPopupState,
-  AlertDialogPortalProps,
-  AlertDialogPortalState,
-  AlertDialogRootChangeEventDetails,
-  AlertDialogRootChangeEventReason,
-  AlertDialogRootEmits,
-  AlertDialogRootProps,
-  AlertDialogRootState,
-  AlertDialogTitleProps,
-  AlertDialogTitleState,
-  AlertDialogTriggerProps,
-  AlertDialogTriggerState,
-  AlertDialogViewportProps,
-  AlertDialogViewportState,
-  InteractionType,
-} from './types';
+export type * from './types';

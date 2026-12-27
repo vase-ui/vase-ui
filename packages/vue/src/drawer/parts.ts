@@ -13,44 +13,7 @@ import DrawerSwipeArea from './DrawerSwipeArea.vue';
 import DrawerTrigger from './DrawerTrigger.vue';
 import DrawerViewport from './DrawerViewport.vue';
 import DrawerVirtualKeyboardProvider from './DrawerVirtualKeyboardProvider.vue';
-import type {
-  DrawerBackdropProps,
-  DrawerBackdropState,
-  DrawerCloseProps,
-  DrawerCloseState,
-  DrawerContentProps,
-  DrawerContentState,
-  DrawerDescriptionProps,
-  DrawerDescriptionState,
-  DrawerIndentBackgroundProps,
-  DrawerIndentBackgroundState,
-  DrawerIndentProps,
-  DrawerIndentState,
-  DrawerPopupProps,
-  DrawerPopupState,
-  DrawerPortalProps,
-  DrawerPortalState,
-  DrawerProviderProps,
-  DrawerProviderState,
-  DrawerRootChangeEventDetails,
-  DrawerRootChangeEventReason,
-  DrawerRootEmits,
-  DrawerRootProps,
-  DrawerRootSnapPointChangeEventDetails,
-  DrawerRootSnapPointChangeEventReason,
-  DrawerRootState,
-  DrawerSnapPoint,
-  DrawerSwipeAreaProps,
-  DrawerSwipeAreaState,
-  DrawerTitleProps,
-  DrawerTitleState,
-  DrawerTriggerProps,
-  DrawerTriggerState,
-  DrawerViewportProps,
-  DrawerViewportState,
-  DrawerVirtualKeyboardProviderProps,
-  DrawerVirtualKeyboardProviderState,
-} from './types';
+import type * as T from './types';
 
 export { createHandle, DrawerHandle as Handle } from './root';
 
@@ -60,14 +23,14 @@ export { createHandle, DrawerHandle as Handle } from './root';
  */
 export const Root: typeof DrawerRoot = DrawerRoot;
 export namespace Root {
-  export type Props<Payload = unknown> = DrawerRootProps<Payload>;
-  export type Emits = DrawerRootEmits;
-  export type State = DrawerRootState;
-  export type ChangeEventReason = DrawerRootChangeEventReason;
-  export type ChangeEventDetails = DrawerRootChangeEventDetails;
-  export type SnapPointChangeEventReason = DrawerRootSnapPointChangeEventReason;
-  export type SnapPointChangeEventDetails = DrawerRootSnapPointChangeEventDetails;
-  export type SnapPoint = DrawerSnapPoint;
+  export type Props<Payload = unknown> = T.DrawerRootProps<Payload>;
+  export type Emits = T.DrawerRootEmits;
+  export type State = T.DrawerRootState;
+  export type ChangeEventReason = T.DrawerRootChangeEventReason;
+  export type ChangeEventDetails = T.DrawerRootChangeEventDetails;
+  export type SnapPointChangeEventReason = T.DrawerRootSnapPointChangeEventReason;
+  export type SnapPointChangeEventDetails = T.DrawerRootSnapPointChangeEventDetails;
+  export type SnapPoint = T.DrawerSnapPoint;
 }
 
 /**
@@ -79,8 +42,8 @@ export namespace Root {
  */
 export const Trigger: typeof DrawerTrigger = DrawerTrigger;
 export namespace Trigger {
-  export type Props<Payload = unknown> = DrawerTriggerProps<Payload>;
-  export type State = DrawerTriggerState;
+  export type Props<Payload = unknown> = T.DrawerTriggerProps<Payload>;
+  export type State = T.DrawerTriggerState;
 }
 
 /**
@@ -93,8 +56,8 @@ export namespace Trigger {
  */
 export const SwipeArea: typeof DrawerSwipeArea = DrawerSwipeArea;
 export namespace SwipeArea {
-  export type Props = DrawerSwipeAreaProps;
-  export type State = DrawerSwipeAreaState;
+  export type Props = T.DrawerSwipeAreaProps;
+  export type State = T.DrawerSwipeAreaState;
 }
 
 /**
@@ -103,8 +66,8 @@ export namespace SwipeArea {
  */
 export const Portal: typeof DialogPortal = DialogPortal;
 export namespace Portal {
-  export type Props = DrawerPortalProps;
-  export type State = DrawerPortalState;
+  export type Props = T.DrawerPortalProps;
+  export type State = T.DrawerPortalState;
 }
 
 /**
@@ -119,8 +82,8 @@ export namespace Portal {
  */
 export const Backdrop: typeof DrawerBackdrop = DrawerBackdrop;
 export namespace Backdrop {
-  export type Props = DrawerBackdropProps;
-  export type State = DrawerBackdropState;
+  export type Props = T.DrawerBackdropProps;
+  export type State = T.DrawerBackdropState;
 }
 
 /**
@@ -142,8 +105,8 @@ export namespace Backdrop {
  */
 export const Viewport: typeof DrawerViewport = DrawerViewport;
 export namespace Viewport {
-  export type Props = DrawerViewportProps;
-  export type State = DrawerViewportState;
+  export type Props = T.DrawerViewportProps;
+  export type State = T.DrawerViewportState;
 }
 
 /**
@@ -167,8 +130,8 @@ export namespace Viewport {
  */
 export const Popup: typeof DrawerPopup = DrawerPopup;
 export namespace Popup {
-  export type Props = DrawerPopupProps;
-  export type State = DrawerPopupState;
+  export type Props = T.DrawerPopupProps;
+  export type State = T.DrawerPopupState;
 }
 
 /**
@@ -177,8 +140,8 @@ export namespace Popup {
  */
 export const Content: typeof DrawerContent = DrawerContent;
 export namespace Content {
-  export type Props = DrawerContentProps;
-  export type State = DrawerContentState;
+  export type Props = T.DrawerContentProps;
+  export type State = T.DrawerContentState;
 }
 
 /**
@@ -187,8 +150,8 @@ export namespace Content {
  */
 export const Title: typeof DialogTitle = DialogTitle;
 export namespace Title {
-  export type Props = DrawerTitleProps;
-  export type State = DrawerTitleState;
+  export type Props = T.DrawerTitleProps;
+  export type State = T.DrawerTitleState;
 }
 
 /**
@@ -197,8 +160,8 @@ export namespace Title {
  */
 export const Description: typeof DialogDescription = DialogDescription;
 export namespace Description {
-  export type Props = DrawerDescriptionProps;
-  export type State = DrawerDescriptionState;
+  export type Props = T.DrawerDescriptionProps;
+  export type State = T.DrawerDescriptionState;
 }
 
 /**
@@ -209,8 +172,8 @@ export namespace Description {
  */
 export const Close: typeof DialogClose = DialogClose;
 export namespace Close {
-  export type Props = DrawerCloseProps;
-  export type State = DrawerCloseState;
+  export type Props = T.DrawerCloseProps;
+  export type State = T.DrawerCloseState;
 }
 
 /**
@@ -220,8 +183,8 @@ export namespace Close {
  */
 export const Provider: typeof DrawerProvider = DrawerProvider;
 export namespace Provider {
-  export type Props = DrawerProviderProps;
-  export type State = DrawerProviderState;
+  export type Props = T.DrawerProviderProps;
+  export type State = T.DrawerProviderState;
 }
 
 /**
@@ -233,8 +196,8 @@ export namespace Provider {
  */
 export const Indent: typeof DrawerIndent = DrawerIndent;
 export namespace Indent {
-  export type Props = DrawerIndentProps;
-  export type State = DrawerIndentState;
+  export type Props = T.DrawerIndentProps;
+  export type State = T.DrawerIndentState;
 }
 
 /**
@@ -244,8 +207,8 @@ export namespace Indent {
  */
 export const IndentBackground: typeof DrawerIndentBackground = DrawerIndentBackground;
 export namespace IndentBackground {
-  export type Props = DrawerIndentBackgroundProps;
-  export type State = DrawerIndentBackgroundState;
+  export type Props = T.DrawerIndentBackgroundProps;
+  export type State = T.DrawerIndentBackgroundState;
 }
 
 /**
@@ -255,6 +218,6 @@ export namespace IndentBackground {
 export const VirtualKeyboardProvider: typeof DrawerVirtualKeyboardProvider =
   DrawerVirtualKeyboardProvider;
 export namespace VirtualKeyboardProvider {
-  export type Props = DrawerVirtualKeyboardProviderProps;
-  export type State = DrawerVirtualKeyboardProviderState;
+  export type Props = T.DrawerVirtualKeyboardProviderProps;
+  export type State = T.DrawerVirtualKeyboardProviderState;
 }
