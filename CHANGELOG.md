@@ -1,5 +1,101 @@
 # Changelog
 
+## 2026.12.11
+
+Matches Base UI 1.10.0 (commit `37df60d9`), as 2026.12.10 does.
+
+### Changed
+
+Read these first. Each one can need a change in your app or in its tests.
+
+- **Names that you give**: an `aria-label` replaces the name that a part has from its title, label or trigger. In 2026.12.10, that name won. This applies to `Dialog.Popup`, `Drawer.Popup`, `Popover.Popup`, `Accordion.Panel`, `Tabs.Panel` and the groups of `Menu`, `Select` and `Combobox`. It also applies to `Input`, `NumberField.Input`, `Combobox.Input`, `Combobox.Trigger` and `Select.Trigger` with a label that is not a native `<label>`. The list of `Select`, `Combobox` and `Autocomplete` takes the same name as its control. `Toast.Root` differs: its title still wins. ([#1045](https://github.com/vase-ui/vase-ui/pull/1045), [#1050](https://github.com/vase-ui/vase-ui/pull/1050))
+- **Blank and `undefined` names**: a blank or `undefined` `aria-label` or `aria-labelledby` keeps the name of the part. The same is true for `aria-describedby` on `Dialog.Popup`, `Drawer.Popup`, `Popover.Popup` and `Toast.Root`. In 2026.12.10, such a value could remove the name or the description. To remove one, give `null` to that attribute. ([#1045](https://github.com/vase-ui/vase-ui/pull/1045), [#1049](https://github.com/vase-ui/vase-ui/pull/1049), [#1050](https://github.com/vase-ui/vase-ui/pull/1050), [#1051](https://github.com/vase-ui/vase-ui/pull/1051))
+- **Date Picker, Date Range Picker and Time Picker in a `Field`**: the field becomes touched, and `validationMode="blur"` validates it, when the focus leaves the fields, the trigger and the popup. This comes after `valueCommitted`. In 2026.12.10, an open from the field already validated it, before the user picked a date. A leave of the trigger or a press outside the popup did not. ([#1026](https://github.com/vase-ui/vase-ui/pull/1026))
+- **Toast**: each toast, `Toast.Action` and `Toast.Close` has its own tab stop, also with high priority and in a collapsed stack. `Toast.Viewport` has none. Shift+Tab from after the viewport goes to the last control of the last toast. In 2026.12.10, it went to the toast itself. Tab still goes to the first toast. This breaks only a test that follows or counts the tab stops. ([#1033](https://github.com/vase-ui/vase-ui/pull/1033))
+- **Tabs**: on a tab that is not a `<button>`, Space selects the tab when the user releases the key, as on a `<button>`. In 2026.12.10, the press of the key selected it. This breaks only a test that sends `keydown` alone. ([#1032](https://github.com/vase-ui/vase-ui/pull/1032))
+- **Date Picker and Date Range Picker**: the text of the `Trigger` has the locale of the root. A `LocaleProvider` between the root and the trigger no longer changes it. Put the provider around the root, or set `locale` on the root. ([#1015](https://github.com/vase-ui/vase-ui/pull/1015))
+- **Filterable Menu**: the text of `Menu.Empty` comes one task after its live region, so that a screen reader can announce it. In 2026.12.10, both came at the same time. This breaks only a test that reads the text at once. ([#1037](https://github.com/vase-ui/vase-ui/pull/1037))
+
+### Added
+
+- The type `Anchor` comes from the entries `popover`, `preview-card` and `tooltip`, and `FocusTarget` from `alert-dialog`, `dialog`, `drawer`, `popover` and `select`. Use them for a wrapper that has the prop `anchor`, `initialFocus` or `finalFocus`. ([#1042](https://github.com/vase-ui/vase-ui/pull/1042))
+
+### Fixed
+
+**Focus ring**
+
+- After a mouse press, a key that moves the focus shows the ring on the element that it reaches, also in older versions of WebKit, such as WebKitGTK 2.52. In 2026.12.10, no ring showed in those versions. This applies to `Tabs`, `RadioGroup`, `Toolbar`, `ToggleGroup`, `NavigationMenu`, the lists of `TimePicker`, the calendars and the chips of `Combobox`. It also applies to F6 in `Resizable` and `Toast`, and to a key that closes a toast. ([#1055](https://github.com/vase-ui/vase-ui/pull/1055))
+
+**Popups**
+
+- With `keepMounted`, a popup with an animation that cannot end by itself hides at its close. Examples are an endless, a paused and a scroll-driven animation. In 2026.12.10, a navigation menu with one did not hide, and a filterable menu kept its query. ([#1031](https://github.com/vase-ui/vase-ui/pull/1031))
+- A `Popover` with an endless animation loses its fixed size after it moves to another trigger. ([#1031](https://github.com/vase-ui/vase-ui/pull/1031))
+- A trigger with a `handle` that hydrates after its open root shows the open state. In 2026.12.10, the trigger of a `Menu`, `Tooltip` or `PreviewCard` stayed closed in the DOM, with no `data-popup-open`. ([#1017](https://github.com/vase-ui/vase-ui/pull/1017))
+- A trigger that gets another `handle` during a hover does not stop the hover of the other triggers. ([#1031](https://github.com/vase-ui/vase-ui/pull/1031))
+- `Tooltip`: with `keepMounted`, a tooltip that leaves gets `data-instant="delay"` when another tooltip of its group opens. ([#1031](https://github.com/vase-ui/vase-ui/pull/1031))
+
+**Select, Combobox and Autocomplete**
+
+- `Combobox`: ArrowDown and ArrowUp on a closed combobox highlight an item also when the parent holds `open`. In 2026.12.10, no item had the highlight. ([#1038](https://github.com/vase-ui/vase-ui/pull/1038))
+- `Select`: after an ArrowUp whose open the app refuses, the next open with Enter highlights the first item. In 2026.12.10, it highlighted the last item. ([#1038](https://github.com/vase-ui/vase-ui/pull/1038))
+- `Select` and `Combobox`: `data-dirty` goes when the user picks an object that `isItemEqualToValue` finds equal to the first value. In 2026.12.10, this worked only with `multiple`. ([#1030](https://github.com/vase-ui/vase-ui/pull/1030))
+- `Combobox`: an `anchor` that gives no element leaves the popup at the input group, as with no `anchor`. In 2026.12.10, the popup went to the input. ([#1039](https://github.com/vase-ui/vase-ui/pull/1039))
+- `Combobox.Trigger`: a character that the user types on a closed trigger does not start the search of the browser. A letter of a composition picks no item. ([#1038](https://github.com/vase-ui/vase-ui/pull/1038))
+
+**Menu and Context Menu**
+
+- `Menu.Input` keeps the text of a composition when the menu renders. On Android, it filters at each input, not only at the end of a word. A composition gives one `valueChange` for its last text, not two. ([#1037](https://github.com/vase-ui/vase-ui/pull/1037))
+- In a filterable menu, the arrow key toward the start closes a submenu that the pointer opened, when the caret is at the start. ([#1038](https://github.com/vase-ui/vase-ui/pull/1038))
+- With `highlightItemOnHover` set to `false`, a submenu that the pointer entered stays open when the pointer then rests on another submenu trigger. ([#1031](https://github.com/vase-ui/vase-ui/pull/1031))
+- ArrowDown and ArrowUp on the trigger highlight an item also when the parent sets `open` a tick later. ([#1038](https://github.com/vase-ui/vase-ui/pull/1038))
+- `ContextMenu`: with an `anchor` that gives no element, the menu opens at the pointer. In 2026.12.10, it was invisible. ([#1043](https://github.com/vase-ui/vase-ui/pull/1043))
+
+**Toast**
+
+- A toast with `initialFocus` gives the focus back to the element outside the toasts that had it last. In 2026.12.10, the focus went to the element that had it before the toast, also when the user had moved to a field and typed there. ([#1048](https://github.com/vase-ui/vase-ui/pull/1048))
+- A menu item that closes its own toast gives the focus back. It goes where the close of that toast sends it. A dialog that a toast opened does the same when the dialog closes. In 2026.12.10, no element had the focus. ([#1052](https://github.com/vase-ui/vase-ui/pull/1052))
+- A toast with no `initialFocus` gives the focus back to the element that had it before, also after Escape closed a menu of the toast. In 2026.12.10, no element then had the focus. ([#1053](https://github.com/vase-ui/vase-ui/pull/1053))
+- When the element from before the toasts cannot take the focus, for example because it left the DOM, the focus goes to the last element that had it while a toast was open. In 2026.12.10, no element had it. ([#1053](https://github.com/vase-ui/vase-ui/pull/1053))
+- A swipe closes the toast unless the user moves 10 px or more back before the release. In 2026.12.10, a last move of 1 px back kept the toast. A second pointer no longer replaces the swipe. ([#1028](https://github.com/vase-ui/vase-ui/pull/1028))
+- With `aria-labelledby` set to `null`, a toast with no title keeps its description. ([#1049](https://github.com/vase-ui/vase-ui/pull/1049))
+
+**Drawer**
+
+- With `keepMounted`, a nested drawer leaves `--drawer-height` on the drawer below until its leave ends. ([#1031](https://github.com/vase-ui/vase-ui/pull/1031))
+
+**Fields**
+
+- A `Field.Label` follows a new `id` of an `OTPField`, a `Select`, a `Combobox`, or a date or time field. In 2026.12.10, the label then named no control. ([#1034](https://github.com/vase-ui/vase-ui/pull/1034))
+- A field in a disabled `CheckboxGroup` has no validity, as in a disabled `RadioGroup`. In 2026.12.10, it stayed invalid. ([#1020](https://github.com/vase-ui/vase-ui/pull/1020))
+- `OTPField.Input` keeps the text of a composition when it renders. After a new character or a lock ends the composition, the slot takes the next text. ([#1044](https://github.com/vase-ui/vase-ui/pull/1044))
+- Date and time pickers: with Tab out of the popup, `valueCommitted` comes in the focus event, not from a timer. ([#1035](https://github.com/vase-ui/vase-ui/pull/1035))
+
+**Tabs, toolbars and groups**
+
+- The arrow keys of `RadioGroup` and `ToggleGroup` skip an `inert` item. In 2026.12.10, an `inert` toggle stopped the keys, and an `inert` radio became checked. ([#1032](https://github.com/vase-ui/vase-ui/pull/1032))
+- `Tabs`: a text input or a button in a tab keeps its own keys. In 2026.12.10, an arrow key in the input moved the focus to another tab, and Enter on the button did not press it. ([#1032](https://github.com/vase-ui/vase-ui/pull/1032))
+
+**Slider, Resizable, Range Calendar and Time Clock**
+
+- `RangeCalendar`: a second finger does not change the drag of the first one. ([#1021](https://github.com/vase-ui/vase-ui/pull/1021))
+- `RangeCalendar` and `Slider`: a drag ends when another element takes the pointer. In `RangeCalendar`, it then makes no range. ([#1021](https://github.com/vase-ui/vase-ui/pull/1021))
+- `TimeClock`: a drag ends at the first move with no button down, as after a release outside the window. It commits the last value. ([#1021](https://github.com/vase-ui/vase-ui/pull/1021))
+- `Slider` and `Resizable`: a `pointerdown` that a script sends gives no `NotFoundError`. ([#1021](https://github.com/vase-ui/vase-ui/pull/1021))
+- `Resizable`: F6 passes over a `<details>` with no `<summary>`, which cannot take the focus. In 2026.12.10, F6 stopped there. ([#1016](https://github.com/vase-ui/vase-ui/pull/1016))
+
+### Size
+
+The first two rows give the package size. The unpacked package includes the Vapor sources. The last three rows sum the default public entries, each built with Vue as an external module. These sums exclude the Vapor build. One bundler built both columns.
+
+| Measure                  | 2026.12.10 (B) | 2026.12.11 (B) |
+| ------------------------ | -------------: | -------------: |
+| Packed                   |      1,025,151 |      1,003,896 |
+| Unpacked                 |      4,879,570 |      4,712,296 |
+| Vapor sources (unpacked) |      2,422,411 |      2,315,347 |
+| Raw                      |      2,390,099 |      2,386,428 |
+| gzip                     |        792,306 |        795,700 |
+| Brotli                   |        689,259 |        694,482 |
+
 ## 2026.12.10
 
 Matches Base UI 1.10.0 (commit `37df60d9`). 2026.12.9 matched Base UI 1.9.0, with later changes. Base UI 1.10.0 also has three previews: Listbox, Password Field and the filter of Select. Vase UI does not have them, because the API of a preview can change. ([#988](https://github.com/vase-ui/vase-ui/pull/988), [#1001](https://github.com/vase-ui/vase-ui/pull/1001), [#1003](https://github.com/vase-ui/vase-ui/pull/1003), [#1005](https://github.com/vase-ui/vase-ui/pull/1005))
