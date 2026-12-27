@@ -6,6 +6,7 @@ import FieldControlId from '../../test/fixtures/FieldControlId.vue';
 import FieldInitialValue from '../../test/fixtures/FieldInitialValue.vue';
 import FieldLabelDiscard from '../../test/fixtures/FieldLabelDiscard.vue';
 import FieldPendingChange from '../../test/fixtures/FieldPendingChange.vue';
+import FieldPendingControl from '../../test/fixtures/FieldPendingControl.vue';
 import FieldPendingFirst from '../../test/fixtures/FieldPendingFirst.vue';
 import FieldPendingHydration from '../../test/fixtures/FieldPendingHydration.vue';
 import FieldSuspense from '../../test/fixtures/FieldSuspense.vue';
@@ -64,13 +65,15 @@ suspenseTest.each([
 );
 
 suspenseTest('labels forget the ids of controls that Suspense discards', async () => {
-  const scene = reactive({ pending: true });
+  const scene = reactive({ pending: false });
   const { root } = mount(FieldControlId, { scene });
-  const discard = await showPending(scene);
   const labels = root.querySelectorAll('label');
-  expect(labels[0]).toHaveAttribute('for', 'old');
+  // Each label comes before its control, so it names the id of the field until the mount.
+  const [fieldId, itemId] = [...labels].map((label) => label.htmlFor);
+  const discard = await showPending(scene);
+  expect(labels[0]).toHaveAttribute('for', fieldId);
   expect(labels[0]).not.toHaveAttribute('data-filled');
-  expect(labels[1]).toHaveAttribute('for', 'item');
+  expect(labels[1]).toHaveAttribute('for', itemId);
   await discard();
   expect(labels[0]).not.toHaveAttribute('for', 'old');
   expect(labels[0]).not.toHaveAttribute('data-filled');
@@ -78,10 +81,20 @@ suspenseTest('labels forget the ids of controls that Suspense discards', async (
   expect(labels[1]).not.toHaveAttribute('for', 'item');
 
   const discardAgain = await showPending(scene);
-  expect(labels[0]).toHaveAttribute('for', 'old');
-  expect(labels[1]).toHaveAttribute('for', 'item');
+  expect(labels[0]).toHaveAttribute('for', fieldId);
+  expect(labels[1]).toHaveAttribute('for', itemId);
   await discardAgain();
 });
+
+suspenseTest(
+  'a label does not name a control that Suspense discarded with the label after it',
+  async () => {
+    const { discard, root } = await mountPending(FieldPendingControl);
+    await discard();
+    expect(root.querySelector('label')).toHaveAttribute('for');
+    expect(root.querySelector('label')).not.toHaveAttribute('for', 'old');
+  },
+);
 
 suspenseTest('the first visible input starts clean after a discard', async () => {
   const { discard, root } = await mountPending(FieldInitialValue);

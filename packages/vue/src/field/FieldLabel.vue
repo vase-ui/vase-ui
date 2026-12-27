@@ -24,10 +24,6 @@ const ids = useElementId(element, () => props.id);
 const native = computed(() => !element.value || element.value.localName === 'label');
 
 const unregister = field.addLabel({
-  get connectedControlId() {
-    const control = element.value?.control;
-    return control?.isConnected ? control.id : undefined;
-  },
   get id() {
     return ids.id;
   },

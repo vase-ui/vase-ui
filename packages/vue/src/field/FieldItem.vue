@@ -12,7 +12,7 @@ import {
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useInDisabledFieldset } from '../fieldset/part';
-import { fieldKey, fieldStateAttributes, usePendingControlId, type FieldControl } from './control';
+import { fieldKey, fieldStateAttributes, useGivenControlId, type FieldControl } from './control';
 import { fieldPartsKey, injectFieldRoot, joinIds, type FieldLabel } from './root';
 import type { FieldItemProps, FieldItemState } from './types';
 
@@ -36,7 +36,7 @@ const describers = shallowReactive<{ readonly id: string | undefined; readonly s
   [],
 );
 const labels = shallowReactive<FieldLabel[]>([]);
-const { givenControlId, setGivenId } = usePendingControlId(labels, controlId);
+const { givenControlId, setGivenId } = useGivenControlId();
 
 const isDisabled = computed(() => props.disabled || !!field?.disabled || inDisabledFieldset.value);
 const state = computed<FieldItemState>(() => ({ ...parts.state, disabled: isDisabled.value }));

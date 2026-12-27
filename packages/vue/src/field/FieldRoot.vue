@@ -22,7 +22,7 @@ import { formKey, type FormField } from '../form/field';
 import {
   fieldKey,
   fieldStateAttributes,
-  usePendingControlId,
+  useGivenControlId,
   type FieldControl,
   type NativeControl,
 } from './control';
@@ -93,7 +93,7 @@ const describers = shallowReactive<{ readonly id: string | undefined; readonly s
   [],
 );
 const labels = shallowReactive<FieldLabel[]>([]);
-const { givenControlId, setGivenId } = usePendingControlId(labels, controlId);
+const { givenControlId, setGivenId } = useGivenControlId();
 
 const value = shallowRef<unknown>();
 const filled = ref(false);

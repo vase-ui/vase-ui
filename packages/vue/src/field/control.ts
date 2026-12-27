@@ -1,8 +1,6 @@
 import {
   computed,
   inject,
-  nextTick,
-  onMounted,
   onScopeDispose,
   shallowRef,
   useId,
@@ -17,7 +15,6 @@ import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useIsHydrated } from '../common/hydration';
 import { givenId } from '../common/id';
 import { useInDisabledFieldset } from '../fieldset/part';
-import type { FieldLabel } from './root';
 
 export interface FieldState {
   /** The focus left the control one time or more. */
@@ -87,8 +84,8 @@ export interface FieldForControl {
   readonly controlId: string | undefined;
   /** A `Field.Label` that names the control by `for` has registered. */
   readonly hasLabel: boolean;
-  /** The id for labels while the control waits for mount. */
-  setGivenId(id: () => string | undefined, afterLabel: boolean): void;
+  /** The own id of a control that no label comes before, for the labels until its mount. */
+  setGivenId(id: () => string | undefined): void;
   /** The element of the control got a new `id`. A label reads the `id` again. */
   onIdChange(): void;
   /** The id of the label, for a group that a `<label for>` cannot name. */
@@ -182,29 +179,13 @@ export function joinDescribedBy(
   return { ...attrs, 'aria-describedby': [...ids].join(' ') || undefined };
 }
 
-/** A label can mount while Suspense still holds the control. */
-export function usePendingControlId(labels: readonly FieldLabel[], controlId: string) {
+/** The own id of a control that comes before the labels of its field, until the control mounts. */
+export function useGivenControlId() {
   const givenControlId = shallowRef<() => string | undefined>();
-  const usesServerId = shallowRef(false);
-  let mounted = false;
-  function hasServerControl() {
-    return labels.some((label) => label.connectedControlId === controlId);
-  }
-  onMounted(() => {
-    mounted = true;
-    const pending = givenControlId.value;
-    if (!pending || !usesServerId.value || hasServerControl()) return;
-    // The app can attach the container just after hydration.
-    void nextTick(() => {
-      if (givenControlId.value === pending) usesServerId.value = hasServerControl();
-    });
-  });
-  function setGivenId(id: () => string | undefined, afterLabel: boolean) {
-    usesServerId.value = afterLabel && (!mounted || hasServerControl());
-    const read = () => (usesServerId.value ? controlId : id());
-    givenControlId.value = read;
+  function setGivenId(id: () => string | undefined) {
+    givenControlId.value = id;
     onScopeDispose(() => {
-      if (givenControlId.value === read) givenControlId.value = undefined;
+      if (givenControlId.value === id) givenControlId.value = undefined;
     });
   }
   return { givenControlId, setGivenId };
@@ -222,7 +203,7 @@ export function useControlId(
 ): ComputedRef<string> {
   if (!field) return computed(() => givenId(id()) ?? fallback());
   const afterLabel = field.hasLabel;
-  field.setGivenId(() => givenId(id()), afterLabel);
+  if (!afterLabel) field.setGivenId(() => givenId(id()));
   const takesOwnId = afterLabel ? useIsHydrated() : { value: true };
   const elementId = computed(
     () => (takesOwnId.value ? givenId(id()) : undefined) ?? field.controlId ?? fallback(),
