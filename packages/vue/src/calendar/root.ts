@@ -552,20 +552,21 @@ export function useCalendar(
   const isOwned = (date: Temporal.PlainDate) => pages.value.some((page) => ownsDay(page, date));
 
   const targets: CalendarTarget[] = [];
-  // The day that takes the focus when its button mounts.
-  let waitingFocus: Temporal.PlainDate | null = null;
+  // The day that takes the focus when its button mounts, with the options of the focus.
+  let waitingFocus: { date: Temporal.PlainDate; options: FocusOptions | undefined } | null = null;
   const elementOf = (date: Temporal.PlainDate) =>
     targets.find((target) => isSameDay(target.date, date) && target.element.isConnected)?.element;
   const targetOf = (element: EventTarget | null) =>
     targets.find((target) => target.element === element);
 
-  // The button of a day that the page shows now mounts in the next flush.
-  function focusDay(date: Temporal.PlainDate) {
+  // The button of a day that the page shows now mounts in the next flush. A move with details comes
+  // from a key, which shows the ring (`focusFirst` of `common/keys.ts`).
+  function focusDay(date: Temporal.PlainDate, options?: FocusOptions) {
     waitingFocus = null;
     void nextTick(() => {
       const element = elementOf(date);
-      if (element) element.focus();
-      else waitingFocus = date;
+      if (element) element.focus(options);
+      else waitingFocus = { date, options };
     });
   }
 
@@ -576,8 +577,9 @@ export function useCalendar(
     createDetails: () => CalendarRootChangeEventDetails | null,
   ) {
     if (!isShown(date) && !showDate(date, createDetails)) return false;
-    if (!setFocusedDate(date, createDetails())) return false;
-    focusDay(date);
+    const details = createDetails();
+    if (!setFocusedDate(date, details)) return false;
+    focusDay(date, details ? { focusVisible: true } : undefined);
     return true;
   }
 
@@ -610,8 +612,9 @@ export function useCalendar(
     ) {
       return false;
     }
-    if (!setFocusedDate(target, createDetails())) return false;
-    focusDay(cellDate(cell));
+    const details = createDetails();
+    if (!setFocusedDate(target, details)) return false;
+    focusDay(cellDate(cell), details ? { focusVisible: true } : undefined);
     return true;
   }
 
@@ -649,7 +652,9 @@ export function useCalendar(
       void nextTick(() => {
         const active = doc.activeElement;
         const stop = tabStop.value;
-        if (stop && (active === null || active === doc.body || targetOf(active))) focusDay(stop);
+        if (stop && (active === null || active === doc.body || targetOf(active))) {
+          focusDay(stop, waitingFocus?.options);
+        }
       });
     },
   );
@@ -939,9 +944,10 @@ export function useCalendar(
     toggleView,
     addTarget(target) {
       targets.push(target);
-      if (waitingFocus && isSameDay(waitingFocus, target.date)) {
+      if (waitingFocus && isSameDay(waitingFocus.date, target.date)) {
+        const { options } = waitingFocus;
         waitingFocus = null;
-        target.element.focus();
+        target.element.focus(options);
       }
       return () => {
         targets.splice(targets.indexOf(target), 1);

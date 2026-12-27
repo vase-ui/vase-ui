@@ -32,7 +32,8 @@ const chipsContext: ChipsContext = {
   },
   focusChip(index) {
     const chip = ordered().at(index);
-    chip?.focus();
+    // Only a key calls this (`focusFirst` of `common/keys.ts`).
+    chip?.focus({ focusVisible: true });
     return !!chip;
   },
   addChip: (chip) => register(chips, chip),

@@ -34,7 +34,9 @@ export function keyTargets(
 /**
  * Focuses the first element that the browser does not refuse, and returns it. The browser refuses
  * an element that is disabled, inert or hidden, and the focus then does not move. A listener of the
- * developer can move the focus on at once, and the focus then stays there.
+ * developer can move the focus on at once, and the focus then stays there. Only a key calls this,
+ * so the element shows a focus ring: older versions of WebKit give none at a key after a press
+ * (https://bugs.webkit.org/show_bug.cgi?id=315486).
  */
 export function focusFirst(elements: readonly HTMLElement[], options?: FocusOptions) {
   return elements.find((element) => {
@@ -44,7 +46,7 @@ export function focusFirst(elements: readonly HTMLElement[], options?: FocusOpti
       moved = true;
     };
     root.addEventListener('focusout', onMove, true);
-    element.focus(options);
+    element.focus({ ...options, focusVisible: true });
     root.removeEventListener('focusout', onMove, true);
     return moved || root.activeElement === element;
   });

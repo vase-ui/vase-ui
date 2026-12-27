@@ -1,0 +1,232 @@
+// The focus that a key moves in a group of items, after a press. An older WebKit gives such a focus
+// no ring without `focusVisible: true`, and the browsers of the tests do, so each case reads the
+// option.
+import { expect, onTestFinished, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { nextTick } from 'vue';
+import type { Component } from 'vue';
+import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
+import CalendarParts from './fixtures/CalendarParts.vue';
+import ComboboxChipScene from './fixtures/ComboboxChipScene.vue';
+import NavigationMenuParts from './fixtures/NavigationMenuParts.vue';
+import RadioChoices from './fixtures/RadioChoices.vue';
+import ResizableLayout from './fixtures/ResizableLayout.vue';
+import TabsParts from './fixtures/TabsParts.vue';
+import TimePickerParts from './fixtures/TimePickerParts.vue';
+import ToastParts from './fixtures/ToastParts.vue';
+import ToggleGroupParts from './fixtures/ToggleGroupParts.vue';
+import ToolbarParts from './fixtures/ToolbarParts.vue';
+import { mount, settle } from './render';
+import { panelsAndHandles } from './resizable';
+import { waitFor } from './waitFor';
+
+interface Family {
+  name: string;
+  fixture: Component;
+  props?: Record<string, unknown>;
+  /** The selector of the element that gets the press, and then the key. */
+  from: string;
+  key: string;
+  /** The selector of the element that the key gives the focus to. */
+  to: string;
+}
+
+const items = [{ key: 'a' }, { key: 'b' }];
+const calendar = { today: Temporal.PlainDate.from('2026-11-18'), locale: 'en-US' };
+const dayButton = (date: string) => `[data-date="${date}"] button`;
+const chips = { root: { defaultValue: ['apple', 'banana'] }, layout: 'before' };
+const panes = {
+  spec: {
+    parts: panelsAndHandles('p', 'q').map((each) => ({
+      ...each,
+      controls: { p: ['a'], q: ['b'] }[each.key] ?? [],
+    })),
+  },
+};
+
+const families: Family[] = [
+  {
+    name: 'Tabs',
+    fixture: TabsParts,
+    props: { tabs: items },
+    from: '[role=tab][data-key=a]',
+    key: 'ArrowRight',
+    to: '[role=tab][data-key=b]',
+  },
+  {
+    name: 'RadioGroup',
+    fixture: RadioChoices,
+    props: { items },
+    from: '#a',
+    key: 'ArrowDown',
+    to: '#b',
+  },
+  {
+    name: 'Toolbar',
+    fixture: ToolbarParts,
+    props: { items },
+    from: '#a',
+    key: 'ArrowRight',
+    to: '#b',
+  },
+  {
+    name: 'ToggleGroup',
+    fixture: ToggleGroupParts,
+    props: { items },
+    from: '#a',
+    key: 'ArrowRight',
+    to: '#b',
+  },
+  {
+    name: 'NavigationMenu',
+    fixture: NavigationMenuParts,
+    from: '[data-testid=trigger-one]',
+    key: 'ArrowRight',
+    to: '[data-testid=trigger-two]',
+  },
+  {
+    name: 'TimePicker.Column',
+    fixture: TimePickerParts,
+    props: {
+      root: { locale: 'en-US', defaultOpen: true, closeOnSelect: false },
+      parts: ['hour'],
+    },
+    from: '[data-testid=hour] [role=option]:nth-child(2)',
+    key: 'ArrowDown',
+    to: '[data-testid=hour] [role=option]:nth-child(3)',
+  },
+  {
+    name: 'Calendar, a day',
+    fixture: CalendarParts,
+    props: { root: calendar },
+    from: dayButton('2026-11-18'),
+    key: 'ArrowRight',
+    to: dayButton('2026-11-19'),
+  },
+  {
+    name: 'Calendar, a day of a grid that mounts after a leave',
+    fixture: CalendarParts,
+    props: { root: calendar, transition: 'calendar-slide', transitionMode: 'out-in' },
+    from: dayButton('2026-11-18'),
+    key: 'PageDown',
+    to: dayButton('2026-12-18'),
+  },
+  {
+    name: 'Calendar, a month',
+    fixture: CalendarParts,
+    props: {
+      root: { ...calendar, defaultValue: Temporal.PlainYearMonth.from('2026-10') },
+      views: true,
+    },
+    from: '[data-month="2026-10"]',
+    key: 'ArrowRight',
+    to: '[data-month="2026-11"]',
+  },
+  {
+    name: 'Combobox.Chip, an arrow key',
+    fixture: ComboboxChipScene,
+    props: chips,
+    from: '[data-testid=chip-apple]',
+    key: 'ArrowRight',
+    to: '[data-testid=chip-banana]',
+  },
+  {
+    name: 'Combobox.Chip, Delete',
+    fixture: ComboboxChipScene,
+    props: chips,
+    from: '[data-testid=chip-apple]',
+    key: 'Delete',
+    to: '[data-testid=chip-banana]',
+  },
+  {
+    name: 'Resizable, F6',
+    fixture: ResizableLayout,
+    props: panes,
+    from: '#a',
+    key: 'F6',
+    to: '#b',
+  },
+  {
+    name: 'Resizable, F6 from the last panel',
+    fixture: ResizableLayout,
+    props: panes,
+    from: '#b',
+    key: 'F6',
+    to: '#a',
+  },
+  {
+    name: 'Toast, F6',
+    fixture: ToastParts,
+    from: '#toast-before',
+    key: 'F6',
+    to: '[data-testid=viewport]',
+  },
+  {
+    name: 'Toast, Escape',
+    fixture: ToastParts,
+    from: '[data-id=b]',
+    key: 'Escape',
+    to: '[data-id=a]',
+  },
+];
+
+/** Records the element and the `focusVisible` of each call of `focus()`. */
+function recordFocus() {
+  const calls: { element: HTMLElement; ring: boolean | undefined }[] = [];
+  const focus = HTMLElement.prototype.focus;
+  const spy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+    this: HTMLElement,
+    options?: FocusOptions,
+  ) {
+    calls.push({ element: this, ring: options?.focusVisible });
+    focus.call(this, options);
+  });
+  onTestFinished(() => spy.mockRestore());
+  return calls;
+}
+
+test.each(families)(
+  '$name: a press gives no ring, and then a key gives it to the item that it reaches',
+  async ({ fixture, props, from, key, to }) => {
+    const { exposed } = mount(fixture, props);
+    await nextTick();
+    if (fixture === ToastParts) {
+      const manager = exposed.manager as UseToastManagerReturnValue;
+      for (const id of ['a', 'b']) manager.add({ id, title: id, timeout: 0 });
+    }
+    await waitFor(() => expect(document.querySelector(from)).not.toBe(null));
+    await settle();
+    const calls = recordFocus();
+    const start = document.querySelector<HTMLElement>(from)!;
+    await userEvent.click(start);
+    await settle();
+    expect(calls.filter((call) => call.ring)).toEqual([]);
+    // WebKit on macOS gives a pressed button no focus, and a press on a chip focuses the input.
+    if (document.activeElement !== start) start.focus();
+    calls.length = 0;
+    await userEvent.keyboard(`{${key}}`);
+    const target = () => document.querySelector<HTMLElement>(to);
+    await waitFor(() => expect(document.activeElement).toBe(target()));
+    expect(calls.find((call) => call.element === target())?.ring).toBe(true);
+    expect(target()!.matches(':focus-visible')).toBe(true);
+  },
+);
+
+test('Calendar: a press on the button of the next page gives the day that takes the focus no ring', async () => {
+  mount(CalendarParts, { root: calendar });
+  await nextTick();
+  await userEvent.click(document.querySelector(dayButton('2026-11-18'))!);
+  await userEvent.keyboard('{ArrowRight}');
+  const day = document.querySelector<HTMLElement>(dayButton('2026-11-19'))!;
+  await waitFor(() => expect(document.activeElement).toBe(day));
+  const calls = recordFocus();
+  const next = [...document.querySelectorAll('button')].find((each) =>
+    /next/i.test(each.getAttribute('aria-label') ?? ''),
+  )!;
+  // A press that leaves the focus on the day, as WebKit on macOS does.
+  next.addEventListener('mousedown', (event) => event.preventDefault());
+  await userEvent.click(next);
+  await waitFor(() => expect(calls).not.toEqual([]));
+  await settle();
+  expect(calls.filter((call) => call.ring)).toEqual([]);
+});

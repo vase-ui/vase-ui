@@ -260,8 +260,9 @@ watch(
       // A focus listener of the developer can close the toasts.
       const active = activeElement(doc);
       origin.value = active && { element: active, event };
-      // The viewport then matches `:focus-visible` (test/measurements/toast.test.ts).
-      viewport.focus({ preventScroll: true });
+      // The toasts expand when the viewport matches `:focus-visible` (`focusFirst` of
+      // `common/keys.ts`).
+      viewport.focus({ preventScroll: true, focusVisible: true });
       event.preventDefault();
     };
     // A touch device sends `mouseleave` only at the next tap on another element
