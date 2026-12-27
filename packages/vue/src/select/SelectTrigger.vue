@@ -123,14 +123,13 @@ function elementProps() {
       'data-placeholder': state.value.placeholder ? '' : undefined,
       onClick: trigger.onClick,
       onPointerdown,
-      onMousedown: trigger.onMousedown,
       onFocus,
       onBlur,
     },
     joinDescribedBy(attrs, field),
   );
   // A key listener of the developer that prevents the default stops the keys of the select.
-  return mergeProps(merged, { onKeydown });
+  return mergeProps(merged, { onMousedown: trigger.onMousedown, onKeydown });
 }
 
 defineExpose({ element });

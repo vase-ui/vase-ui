@@ -317,7 +317,7 @@ describe('the swipe that closes', () => {
     await waitFor(() => expect(popup.isConnected).toBe(false));
   });
 
-  test('VUE-139: gives the backdrop the strength of the popup at the release', async () => {
+  test('gives the backdrop the strength of the popup at the release', async () => {
     await mountDrawer({ transition: true, backdrop: {} });
     const popup = get('popup');
     const backdrop = get('backdrop');

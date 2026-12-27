@@ -785,9 +785,11 @@ describe('in the DOM', () => {
     await userEvent.keyboard('{Escape}');
     await nextTick();
     expect(element).toHaveAttribute('data-instant', 'dismiss');
+    expect(positioner()).toHaveAttribute('data-instant', 'dismiss');
     unmount();
     mount(PopoverInTransition, { root: { defaultOpen: true } });
     const second = await opened();
+    expect(positioner()).not.toHaveAttribute('data-instant');
     await placed();
     second.querySelector('button')!.focus();
     await userEvent.keyboard('{Tab}');
@@ -975,6 +977,23 @@ describe('the dismissal', () => {
     await opened();
     await placed();
     await userEvent.click(other);
+    await closed();
+  });
+
+  test.each([
+    { name: 'Escape', close: () => userEvent.keyboard('{Escape}') },
+    { name: 'a press outside', close: () => userEvent.click(byId('outside')) },
+    { name: 'a pointer that leaves', close: () => userEvent.hover(byId('outside')) },
+  ])('$name closes a popover with a closed kept popover in it', async ({ name, close }) => {
+    const { trigger } = await mountPopover({
+      triggers: [{ key: 't', attrs: { openOnHover: name === 'a pointer that leaves', delay: 0 } }],
+      nested: { portal: { keepMounted: true } },
+    });
+    if (name === 'a pointer that leaves') await userEvent.hover(trigger());
+    else await userEvent.click(trigger());
+    await opened();
+    expect(byTestId('nested-popup')).toHaveAttribute('hidden');
+    await close();
     await closed();
   });
 
@@ -1335,7 +1354,7 @@ describe('the dismissal', () => {
     }
   });
 
-  test('a press in a frame closes the popup with `focus-out`; a focused element that leaves the popup closes nothing', async () => {
+  test('a press in a frame closes the popup with `focus-out`; a focused element that leaves the popup closes nothing, and the popup gets the focus', async () => {
     const frame = appendOutside('iframe', 'width: 100px; height: 50px');
     try {
       const log: string[] = [];
@@ -1344,7 +1363,7 @@ describe('the dismissal', () => {
       const extra = element.appendChild(document.createElement('button'));
       extra.focus();
       extra.remove();
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await waitFor(() => expect(element).toHaveFocus());
       expect(popup()).toBe(element);
       element.querySelector('button')!.focus();
       await userEvent.click(frame);
@@ -2058,6 +2077,45 @@ describe('the focus', () => {
     await closed();
     expect(document.activeElement).toBe(byId('after'));
     expect(log).toContain('openChange false focus-out');
+  });
+
+  test.each([
+    { key: 'Tab', keys: '{Tab}{Tab}', focused: 'after' },
+    { key: 'Shift+Tab', keys: '{Shift>}{Tab}{/Shift}', focused: 't' },
+  ])('$key goes from a popup in a frame to the element `$focused` of the frame', async (row) => {
+    const frame = appendOutside('iframe', 'width: 400px; height: 300px');
+    const doc = frame.contentDocument!;
+    const { unmount } = mount(
+      PopoverParts,
+      { triggers: [{ key: 't', attrs: { id: 't' } }], portal: { to: doc.body } },
+      doc.body,
+    );
+    await nextTick();
+    doc.getElementById('t')!.focus();
+    await userEvent.keyboard('{Enter}');
+    const focused = (name: string) => doc.activeElement?.getAttribute(name);
+    await waitFor(() => expect(focused('data-testid')).toBe('first'));
+    await userEvent.keyboard(row.keys);
+    await waitFor(() => expect(focused('id')).toBe(row.focused));
+    unmount();
+    await waitSingleFrame();
+  });
+
+  test('stays in the popup when the parent moves the popover to another trigger', async () => {
+    const root = reactive<Props>({ open: true, triggerId: 'a' });
+    const { trigger } = await mountPopover({
+      root,
+      triggers: [
+        { key: 'a', attrs: { id: 'a' } },
+        { key: 'b', attrs: { id: 'b' } },
+      ],
+    });
+    await waitFor(() => expect(byTestId('first')).toHaveFocus());
+    byTestId('second').focus();
+    root.triggerId = 'b';
+    await waitFor(() => expect(trigger('b')).toHaveAttribute('aria-expanded', 'true'));
+    await waitSingleFrame();
+    expect(byTestId('second')).toHaveFocus();
   });
 
   test('Tab passes an open root that has no popup', async () => {
@@ -2975,6 +3033,27 @@ describe('the hover', () => {
     expect(await pressed).toBe(null);
     await waitFor(() => expect(document.querySelector(BLOCK)).not.toBe(null));
     await waitFor(() => expect(isScrollLocked()).toBe(true));
+  });
+
+  test('a press on a trigger ends its pending hover open: the popup does not go back to that trigger after another trigger took it', async () => {
+    const log: string[] = [];
+    const hover = { openOnHover: true, delay: 200, closeDelay: 0 };
+    const { trigger } = await mountPopover({
+      root: rootEvents(log),
+      triggers: [
+        { key: 'a', attrs: { id: 'a', ...hover } },
+        { key: 'b', attrs: { id: 'b', ...hover } },
+      ],
+    });
+    await userEvent.hover(trigger('a'));
+    await userEvent.click(trigger('a'));
+    await opened();
+    await userEvent.hover(trigger('b'));
+    await waitFor(() => expect(trigger('b')).toHaveAttribute('aria-expanded', 'true'));
+    log.length = 0;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(log).toEqual([]);
+    expect(trigger('b')).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('a hover opens the popover again after a press kept a hover open and a press on Close closed it', async () => {
@@ -4178,6 +4257,27 @@ describe('more behaviors of the parts', () => {
     expect(document.activeElement).toBe(byId('before'));
   });
 
+  test.each(['in the update of the open', 'while the popover is open'])(
+    'after a press whose `mousedown` a listener prevents, the focus goes back to the element that kept it when the trigger leaves the DOM %s',
+    async (time) => {
+      const onMousedown = (event: Event) => event.preventDefault();
+      const triggers = reactive([{ key: 't', attrs: { onMousedown } }]);
+      const leaves = () => triggers.splice(0, 1);
+      const onOpenChange = time === 'in the update of the open' ? leaves : undefined;
+      const positioner = { anchor: () => byId('before') };
+      const { trigger } = await mountPopover({ root: { onOpenChange }, triggers, positioner });
+      byId('before').focus();
+      await userEvent.click(trigger());
+      await opened();
+      await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
+      leaves();
+      await nextTick();
+      await userEvent.keyboard('{Escape}');
+      await closed();
+      expect(document.activeElement).toBe(byId('before'));
+    },
+  );
+
   test('`finalFocus` of `false` moves no focus at the close; `initialFocus` of `false` moves no focus at the open', async () => {
     const { trigger } = await mountPopover({ popup: { initialFocus: false, finalFocus: false } });
     await userEvent.click(trigger());
@@ -4690,7 +4790,38 @@ describe('in a toolbar', () => {
   });
 });
 
-describe('with a menu or a combobox in the popup', () => {
+describe('with a popup in the popup', () => {
+  test.each(['menu', 'select', 'preview-card', 'tooltip'])(
+    'VUE-245: a popover that a hover opened stays open while the pointer is in the popup of a %s in it',
+    async (nested) => {
+      mount(PopoverWithNestedPopup, { nested, hover: true });
+      await nextTick();
+      await userEvent.hover(byTestId('popover-trigger'));
+      await waitFor(() => expect(byTestId(`${nested}-trigger`)).not.toBe(null));
+      const trigger = byTestId(`${nested}-trigger`);
+      await userEvent.hover(trigger);
+      if (nested === 'menu' || nested === 'select') await userEvent.click(trigger);
+      await waitFor(() => expect(byTestId(`${nested}-popup`)).not.toBe(null));
+      await userEvent.hover(byTestId(`${nested}-popup`));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(byTestId(`${nested}-popup`)).not.toBe(null);
+      expect(byTestId('popover-popup')).not.toBe(null);
+    },
+  );
+
+  test('VUE-246: Escape in a popover closes a preview card that a hover opened in it, and the next Escape closes the popover', async () => {
+    mount(PopoverWithNestedPopup, { nested: 'preview-card' });
+    await waitFor(() => expect(byTestId('before')).toHaveFocus());
+    await userEvent.hover(byTestId('preview-card-trigger'));
+    await waitFor(() => expect(byTestId('preview-card-popup')).not.toBe(null));
+    expect(byTestId('before')).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(byTestId('preview-card-popup')).toBe(null));
+    expect(byTestId('popover-popup')).not.toBe(null);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(byTestId('popover-popup')).toBe(null));
+  });
+
   test('a menu in a popover in an open `<dialog>` that holds both portals opens by Enter and by a press, and the popover stays open; a press on an item that keeps the menu open keeps the popover open', async () => {
     const dialog = document.body.appendChild(document.createElement('dialog'));
     dialog.setAttribute('open', '');

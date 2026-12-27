@@ -362,6 +362,19 @@ describe('the first highlight', () => {
     expect(focuses).toEqual([]);
   });
 
+  test('an open by the parent after a key whose open it did not apply highlights no item', async () => {
+    const root = reactive<Props>({ open: false });
+    const { trigger } = await mountTree({ root, entries: entries('Rename', 'Delete') });
+    trigger.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await nextTick();
+    expect(popup()).toBe(null);
+    root.open = true;
+    await opened();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(input()).not.toHaveAttribute('aria-activedescendant');
+  });
+
   test('a controlled open after a key open highlights no item', async () => {
     const root = reactive<Props>({ open: undefined });
     const { trigger } = await mountTree({ root, entries: entries('Rename', 'Delete') });

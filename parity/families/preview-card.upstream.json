@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/preview-card/**",
     "docs/src/app/(docs)/react/components/preview-card/**"
@@ -101,6 +101,12 @@
             "<PreviewCard.Portal />"
           ],
           "suite": "describeConformance"
+        },
+        {
+          "describe": [
+            "<PreviewCard.Portal />"
+          ],
+          "suite": "portalConformanceTests"
         }
       ]
     },
@@ -414,6 +420,12 @@
         },
         {
           "describe": [
+            "<PreviewCard.Root />"
+          ],
+          "suite": "popupDismissConformanceTests"
+        },
+        {
+          "describe": [
             "<PreviewCard.Root />",
             "data-instant"
           ],
@@ -595,6 +607,27 @@
             "close requests"
           ],
           "title": "reports the active trigger for an Escape close"
+        },
+        {
+          "describe": [
+            "<PreviewCard.Root />",
+            "popup tree membership"
+          ],
+          "title": "closes a nested preview card and its parent when the pointer leaves both"
+        },
+        {
+          "describe": [
+            "<PreviewCard.Root />",
+            "popup tree membership"
+          ],
+          "title": "closes on leave after a nested preview card closes once its portal unmounted while open"
+        },
+        {
+          "describe": [
+            "<PreviewCard.Root />",
+            "popup tree membership"
+          ],
+          "title": "closes on leave while a kept-mounted preview card nested in it is closed"
         }
       ]
     },

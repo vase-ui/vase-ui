@@ -196,7 +196,6 @@ function elementProps() {
     'aria-controls': controlled || undefined,
     'data-pressed': open && menu?.root.reason === 'trigger-press' ? '' : undefined,
     onPointerdown,
-    onMousedown: trigger.onMousedown,
     onClick,
     onKeydown,
   };
@@ -209,9 +208,12 @@ function elementProps() {
       onFocus: onBarFocus,
     });
   }
-  return trigger.button.mergeAttributes(
-    mergeProps(props.openOnHover ? hover.listeners : {}, own, { onFocus }),
-    attrs,
+  return mergeProps(
+    trigger.button.mergeAttributes(
+      mergeProps(props.openOnHover ? hover.listeners : {}, own, { onFocus }),
+      attrs,
+    ),
+    { onMousedown: trigger.onMousedown },
   );
 }
 

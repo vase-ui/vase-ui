@@ -158,6 +158,25 @@ describe('a menu with no trigger', () => {
     },
   );
 
+  test('a submenu that mounted open closes with `sibling-open` when a second submenu opens', async () => {
+    const log: string[] = [];
+    await mountTriggerless([
+      {
+        key: 'More',
+        kind: 'submenu',
+        root: { defaultOpen: true, onOpenChange: changes(log) },
+        items: [{ key: 'Nested' }],
+      },
+      { key: 'Other', kind: 'submenu', items: [{ key: 'Second' }] },
+    ]);
+    await opened('More');
+    item('Other').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await opened('Other');
+    await closed('More');
+    expect(log).toEqual(['false sibling-open']);
+  });
+
   test('a submenu that is open at the mount opens with the menu, and the menu reports no change', async () => {
     const log: string[] = [];
     await mountTriggerless(

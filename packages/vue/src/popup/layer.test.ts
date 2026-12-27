@@ -519,16 +519,19 @@ test('a touch that started before the popover opened again closes nothing at its
   await waitFor(() => expect(popup('popup')).toBe(null));
 });
 
-test('a touch that the browser cancels is no press: a click after it closes nothing', async () => {
-  const popup = await mountPopovers('popup');
-  const outside = document.getElementById('outside')!;
-  const touch = touchAt(outside);
-  await firePointer.down(outside, { ...touch, timeStamp: 1000 });
-  await firePointer.cancel(outside, { ...touch, timeStamp: 1050 });
-  outside.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-  await nextTick();
-  expect(popup('popup')).not.toBe(null);
-});
+test.each(['touch', 'pen', 'mouse'])(
+  'a press of a %s that the browser cancels closes nothing, also with a click after it',
+  async (pointerType) => {
+    const popup = await mountPopovers('popup');
+    const outside = document.getElementById('outside')!;
+    const press = { ...touchAt(outside), pointerType };
+    await firePointer.down(outside, { ...press, timeStamp: 1000 });
+    await firePointer.cancel(outside, { ...press, timeStamp: 1050 });
+    outside.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await wait(20);
+    expect(popup('popup')).not.toBe(null);
+  },
+);
 
 test('a tap in a popover that opened later closes no popover that opened before it; a tap in the earlier one closes the later one', async () => {
   const popup = await mountPopovers('earlier', 'later');

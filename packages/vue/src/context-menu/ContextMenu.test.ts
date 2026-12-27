@@ -178,6 +178,16 @@ describe('the open', () => {
     expect(byTestId('inner-popup')).toBe(null);
     expect(outer).toEqual(['true trigger-press contextmenu']);
   });
+
+  test('a menu in a trigger opens with ArrowDown, and the context menu stays closed', async () => {
+    const outer: string[] = [];
+    await mountContextMenu({ root: rootEvents(outer), menu: {} });
+    byTestId('menu-trigger')!.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(active()).toBe(item('menu-a')));
+    expect(popup()).toBe(null);
+    expect(outer).toEqual([]);
+  });
 });
 
 describe('press, drag, release', () => {

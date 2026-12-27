@@ -3,7 +3,7 @@
     "packages/react/src/drawer/**",
     "docs/src/app/(docs)/react/components/drawer/**"
   ],
-  "matchedCommit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "matchedCommit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "exceptions": [
     {
       "upstream": "packages/react/src/drawer/content/DrawerContent.test.tsx",
@@ -45,7 +45,7 @@
       "upstream": "packages/react/src/drawer/root/DrawerSnapPoints.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/drawer/snap.test.ts",
-      "reason": "`snap.test.ts` tests the heights of the snap points: the units, the values with no height, the clamp, the last of two equal heights, an empty list and a popup with no height. `Drawer.test.ts` tests the offset of a point on the popup. A drawer has a viewport, so the case for a drawer with no viewport has no counterpart, and `KeepAlive` needs no code."
+      "reason": "`snap.test.ts` tests the heights of the snap points: the units, the values with no height, the clamp, the last of two equal heights, three heights that are near each other, an empty list and a popup with no height. `Drawer.test.ts` tests the offset of a point on the popup. A drawer has a viewport, so the case for a drawer with no viewport has no counterpart, and `KeepAlive` needs no code."
     },
     {
       "upstream": "packages/react/src/drawer/root/useDrawerSnapPoints.test.ts",
@@ -57,7 +57,15 @@
       "upstream": "packages/react/src/drawer/swipe-area/DrawerSwipeArea.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/drawer/Drawer.swipe.test.ts",
-      "reason": "`Drawer.swipe.test.ts` tests the swipe area: the open at 1 px with the area as the trigger, the popup that follows the finger from its closed place, the release, a release outside the popup that closes nothing, a disabled area, an area that becomes disabled or inert in a swipe, an open that the parent refuses, a press outside after a swipe that opened the drawer, no text selection and the focus that stays, and a swipe while the popup of the last close leaves: the same popup cancels its leave and follows the finger. The Indent has the progress of the Backdrop. Pointer Events carry the swipe, so the cases about touch events and compatibility pointer events have no counterpart."
+      "reason": "`Drawer.swipe.test.ts` tests the swipe area: the open at 1 px of a mouse and at 6 px of a touch, with the area as the trigger, the popup that follows the finger from its closed place, the release, a release outside the popup that closes nothing, a disabled area, an area that becomes disabled or inert in a swipe, an open that the parent refuses, a press outside after a swipe that opened the drawer, no text selection and the focus that stays, a flick with one move, and a swipe while the popup of the last close leaves: the same popup cancels its leave and follows the finger. The Indent has the progress of the Backdrop. Pointer Events carry the swipe, so the cases about touch events and compatibility pointer events have no counterpart."
+    },
+    {
+      "upstream": "packages/react/src/drawer/swipe-area/DrawerSwipeArea.test.tsx",
+      "describe": ["<Drawer.SwipeArea />"],
+      "title": "$name on a flick in a scroll container with dir=\"$dir\"",
+      "kind": "replaced",
+      "test": "packages/vue/src/drawer/Drawer.swipe.test.ts",
+      "reason": "A swipe on the area opens the drawer at each place of a scroller around it (`VUE-241`). `Drawer.swipe.test.ts` tests the edge of a scroller from right to left, of a reversed one and of one with a fraction in the popup, where the scroller keeps the swipe."
     },
     {
       "upstream": "packages/react/src/drawer/viewport/DrawerViewport.test.tsx",
@@ -280,7 +288,24 @@
       "reason": "The return type names the class `DrawerHandle`, which the namespace exports as `Drawer.Handle`."
     }
   ],
-  "notApplicableCommits": [],
+  "notApplicableCommits": [
+    {
+      "sha": "3091332f8fc6d8945b7b0c54d3f1df8273a9f1b4",
+      "reason": "A Vue prop with the value `undefined` is an absent prop, so the part keeps its generated `id`."
+    },
+    {
+      "sha": "47af3741b7893ce16ec7035a7ed4f755d618d39c",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "9999b74fe865e6479c8bbaf480e65217a6c37227",
+      "reason": "It changes only the shared internals of Base UI, with no result that a user sees."
+    },
+    {
+      "sha": "c69610143ea1b9cbed968938439b0d0f4a215b95",
+      "reason": "A DOM event in a `<Teleport>` does not go to the drawer that renders the `<Teleport>`."
+    }
+  ],
   "relocations": [
     {
       "upstream": "packages/react/src/drawer/backdrop/DrawerBackdrop.tsx",

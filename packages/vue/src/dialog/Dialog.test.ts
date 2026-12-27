@@ -551,15 +551,19 @@ describe('modal', () => {
     await waitFor(() => expect(isScrollLocked()).toBe(true));
   });
 
-  test('a modal dialog leaves a live region of the page and its ancestors in use, and makes an element with `aria-live="off"` inert', async () => {
+  test('a modal dialog leaves a live region of the page and its ancestors in use, and makes an element with `aria-live="off"` inert, but not a live region in it', async () => {
     const region = append('div');
     region.innerHTML =
-      '<p id="text">Text</p><div><div id="live" aria-live="polite"></div></div><output id="off" aria-live="off"></output>';
+      '<p id="text">Text</p><div><div id="live" aria-live="polite"></div></div><output id="off" aria-live="off"></output><output id="upper" aria-live="OFF"></output>' +
+      '<div aria-live="off"><p id="in-off">Text</p><div id="live-in-off" aria-live="polite"></div></div>';
     await mountDialog({ root: { defaultOpen: true } });
     await opened();
     await waitFor(() => expect(inert(byId('text'))).toBe(true));
     expect(inert(byId('live'))).toBe(false);
     expect(inert(byId('off'))).toBe(true);
+    expect(inert(byId('upper'))).toBe(true);
+    expect(inert(byId('in-off'))).toBe(true);
+    expect(inert(byId('live-in-off'))).toBe(false);
   });
 
   test('a modal dialog makes an element of its viewport beside the popup inert', async () => {
@@ -1097,6 +1101,16 @@ describe('the focus', () => {
       }
     },
   );
+
+  test('a modal popup with no tab stop has the focus, and keeps it at Tab and Shift+Tab', async () => {
+    mount(DialogCases, { variant: 'text' });
+    const element = await opened();
+    await waitFor(() => expect(element).toHaveFocus());
+    for (const key of ['{Tab}', '{Shift>}{Tab}{/Shift}']) {
+      await userEvent.keyboard(key);
+      expect(element).toHaveFocus();
+    }
+  });
 
   async function openFrom(variant: 'menu' | 'popover') {
     const scene = sceneOf({ open: false, popover: false });

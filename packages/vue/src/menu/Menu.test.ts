@@ -14,6 +14,7 @@ import MenuGroupLabels from '../../test/fixtures/MenuGroupLabels.vue';
 import MenuTriggerHides from '../../test/fixtures/MenuTriggerHides.vue';
 import MenuWithDialog from '../../test/fixtures/MenuWithDialog.vue';
 import SubmenuWithDialog from '../../test/fixtures/SubmenuWithDialog.vue';
+import MenuHandleInOtherRoot from '../../test/fixtures/MenuHandleInOtherRoot.vue';
 import MenuHandleTrigger from '../../test/fixtures/MenuHandleTrigger.vue';
 import MenuPartAlone from '../../test/fixtures/MenuPartAlone.vue';
 import MenuViewportParts from '../../test/fixtures/MenuViewportParts.vue';
@@ -310,6 +311,18 @@ describe('the root', () => {
     expect(log).toEqual(['openChange false imperative-action', 'update false']);
   });
 
+  test('the template ref closes the open submenu with `imperative-action` too', async () => {
+    const log: string[] = [];
+    const { exposed } = await mountMenu({
+      root: { defaultOpen: true },
+      submenu: { root: rootEvents(log, { defaultOpen: true }) },
+    });
+    await opened(subPopup);
+    exposed.root.close();
+    await closed();
+    expect(log).toEqual(['openChange false imperative-action', 'update false']);
+  });
+
   test('a disabled root disables its trigger and opens nothing', async () => {
     const log: string[] = [];
     const { trigger } = await mountMenu({ root: rootEvents(log, { disabled: true }) });
@@ -569,6 +582,23 @@ describe('the trigger', () => {
     expect(popup()).toHaveAttribute('data-instant', 'click');
   });
 
+  test('a submenu that mounts open has the instant of its parent', async () => {
+    const root = reactive<Props>({ open: false });
+    root['onUpdate:open'] = (open: boolean) => (root.open = open);
+    const { trigger } = await mountMenu({ root, submenu: { root: { open: true } } });
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await opened(subPopup);
+    expect(popup()).toHaveAttribute('data-instant', 'click');
+    expect(subPopup()).toHaveAttribute('data-instant', 'click');
+    root.open = false;
+    await waitFor(() => expect(popup()).toBe(null));
+    root.open = true;
+    await opened(subPopup);
+    expect(popup()).not.toHaveAttribute('data-instant');
+    expect(subPopup()).not.toHaveAttribute('data-instant');
+  });
+
   test('a close by a key on an item gives the instant `click`, and a close by a mouse press on an item gives none', async () => {
     const { trigger } = await mountMenu({ portal: { keepMounted: true } });
     await userEvent.click(trigger);
@@ -607,6 +637,18 @@ describe('the trigger', () => {
     byTestId('trigger')!.focus();
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(popup()).toBe(null);
+  });
+
+  test('a trigger with a handle in another root reads `disabled` of the root of its handle', async () => {
+    const outer = reactive({ disabled: true });
+    mount(MenuHandleInOtherRoot, { outer });
+    await nextTick();
+    expect(byTestId('outer')).toBeDisabled();
+    expect(byTestId('detached')).toBeEnabled();
+    outer.disabled = false;
+    await nextTick();
+    expect(byTestId('outer')).toBeEnabled();
+    expect(byTestId('detached')).toBeDisabled();
   });
 
   test('a click with no press, as `click()` gives, opens the menu', async () => {
@@ -1095,6 +1137,23 @@ describe('the keys of the list', () => {
     await userEvent.hover(item('a'));
     await userEvent.pointer({ coords: { x: 2, y: window.innerHeight - 2 } });
     expect(item('c')).toHaveAttribute('data-highlighted');
+  });
+
+  test('a submenu trigger that a key open puts under a pointer that rests opens its submenu only after the pointer moves', async () => {
+    const { trigger } = await mountMenu({
+      items: [],
+      submenu: { trigger: { delay: 0, style: 'width: 200px; height: 60px' } },
+    });
+    trigger.focus();
+    const rect = trigger.getBoundingClientRect();
+    await userEvent.pointer({ coords: { x: rect.left + 10, y: rect.bottom + 20 } });
+    await userEvent.keyboard('{ArrowDown}');
+    await opened();
+    await waitFor(() => expect(item('sub').matches(':hover')).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(subPopup()).toBe(null);
+    await userEvent.pointer({ coords: { x: rect.left + 14, y: rect.bottom + 24 } });
+    await opened(subPopup);
   });
 
   test('a menu that opens under a pointer that rests highlights nothing', async () => {
@@ -2883,6 +2942,7 @@ describe('more of the trigger', () => {
     await userEvent.pointer({ coords: { x: 2, y: window.innerHeight - 2 } });
     expect(await beforeClose).not.toBe(null);
     await closed();
+    expect(active()).toBe(document.body);
     expect(log).toEqual([
       'openChange true trigger-hover',
       'update true',

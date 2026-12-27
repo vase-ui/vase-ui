@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstream": "docs/src/app/(docs)/react/components/drawer/demos",
   "files": {
     "hero/css-modules/index.module.css": "9eeb84dbfaca0f316dc71adbf3f1f471370ceab4bce4ba0c6002a33fce2e08e0",

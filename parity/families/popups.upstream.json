@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/utils/popups/*",
     "packages/react/src/utils/popups/floating-root/**",
@@ -8,8 +8,8 @@
     "packages/react/test/popupConformanceTests.tsx",
     "packages/react/test/detachedTriggersConformanceTests.tsx",
     "packages/react/test/dialogRootSharedTests.tsx",
-    "packages/react/test/popupFocusPropsTests.tsx",
-    "packages/react/test/popupListConformanceTests.tsx"
+    "packages/react/test/popupListConformanceTests.tsx",
+    "packages/react/test/dialogPopupKeyTests.tsx"
   ],
   "sources": [
     "packages/react/src/utils/popups/CommonPopupDataAttributes.ts",
@@ -39,17 +39,29 @@
     "packages/react/src/utils/popups/useTriggerFocusGuards.ts",
     "packages/react/src/utils/popups/value-popup/ValuePopupStore.ts",
     "packages/react/test/detachedTriggersConformanceTests.tsx",
+    "packages/react/test/dialogPopupKeyTests.tsx",
     "packages/react/test/dialogRootSharedTests.tsx",
     "packages/react/test/popupConformanceTests.tsx",
-    "packages/react/test/popupFocusPropsTests.tsx",
     "packages/react/test/popupListConformanceTests.tsx",
     "packages/react/test/popupStoreTestUtils.tsx"
   ],
   "typeTests": [
+    "packages/react/src/utils/popups/createEventEmitter.spec.ts",
     "packages/react/src/utils/popups/popupStoreUtils.spec.ts",
     "packages/react/src/utils/popups/store.spec.ts"
   ],
   "cases": [
+    {
+      "file": "packages/react/src/utils/popups/NullStore.test.ts",
+      "rows": [
+        {
+          "describe": [
+            "NullStore"
+          ],
+          "title": "freezes state and context and leaves them unchanged on mutators"
+        }
+      ]
+    },
     {
       "file": "packages/react/src/utils/popups/element.test.ts",
       "rows": [
@@ -70,6 +82,24 @@
             "isEventTargetWithin"
           ],
           "title": "returns true for a light-DOM child when the event lacks composedPath"
+        },
+        {
+          "describe": [
+            "isInteractiveElement"
+          ],
+          "title": "detects interactive elements and their descendants without a boundary"
+        },
+        {
+          "describe": [
+            "isInteractiveElement"
+          ],
+          "title": "ignores interactive ancestors outside the boundary"
+        },
+        {
+          "describe": [
+            "isInteractiveElement"
+          ],
+          "title": "ignores an interactive boundary itself"
         }
       ]
     },
@@ -122,6 +152,27 @@
             "useFloatingRootStore"
           ],
           "title": "follows the anchor when it changes after the first render"
+        },
+        {
+          "describe": [
+            "useFloatingRootStore",
+            "popup tree membership"
+          ],
+          "title": "reads its tree, node id and parent on the first render"
+        },
+        {
+          "describe": [
+            "useFloatingRootStore",
+            "popup tree membership"
+          ],
+          "title": "follows a node id that changes after the first render"
+        },
+        {
+          "describe": [
+            "useFloatingRootStore",
+            "popup tree membership"
+          ],
+          "title": "follows the tree and parent it renders in"
         }
       ]
     },
@@ -342,9 +393,36 @@
         },
         {
           "describe": [
+            "BasePopupHandle",
+            "isOpen"
+          ],
+          "title": "reflects the attached store open state and resets to false after detach"
+        },
+        {
+          "describe": [
+            "BasePopupHandle",
+            "isOpen"
+          ],
+          "title": "tracks the most recently attached root when two roots are attached"
+        },
+        {
+          "describe": [
+            "BasePopupHandle",
+            "subclass overrides"
+          ],
+          "title": "routes open() and close() through openByTrigger() and closePopup()"
+        },
+        {
+          "describe": [
             "concrete popup handles"
           ],
-          "title": "$component handle is closed and names itself in warnings while no root is attached"
+          "title": "$component handle freezes its fallback store"
+        },
+        {
+          "describe": [
+            "concrete popup handles"
+          ],
+          "title": "$component handle stays closed and warns with its own name while no root is attached"
         },
         {
           "describe": [
@@ -735,6 +813,41 @@
         {
           "describe": [
             "BasePopupStore",
+            "applyOpenProp"
+          ],
+          "title": "keeps the state of a request the prop accepts"
+        },
+        {
+          "describe": [
+            "BasePopupStore",
+            "applyOpenProp"
+          ],
+          "title": "drops the last request and its state when the prop closes the popup by itself"
+        },
+        {
+          "describe": [
+            "BasePopupStore",
+            "applyOpenProp"
+          ],
+          "title": "drops the state of the last request when the prop opens the popup by itself"
+        },
+        {
+          "describe": [
+            "BasePopupStore",
+            "applyOpenProp"
+          ],
+          "title": "keeps the state a popup mounts with when the prop opens it from the start"
+        },
+        {
+          "describe": [
+            "BasePopupStore",
+            "applyOpenProp"
+          ],
+          "title": "does nothing for an uncontrolled popup"
+        },
+        {
+          "describe": [
+            "BasePopupStore",
             "setOpen"
           ],
           "title": "calls onOpenChange, notifies interactions, prepares and commits once, in that order"
@@ -926,7 +1039,7 @@
             "BasePopupStore",
             "interaction notification"
           ],
-          "title": "reports the change, the trigger named for the close and whether the popup is nested"
+          "title": "reports the change and the trigger named for the close"
         },
         {
           "describe": [
@@ -999,6 +1112,12 @@
         },
         {
           "describe": [
+            "getPressPopupInstantType"
+          ],
+          "title": "maps $name"
+        },
+        {
+          "describe": [
             "createPopupOpenState"
           ],
           "title": "clears a previous unmount-prevention request when opening"
@@ -1050,6 +1169,16 @@
     {
       "file": "packages/react/src/utils/popups/useTriggerFocusGuards.test.tsx",
       "rows": [
+        {
+          "describe": [
+            "useTriggerFocusGuards",
+            "$name"
+          ],
+          "title": "moves focus after the trigger when tabbing forward from the popup during its exit animation",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
         {
           "describe": [
             "useTriggerFocusGuards",
@@ -1171,6 +1300,18 @@
             "$mode triggers",
             "multiple triggers"
           ],
+          "title": "keeps focus in the popup when a controlled `triggerId` moves it to another trigger",
+          "conditions": [
+            "skipIf(isJSDOM)",
+            "skipIf(!Close)"
+          ]
+        },
+        {
+          "describe": [
+            "detached triggers conformance",
+            "$mode triggers",
+            "multiple triggers"
+          ],
           "title": "opens initially with the payload of a non-first `defaultTriggerId`",
           "conditions": [
             "skipIf(isJSDOM)"
@@ -1282,6 +1423,29 @@
       ]
     },
     {
+      "file": "packages/react/test/dialogPopupKeyTests.tsx",
+      "rows": [
+        {
+          "describe": [
+            "composite key propagation"
+          ],
+          "title": "lets document listeners receive navigation keys when $name"
+        },
+        {
+          "describe": [
+            "composite key propagation"
+          ],
+          "title": "keeps focus in a popup portaled $name the toolbar"
+        },
+        {
+          "describe": [
+            "composite key propagation"
+          ],
+          "title": "keeps the parent submenu open when ArrowLeft is pressed in the popup"
+        }
+      ]
+    },
+    {
       "file": "packages/react/test/dialogRootSharedTests.tsx",
       "rows": [
         {
@@ -1331,20 +1495,6 @@
     {
       "file": "packages/react/test/popupConformanceTests.tsx",
       "rows": [
-        {
-          "describe": [
-            "Popup conformance",
-            "IME dismissal"
-          ],
-          "title": "dismisses after a composition is dropped without compositionend"
-        },
-        {
-          "describe": [
-            "Popup conformance",
-            "IME dismissal"
-          ],
-          "title": "preserves the popup for an IME Escape identified by $name"
-        },
         {
           "describe": [
             "Popup conformance",
@@ -1467,6 +1617,47 @@
         {
           "describe": [
             "Popup conformance",
+            "trigger DOM node"
+          ],
+          "title": "keeps the same node from the first commit through open and close"
+        },
+        {
+          "describe": [
+            "Popup conformance",
+            "trigger DOM node"
+          ],
+          "title": "keeps the same node when the `id` prop changes"
+        },
+        {
+          "describe": [
+            "Popup conformance",
+            "touch"
+          ],
+          "title": "opens on a tap on the trigger"
+        },
+        {
+          "describe": [
+            "Popup conformance",
+            "touch"
+          ],
+          "title": "closes on another tap on the trigger",
+          "conditions": [
+            "skipIf(combobox)"
+          ]
+        },
+        {
+          "describe": [
+            "Popup conformance",
+            "touch"
+          ],
+          "title": "covers the page with a backdrop when a tap opens it",
+          "conditions": [
+            "skipIf(!modal)"
+          ]
+        },
+        {
+          "describe": [
+            "Popup conformance",
             "ARIA attributes"
           ],
           "title": "`has the ${expectedPopupRole} role on the popup`"
@@ -1585,77 +1776,6 @@
           "conditions": [
             "skipIf(isJSDOM || !exitAnimation)"
           ]
-        }
-      ]
-    },
-    {
-      "file": "packages/react/test/popupFocusPropsTests.tsx",
-      "rows": [
-        {
-          "describe": [
-            "prop: initialFocus"
-          ],
-          "title": "focuses the first focusable element by default"
-        },
-        {
-          "describe": [
-            "prop: initialFocus"
-          ],
-          "title": "focuses the element of a ref"
-        },
-        {
-          "describe": [
-            "prop: initialFocus"
-          ],
-          "title": "focuses the right element when a function returns $name"
-        },
-        {
-          "describe": [
-            "prop: initialFocus"
-          ],
-          "title": "does not move focus when `false`"
-        },
-        {
-          "describe": [
-            "prop: initialFocus"
-          ],
-          "title": "passes the interaction type to a function, and does nothing when it returns undefined"
-        },
-        {
-          "describe": [
-            "prop: initialFocus"
-          ],
-          "title": "is not called again when the popup closes"
-        },
-        {
-          "describe": [
-            "prop: finalFocus"
-          ],
-          "title": "focuses the trigger by default"
-        },
-        {
-          "describe": [
-            "prop: finalFocus"
-          ],
-          "title": "focuses the element of a ref"
-        },
-        {
-          "describe": [
-            "prop: finalFocus"
-          ],
-          "title": "focuses the right element when a function returns $name"
-        },
-        {
-          "describe": [
-            "prop: finalFocus"
-          ],
-          "title": "does not move focus when `false`"
-        },
-        {
-          "describe": [
-            "prop: finalFocus"
-          ],
-          "title": "passes the close type to a function"
         }
       ]
     },

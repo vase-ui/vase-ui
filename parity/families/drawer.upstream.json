@@ -1,5 +1,5 @@
 {
-  "commit": "5aacdbb7852487518b982ea397885c8322a3ebc6",
+  "commit": "37df60d928737a60a7068da7adf8e7513147ee25",
   "upstreamPaths": [
     "packages/react/src/drawer/**",
     "docs/src/app/(docs)/react/components/drawer/**"
@@ -87,6 +87,12 @@
           "describe": [
             "<Drawer.Popup />"
           ],
+          "suite": "dialogPopupKeyTests"
+        },
+        {
+          "describe": [
+            "<Drawer.Popup />"
+          ],
           "suite": "describeConformance"
         },
         {
@@ -115,9 +121,17 @@
         },
         {
           "describe": [
-            "<Drawer.Popup />"
+            "<Drawer.Popup />",
+            "prop: id"
           ],
-          "title": "stops composite navigation keys from escaping the popup"
+          "title": "sets a custom id that the trigger controls"
+        },
+        {
+          "describe": [
+            "<Drawer.Popup />",
+            "prop: id"
+          ],
+          "title": "keeps the generated id when undefined"
         },
         {
           "describe": [
@@ -611,6 +625,12 @@
           "describe": [
             "Drawer snap point composition"
           ],
+          "title": "compares a height only with the later snap points that were kept"
+        },
+        {
+          "describe": [
+            "Drawer snap point composition"
+          ],
           "title": "uses fractional and pixel snap points and resolves null or invalid active values as closed"
         },
         {
@@ -873,6 +893,33 @@
           "describe": [
             "<Drawer.SwipeArea />"
           ],
+          "title": "opens on a single $name touch move flick inside a cross-axis scroll container",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Drawer.SwipeArea />"
+          ],
+          "title": "keeps the velocity of a single touch move flick inside $name",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Drawer.SwipeArea />"
+          ],
+          "title": "$name on a flick in a scroll container with dir=\"$dir\"",
+          "conditions": [
+            "skipIf(isJSDOM)"
+          ]
+        },
+        {
+          "describe": [
+            "<Drawer.SwipeArea />"
+          ],
           "title": "does not open on an in-place press-release without movement"
         },
         {
@@ -1019,6 +1066,18 @@
             "<Drawer.Viewport />"
           ],
           "title": "does not prevent native touch scrolling in portaled descendants"
+        },
+        {
+          "describe": [
+            "<Drawer.Viewport />"
+          ],
+          "title": "does not start a $pointerType swipe when dragging from a portaled descendant onto the drawer"
+        },
+        {
+          "describe": [
+            "<Drawer.Viewport />"
+          ],
+          "title": "does not ignore a touch swipe on the drawer after a pen pointerdown in a portaled descendant"
         },
         {
           "describe": [
@@ -1175,6 +1234,12 @@
             "<Drawer.Viewport />"
           ],
           "title": "dismisses from a top-edge scroll container with a touch swipe down"
+        },
+        {
+          "describe": [
+            "<Drawer.Viewport />"
+          ],
+          "title": "dismisses from a top-edge scroll container on a fast flick after a held press"
         },
         {
           "describe": [
@@ -3135,8 +3200,8 @@
             }
           ],
           "code": [
-            "function open(triggerId: string | null): void;",
             "function openWithPayload(payload: Payload): void;",
+            "function open(triggerId: string | null): void;",
             "function close(): void;"
           ]
         }
