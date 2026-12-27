@@ -2,6 +2,7 @@ import { describe, expect, onTestFinished, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
+import DialogParts from '../../test/fixtures/DialogParts.vue';
 import ToastParts from '../../test/fixtures/ToastParts.vue';
 import ToastTwoProviders from '../../test/fixtures/ToastTwoProviders.vue';
 import { mount } from '../../test/render';
@@ -387,6 +388,64 @@ describe('a move of the focus after the show', () => {
     close.focus();
     manager.close('a');
     expect(shadow.activeElement).toBe(field);
+  });
+});
+
+describe('a popup that a toast opened', () => {
+  const LEAVE = '.toast-leave-active { transition: opacity 2s } .toast-leave-to { opacity: 0 }';
+  const inPopup = (role: string) =>
+    waitFor(() => expect(document.activeElement!.closest(`[role="${role}"]`)).not.toBe(null));
+
+  describe.each([
+    { leave: 'no leave animation', css: '' },
+    { leave: 'a leave animation', css: LEAVE },
+  ])('with $leave', ({ css }) => {
+    test.each([
+      { by: 'a press', initialFocus: true, others: ['other'], to: 'toast-before' },
+      { by: 'a key', initialFocus: true, others: ['other'], to: 'toast-before' },
+      { by: 'a press', initialFocus: false, others: ['other'], to: 'toast-before' },
+      { by: 'a key', initialFocus: false, others: ['other'], to: 'other' },
+      { by: 'a key', initialFocus: false, others: [], to: 'toast-before' },
+    ])(
+      'a menu item that closes its toast by $by moves the focus to $to, with `initialFocus` $initialFocus and the other toasts $others',
+      async ({ by, initialFocus, others, to }) => {
+        style(css);
+        const { manager } = await mountToasts({ list: { menu: true } });
+        await added(manager, ...others.map((id) => ({ id, title: id })));
+        byId('toast-before').focus();
+        if (initialFocus) await addedWithFocus(manager, 'a');
+        else await added(manager, { id: 'a', title: 'a' });
+        const trigger = toastRoot('a')!.querySelector<HTMLElement>('[aria-haspopup="menu"]')!;
+        if (by === 'a press') await userEvent.click(trigger);
+        else {
+          trigger.focus();
+          await userEvent.keyboard('{Enter}');
+        }
+        await inPopup('menu');
+        if (by === 'a press') await userEvent.click(document.querySelector('[role="menuitem"]')!);
+        else await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(document.querySelector('[role="menu"]')).toBe(null));
+        expect(document.activeElement).toBe(toastRoot(to) ?? byId(to));
+      },
+    );
+  });
+
+  test('a dialog keeps the focus at the close of its toast, and its own close gives the focus back to the element that had it before the show', async () => {
+    const root = reactive({ open: false, 'onUpdate:open': (open: boolean) => (root.open = open) });
+    mount(DialogParts, { root, triggers: [] });
+    const { manager } = await mountToasts();
+    byId('toast-before').focus();
+    const actionProps = { children: 'Details', onClick: () => (root.open = true) };
+    await addedWithFocus(manager, 'a', { actionProps });
+    await userEvent.click(toastRoot('a')!.querySelector('button')!);
+    await inPopup('dialog');
+    const focused = document.activeElement;
+    manager.close('a');
+    await waitFor(() => expect(toastRoot('a')).toBe(null));
+    expect(document.activeElement).toBe(focused);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(document.querySelector('[role="dialog"]')).toBe(null));
+    expect(document.activeElement).toBe(byId('toast-before'));
   });
 });
 
