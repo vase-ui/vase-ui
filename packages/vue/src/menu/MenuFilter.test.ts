@@ -1,5 +1,5 @@
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
-import { server, userEvent } from 'vitest/browser';
+import { cdp, server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { MenuFilterProviderChangeEventDetails } from '@vase-ui/vue/menu';
 import MenuFilterParts from '../../test/fixtures/MenuFilterParts.vue';
@@ -165,6 +165,59 @@ describe('the match', () => {
     element.value = 'ki';
     element.dispatchEvent(new InputEvent('input', { bubbles: true }));
     expect(log.at(-1)).toBe('valueChange "ki" input-change');
+  });
+
+  // WebKit bug 165004.
+  test('the last `input` of a composition after `compositionend` gives no second change', async () => {
+    const log: string[] = [];
+    const { trigger } = await mountFilter({ provider: queryEvents(log) });
+    await open(trigger);
+    const element = input();
+    element.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+    element.value = 'k';
+    element.dispatchEvent(new CompositionEvent('compositionend', { data: 'k' }));
+    element.dispatchEvent(new InputEvent('input', { inputType: 'insertCompositionText' }));
+    expect(log).toEqual(['valueChange "k" input-change']);
+  });
+
+  /** Starts a composition of `text`, and leaves it open. */
+  async function startComposition(text: string) {
+    // Only Chromium has `Input.imeSetComposition` of the Chrome DevTools Protocol.
+    if (server.browser === 'chromium') {
+      await cdp().send('Input.imeSetComposition', {
+        text,
+        selectionStart: text.length,
+        selectionEnd: text.length,
+      });
+      return;
+    }
+    const element = input();
+    element.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+    element.value = text;
+    element.dispatchEvent(
+      new InputEvent('input', { inputType: 'insertCompositionText', data: text }),
+    );
+  }
+
+  test('the text of a composition stays when the highlight moves', async () => {
+    const { trigger } = await mountFilter();
+    await open(trigger);
+    await startComposition('か');
+    await userEvent.hover(item('banana'));
+    await waitFor(() =>
+      expect(input()).toHaveAttribute('aria-activedescendant', item('banana').id),
+    );
+    expect(input().value).toBe('か');
+  });
+
+  test('a query that the parent sets during a composition replaces the composed text', async () => {
+    const provider = reactive<Props>({ modelValue: '' });
+    const { trigger } = await mountFilter({ provider });
+    await open(trigger);
+    await startComposition('か');
+    provider.modelValue = 'ban';
+    await waitFor(() => expect(shown()).toEqual(['banana']));
+    expect(input().value).toBe('ban');
   });
 
   test('a group of radio items with no shown item is hidden', async () => {
