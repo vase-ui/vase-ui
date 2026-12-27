@@ -2,7 +2,7 @@ import { shallowRef, watch, type ShallowRef } from 'vue';
 import { createError } from '../common/createError';
 import type { EmitOf } from '../common/emit';
 import { popupFamily } from '../popup/family';
-import { isInPopup, useLayer, type Layer } from '../popup/layer';
+import { useLayer, type Layer } from '../popup/layer';
 import {
   hoverPopupInstant,
   PopupHandle,
@@ -32,8 +32,6 @@ export interface PreviewCardRootContext<Payload = unknown> {
   readonly layer: Layer;
   /** The line of a wrapped link that the pointer was on at the open by hover. */
   readonly line: Line | null;
-  /** The element is in the popup or in a popup above it. */
-  inside(element: Element): boolean;
   viewport: ShallowRef<ViewportSizes | null>;
 }
 
@@ -91,7 +89,6 @@ export function usePreviewCardRoot<Payload>(
     get line() {
       return line.value;
     },
-    inside: (element) => isInPopup(layer, element),
     viewport: shallowRef(null),
   };
   family.provideRoot(context);

@@ -16,7 +16,7 @@ import { useModel } from '../common/model';
 import { ownerDocument } from '../common/owner';
 import { tabbables } from '../common/tabbable';
 import { nextTabStop, usePopupFocus } from '../popup/focus';
-import { isInPopup, useLayer, type Layer } from '../popup/layer';
+import { useLayer, type Layer } from '../popup/layer';
 import type { PortalTarget } from '../popup/portal';
 import type { usePlacement } from '../popup/placement';
 import type { usePopupSizes } from '../popup/viewport';
@@ -63,8 +63,6 @@ export interface NavigationMenuRoot {
   triggerIdOf(value: unknown): string | undefined;
   /** Closes the root. A `'link-press'` also closes each root above. */
   close(reason: NavigationMenuRootChangeEventReason, event: Event): void;
-  /** The element is in the popup, or in a popup above it. */
-  inside(element: Element): boolean;
   setElement(element: HTMLElement | null): void;
   setTarget(element: HTMLElement): () => void;
   setShownContent(element: HTMLElement | null): () => void;
@@ -329,7 +327,6 @@ export function useNavigationMenuRoot(
       const details = popup.request(false, reason, event);
       if (!details.isCanceled && reason === 'link-press') parent?.close(reason, event);
     },
-    inside: (target) => isInPopup(layer, target),
     setElement(value) {
       element.value = value;
     },

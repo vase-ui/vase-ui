@@ -1,4 +1,4 @@
-import { onScopeDispose, shallowRef, watch, type Ref, type ShallowRef } from 'vue';
+import { shallowRef, watch, type Ref, type ShallowRef } from 'vue';
 import { addEventListener } from '../common/addEventListener';
 import { isElement } from '../common/element';
 import { getAnimations } from '../common/getAnimations';
@@ -16,22 +16,26 @@ const PATIENT_PRESS = 500;
 // The pointer that stops in the triangle to the popup for this time closes the popup.
 const REST_IN_TRIANGLE = 40;
 
-// For each root, the pointer moves in the triangle to its popup. No other trigger of the root opens
-// by hover in this time.
-const crossings = new WeakMap<PopupRoot, ShallowRef<boolean>>();
+/** What the triggers of one root share. */
+interface RootHover {
+  /** The pointer moves in the triangle to the popup. No other trigger of the root opens by hover. */
+  readonly crossing: ShallowRef<boolean>;
+  /**
+   * The trigger whose popup is open tests the point, and starts a crossing for a point in the
+   * triangle to the popup. Another trigger gets its `pointerenter` before the `pointermove` of the
+   * same input, so it asks with the point of that event.
+   */
+  approach?: ((point: Point) => boolean) | undefined;
+}
+const hovers = new WeakMap<PopupRoot, RootHover>();
 
-// For each root, the test of the trigger whose popup is open: the point is in the triangle to the
-// popup. Another trigger gets its `pointerenter` before the `pointermove` of the same input, so it
-// asks with the point of that event.
-const approaches = new WeakMap<PopupRoot, (point: Point) => boolean>();
-
-function crossingOf(root: PopupRoot) {
-  let crossing = crossings.get(root);
-  if (!crossing) {
-    crossing = shallowRef(false);
-    crossings.set(root, crossing);
+function hoverOf(root: PopupRoot) {
+  let hover = hovers.get(root);
+  if (!hover) {
+    hover = { crossing: shallowRef(false) };
+    hovers.set(root, hover);
   }
-  return crossing;
+  return hover;
 }
 
 /**
@@ -47,8 +51,6 @@ export function usePopupHover(
     enabled: () => boolean;
     delay: () => number;
     closeDelay: () => number;
-    /** The element is in the popup or in a popup above it. */
-    inside: (element: Element) => boolean;
     /**
      * The pointer can cross the space to the popup in the triangle. A popup that takes no hover has
      * `pointer-events: none` on its positioner.
@@ -139,8 +141,8 @@ export function usePopupHover(
     // rests there.
     if (
       current.activeTrigger !== element &&
-      (crossingOf(current).value ||
-        (!afterCrossing && approaches.get(current)?.({ x: event.clientX, y: event.clientY })))
+      (hoverOf(current).crossing.value ||
+        (!afterCrossing && hoverOf(current).approach?.({ x: event.clientX, y: event.clientY })))
     ) {
       return;
     }
@@ -202,11 +204,12 @@ export function usePopupHover(
     openTimer.clear();
   }
 
+  const crosses = () => {
+    const current = root();
+    return !!current && hoverOf(current).crossing.value;
+  };
   watch(
-    () => {
-      const current = root();
-      return !!current && crossingOf(current).value;
-    },
+    crosses,
     (crossing) => {
       if (crossing || !entered) return;
       afterCrossing = true;
@@ -233,13 +236,12 @@ export function usePopupHover(
   let from: Point | null = null;
   let over: 'trigger' | 'popup' | 'outside' = 'trigger';
   let enteredPopup = false;
-  let following = false;
   // The last press in the popup was on an element with `aria-haspopup`, such as a menu trigger. The
   // popup then stays open as after a press, until it closes.
   let pressedOpener = false;
-  const inTriangle = shallowRef(false);
   watch(closedBy, (by, _, onCleanup) => {
-    if (!by) return;
+    const current = root();
+    if (!by || !current) return;
     const doc = ownerDocument(options.trigger.value);
     const byHover = by === 'hover';
     // The pointer of a popup that no hover opened can be anywhere.
@@ -247,9 +249,9 @@ export function usePopupHover(
     from = null;
     enteredPopup = false;
     pressedOpener = false;
-    following = true;
-    const current = root();
-    if (current) approaches.set(current, approach);
+    // The trigger can have another root at the cleanup, with a new `handle`.
+    const shared = hoverOf(current);
+    shared.approach = approach;
     onCleanup(
       mergeCleanups(
         addEventListener(doc, 'pointermove', (event) => follow(event, byHover), true),
@@ -263,11 +265,9 @@ export function usePopupHover(
           }),
         closeTimer.clear,
         restTimer.clear,
-        () => setCrossing(false),
-        () => (inTriangle.value = false),
-        () => (following = false),
         () => {
-          if (current && approaches.get(current) === approach) approaches.delete(current);
+          shared.crossing.value = false;
+          if (shared.approach === approach) shared.approach = undefined;
         },
       ),
     );
@@ -284,18 +284,24 @@ export function usePopupHover(
     if (!apex || !isInTriangle(point, apex, popup)) return false;
     from = apex;
     over = 'outside';
-    setCrossing(true);
-    inTriangle.value = true;
-    restTimer.start(REST_IN_TRIANGLE, () => {
-      setCrossing(false);
-      close();
-    });
+    cross(() => false);
     return true;
+  }
+
+  /** The pointer is in the triangle. The next move or a rest ends the crossing. */
+  function cross(passesOn: () => boolean) {
+    setCrossing(true);
+    restTimer.start(REST_IN_TRIANGLE, () => {
+      // `passOn` reads the crossing.
+      const passed = passesOn();
+      setCrossing(false);
+      if (!passed) close();
+    });
   }
 
   function setCrossing(crossing: boolean) {
     const current = root();
-    if (current) crossingOf(current).value = crossing;
+    if (current) hoverOf(current).crossing.value = crossing;
   }
 
   function follow(event: PointerEvent, byHover: boolean) {
@@ -305,15 +311,16 @@ export function usePopupHover(
     const path = event.composedPath().filter(isElement);
     const passesOn = () => path.some((element) => !!options.passOn?.(element));
     const point = { x: event.clientX, y: event.clientY };
+    const current = root();
+    const layer = current && layerOf(current);
     restTimer.clear();
-    inTriangle.value = false;
     if (trigger && path.includes(trigger)) {
       over = 'trigger';
       setCrossing(false);
       closeTimer.clear();
       return;
     }
-    if (path.some((element) => options.inside(element))) {
+    if (layer && path.some((element) => isInPopup(layer, element))) {
       over = 'popup';
       enteredPopup = true;
       setCrossing(false);
@@ -326,15 +333,10 @@ export function usePopupHover(
     over = 'outside';
     if (!byHover && !from) return;
     if (enteredPopup && options.stayAfterEnter) return;
-    const popup = root()?.popup;
-    const crosses = options.hoverablePopup?.() ?? true;
-    if (crosses && from && popup && isInTriangle(point, from, popup)) {
-      setCrossing(true);
-      inTriangle.value = true;
-      restTimer.start(REST_IN_TRIANGLE, () => {
-        setCrossing(false);
-        if (!passesOn()) close();
-      });
+    const popup = current?.popup;
+    const hoverable = options.hoverablePopup?.() ?? true;
+    if (hoverable && from && popup && isInTriangle(point, from, popup)) {
+      cross(passesOn);
       return;
     }
     from = null;
@@ -359,24 +361,19 @@ export function usePopupHover(
     );
   }
 
-  onScopeDispose(() => {
-    openTimer.clear();
-    closeTimer.clear();
-    restTimer.clear();
-  });
-
   return {
     listeners: { onPointerenter, onPointermove, onPointerleave, onPointerover },
     /** The pointer moves in the triangle toward the popup that a hover opened. */
     get inTriangle() {
-      return inTriangle.value;
+      return crosses();
     },
     /**
-     * The point is in the triangle to the popup that this trigger keeps open, as for the triggers of
-     * its root: a trigger of another root, such as a sibling submenu, asks at its own event.
+     * The point is in the triangle to the open popup, as for the triggers of its root: a trigger of
+     * another root, such as a sibling submenu, asks at its own event.
      */
     approaches(point: Point) {
-      return following && approach(point);
+      const current = root();
+      return !!current && !!hoverOf(current).approach?.(point);
     },
     closesAtPress(event: Event) {
       const reason = root()?.reason;

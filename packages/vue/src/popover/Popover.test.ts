@@ -2565,6 +2565,29 @@ describe('the hover', () => {
     await waitFor(() => expect(trigger('b')).toHaveAttribute('aria-expanded', 'true'));
   });
 
+  test('a trigger that gets another `handle` while the pointer is in the triangle to the popup leaves the hover to the other triggers of its old root', async () => {
+    const handle = Popover.createHandle();
+    const triggers = reactive([
+      { key: 'a', attrs: { id: 'a', handle, openOnHover: true, delay: 0 } },
+      { key: 'b', attrs: { id: 'b', handle, openOnHover: true, delay: 0 } },
+    ]);
+    const { trigger } = await mountPopover({
+      root: { handle },
+      triggers,
+      positioner: { sideOffset: 40 },
+    });
+    await userEvent.hover(trigger('a'));
+    await opened();
+    await placed();
+    const { x } = centerOf(trigger('a'));
+    const moved = moveMouse([{ x, y: trigger('a').getBoundingClientRect().bottom + 20 }]);
+    // The handle changes in the task of the move, before the rest of 40 ms ends the crossing.
+    triggers[0]!.attrs.handle = Popover.createHandle();
+    await moved;
+    await userEvent.hover(trigger('b'));
+    await waitFor(() => expect(trigger('b')).toHaveAttribute('aria-expanded', 'true'));
+  });
+
   test('a mouse that rests on the trigger opens after `delay` and takes no focus; it closes after the pointer leaves', async () => {
     const log: string[] = [];
     const { trigger } = await mountPopover({
