@@ -84,12 +84,6 @@ export function useTooltipRoot<Payload>(
   const layer = useLayer(root, () => ({
     escape: true,
     outsidePress: true,
-    focusOut: false,
-    pressStart: false,
-    block: false,
-    hide: false,
-    trap: false,
-    lockScroll: false,
     triggerInUse: true,
   }));
   useCloseWhenTriggerLeaves(root);

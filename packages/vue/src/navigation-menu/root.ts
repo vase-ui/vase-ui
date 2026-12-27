@@ -213,11 +213,6 @@ export function useNavigationMenuRoot(
     escape: !inline.value,
     outsidePress: !inline.value,
     focusOut: !inline.value,
-    pressStart: false,
-    block: false,
-    hide: false,
-    trap: false,
-    lockScroll: false,
     triggerInUse: true,
     inside: inline.value ? [] : [element.value],
   }));

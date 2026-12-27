@@ -7,6 +7,7 @@ import {
   toastElements,
   toastPortalMoved,
   useLayer,
+  type GivenLayerRules,
   type Layer,
   type LayerRules,
 } from './layer';
@@ -18,10 +19,10 @@ import { useScrollLock } from './useScrollLock';
  * dialog. It also stops the scroll of the page. The families that never hide the page do not
  * import this module, so their bundles do not have its code.
  */
-export function useModalLayer(root: PopupRoot, rules: () => LayerRules): Layer {
+export function useModalLayer(root: PopupRoot, rules: () => GivenLayerRules): Layer {
   const layer = useLayer(root, rules, startHide);
   useScrollLock(
-    () => root.open && layer.lockScroll,
+    () => root.open && layer.rules.lockScroll,
     () => root.activeTrigger,
   );
   return layer;
@@ -45,18 +46,18 @@ function startHide() {
       // A new object for each change of the stack, so that the last close also stops the watcher.
       () => {
         const layers = openLayers();
-        const index = layers.findLastIndex((layer) => layer.hide);
+        const index = layers.findLastIndex((layer) => layer.rules.hide);
         const top = layers[index];
         if (!top) return { hide: false as const, whole: [], around: [] };
         const { root } = top;
         return {
-          hide: top.hide,
+          hide: top.rules.hide,
           whole: [
             root.popup,
             ...[...toastElements].filter(
               (element) => element.ownerDocument === root.popup?.ownerDocument,
             ),
-            top.triggerInUse ? root.activeTrigger : null,
+            top.rules.triggerInUse ? root.activeTrigger : null,
             ...layers.slice(index + 1).flatMap(layerElements),
           ],
           around: [...root.parts, ...root.portalElements],
@@ -74,7 +75,7 @@ function startHide() {
  * outside the popup and does not, as for a native modal `<dialog>`.
  */
 function writeHide(next: {
-  hide: Layer['hide'];
+  hide: LayerRules['hide'];
   whole: (Element | null)[];
   around: (Element | null)[];
 }) {

@@ -488,7 +488,7 @@ export function usePopupFocus(
       const last = stops.at(-1) ?? popup;
       if (!fromPopup) {
         focusAs(place === 'before' ? first : last);
-      } else if (layer.trap) {
+      } else if (layer.rules.trap) {
         focusAs(place === 'before' ? last : first);
       } else if (place === 'before') {
         if (options.closeBefore) root.request(false, 'focus-out', event);
@@ -506,7 +506,7 @@ export function usePopupFocus(
         if (trigger) next = nextTabStop(trigger, elements);
         else if (options.exit) next = earlier;
         else if (earlier) next = nextTabStop(earlier, elements);
-        if ((layerOf(exit) ?? layer).focusOut) exit.request(false, 'focus-out', event);
+        if ((layerOf(exit) ?? layer).rules.focusOut) exit.request(false, 'focus-out', event);
         focusAs(next as HTMLElement | null | undefined);
       }
     },

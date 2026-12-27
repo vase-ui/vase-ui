@@ -507,8 +507,6 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
       focusOut: !props.inline,
       pressStart: true,
       block: modal,
-      hide: false,
-      trap: false,
       lockScroll: modal && (root.interaction !== 'touch' || fullWidth.value),
       hole: anchor.value,
       inside: insideGetters.map((get) => get()),
@@ -516,7 +514,7 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     };
   });
   useScrollLock(
-    () => root.open && layer.lockScroll,
+    () => root.open && layer.rules.lockScroll,
     () => root.activeTrigger,
   );
   const focus = usePopupFocus(root, layer, {
@@ -1020,7 +1018,7 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
       const item = list.find(({ element }) => path.includes(element));
       return item && !item.disabled ? item.element : null;
     },
-    inside: (element) => isInPopup(layer, element) || !!layer.inside?.includes(element),
+    inside: (element) => isInPopup(layer, element) || !!layer.rules.inside?.includes(element),
     virtual: true,
   });
 

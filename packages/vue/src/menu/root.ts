@@ -280,7 +280,6 @@ export function useMenuRoot<Payload>(
       focusOut: current !== 'submenu',
       block: blocks,
       hide: current === 'context' ? 'aria-hidden' : false,
-      trap: false,
       lockScroll: blocks && (root.interaction !== 'touch' || fullWidth.value),
       triggerInUse: true,
       hole:

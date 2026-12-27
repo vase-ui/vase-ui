@@ -50,7 +50,7 @@ function elementProps() {
       tabindex: -1,
       'aria-labelledby': root.titleId,
       'aria-describedby': root.descriptionId,
-      'aria-modal': layer.hide === 'inert' && root.open ? 'true' : undefined,
+      'aria-modal': layer.rules.hide === 'inert' && root.open ? 'true' : undefined,
       'data-side': state.value.side,
       'data-align': state.value.align,
       'data-instant': root.instant,

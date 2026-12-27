@@ -99,9 +99,9 @@ export function usePopupPortal(
   // The server HTML of a disabled portal has no sentinels and no block, because the server has no
   // popup element and no layer. In place, a popup with no trap has the order of the document.
   const sentinels = computed(
-    () => mounted.value && root.open && !!root.popup && (!props.disabled || layer.trap),
+    () => mounted.value && root.open && !!root.popup && (!props.disabled || layer.rules.trap),
   );
-  const blocks = computed(() => mounted.value && root.open && layer.block);
+  const blocks = computed(() => mounted.value && root.open && layer.rules.block);
 
   const blockElement = shallowRef<HTMLElement | null>(null);
   // A string, so that a notice of the observers with the same place renders nothing.
@@ -109,7 +109,11 @@ export function usePopupPortal(
   watch(
     [
       () =>
-        layer.hole !== undefined ? layer.hole : layer.triggerInUse ? root.activeTrigger : null,
+        layer.rules.hole !== undefined
+          ? layer.rules.hole
+          : layer.rules.triggerInUse
+            ? root.activeTrigger
+            : null,
       blockElement,
     ],
     ([trigger, block], _, onCleanup) => {
@@ -210,7 +214,7 @@ export function usePopupPart(root: PopupRoot, element: Readonly<Ref<Element | nu
 export function usePortalOwner(root: PopupRoot, layer: Layer, sentinels: Readonly<Ref<boolean>>) {
   const id = shallowRef<string>();
   watch(
-    () => (sentinels.value && !layer.trap ? root.popup : null),
+    () => (sentinels.value && !layer.rules.trap ? root.popup : null),
     (popup, _, onCleanup) => {
       id.value = popup?.id || undefined;
       if (!popup) return;
