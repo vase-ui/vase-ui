@@ -11,8 +11,8 @@ defineOptions({ inheritAttrs: false });
 defineProps<DateFieldInputProps>();
 defineSlots<{
   /**
-   * Renders one item of the layout. The default is `DateField.Segment` for an editable item and
-   * `DateField.Literal` for each other item.
+   * Renders one item of the layout. The default is the `Segment` part for an editable item and the
+   * `Literal` part for each other item.
    */
   segment?(scope: { segment: DateFieldInputSegment; index: number }): unknown;
   element?(
