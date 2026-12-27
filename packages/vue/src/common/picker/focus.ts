@@ -20,10 +20,11 @@ export function usePickerLeave(onLeave: (event: FocusEvent) => void) {
   let pressed = false;
   /** A move of the focus out of the parts, while the focus can come back. */
   let left: FocusEvent | undefined;
+  let lastFocusout: FocusEvent | undefined;
 
+  const isInPart = (element: Element) => [...elements].some((part) => contains(part, element));
   const isInside = (element: Element | null) =>
-    !!element &&
-    ([...elements].some((part) => contains(part, element)) || !!popover?.inside(element));
+    !!element && (isInPart(element) || !!popover?.inside(element));
 
   function settle() {
     if (!left) return;
@@ -48,10 +49,18 @@ export function usePickerLeave(onLeave: (event: FocusEvent) => void) {
   }
 
   function onFocusout(event: FocusEvent) {
+    // A trigger can be in a field, and the event then comes to both.
+    if (event === lastFocusout) return;
+    lastFocusout = event;
     const from = event.target as Element;
     const to = event.relatedTarget as Element | null;
     left = undefined;
-    if (isInside(to)) return;
+    if (to && isInside(to)) {
+      // A popup above the popup sends its events to no part. The focus can go out of it when both
+      // close, so the removal of the popup settles the move.
+      if (!isInPart(to)) left = event;
+      return;
+    }
     const waitForReturn = () => {
       left = event;
       settleLater();

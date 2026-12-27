@@ -68,7 +68,7 @@ Each field gives its end to a form through its form input. Name them with `start
 
 The end field is invalid when it is before the first end of the range, or before `min`. Its form input then gives `rangeUnderflow`, also for a zoned value. A field that shows a time compares the time too, so a time before the first time of the same day is invalid. A field that shows no time compares days. Two zoned ends compare by the moment, also when they are in two time zones.
 
-Put the picker in a `Field` to show the errors of its validation. The picker is the one control of the `Field`, and a change of either end validates it. Each form input keeps the name of `startName` or `endName`, and the name of the `Field` is the key of its errors. The `Field` counts a leave only when the focus leaves both fields.
+Put the picker in a `Field` to show the errors of its validation. The picker is the one control of the `Field`, and a change of either end validates it. Each form input keeps the name of `startName` or `endName`, and the name of the `Field` is the key of its errors. The [forms guide](/handbook/forms#custom-validation) says when the focus leaves the picker for the `Field`.
 
 ### Show the range in the trigger
 

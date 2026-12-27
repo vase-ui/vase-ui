@@ -34,7 +34,7 @@ type Range = DateRangePickerRootValue;
 const EMPTY: Range = [null, null];
 
 const shownLocale = useLocale(() => props.locale);
-const { picker, field, setPopover, popoverProps, close } = usePicker<Range, DateValue>(props, {
+const { picker, setPopover, popoverProps, close } = usePicker<Range, DateValue>(props, {
   emitChange: (value, details) =>
     emit(
       'valueChange',
@@ -64,7 +64,7 @@ const { picker, field, setPopover, popoverProps, close } = usePicker<Range, Date
   anchor: () => control.anchor,
 });
 const range = computed(() => picker.value ?? EMPTY);
-const control = useRangeControl(field, () => range.value, {
+const control = useRangeControl(picker.field, () => range.value, {
   disabled: () => picker.disabled,
   readonly: () => picker.readonly,
 });
