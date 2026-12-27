@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, posix, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { format, resolveConfig } from 'prettier';
 import ts from 'typescript';
@@ -15,8 +15,7 @@ import {
 } from '../parity/repository.ts';
 import type { FamilyFiles } from '../parity/repository.ts';
 import { listFiles, readFileAt, resolveCommit } from '../parity/upstreamClone.ts';
-import { classRowOfBaseUi, classRowOfVue } from './demoClasses.ts';
-import type { ClassRow, DemoFile } from './demoClasses.ts';
+import type { DemoFile } from './demoClasses.ts';
 import { baseUiVariantsDiffer, compareVueVariants } from './demoVariants.ts';
 import type { VariantDifference } from './demoVariants.ts';
 import { listFamilyPages } from './familyPages.ts';
@@ -41,67 +40,10 @@ const OWN_DEMOS = new Set([
   'combobox/input-inside-popup',
 ]);
 
-/**
- * The families whose demos style a state with CSS in place of a data attribute of Base UI: the
- * selectors of native elements and ARIA attributes, such as `:checked` and
- * `[aria-selected="true"]`, or a selector such as `:hover` of the root in place of
- * `data-hovering`. A demo can add an element of its own for a mark or a thumb, and animate a part
- * with `<Transition>` or `<TransitionGroup>`. Its classes and its style sheets thus differ from
- * those of the Base UI demo. A demo of another family that imports such a family styles its parts
- * in the same way.
- */
-const RESTYLED_FAMILIES = new Set([
-  'accordion',
-  'alert-dialog',
-  'autocomplete',
-  'button',
-  'checkbox',
-  'checkbox-group',
-  'collapsible',
-  'combobox',
-  'context-menu',
-  'dialog',
-  'drawer',
-  'field',
-  'fieldset',
-  'form',
-  'handbook-forms',
-  'input',
-  'menu',
-  'menubar',
-  'navigation-menu',
-  'number-field',
-  'popover',
-  'preview-card',
-  'radio-group',
-  'scroll-area',
-  'select',
-  'switch',
-  'tabs',
-  'toast',
-  'toggle',
-  'toggle-group',
-  'tooltip',
-]);
-
-/**
- * Whether a demo may differ from the classes and style sheets of Base UI, by a path from the folder
- * of its family.
- */
-function hasOwnStyles(name: string, record: DemoRecord, path: string): boolean {
-  const demo = path.split('/')[0];
-  return [name, ...(record.entryPoints?.[demo] ?? [])].some((family) =>
-    RESTYLED_FAMILIES.has(family),
-  );
-}
-
 const ENTRY_POINT_IMPORT = /^@base-ui\/react\/([^/]+)$/;
 
 /** The variant folder at the start of a path from the folder of a family, such as `hero/tailwind`. */
 const VARIANT_FOLDER_PATH = /^[^/]+\/(?:css-modules|tailwind)(?=\/)/;
-
-/** The Tailwind folder at the start of a path from the folder of a family, such as `hero/tailwind`. */
-const TAILWIND_FOLDER_PATH = /^[^/]+\/tailwind(?=\/)/;
 
 export interface DemoRecord {
   commit: string;
@@ -114,13 +56,6 @@ export interface DemoRecord {
    * folder of the demo. A demo that imports no other entry point has no row.
    */
   entryPoints?: Record<string, string[]>;
-  /**
-   * The class strings of the `.ts` and `.tsx` files of a folder, by the path of the folder from
-   * `upstream` and then by element name. The path of a file at the root is `.`. A string has one
-   * space between its class names. A list keeps each repeat, in the sequence of the code units.
-   * `classRowOfBaseUi` gives the count of each string. A folder with no class string has no row.
-   */
-  classes?: Record<string, ClassRow>;
   /**
    * The sorted names of the demos whose two variants differ in more than their classes and their
    * text. A record with no such demo has no key.
@@ -145,13 +80,8 @@ export interface DemoFamily {
   matchedCommit: string | undefined;
   /** The record of the family, or `undefined` when `docs/demos/<family>/upstream.json` does not exist. */
   record: DemoRecord | undefined;
-  /** The SHA-256 of each file under `docs/demos/<family>`, by its path from that folder. */
-  files: Map<string, string>;
-  /**
-   * The class strings by Vue folder and element name. A recorded folder contributes a row when
-   * it has a `.vue` or `.ts` file. For a component of Vase UI's own, the folders are its Tailwind demos.
-   */
-  vueClasses: Map<string, ClassRow>;
+  /** The path of each file under `docs/demos/<family>`, from that folder. */
+  files: ReadonlySet<string>;
   /**
    * The first difference between the two Vue variants of each demo that has both, by the name of its
    * Vue folder.
@@ -204,41 +134,10 @@ function vueDemoPath(family: string, upstreamPath: string): string {
   return toVaseName([VUE_DEMO_NAMES.get(`${family}/${demo}`) ?? demo, ...rest].join('/'));
 }
 
-/** The strings of `strings` that `other` does not have. A repeated string counts as often as it repeats. */
-function subtract(strings: string[], other: string[]): string[] {
-  const available = new Map<string, number>();
-  for (const item of other) {
-    available.set(item, (available.get(item) ?? 0) + 1);
-  }
-  return strings.filter((item) => {
-    const count = available.get(item) ?? 0;
-    available.set(item, count - 1);
-    return count < 1;
-  });
-}
-
-function stringsOf(row: ClassRow, element: string): string[] {
-  return Object.hasOwn(row, element) ? row[element] : [];
-}
-
-/** For each element name that the rows do not share, its absent and its extra strings, as text. */
-function rowDifferences(expected: ClassRow, actual: ClassRow): string[] {
-  const elements = new Set([...Object.keys(expected), ...Object.keys(actual)]);
-  return [...elements].toSorted().flatMap((element) => {
-    const absent = subtract(stringsOf(expected, element), stringsOf(actual, element));
-    const extra = subtract(stringsOf(actual, element), stringsOf(expected, element));
-    const differences = [
-      ...absent.map((item) => `absent ${JSON.stringify(item)}`),
-      ...extra.map((item) => `extra ${JSON.stringify(item)}`),
-    ];
-    return differences.length > 0 ? [`${element}: ${differences.join(', ')}.`] : [];
-  });
-}
-
 /**
  * Reads the demo files of a family from the file list of Base UI at the matched commit of the family.
- * The record also names the other entry points that each demo imports, the class strings of each
- * folder and the demos whose two variants differ in more than their classes and their text.
+ * The record also names the other entry points that each demo imports and the demos whose two
+ * variants differ in more than their classes and their text.
  */
 export function readUpstreamDemos(
   name: string,
@@ -282,7 +181,6 @@ export function readUpstreamDemos(
       .map(([demo, names]): [string, string[]] => [demo, sortedUnique(names)])
       .sort(([a], [b]) => a.localeCompare(b, 'en')),
   );
-  const classes = readClassRows(sources);
   const differentVariants = readDifferentVariants(sources);
   return {
     record: {
@@ -290,28 +188,10 @@ export function readUpstreamDemos(
       upstream,
       files,
       ...(Object.keys(entryPoints).length > 0 ? { entryPoints } : {}),
-      ...(Object.keys(classes).length > 0 ? { classes } : {}),
       ...(differentVariants.length > 0 ? { differentVariants } : {}),
     },
     styles,
   };
-}
-
-/** The class row of each folder that has a class string, by the path of the folder. */
-function readClassRows(sources: Map<string, string>): Record<string, ClassRow> {
-  const folders = new Map<string, DemoFile[]>();
-  for (const [local, text] of sources) {
-    const folder = posix.dirname(local);
-    folders.set(folder, [...(folders.get(folder) ?? []), { name: posix.basename(local), text }]);
-  }
-  // A comparison with `<` compares the code units. The record then does not depend on the collation
-  // data of the machine.
-  return Object.fromEntries(
-    [...folders]
-      .map(([folder, folderFiles]): [string, ClassRow] => [folder, classRowOfBaseUi(folderFiles)])
-      .filter(([, row]) => Object.keys(row).length > 0)
-      .sort(([a], [b]) => (a < b ? -1 : 1)),
-  );
 }
 
 /** The names of the demos that have the two variants and whose variants differ in more than classes and text. */
@@ -339,7 +219,7 @@ function readDifferentVariants(sources: Map<string, string>): string[] {
     .toSorted();
 }
 
-/** The files that the command writes, by their path from the repository root. */
+/** The record and the style sheets of a fresh read, by their path from the repository root. */
 export async function expectedFiles(
   name: string,
   demos: UpstreamDemos,
@@ -359,27 +239,34 @@ export async function expectedFiles(
 }
 
 /**
- * Checks the records and the copied style sheets of the families against each other. It also
- * checks the class strings of each Vue folder and the two variants of each Vue demo. A demo of
- * Vase UI's own has no record, so the check reads only its two variants. Each problem says what to
- * do. `entryPoints` holds the names of the entry points that Vase UI has. A demo with no Vue file
- * waits while an entry point that it imports is not among them.
+ * The files of `expectedFiles` that the command writes: each of them, but no style sheet that
+ * exists below `root`. A demo has the style of Vase UI, so its style sheet keeps its text.
+ */
+export function filesToWrite(root: string, files: ReadonlyMap<string, string>): [string, string][] {
+  return [...files].filter(([path]) => !path.endsWith('.css') || !existsSync(join(root, path)));
+}
+
+/**
+ * Checks the demo files of each family against its record: each demo of Base UI has its Vue file
+ * and its style sheets, and Vase UI has no other demo of the family. It also checks the two
+ * variants of each Vue demo. A demo of Vase UI's own has no record, so the check reads only its two
+ * variants. Each problem says what to do. `entryPoints` holds the names of the entry points that
+ * Vase UI has. A demo with no Vue file waits while an entry point that it imports is not among them.
  */
 export function checkDemos(families: DemoFamily[], entryPoints: ReadonlySet<string>): string[] {
   const problems: string[] = [];
   for (const family of families) {
-    const { name, own, matchedCommit, record, vueClasses } = family;
+    const { name, own, matchedCommit, record } = family;
     const folder = demosFolder(name);
-    const isOwnDemo = ([path]: [string, unknown]) =>
-      own || OWN_DEMOS.has(`${name}/${path.split('/')[0]}`);
+    const isOwnDemo = (path: string) => own || OWN_DEMOS.has(`${name}/${path.split('/')[0]}`);
     problems.push(
-      ...checkOwnDemos(folder, new Map([...family.files].filter(isOwnDemo)), family.vueVariants),
+      ...checkOwnDemos(folder, new Set([...family.files].filter(isOwnDemo)), family.vueVariants),
     );
     if (own) {
       continue;
     }
-    const files = new Map([...family.files].filter((file) => !isOwnDemo(file)));
-    const vueVariants = [...family.vueVariants].filter((variant) => !isOwnDemo(variant));
+    const files = new Set([...family.files].filter((path) => !isOwnDemo(path)));
+    const vueVariants = [...family.vueVariants].filter(([demo]) => !isOwnDemo(demo));
     const rerun = `Run \`${command(name)}\`.`;
     if (matchedCommit === undefined) {
       problems.push(
@@ -396,22 +283,17 @@ export function checkDemos(families: DemoFamily[], entryPoints: ReadonlySet<stri
         `${recordPath(name)}: the record was read at commit ${record.commit}, but matchedCommit of ${name} is ${matchedCommit}. ${rerun}`,
       );
     }
-    const styles = new Set<string>();
-    for (const [upstreamPath, hash] of Object.entries(record.files)) {
-      if (!upstreamPath.endsWith('.css')) {
-        continue;
-      }
-      const path = vueDemoPath(name, upstreamPath);
-      styles.add(path);
+    const styles = new Set(
+      Object.keys(record.files)
+        .filter((path) => path.endsWith('.css'))
+        .map((path) => vueDemoPath(name, path)),
+    );
+    for (const path of styles) {
       if (!files.has(path)) {
         problems.push(`${folder}/${path} does not exist. ${rerun}`);
-      } else if (files.get(path) !== hash && !hasOwnStyles(name, record, upstreamPath)) {
-        problems.push(
-          `${folder}/${path} differs from the style sheet of Base UI. Do not edit a copied style sheet. ${rerun}`,
-        );
       }
     }
-    for (const path of [...files.keys()].filter((file) => file.endsWith('.css'))) {
+    for (const path of [...files].filter((file) => file.endsWith('.css'))) {
       if (!styles.has(path)) {
         problems.push(
           `${folder}/${path} is not in ${recordPath(name)}. Base UI has no such style sheet. Delete the file.`,
@@ -434,27 +316,12 @@ export function checkDemos(families: DemoFamily[], entryPoints: ReadonlySet<stri
         );
       }
     }
-    for (const [key, row] of Object.entries(record.classes ?? {}).filter(
-      ([key]) => !hasOwnStyles(name, record, key),
-    )) {
-      const path = vueDemoPath(name, key);
-      const vueRow = vueClasses.get(path);
-      if (vueRow === undefined) {
-        continue;
-      }
-      const differences = rowDifferences(row, vueRow);
-      if (differences.length > 0) {
-        problems.push(
-          `${folder}/${path} has classes that differ from Base UI. ${differences.join(' ')} Copy each class string from the Base UI file to the same element. Do not change it.`,
-        );
-      }
-    }
     const variantFolders = (paths: Iterable<string>): Set<string> =>
       new Set([...paths].flatMap((path) => VARIANT_FOLDER_PATH.exec(path)?.[0] ?? []));
     const recordedFolders = new Set(
       [...variantFolders(Object.keys(record.files))].map((path) => vueDemoPath(name, path)),
     );
-    for (const vueFolder of variantFolders(files.keys())) {
+    for (const vueFolder of variantFolders(files)) {
       if (!recordedFolders.has(vueFolder)) {
         const kind = vueFolder.endsWith(TAILWIND_FOLDER) ? 'Tailwind demo' : 'demo';
         problems.push(
@@ -487,11 +354,11 @@ export function checkDemos(families: DemoFamily[], entryPoints: ReadonlySet<stri
  */
 function checkOwnDemos(
   folder: string,
-  files: ReadonlyMap<string, string>,
+  files: ReadonlySet<string>,
   vueVariants: ReadonlyMap<string, VariantDifference>,
 ): string[] {
   const demos = new Set(
-    [...files.keys()].flatMap(
+    [...files].flatMap(
       (path) => /^([^/]+)\/(?:css-modules|tailwind)\/index\.vue$/.exec(path)?.[1] ?? [],
     ),
   );
@@ -515,14 +382,11 @@ function checkOwnDemos(
   });
 }
 
-function listFolderFiles(folder: string): Map<string, string> {
-  return new Map(
+function listFolderFiles(folder: string): Set<string> {
+  return new Set(
     readdirSync(folder, { recursive: true, withFileTypes: true })
       .filter((item) => item.isFile())
-      .map((item): [string, string] => {
-        const path = join(item.parentPath, item.name);
-        return [path.slice(folder.length + 1), sha256(readFileSync(path))];
-      }),
+      .map((item) => join(item.parentPath, item.name).slice(folder.length + 1)),
   );
 }
 
@@ -589,15 +453,6 @@ function readDemoFiles(directory: string): DemoFile[] {
     : [];
 }
 
-function readVueClasses(folder: string, paths: string[]): Map<string, ClassRow> {
-  return new Map(
-    paths.flatMap((path): [string, ClassRow][] => {
-      const files = readDemoFiles(join(folder, path));
-      return files.length === 0 ? [] : [[path, classRowOfVue(files)]];
-    }),
-  );
-}
-
 /** The first difference between the two variants of each demo that has a Vue file for both. */
 function readVueVariants(folder: string): Map<string, VariantDifference> {
   if (!existsSync(folder)) {
@@ -616,17 +471,9 @@ function readVueVariants(folder: string): Map<string, VariantDifference> {
   );
 }
 
-/** The Tailwind folders of the demos, such as `hero/tailwind`, in the sequence of their names. */
-function tailwindFolders(files: ReadonlyMap<string, string>): string[] {
-  return [
-    ...new Set([...files.keys()].flatMap((path) => TAILWIND_FOLDER_PATH.exec(path)?.[0] ?? [])),
-  ].toSorted();
-}
-
 /**
  * The families that have a family page or a folder in `docs/demos`, the components of Vase UI's own
- * included. Each check of the demos reads this list, so no check leaves out a component of Vase
- * UI's own.
+ * included, so `checkDemos` leaves none of them out.
  */
 export function loadDemoFamilies(root: string): DemoFamily[] {
   const { families, ownComponents } = readFamilyFiles(root);
@@ -635,19 +482,12 @@ export function loadDemoFamilies(root: string): DemoFamily[] {
     const folder = join(root, demosFolder(name));
     const recordFile = join(root, recordPath(name));
     const record = !own && existsSync(recordFile) ? readRecord(name, recordFile) : undefined;
-    const files: Map<string, string> = existsSync(folder) ? listFolderFiles(folder) : new Map();
     return {
       name,
       own,
       matchedCommit: families.find((item) => item.name === name)?.family?.matchedCommit,
       record,
-      files,
-      vueClasses: readVueClasses(
-        folder,
-        own
-          ? tailwindFolders(files)
-          : Object.keys(record?.classes ?? {}).map((key) => vueDemoPath(name, key)),
-      ),
+      files: existsSync(folder) ? listFolderFiles(folder) : new Set<string>(),
       vueVariants: readVueVariants(folder),
     };
   });
@@ -674,7 +514,7 @@ async function main(): Promise<void> {
     const demos = readUpstreamDemos(name, family, listFiles(clone, commit), (path) =>
       readFileAt(clone, commit, path),
     );
-    for (const [path, text] of await expectedFiles(name, demos)) {
+    for (const [path, text] of filesToWrite(REPOSITORY_ROOT, await expectedFiles(name, demos))) {
       const file = join(REPOSITORY_ROOT, path);
       if (!values.check) {
         mkdirSync(dirname(file), { recursive: true });

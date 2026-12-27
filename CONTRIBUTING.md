@@ -35,7 +35,7 @@ pnpm --filter @vase-ui/vue exec playwright install chromium firefox webkit
 | `pnpm parity:check` | Checks each family against its extract of Base UI, each row of `parity/better` and each record of `parity/own`. It reads only the repository. |
 | `pnpm parity:extract --upstream <path> [family]` | Writes `parity/families/<family>.upstream.json` from a local clone of Base UI. With no family, it writes each extract. With `--check`, it writes nothing and fails when an extract is absent or differs. |
 | `pnpm parity:track <sha> --upstream <path>` | Writes `parity/upstream.json` for a Base UI commit. The commit is the tracked commit or a descendant of it. |
-| `pnpm docs:demos --upstream <path> [family]` | Writes the demo style sheets and the record `docs/demos/<family>/upstream.json` of a family from a local clone of Base UI. With no family, it does this for each family with a page or a demo folder. With `--check`, it writes nothing and fails when a file is absent or differs. |
+| `pnpm docs:demos --upstream <path> [family]` | Writes the record `docs/demos/<family>/upstream.json` of a family from a local clone of Base UI, and each demo style sheet of Base UI that does not exist. With no family, it does this for each family with a page or a demo folder. With `--check`, it writes nothing and fails when a file is absent or the record differs. |
 | `pnpm thanks:render` | Writes `THANKS.md` from the contributor lists of Base UI, Floating UI and aria-hidden on GitHub. It uses your `gh` login. |
 | `pnpm check:package` | Builds the package with the fixture families and packs it through `prepack`. It runs publint, Are the Types Wrong and a consumer project. It fails when the pack lacks the license, the notices, the readme or `dist/module.json`, or when Vue refuses a value that the declared type of a prop allows. |
 | `pnpm release:check-tag <tag>` | Fails when the tag is not `v` and the version in `packages/vue/package.json`, or when that version does not have the form `YYYY.M.MICRO`. |
@@ -115,7 +115,7 @@ Vase UI adds a Base UI preview only when it becomes stable, because its API can 
 4. Give a commit that does not apply to Vue a row of `notApplicableCommits` in the family file, with the reason.
 5. Set `matchedCommit` to the newest commit of `parity/upstream.json` at which the family matches Base UI.
 6. Run `pnpm parity:extract --upstream <path> <family>`.
-7. For a family with a page or a demo folder, run `pnpm docs:demos --upstream <path> <family>`. Port each changed demo and each change of the Base UI page.
+7. For a family with a page or a demo folder, run `pnpm docs:demos --upstream <path> <family>`. The diff of the record names each demo file that Base UI changed. Port each changed demo and each change of the Base UI page.
 8. Run `pnpm parity:check`. Give each new thing of Base UI its counterpart or an exception row.
 
 ### Family files
@@ -541,13 +541,14 @@ Each page has the page template, and `pnpm test:docs` checks the sequence of its
 ### Demos and samples
 
 - A demo is `docs/demos/<family>/<demo>/<variant>/index.vue`, with one folder for each variant that Base UI has: `css-modules` and `tailwind`. It keeps the elements and the attributes of its Base UI file.
-- The demos of a family of Base UI are the demo folders of Base UI at the `matchedCommit` of the family. `docs/demos/<family>/upstream.json` records them with the SHA-256 of each file. `pnpm docs:demos` writes the record and the style sheets. Do not edit the record. The sheets of a family in `RESTYLED_FAMILIES` of `scripts/docs/upstreamDemos.ts`, and of a demo that imports such a family, differ from those of Base UI: discard what the command writes over them, and port each change by hand.
+- The demos of a family of Base UI are the demo folders of Base UI at the `matchedCommit` of the family. `docs/demos/<family>/upstream.json` records them with the SHA-256 of each file. `pnpm docs:demos` writes the record, and a style sheet only when the file does not exist. Do not edit the record.
+- A demo has the style of Vase UI. Its classes and its style sheets can differ from those of Base UI, so port a change of a Base UI style sheet by hand. A demo can style a state with a selector such as `:checked` or `:hover`, in place of a data attribute of Base UI. It can add an element for a mark or a thumb, and animate a part with `<Transition>` or `<TransitionGroup>`.
 - In a Tailwind demo, write `class` in place of `className`, and an array in `:class` in place of `clsx`. A constant that holds class names ends with `Class`, `ClassName` or `Classes`.
 - The text and the links of a demo are about Vase UI. A link to a page of this site starts with `import.meta.env.BASE_URL`, because VitePress does not add the base to a link in a demo.
 - Give each landmark of one role on a page its own name with `aria-label`. The viewport of a toast is such a landmark. The name says what the demo shows: "Undo notifications".
 - A popup with the role `dialog` and no title part has `aria-label`. A scroll container that holds no control has `tabindex="0"`, because WebKit gives it no keyboard focus.
 - A demo of a date or time component sets `locale="en-US"` and gives a calendar no `today`. A value that follows today is an empty `shallowRef` that `onMounted` sets. Make each `Temporal` value in the script, because a template cannot read `Temporal`.
-- A demo of Vase UI's own has the two variants. `OWN_DEMOS` in `scripts/docs/upstreamDemos.ts` names each own demo in a family of Base UI, and `DEMOS_NOT_PORTED` each demo of Base UI that Vase UI does not have. Its class strings follow the Tailwind demos of Base UI and the colors of `docs/demos/tailwind.css`. `packages/vue/test/demos.ownVariants.test.tsx` compares the two variants.
+- A demo of Vase UI's own has the two variants. `OWN_DEMOS` in `scripts/docs/upstreamDemos.ts` names each own demo in a family of Base UI, and `DEMOS_NOT_PORTED` each demo of Base UI that Vase UI does not have. Its class strings follow the other Tailwind demos and the colors of `docs/demos/tailwind.css`. `packages/vue/test/demos.ownVariants.test.tsx` compares the two variants.
 - A Base UI demo can import a library from npm. The Vue demo imports the same library or its Vue counterpart, at an exact version in the `devDependencies` of `docs/package.json`. Add each library that renders on the server to `demoDependencies.inline` in `packages/vue/test/server/demoDependencies.ts`.
 - On the page, a demo is in `<DemoFrame>`. A demo with two variants gives its Tailwind component to the slot `#tailwind`. Show the source of each variant in its own `<DemoSource>` with one `code-group`. `docs/components/button.md` is the model.
 - Each demo is a test fixture. `packages/vue/test/demos.test.tsx` mounts each demo of both variants, checks it with axe and hydrates its server render. `packages/vue/test/demos.popups.test.tsx` opens the popup of each demo whose folder names a `Portal` part. A new demo needs no new test.
@@ -588,7 +589,7 @@ The site build makes the API reference from the types and the JSDoc of the sourc
 - The site uses Hanken Grotesk for text and Geist Mono for code, from their npm packages. Do not load a font from another server.
 - The theme of the site is the class `dark` of the root element. `docs/.vitepress/postcssFollowSiteTheme.ts` changes each `@media (prefers-color-scheme: dark)` rule into a rule for that class.
 - `postcssIsolateStyles` keeps each style sheet of `docs/.vitepress/theme` out of the demos. Put a rule for the frame of a demo in `DemoFrame.vue`.
-- A copied style sheet can give text less than the AA contrast of WCAG. Do not edit the sheet. For a popup, add a rule to `look.css`. For text in the frame, add a rule with `:deep()` to `DemoFrame.vue`. Use the nearest value that passes. Name the part and its state in the selector, not the demo. Give each selector a row in `packages/vue/test/demos.contrast.test.tsx`.
+- A style sheet of a demo can give text less than the AA contrast of WCAG. For a popup, add a rule to `look.css`. For text in the frame, add a rule with `:deep()` to `DemoFrame.vue`. Use the nearest value that passes. Name the part and its state in the selector, not the demo. Give each selector a row in `packages/vue/test/demos.contrast.test.tsx`.
 - A class string or a style sheet of a demo can make a list cut the text of an option. Add a rule to the part "Popups of demos" of `look.css` that lets the text wrap.
 - A component of the site that shows a table puts it in `<ScrollBox>` with a `label` that names the table. The box takes the focus only while it scrolls.
 - A heading that a component of the site writes is one level below the page heading above the component.

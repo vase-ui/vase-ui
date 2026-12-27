@@ -11,56 +11,5 @@
     "scroll-fade/css-modules/index.module.css": "ed94c362a4ae0292dce7ea36b50bf60d13c97071cd5c1392dcb84d0758434356",
     "scroll-fade/css-modules/index.tsx": "abf780f99fdc833b7ae9e4aae9927a9a781a311410057013f301532dc3f28c95",
     "scroll-fade/tailwind/index.tsx": "6c1e218b0f5d0961a97d8e182e1e1ff761a8e8d0f50c7c36a9df9c805899cd4c"
-  },
-  "classes": {
-    "both/tailwind": {
-      "ScrollArea.Content": ["pt-3 pr-6 pb-6 pl-3"],
-      "ScrollArea.Root": ["h-80 w-80 max-w-[calc(100vw-8rem)]"],
-      "ScrollArea.Scrollbar": [
-        "relative m-px flex bg-black/12 dark:bg-white/12 opacity-0 transition-opacity pointer-events-none data-[orientation=vertical]:w-4 data-[orientation=horizontal]:h-4 data-hovering:pointer-events-auto data-hovering:opacity-100 data-scrolling:pointer-events-auto data-scrolling:opacity-100 data-scrolling:duration-0",
-        "relative m-px flex bg-black/12 dark:bg-white/12 opacity-0 transition-opacity pointer-events-none data-[orientation=vertical]:w-4 data-[orientation=horizontal]:h-4 data-hovering:pointer-events-auto data-hovering:opacity-100 data-scrolling:pointer-events-auto data-scrolling:opacity-100 data-scrolling:duration-0"
-      ],
-      "ScrollArea.Thumb": [
-        "w-full bg-neutral-950 dark:bg-white",
-        "w-full bg-neutral-950 dark:bg-white"
-      ],
-      "ScrollArea.Viewport": [
-        "h-full border border-neutral-950 dark:border-white focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white"
-      ],
-      "li": [
-        "flex items-center justify-center bg-neutral-200 dark:bg-neutral-800 text-sm font-bold text-neutral-600 dark:text-neutral-400"
-      ],
-      "ul": [
-        "m-0 grid list-none grid-cols-[repeat(10,6.25rem)] grid-rows-[repeat(10,6.25rem)] gap-3 p-0"
-      ]
-    },
-    "hero/tailwind": {
-      "ScrollArea.Content": [
-        "flex flex-col gap-4 py-2 pr-5 pl-3 text-sm leading-[1.375rem] text-neutral-950 dark:text-white"
-      ],
-      "ScrollArea.Root": ["h-[8.5rem] w-96 max-w-[calc(100vw-8rem)] bg-white dark:bg-neutral-950"],
-      "ScrollArea.Scrollbar": [
-        "m-px flex w-4 justify-center bg-black/12 dark:bg-white/12 opacity-0 transition-opacity pointer-events-none data-hovering:opacity-100 data-hovering:pointer-events-auto data-scrolling:opacity-100 data-scrolling:duration-0 data-scrolling:pointer-events-auto"
-      ],
-      "ScrollArea.Thumb": ["w-full bg-neutral-950 dark:bg-white"],
-      "ScrollArea.Viewport": [
-        "h-full border border-neutral-950 dark:border-white focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-neutral-950 dark:focus-visible:outline-white"
-      ]
-    },
-    "scroll-fade/tailwind": {
-      "ScrollArea.Content": [
-        "flex flex-col gap-4 py-2 pr-5 pl-3 text-sm leading-[1.375rem] text-neutral-950 dark:text-white"
-      ],
-      "ScrollArea.Root": [
-        "h-48 w-96 max-w-[calc(100vw-8rem)] bg-neutral-100 dark:bg-neutral-800 has-[>_:first-child:focus-visible]:outline-2 has-[>_:first-child:focus-visible]:outline-offset-0 has-[>_:first-child:focus-visible]:outline-neutral-950 dark:has-[>_:first-child:focus-visible]:outline-white"
-      ],
-      "ScrollArea.Scrollbar": [
-        "m-px flex w-4 justify-center bg-black/8 dark:bg-white/12 opacity-0 transition-opacity duration-150 pointer-events-none data-hovering:opacity-100 data-hovering:pointer-events-auto data-scrolling:opacity-100 data-scrolling:duration-0 data-scrolling:pointer-events-auto"
-      ],
-      "ScrollArea.Thumb": ["w-full bg-neutral-950 dark:bg-white"],
-      "ScrollArea.Viewport": [
-        "h-full bg-neutral-100 dark:bg-neutral-800 outline-none mask-linear-[to_bottom,transparent_0,black_min(40px,var(--scroll-area-overflow-y-start,0px)),black_calc(100%_-_min(40px,var(--scroll-area-overflow-y-end,40px))),transparent_100%] mask-no-repeat"
-      ]
-    }
   }
 }
