@@ -2,6 +2,7 @@
 import { computed, mergeProps, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
+import { CANDIDATES } from '../common/tabbable';
 import { injectMenu } from './root';
 import type { MenuListProps, MenuListState } from './types';
 
@@ -44,13 +45,10 @@ watch(
   { flush: 'post' },
 );
 
-// The elements that take the focus of a press.
-const FOCUSABLE = 'a[href],button,input,select,textarea,[contenteditable],[tabindex]';
-
 /** A press beside the items, such as on the label of a group, keeps the focus in the input. */
 function onMousedown(event: MouseEvent) {
   const target = event.target as Element;
-  if (menu.filter?.inputFocused && target.closest(FOCUSABLE) === element.value) {
+  if (menu.filter?.inputFocused && target.closest(CANDIDATES) === element.value) {
     event.preventDefault();
   }
 }

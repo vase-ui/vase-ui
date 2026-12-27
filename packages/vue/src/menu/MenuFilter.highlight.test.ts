@@ -10,6 +10,7 @@ import {
   byTestId,
   closed,
   highlighted,
+  inSubmenu,
   input,
   item,
   mountTree,
@@ -29,6 +30,19 @@ async function focusInput() {
   await opened();
   input()!.focus();
   await waitFor(() => expect(active()).toBe(input()));
+}
+
+/** Presses 4 px from the top of `target`, and returns the elements that get the focus. */
+async function focusedAtPress(target: Element) {
+  const focused: (EventTarget | null)[] = [];
+  const listener = (event: FocusEvent) => focused.push(event.target);
+  const { x, y, width } = target.getBoundingClientRect();
+  const coords = { x: x + width / 2, y: y + 4 };
+  await userEvent.pointer({ coords });
+  document.addEventListener('focusin', listener);
+  await userEvent.pointer([{ coords, keys: '[MouseLeft]' }]);
+  document.removeEventListener('focusin', listener);
+  return focused;
 }
 
 describe('autoHighlight', () => {
@@ -386,8 +400,9 @@ describe('the list', () => {
     expect(active()).toBe(input());
   });
 
-  test('a press on the label of a group keeps the focus in the input; a press on a button in the list gives it the focus', async () => {
+  test('a press on the label of a group or on the empty part of the list keeps the focus in the input; a press on a button in the list gives it the focus', async () => {
     const { trigger } = await mountTree({
+      list: { style: 'padding-top: 40px' },
       entries: [
         { key: 'fruits', kind: 'group', label: 'Fruits', items: entries('Apple') },
         { key: 'More', kind: 'button' },
@@ -398,18 +413,39 @@ describe('the list', () => {
     const label = [...byTestId('list')!.querySelectorAll('*')].find(
       (element) => element.childElementCount === 0 && element.textContent?.trim() === 'Fruits',
     )!;
-    const focused: (EventTarget | null)[] = [];
-    popup()!.addEventListener('focusin', (event) => focused.push(event.target));
-    const { x, y, width, height } = label.getBoundingClientRect();
-    const coords = { x: x + width / 2, y: y + height / 2 };
-    await userEvent.pointer([{ coords }, { coords, keys: '[MouseLeft]' }]);
-    expect(focused).toEqual([]);
-    expect(active()).toBe(input());
+    for (const target of [label, byTestId('list')!]) {
+      expect(await focusedAtPress(target)).toEqual([]);
+      expect(active()).toBe(input());
+    }
     const button = [...byTestId('list')!.querySelectorAll('button')].at(-1)!;
     expect(
       button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })),
     ).toBe(true);
   });
+
+  test.each([false, true])(
+    'a press on the empty part of the list of a submenu keeps the focus in its own input: no portal %s',
+    async (disabled) => {
+      const { trigger } = await mountTree({
+        entries: [
+          {
+            key: 'Move',
+            kind: 'submenu',
+            filter: {},
+            portal: { disabled },
+            list: { style: 'padding-top: 40px' },
+            items: entries('Archive'),
+          },
+        ],
+      });
+      await openWithKey(trigger);
+      await userEvent.keyboard('{ArrowRight}');
+      await inSubmenu('Move');
+      expect(byTestId('list')!.contains(byTestId('Move-list'))).toBe(disabled);
+      expect(await focusedAtPress(byTestId('Move-list')!)).toEqual([]);
+      expect(active()).toBe(input('Move'));
+    },
+  );
 
   test('Enter on a list that has the focus clicks the highlighted item', async () => {
     const clicks: string[] = [];
