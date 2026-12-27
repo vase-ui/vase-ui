@@ -3,26 +3,7 @@ import TabsList from './TabsList.vue';
 import TabsPanel from './TabsPanel.vue';
 import TabsRoot from './TabsRoot.vue';
 import TabsTab from './TabsTab.vue';
-import type {
-  TabsIndicatorProps,
-  TabsIndicatorState,
-  TabsListProps,
-  TabsListState,
-  TabsPanelProps,
-  TabsPanelState,
-  TabsRootChangeEventDetails,
-  TabsRootChangeEventReason,
-  TabsRootEmits,
-  TabsRootOrientation,
-  TabsRootProps,
-  TabsRootState,
-  TabsTabActivationDirection,
-  TabsTabPosition,
-  TabsTabProps,
-  TabsTabSize,
-  TabsTabState,
-  TabsTabValue,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups the tabs and the corresponding panels.
@@ -32,12 +13,12 @@ import type {
  */
 export const Root: typeof TabsRoot = TabsRoot;
 export namespace Root {
-  export type Props<Value = any> = TabsRootProps<Value>;
-  export type Emits<Value = any> = TabsRootEmits<Value>;
-  export type State = TabsRootState;
-  export type Orientation = TabsRootOrientation;
-  export type ChangeEventReason = TabsRootChangeEventReason;
-  export type ChangeEventDetails = TabsRootChangeEventDetails;
+  export type Props<Value = any> = T.TabsRootProps<Value>;
+  export type Emits<Value = any> = T.TabsRootEmits<Value>;
+  export type State = T.TabsRootState;
+  export type Orientation = T.TabsRootOrientation;
+  export type ChangeEventReason = T.TabsRootChangeEventReason;
+  export type ChangeEventDetails = T.TabsRootChangeEventDetails;
 }
 
 /**
@@ -48,8 +29,8 @@ export namespace Root {
  */
 export const List: typeof TabsList = TabsList;
 export namespace List {
-  export type Props = TabsListProps;
-  export type State = TabsListState;
+  export type Props = T.TabsListProps;
+  export type State = T.TabsListState;
 }
 
 /**
@@ -62,12 +43,12 @@ export namespace List {
  */
 export const Tab: typeof TabsTab = TabsTab;
 export namespace Tab {
-  export type Props<Value = any> = TabsTabProps<Value>;
-  export type State = TabsTabState;
-  export type Value = TabsTabValue;
-  export type ActivationDirection = TabsTabActivationDirection;
-  export type Position = TabsTabPosition;
-  export type Size = TabsTabSize;
+  export type Props<Value = any> = T.TabsTabProps<Value>;
+  export type State = T.TabsTabState;
+  export type Value = T.TabsTabValue;
+  export type ActivationDirection = T.TabsTabActivationDirection;
+  export type Position = T.TabsTabPosition;
+  export type Size = T.TabsTabSize;
 }
 
 /**
@@ -79,8 +60,8 @@ export namespace Tab {
  */
 export const Panel: typeof TabsPanel = TabsPanel;
 export namespace Panel {
-  export type Props<Value = any> = TabsPanelProps<Value>;
-  export type State = TabsPanelState;
+  export type Props<Value = any> = T.TabsPanelProps<Value>;
+  export type State = T.TabsPanelState;
 }
 
 /**
@@ -97,6 +78,6 @@ export namespace Panel {
  */
 export const Indicator: typeof TabsIndicator = TabsIndicator;
 export namespace Indicator {
-  export type Props = TabsIndicatorProps;
-  export type State = TabsIndicatorState;
+  export type Props = T.TabsIndicatorProps;
+  export type State = T.TabsIndicatorState;
 }

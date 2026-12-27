@@ -21,72 +21,7 @@ import MenuInput from './MenuInput.vue';
 import MenuClear from './MenuClear.vue';
 import MenuEmpty from './MenuEmpty.vue';
 import SeparatorPart from '../separator/Separator.vue';
-import type {
-  MenuArrowProps,
-  MenuArrowState,
-  MenuBackdropProps,
-  MenuBackdropState,
-  MenuCheckboxItemChangeEventDetails,
-  MenuCheckboxItemChangeEventReason,
-  MenuCheckboxItemEmits,
-  MenuCheckboxItemProps,
-  MenuCheckboxItemState,
-  MenuClearProps,
-  MenuClearState,
-  MenuEmptyProps,
-  MenuEmptyState,
-  MenuFilterProviderChangeEventDetails,
-  MenuFilterProviderChangeEventReason,
-  MenuFilterProviderEmits,
-  MenuFilterProviderProps,
-  MenuFilterProviderState,
-  MenuGroupLabelProps,
-  MenuGroupLabelState,
-  MenuGroupProps,
-  MenuGroupState,
-  MenuInputProps,
-  MenuInputState,
-  MenuItemProps,
-  MenuItemState,
-  MenuLinkItemProps,
-  MenuLinkItemState,
-  MenuListProps,
-  MenuListState,
-  MenuPopupProps,
-  MenuPopupState,
-  MenuPortalProps,
-  MenuPortalState,
-  MenuPositionerProps,
-  MenuPositionerState,
-  MenuRadioGroupChangeEventDetails,
-  MenuRadioGroupChangeEventReason,
-  MenuRadioGroupEmits,
-  MenuRadioGroupProps,
-  MenuRadioGroupState,
-  MenuRadioItemProps,
-  MenuRadioItemState,
-  MenuRootChangeEventDetails,
-  MenuRootChangeEventReason,
-  MenuRootEmits,
-  MenuRootHighlightEventDetails,
-  MenuRootHighlightEventReason,
-  MenuRootOrientation,
-  MenuRootProps,
-  MenuRootState,
-  MenuSeparatorProps,
-  MenuSeparatorState,
-  MenuSubmenuRootChangeEventDetails,
-  MenuSubmenuRootChangeEventReason,
-  MenuSubmenuRootEmits,
-  MenuSubmenuRootProps,
-  MenuSubmenuRootState,
-  MenuSubmenuTriggerProps,
-  MenuSubmenuTriggerState,
-  MenuTriggerProps,
-  MenuTriggerState,
-  MenuViewportProps,
-  MenuViewportState,
-} from './types';
+import type * as T from './types';
 
 export { createHandle, MenuHandle as Handle } from './root';
 export { getFilter as useFilter } from '../common/filter';
@@ -97,14 +32,14 @@ export { getFilter as useFilter } from '../common/filter';
  */
 export const Root: typeof MenuRoot = MenuRoot;
 export namespace Root {
-  export type Props<Payload = unknown> = MenuRootProps<Payload>;
-  export type Emits = MenuRootEmits;
-  export type State = MenuRootState;
-  export type ChangeEventReason = MenuRootChangeEventReason;
-  export type ChangeEventDetails = MenuRootChangeEventDetails;
-  export type HighlightEventReason = MenuRootHighlightEventReason;
-  export type HighlightEventDetails = MenuRootHighlightEventDetails;
-  export type Orientation = MenuRootOrientation;
+  export type Props<Payload = unknown> = T.MenuRootProps<Payload>;
+  export type Emits = T.MenuRootEmits;
+  export type State = T.MenuRootState;
+  export type ChangeEventReason = T.MenuRootChangeEventReason;
+  export type ChangeEventDetails = T.MenuRootChangeEventDetails;
+  export type HighlightEventReason = T.MenuRootHighlightEventReason;
+  export type HighlightEventDetails = T.MenuRootHighlightEventDetails;
+  export type Orientation = T.MenuRootOrientation;
 }
 
 /**
@@ -117,8 +52,8 @@ export namespace Root {
  */
 export const Trigger: typeof MenuTrigger = MenuTrigger;
 export namespace Trigger {
-  export type Props<Payload = unknown> = MenuTriggerProps<Payload>;
-  export type State = MenuTriggerState;
+  export type Props<Payload = unknown> = T.MenuTriggerProps<Payload>;
+  export type State = T.MenuTriggerState;
 }
 
 /**
@@ -129,8 +64,8 @@ export namespace Trigger {
  */
 export const Portal: typeof MenuPortal = MenuPortal;
 export namespace Portal {
-  export type Props = MenuPortalProps;
-  export type State = MenuPortalState;
+  export type Props = T.MenuPortalProps;
+  export type State = T.MenuPortalState;
 }
 
 /**
@@ -140,8 +75,8 @@ export namespace Portal {
  */
 export const Backdrop: typeof MenuBackdrop = MenuBackdrop;
 export namespace Backdrop {
-  export type Props = MenuBackdropProps;
-  export type State = MenuBackdropState;
+  export type Props = T.MenuBackdropProps;
+  export type State = T.MenuBackdropState;
 }
 
 /**
@@ -162,8 +97,8 @@ export namespace Backdrop {
  */
 export const Positioner: typeof MenuPositioner = MenuPositioner;
 export namespace Positioner {
-  export type Props = MenuPositionerProps;
-  export type State = MenuPositionerState;
+  export type Props = T.MenuPositionerProps;
+  export type State = T.MenuPositionerState;
 }
 
 /**
@@ -179,8 +114,8 @@ export namespace Positioner {
  */
 export const Popup: typeof MenuPopup = MenuPopup;
 export namespace Popup {
-  export type Props = MenuPopupProps;
-  export type State = MenuPopupState;
+  export type Props = T.MenuPopupProps;
+  export type State = T.MenuPopupState;
 }
 
 /**
@@ -193,8 +128,8 @@ export namespace Popup {
  */
 export const Arrow: typeof MenuArrow = MenuArrow;
 export namespace Arrow {
-  export type Props = MenuArrowProps;
-  export type State = MenuArrowState;
+  export type Props = T.MenuArrowProps;
+  export type State = T.MenuArrowState;
 }
 
 /**
@@ -205,8 +140,8 @@ export namespace Arrow {
  */
 export const Viewport: typeof MenuViewport = MenuViewport;
 export namespace Viewport {
-  export type Props = MenuViewportProps;
-  export type State = MenuViewportState;
+  export type Props = T.MenuViewportProps;
+  export type State = T.MenuViewportState;
 }
 
 /**
@@ -218,8 +153,8 @@ export namespace Viewport {
  */
 export const Item: typeof MenuItem = MenuItem;
 export namespace Item {
-  export type Props = MenuItemProps;
-  export type State = MenuItemState;
+  export type Props = T.MenuItemProps;
+  export type State = T.MenuItemState;
 }
 
 /**
@@ -230,8 +165,8 @@ export namespace Item {
  */
 export const LinkItem: typeof MenuLinkItem = MenuLinkItem;
 export namespace LinkItem {
-  export type Props = MenuLinkItemProps;
-  export type State = MenuLinkItemState;
+  export type Props = T.MenuLinkItemProps;
+  export type State = T.MenuLinkItemState;
 }
 
 /**
@@ -244,11 +179,11 @@ export namespace LinkItem {
  */
 export const CheckboxItem: typeof MenuCheckboxItem = MenuCheckboxItem;
 export namespace CheckboxItem {
-  export type Props = MenuCheckboxItemProps;
-  export type Emits = MenuCheckboxItemEmits;
-  export type State = MenuCheckboxItemState;
-  export type ChangeEventReason = MenuCheckboxItemChangeEventReason;
-  export type ChangeEventDetails = MenuCheckboxItemChangeEventDetails;
+  export type Props = T.MenuCheckboxItemProps;
+  export type Emits = T.MenuCheckboxItemEmits;
+  export type State = T.MenuCheckboxItemState;
+  export type ChangeEventReason = T.MenuCheckboxItemChangeEventReason;
+  export type ChangeEventDetails = T.MenuCheckboxItemChangeEventDetails;
 }
 
 /**
@@ -259,11 +194,11 @@ export namespace CheckboxItem {
  */
 export const RadioGroup: typeof MenuRadioGroup = MenuRadioGroup;
 export namespace RadioGroup {
-  export type Props<Value = unknown> = MenuRadioGroupProps<Value>;
-  export type Emits<Value = unknown> = MenuRadioGroupEmits<Value>;
-  export type State = MenuRadioGroupState;
-  export type ChangeEventReason = MenuRadioGroupChangeEventReason;
-  export type ChangeEventDetails = MenuRadioGroupChangeEventDetails;
+  export type Props<Value = unknown> = T.MenuRadioGroupProps<Value>;
+  export type Emits<Value = unknown> = T.MenuRadioGroupEmits<Value>;
+  export type State = T.MenuRadioGroupState;
+  export type ChangeEventReason = T.MenuRadioGroupChangeEventReason;
+  export type ChangeEventDetails = T.MenuRadioGroupChangeEventDetails;
 }
 
 /**
@@ -276,8 +211,8 @@ export namespace RadioGroup {
  */
 export const RadioItem: typeof MenuRadioItem = MenuRadioItem;
 export namespace RadioItem {
-  export type Props<Value = unknown> = MenuRadioItemProps<Value>;
-  export type State = MenuRadioItemState;
+  export type Props<Value = unknown> = T.MenuRadioItemProps<Value>;
+  export type State = T.MenuRadioItemState;
 }
 
 /**
@@ -286,11 +221,11 @@ export namespace RadioItem {
  */
 export const SubmenuRoot: typeof MenuSubmenuRoot = MenuSubmenuRoot;
 export namespace SubmenuRoot {
-  export type Props = MenuSubmenuRootProps;
-  export type Emits = MenuSubmenuRootEmits;
-  export type State = MenuSubmenuRootState;
-  export type ChangeEventReason = MenuSubmenuRootChangeEventReason;
-  export type ChangeEventDetails = MenuSubmenuRootChangeEventDetails;
+  export type Props = T.MenuSubmenuRootProps;
+  export type Emits = T.MenuSubmenuRootEmits;
+  export type State = T.MenuSubmenuRootState;
+  export type ChangeEventReason = T.MenuSubmenuRootChangeEventReason;
+  export type ChangeEventDetails = T.MenuSubmenuRootChangeEventDetails;
 }
 
 /**
@@ -303,8 +238,8 @@ export namespace SubmenuRoot {
  */
 export const SubmenuTrigger: typeof MenuSubmenuTrigger = MenuSubmenuTrigger;
 export namespace SubmenuTrigger {
-  export type Props = MenuSubmenuTriggerProps;
-  export type State = MenuSubmenuTriggerState;
+  export type Props = T.MenuSubmenuTriggerProps;
+  export type State = T.MenuSubmenuTriggerState;
 }
 
 /**
@@ -314,8 +249,8 @@ export namespace SubmenuTrigger {
  */
 export const Group: typeof MenuGroup = MenuGroup;
 export namespace Group {
-  export type Props = MenuGroupProps;
-  export type State = MenuGroupState;
+  export type Props = T.MenuGroupProps;
+  export type State = T.MenuGroupState;
 }
 
 /**
@@ -324,8 +259,8 @@ export namespace Group {
  */
 export const GroupLabel: typeof MenuGroupLabel = MenuGroupLabel;
 export namespace GroupLabel {
-  export type Props = MenuGroupLabelProps;
-  export type State = MenuGroupLabelState;
+  export type Props = T.MenuGroupLabelProps;
+  export type State = T.MenuGroupLabelState;
 }
 
 /**
@@ -335,8 +270,8 @@ export namespace GroupLabel {
  */
 export const Separator: typeof SeparatorPart = SeparatorPart;
 export namespace Separator {
-  export type Props = MenuSeparatorProps;
-  export type State = MenuSeparatorState;
+  export type Props = T.MenuSeparatorProps;
+  export type State = T.MenuSeparatorState;
 }
 
 /**
@@ -345,8 +280,8 @@ export namespace Separator {
  */
 export const List: typeof MenuList = MenuList;
 export namespace List {
-  export type Props = MenuListProps;
-  export type State = MenuListState;
+  export type Props = T.MenuListProps;
+  export type State = T.MenuListState;
 }
 
 /**
@@ -355,11 +290,11 @@ export namespace List {
  */
 export const FilterProvider: typeof MenuFilterProvider = MenuFilterProvider;
 export namespace FilterProvider {
-  export type Props = MenuFilterProviderProps;
-  export type Emits = MenuFilterProviderEmits;
-  export type State = MenuFilterProviderState;
-  export type ChangeEventReason = MenuFilterProviderChangeEventReason;
-  export type ChangeEventDetails = MenuFilterProviderChangeEventDetails;
+  export type Props = T.MenuFilterProviderProps;
+  export type Emits = T.MenuFilterProviderEmits;
+  export type State = T.MenuFilterProviderState;
+  export type ChangeEventReason = T.MenuFilterProviderChangeEventReason;
+  export type ChangeEventDetails = T.MenuFilterProviderChangeEventDetails;
 }
 
 /**
@@ -370,8 +305,8 @@ export namespace FilterProvider {
  */
 export const Input: typeof MenuInput = MenuInput;
 export namespace Input {
-  export type Props = MenuInputProps;
-  export type State = MenuInputState;
+  export type Props = T.MenuInputProps;
+  export type State = T.MenuInputState;
 }
 
 /**
@@ -382,8 +317,8 @@ export namespace Input {
  */
 export const Clear: typeof MenuClear = MenuClear;
 export namespace Clear {
-  export type Props = MenuClearProps;
-  export type State = MenuClearState;
+  export type Props = T.MenuClearProps;
+  export type State = T.MenuClearState;
 }
 
 /**
@@ -392,6 +327,6 @@ export namespace Clear {
  */
 export const Empty: typeof MenuEmpty = MenuEmpty;
 export namespace Empty {
-  export type Props = MenuEmptyProps;
-  export type State = MenuEmptyState;
+  export type Props = T.MenuEmptyProps;
+  export type State = T.MenuEmptyState;
 }

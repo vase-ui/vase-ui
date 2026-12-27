@@ -6,31 +6,7 @@ import DateRangePickerCalendar from './DateRangePickerCalendar.vue';
 import DateRangePickerEndField from './DateRangePickerEndField.vue';
 import DateRangePickerRoot from './DateRangePickerRoot.vue';
 import DateRangePickerStartField from './DateRangePickerStartField.vue';
-import type {
-  DateRangePickerCalendarProps,
-  DateRangePickerCalendarState,
-  DateRangePickerEndFieldProps,
-  DateRangePickerEndFieldState,
-  DateRangePickerPopupProps,
-  DateRangePickerPopupState,
-  DateRangePickerPositionerProps,
-  DateRangePickerPositionerState,
-  DateRangePickerRootChangeEventDetails,
-  DateRangePickerRootChangeEventReason,
-  DateRangePickerRootCommitEventDetails,
-  DateRangePickerRootCommitEventReason,
-  DateRangePickerRootEmits,
-  DateRangePickerRootGranularity,
-  DateRangePickerRootOpenChangeEventDetails,
-  DateRangePickerRootOpenChangeEventReason,
-  DateRangePickerRootProps,
-  DateRangePickerRootState,
-  DateRangePickerRootValue,
-  DateRangePickerStartFieldProps,
-  DateRangePickerStartFieldState,
-  DateRangePickerTriggerProps,
-  DateRangePickerTriggerState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups the parts of the picker and holds its range. It renders `Popover.Root`, so each part of
@@ -39,17 +15,17 @@ import type {
  */
 export const Root: typeof DateRangePickerRoot = DateRangePickerRoot;
 export namespace Root {
-  export type Props<Value extends DateValue = DateValue> = DateRangePickerRootProps<Value>;
-  export type Emits<Value extends DateValue = DateValue> = DateRangePickerRootEmits<Value>;
-  export type State = DateRangePickerRootState;
-  export type Value<Value extends DateValue = DateValue> = DateRangePickerRootValue<Value>;
-  export type Granularity = DateRangePickerRootGranularity;
-  export type ChangeEventReason = DateRangePickerRootChangeEventReason;
-  export type ChangeEventDetails = DateRangePickerRootChangeEventDetails;
-  export type CommitEventReason = DateRangePickerRootCommitEventReason;
-  export type CommitEventDetails = DateRangePickerRootCommitEventDetails;
-  export type OpenChangeEventReason = DateRangePickerRootOpenChangeEventReason;
-  export type OpenChangeEventDetails = DateRangePickerRootOpenChangeEventDetails;
+  export type Props<Value extends DateValue = DateValue> = T.DateRangePickerRootProps<Value>;
+  export type Emits<Value extends DateValue = DateValue> = T.DateRangePickerRootEmits<Value>;
+  export type State = T.DateRangePickerRootState;
+  export type Value<Value extends DateValue = DateValue> = T.DateRangePickerRootValue<Value>;
+  export type Granularity = T.DateRangePickerRootGranularity;
+  export type ChangeEventReason = T.DateRangePickerRootChangeEventReason;
+  export type ChangeEventDetails = T.DateRangePickerRootChangeEventDetails;
+  export type CommitEventReason = T.DateRangePickerRootCommitEventReason;
+  export type CommitEventDetails = T.DateRangePickerRootCommitEventDetails;
+  export type OpenChangeEventReason = T.DateRangePickerRootOpenChangeEventReason;
+  export type OpenChangeEventDetails = T.DateRangePickerRootOpenChangeEventDetails;
 }
 
 /**
@@ -60,8 +36,8 @@ export namespace Root {
  */
 export const StartField: typeof DateRangePickerStartField = DateRangePickerStartField;
 export namespace StartField {
-  export type Props = DateRangePickerStartFieldProps;
-  export type State = DateRangePickerStartFieldState;
+  export type Props = T.DateRangePickerStartFieldProps;
+  export type State = T.DateRangePickerStartFieldState;
 }
 
 /**
@@ -72,8 +48,8 @@ export namespace StartField {
  */
 export const EndField: typeof DateRangePickerEndField = DateRangePickerEndField;
 export namespace EndField {
-  export type Props = DateRangePickerEndFieldProps;
-  export type State = DateRangePickerEndFieldState;
+  export type Props = T.DateRangePickerEndFieldProps;
+  export type State = T.DateRangePickerEndFieldState;
 }
 
 /**
@@ -87,8 +63,8 @@ export namespace EndField {
  */
 export const Trigger: typeof PickerTrigger = PickerTrigger;
 export namespace Trigger {
-  export type Props = DateRangePickerTriggerProps;
-  export type State = DateRangePickerTriggerState;
+  export type Props = T.DateRangePickerTriggerProps;
+  export type State = T.DateRangePickerTriggerState;
 }
 
 /**
@@ -105,8 +81,8 @@ export namespace Trigger {
  */
 export const Positioner: typeof PickerPositioner = PickerPositioner;
 export namespace Positioner {
-  export type Props = DateRangePickerPositionerProps;
-  export type State = DateRangePickerPositionerState;
+  export type Props = T.DateRangePickerPositionerProps;
+  export type State = T.DateRangePickerPositionerState;
 }
 
 /**
@@ -120,8 +96,8 @@ export namespace Positioner {
  */
 export const Popup: typeof PickerPopup = PickerPopup;
 export namespace Popup {
-  export type Props = DateRangePickerPopupProps;
-  export type State = DateRangePickerPopupState;
+  export type Props = T.DateRangePickerPopupProps;
+  export type State = T.DateRangePickerPopupState;
 }
 
 /**
@@ -133,6 +109,6 @@ export namespace Popup {
  */
 export const Calendar: typeof DateRangePickerCalendar = DateRangePickerCalendar;
 export namespace Calendar {
-  export type Props = DateRangePickerCalendarProps;
-  export type State = DateRangePickerCalendarState;
+  export type Props = T.DateRangePickerCalendarProps;
+  export type State = T.DateRangePickerCalendarState;
 }

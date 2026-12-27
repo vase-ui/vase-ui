@@ -8,29 +8,7 @@ import DialogViewport from '../dialog/DialogViewport.vue';
 import { AlertDialogHandle } from '../dialog/root';
 import AlertDialogRoot from './AlertDialogRoot.vue';
 import AlertDialogTrigger from './AlertDialogTrigger.vue';
-import type {
-  AlertDialogBackdropProps,
-  AlertDialogBackdropState,
-  AlertDialogCloseProps,
-  AlertDialogCloseState,
-  AlertDialogDescriptionProps,
-  AlertDialogDescriptionState,
-  AlertDialogPopupProps,
-  AlertDialogPopupState,
-  AlertDialogPortalProps,
-  AlertDialogPortalState,
-  AlertDialogRootChangeEventDetails,
-  AlertDialogRootChangeEventReason,
-  AlertDialogRootEmits,
-  AlertDialogRootProps,
-  AlertDialogRootState,
-  AlertDialogTitleProps,
-  AlertDialogTitleState,
-  AlertDialogTriggerProps,
-  AlertDialogTriggerState,
-  AlertDialogViewportProps,
-  AlertDialogViewportState,
-} from './types';
+import type * as T from './types';
 
 export { AlertDialogHandle as Handle };
 
@@ -46,11 +24,11 @@ export function createHandle<Payload = unknown>() {
  */
 export const Root: typeof AlertDialogRoot = AlertDialogRoot;
 export namespace Root {
-  export type Props<Payload = unknown> = AlertDialogRootProps<Payload>;
-  export type Emits = AlertDialogRootEmits;
-  export type State = AlertDialogRootState;
-  export type ChangeEventReason = AlertDialogRootChangeEventReason;
-  export type ChangeEventDetails = AlertDialogRootChangeEventDetails;
+  export type Props<Payload = unknown> = T.AlertDialogRootProps<Payload>;
+  export type Emits = T.AlertDialogRootEmits;
+  export type State = T.AlertDialogRootState;
+  export type ChangeEventReason = T.AlertDialogRootChangeEventReason;
+  export type ChangeEventDetails = T.AlertDialogRootChangeEventDetails;
 }
 
 /**
@@ -62,8 +40,8 @@ export namespace Root {
  */
 export const Trigger: typeof AlertDialogTrigger = AlertDialogTrigger;
 export namespace Trigger {
-  export type Props<Payload = unknown> = AlertDialogTriggerProps<Payload>;
-  export type State = AlertDialogTriggerState;
+  export type Props<Payload = unknown> = T.AlertDialogTriggerProps<Payload>;
+  export type State = T.AlertDialogTriggerState;
 }
 
 /**
@@ -72,8 +50,8 @@ export namespace Trigger {
  */
 export const Portal: typeof DialogPortal = DialogPortal;
 export namespace Portal {
-  export type Props = AlertDialogPortalProps;
-  export type State = AlertDialogPortalState;
+  export type Props = T.AlertDialogPortalProps;
+  export type State = T.AlertDialogPortalState;
 }
 
 /**
@@ -83,8 +61,8 @@ export namespace Portal {
  */
 export const Backdrop: typeof DialogBackdrop = DialogBackdrop;
 export namespace Backdrop {
-  export type Props = AlertDialogBackdropProps;
-  export type State = AlertDialogBackdropState;
+  export type Props = T.AlertDialogBackdropProps;
+  export type State = T.AlertDialogBackdropState;
 }
 
 /**
@@ -97,8 +75,8 @@ export namespace Backdrop {
  */
 export const Viewport: typeof DialogViewport = DialogViewport;
 export namespace Viewport {
-  export type Props = AlertDialogViewportProps;
-  export type State = AlertDialogViewportState;
+  export type Props = T.AlertDialogViewportProps;
+  export type State = T.AlertDialogViewportState;
 }
 
 /**
@@ -111,8 +89,8 @@ export namespace Viewport {
  */
 export const Popup: typeof DialogPopup = DialogPopup;
 export namespace Popup {
-  export type Props = AlertDialogPopupProps;
-  export type State = AlertDialogPopupState;
+  export type Props = T.AlertDialogPopupProps;
+  export type State = T.AlertDialogPopupState;
 }
 
 /**
@@ -121,8 +99,8 @@ export namespace Popup {
  */
 export const Title: typeof DialogTitle = DialogTitle;
 export namespace Title {
-  export type Props = AlertDialogTitleProps;
-  export type State = AlertDialogTitleState;
+  export type Props = T.AlertDialogTitleProps;
+  export type State = T.AlertDialogTitleState;
 }
 
 /**
@@ -131,8 +109,8 @@ export namespace Title {
  */
 export const Description: typeof DialogDescription = DialogDescription;
 export namespace Description {
-  export type Props = AlertDialogDescriptionProps;
-  export type State = AlertDialogDescriptionState;
+  export type Props = T.AlertDialogDescriptionProps;
+  export type State = T.AlertDialogDescriptionState;
 }
 
 /**
@@ -143,6 +121,6 @@ export namespace Description {
  */
 export const Close: typeof DialogClose = DialogClose;
 export namespace Close {
-  export type Props = AlertDialogCloseProps;
-  export type State = AlertDialogCloseState;
+  export type Props = T.AlertDialogCloseProps;
+  export type State = T.AlertDialogCloseState;
 }

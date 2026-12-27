@@ -3,19 +3,7 @@ import FieldError from './FieldError.vue';
 import FieldItem from './FieldItem.vue';
 import FieldLabel from './FieldLabel.vue';
 import FieldRoot from './FieldRoot.vue';
-import type {
-  FieldDescriptionProps,
-  FieldDescriptionState,
-  FieldErrorProps,
-  FieldErrorState,
-  FieldItemProps,
-  FieldItemState,
-  FieldLabelProps,
-  FieldLabelState,
-  FieldRootEmits,
-  FieldRootProps,
-  FieldRootState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups all parts of the field and its control, such as an `Input`, a `Checkbox` or a
@@ -30,9 +18,9 @@ import type {
  */
 export const Root: typeof FieldRoot = FieldRoot;
 export namespace Root {
-  export type Props = FieldRootProps;
-  export type Emits = FieldRootEmits;
-  export type State = FieldRootState;
+  export type Props = T.FieldRootProps;
+  export type Emits = T.FieldRootEmits;
+  export type State = T.FieldRootState;
 }
 
 /**
@@ -49,8 +37,8 @@ export namespace Root {
  */
 export const Label: typeof FieldLabel = FieldLabel;
 export namespace Label {
-  export type Props = FieldLabelProps;
-  export type State = FieldLabelState;
+  export type Props = T.FieldLabelProps;
+  export type State = T.FieldLabelState;
 }
 
 /**
@@ -65,8 +53,8 @@ export namespace Label {
  */
 export const Description: typeof FieldDescription = FieldDescription;
 export namespace Description {
-  export type Props = FieldDescriptionProps;
-  export type State = FieldDescriptionState;
+  export type Props = T.FieldDescriptionProps;
+  export type State = T.FieldDescriptionState;
 }
 
 /**
@@ -84,8 +72,8 @@ export namespace Description {
  */
 export const Error: typeof FieldError = FieldError;
 export namespace Error {
-  export type Props = FieldErrorProps;
-  export type State = FieldErrorState;
+  export type Props = T.FieldErrorProps;
+  export type State = T.FieldErrorState;
 }
 
 /**
@@ -102,6 +90,6 @@ export namespace Error {
  */
 export const Item: typeof FieldItem = FieldItem;
 export namespace Item {
-  export type Props = FieldItemProps;
-  export type State = FieldItemState;
+  export type Props = T.FieldItemProps;
+  export type State = T.FieldItemState;
 }

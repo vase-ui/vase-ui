@@ -1,5 +1,5 @@
 import RadioComponent from './Radio.vue';
-import type { RadioProps, RadioState } from './types';
+import type * as T from './types';
 
 /**
  * A radio button that the user can select, in a `RadioGroup`.
@@ -15,8 +15,8 @@ import type { RadioProps, RadioState } from './types';
  */
 export const Radio: typeof RadioComponent = RadioComponent;
 export namespace Radio {
-  export type Props<Value = any> = RadioProps<Value>;
-  export type State = RadioState;
+  export type Props<Value = any> = T.RadioProps<Value>;
+  export type State = T.RadioState;
 }
 
 export type * from './types';

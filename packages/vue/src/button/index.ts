@@ -1,5 +1,5 @@
 import ButtonComponent from './Button.vue';
-import type { ButtonProps, ButtonState } from './types';
+import type * as T from './types';
 
 /**
  * A button that starts an action.
@@ -9,8 +9,8 @@ import type { ButtonProps, ButtonState } from './types';
  */
 export const Button: typeof ButtonComponent = ButtonComponent;
 export namespace Button {
-  export type Props = ButtonProps;
-  export type State = ButtonState;
+  export type Props = T.ButtonProps;
+  export type State = T.ButtonState;
 }
 
 export type * from './types';

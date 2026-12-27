@@ -5,26 +5,7 @@ import SliderRoot from './SliderRoot.vue';
 import SliderThumb from './SliderThumb.vue';
 import SliderTrack from './SliderTrack.vue';
 import SliderValue from './SliderValue.vue';
-import type {
-  SliderControlProps,
-  SliderControlState,
-  SliderIndicatorProps,
-  SliderIndicatorState,
-  SliderLabelProps,
-  SliderLabelState,
-  SliderRootChangeEventDetails,
-  SliderRootChangeEventReason,
-  SliderRootCommitEventDetails,
-  SliderRootCommitEventReason,
-  SliderRootEmits,
-  SliderRootProps,
-  SliderRootState,
-  SliderThumbProps,
-  SliderThumbState,
-  SliderTrackProps,
-  SliderTrackState,
-  SliderValueState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups all parts of the slider. The slider reads the text direction of its element at the mount,
@@ -41,13 +22,13 @@ import type {
  */
 export const Root: typeof SliderRoot = SliderRoot;
 export namespace Root {
-  export type Props<Value extends number | readonly number[] = number> = SliderRootProps<Value>;
-  export type Emits<Value extends number | readonly number[] = number> = SliderRootEmits<Value>;
-  export type State = SliderRootState;
-  export type ChangeEventReason = SliderRootChangeEventReason;
-  export type ChangeEventDetails = SliderRootChangeEventDetails;
-  export type CommitEventReason = SliderRootCommitEventReason;
-  export type CommitEventDetails = SliderRootCommitEventDetails;
+  export type Props<Value extends number | readonly number[] = number> = T.SliderRootProps<Value>;
+  export type Emits<Value extends number | readonly number[] = number> = T.SliderRootEmits<Value>;
+  export type State = T.SliderRootState;
+  export type ChangeEventReason = T.SliderRootChangeEventReason;
+  export type ChangeEventDetails = T.SliderRootChangeEventDetails;
+  export type CommitEventReason = T.SliderRootCommitEventReason;
+  export type CommitEventDetails = T.SliderRootCommitEventDetails;
 }
 
 /**
@@ -64,8 +45,8 @@ export namespace Root {
  */
 export const Label: typeof SliderLabel = SliderLabel;
 export namespace Label {
-  export type Props = SliderLabelProps;
-  export type State = SliderLabelState;
+  export type Props = T.SliderLabelProps;
+  export type State = T.SliderLabelState;
 }
 
 /**
@@ -81,7 +62,7 @@ export namespace Label {
  */
 export const Value: typeof SliderValue = SliderValue;
 export namespace Value {
-  export type State = SliderValueState;
+  export type State = T.SliderValueState;
 }
 
 /**
@@ -100,8 +81,8 @@ export namespace Value {
  */
 export const Control: typeof SliderControl = SliderControl;
 export namespace Control {
-  export type Props = SliderControlProps;
-  export type State = SliderControlState;
+  export type Props = T.SliderControlProps;
+  export type State = T.SliderControlState;
 }
 
 /**
@@ -117,8 +98,8 @@ export namespace Control {
  */
 export const Track: typeof SliderTrack = SliderTrack;
 export namespace Track {
-  export type Props = SliderTrackProps;
-  export type State = SliderTrackState;
+  export type Props = T.SliderTrackProps;
+  export type State = T.SliderTrackState;
 }
 
 /**
@@ -134,8 +115,8 @@ export namespace Track {
  */
 export const Indicator: typeof SliderIndicator = SliderIndicator;
 export namespace Indicator {
-  export type Props = SliderIndicatorProps;
-  export type State = SliderIndicatorState;
+  export type Props = T.SliderIndicatorProps;
+  export type State = T.SliderIndicatorState;
 }
 
 /**
@@ -154,6 +135,6 @@ export namespace Indicator {
  */
 export const Thumb: typeof SliderThumb = SliderThumb;
 export namespace Thumb {
-  export type Props = SliderThumbProps;
-  export type State = SliderThumbState;
+  export type Props = T.SliderThumbProps;
+  export type State = T.SliderThumbState;
 }

@@ -5,27 +5,7 @@ import TimeClockHand from './TimeClockHand.vue';
 import TimeClockNumber from './TimeClockNumber.vue';
 import TimeClockRoot from './TimeClockRoot.vue';
 import TimeClockViewTrigger from './TimeClockViewTrigger.vue';
-import type {
-  TimeClockDayPeriodProps,
-  TimeClockDayPeriodState,
-  TimeClockFaceProps,
-  TimeClockFaceState,
-  TimeClockHandProps,
-  TimeClockHandState,
-  TimeClockNumberProps,
-  TimeClockNumberState,
-  TimeClockRootChangeEventDetails,
-  TimeClockRootChangeEventReason,
-  TimeClockRootCommitEventDetails,
-  TimeClockRootCommitEventReason,
-  TimeClockRootEmits,
-  TimeClockRootProps,
-  TimeClockRootState,
-  TimeClockRootViewChangeEventDetails,
-  TimeClockRootViewChangeEventReason,
-  TimeClockViewTriggerProps,
-  TimeClockViewTriggerState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups the parts of a clock and holds its time.
@@ -38,15 +18,15 @@ import type {
  */
 export const Root: typeof TimeClockRoot = TimeClockRoot;
 export namespace Root {
-  export type Props<Value extends TimeValue = Temporal.PlainTime> = TimeClockRootProps<Value>;
-  export type Emits<Value extends TimeValue = Temporal.PlainTime> = TimeClockRootEmits<Value>;
-  export type State = TimeClockRootState;
-  export type ChangeEventReason = TimeClockRootChangeEventReason;
-  export type ChangeEventDetails = TimeClockRootChangeEventDetails;
-  export type CommitEventReason = TimeClockRootCommitEventReason;
-  export type CommitEventDetails = TimeClockRootCommitEventDetails;
-  export type ViewChangeEventReason = TimeClockRootViewChangeEventReason;
-  export type ViewChangeEventDetails = TimeClockRootViewChangeEventDetails;
+  export type Props<Value extends TimeValue = Temporal.PlainTime> = T.TimeClockRootProps<Value>;
+  export type Emits<Value extends TimeValue = Temporal.PlainTime> = T.TimeClockRootEmits<Value>;
+  export type State = T.TimeClockRootState;
+  export type ChangeEventReason = T.TimeClockRootChangeEventReason;
+  export type ChangeEventDetails = T.TimeClockRootChangeEventDetails;
+  export type CommitEventReason = T.TimeClockRootCommitEventReason;
+  export type CommitEventDetails = T.TimeClockRootCommitEventDetails;
+  export type ViewChangeEventReason = T.TimeClockRootViewChangeEventReason;
+  export type ViewChangeEventDetails = T.TimeClockRootViewChangeEventDetails;
 }
 
 /**
@@ -62,8 +42,8 @@ export namespace Root {
  */
 export const Face: typeof TimeClockFace = TimeClockFace;
 export namespace Face {
-  export type Props = TimeClockFaceProps;
-  export type State = TimeClockFaceState;
+  export type Props = T.TimeClockFaceProps;
+  export type State = T.TimeClockFaceState;
 }
 
 /**
@@ -80,8 +60,8 @@ export namespace Face {
  */
 export const Hand: typeof TimeClockHand = TimeClockHand;
 export namespace Hand {
-  export type Props = TimeClockHandProps;
-  export type State = TimeClockHandState;
+  export type Props = T.TimeClockHandProps;
+  export type State = T.TimeClockHandState;
 }
 
 /**
@@ -99,8 +79,8 @@ export namespace Hand {
  */
 export const Number: typeof TimeClockNumber = TimeClockNumber;
 export namespace Number {
-  export type Props = TimeClockNumberProps;
-  export type State = TimeClockNumberState;
+  export type Props = T.TimeClockNumberProps;
+  export type State = T.TimeClockNumberState;
 }
 
 /**
@@ -116,8 +96,8 @@ export namespace Number {
  */
 export const DayPeriod: typeof TimeClockDayPeriod = TimeClockDayPeriod;
 export namespace DayPeriod {
-  export type Props = TimeClockDayPeriodProps;
-  export type State = TimeClockDayPeriodState;
+  export type Props = T.TimeClockDayPeriodProps;
+  export type State = T.TimeClockDayPeriodState;
 }
 
 /**
@@ -134,6 +114,6 @@ export namespace DayPeriod {
  */
 export const ViewTrigger: typeof TimeClockViewTrigger = TimeClockViewTrigger;
 export namespace ViewTrigger {
-  export type Props = TimeClockViewTriggerProps;
-  export type State = TimeClockViewTriggerState;
+  export type Props = T.TimeClockViewTriggerProps;
+  export type State = T.TimeClockViewTriggerState;
 }

@@ -3,13 +3,7 @@ import MeterLabel from './MeterLabel.vue';
 import MeterRoot from './MeterRoot.vue';
 import MeterTrack from './MeterTrack.vue';
 import MeterValue from './MeterValue.vue';
-import type {
-  MeterIndicatorProps,
-  MeterLabelProps,
-  MeterRootProps,
-  MeterTrackProps,
-  MeterValueProps,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups all parts of the meter and provides the value for screen readers. Without a
@@ -19,7 +13,7 @@ import type {
  */
 export const Root: typeof MeterRoot = MeterRoot;
 export namespace Root {
-  export type Props = MeterRootProps;
+  export type Props = T.MeterRootProps;
 }
 
 /**
@@ -28,7 +22,7 @@ export namespace Root {
  */
 export const Label: typeof MeterLabel = MeterLabel;
 export namespace Label {
-  export type Props = MeterLabelProps;
+  export type Props = T.MeterLabelProps;
 }
 
 /**
@@ -37,7 +31,7 @@ export namespace Label {
  */
 export const Value: typeof MeterValue = MeterValue;
 export namespace Value {
-  export type Props = MeterValueProps;
+  export type Props = T.MeterValueProps;
 }
 
 /**
@@ -46,7 +40,7 @@ export namespace Value {
  */
 export const Track: typeof MeterTrack = MeterTrack;
 export namespace Track {
-  export type Props = MeterTrackProps;
+  export type Props = T.MeterTrackProps;
 }
 
 /**
@@ -56,5 +50,5 @@ export namespace Track {
  */
 export const Indicator: typeof MeterIndicator = MeterIndicator;
 export namespace Indicator {
-  export type Props = MeterIndicatorProps;
+  export type Props = T.MeterIndicatorProps;
 }

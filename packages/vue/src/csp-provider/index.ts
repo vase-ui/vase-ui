@@ -1,5 +1,5 @@
 import CSPProviderComponent from './CSPProvider.vue';
-import type { CSPProviderProps, CSPProviderState } from './types';
+import type * as T from './types';
 
 /**
  * Gives a nonce to the inline `<style>` and `<script>` elements of the Vase UI parts below it, and
@@ -9,8 +9,8 @@ import type { CSPProviderProps, CSPProviderState } from './types';
  */
 export const CSPProvider: typeof CSPProviderComponent = CSPProviderComponent;
 export namespace CSPProvider {
-  export type Props = CSPProviderProps;
-  export type State = CSPProviderState;
+  export type Props = T.CSPProviderProps;
+  export type State = T.CSPProviderState;
 }
 
 export type * from './types';

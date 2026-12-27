@@ -3,26 +3,7 @@ import DateFieldInput from '../date-field/DateFieldInput.vue';
 import DateFieldLiteral from '../date-field/DateFieldLiteral.vue';
 import DateFieldSegment from '../date-field/DateFieldSegment.vue';
 import TimeFieldRoot from './TimeFieldRoot.vue';
-import type {
-  TimeFieldClearProps,
-  TimeFieldClearState,
-  TimeFieldInputProps,
-  TimeFieldInputSegment,
-  TimeFieldInputState,
-  TimeFieldLiteralProps,
-  TimeFieldLiteralState,
-  TimeFieldRootChangeEventDetails,
-  TimeFieldRootChangeEventReason,
-  TimeFieldRootCommitEventDetails,
-  TimeFieldRootCommitEventReason,
-  TimeFieldRootEmits,
-  TimeFieldRootGranularity,
-  TimeFieldRootProps,
-  TimeFieldRootState,
-  TimeFieldRootValue,
-  TimeFieldSegmentProps,
-  TimeFieldSegmentState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups the parts of a time field and holds its value.
@@ -40,17 +21,17 @@ import type {
  */
 export const Root: typeof TimeFieldRoot = TimeFieldRoot;
 export namespace Root {
-  export type Props<Value extends TimeFieldRootValue = Temporal.PlainTime> =
-    TimeFieldRootProps<Value>;
-  export type Emits<Value extends TimeFieldRootValue = Temporal.PlainTime> =
-    TimeFieldRootEmits<Value>;
-  export type State = TimeFieldRootState;
-  export type Value = TimeFieldRootValue;
-  export type Granularity = TimeFieldRootGranularity;
-  export type ChangeEventReason = TimeFieldRootChangeEventReason;
-  export type ChangeEventDetails = TimeFieldRootChangeEventDetails;
-  export type CommitEventReason = TimeFieldRootCommitEventReason;
-  export type CommitEventDetails = TimeFieldRootCommitEventDetails;
+  export type Props<Value extends T.TimeFieldRootValue = Temporal.PlainTime> =
+    T.TimeFieldRootProps<Value>;
+  export type Emits<Value extends T.TimeFieldRootValue = Temporal.PlainTime> =
+    T.TimeFieldRootEmits<Value>;
+  export type State = T.TimeFieldRootState;
+  export type Value = T.TimeFieldRootValue;
+  export type Granularity = T.TimeFieldRootGranularity;
+  export type ChangeEventReason = T.TimeFieldRootChangeEventReason;
+  export type ChangeEventDetails = T.TimeFieldRootChangeEventDetails;
+  export type CommitEventReason = T.TimeFieldRootCommitEventReason;
+  export type CommitEventDetails = T.TimeFieldRootCommitEventDetails;
 }
 
 /**
@@ -69,9 +50,9 @@ export namespace Root {
  */
 export const Input: typeof DateFieldInput = DateFieldInput;
 export namespace Input {
-  export type Props = TimeFieldInputProps;
-  export type State = TimeFieldInputState;
-  export type Segment = TimeFieldInputSegment;
+  export type Props = T.TimeFieldInputProps;
+  export type State = T.TimeFieldInputState;
+  export type Segment = T.TimeFieldInputSegment;
 }
 
 /**
@@ -93,8 +74,8 @@ export namespace Input {
  */
 export const Segment: typeof DateFieldSegment = DateFieldSegment;
 export namespace Segment {
-  export type Props = TimeFieldSegmentProps;
-  export type State = TimeFieldSegmentState;
+  export type Props = T.TimeFieldSegmentProps;
+  export type State = T.TimeFieldSegmentState;
 }
 
 /**
@@ -114,8 +95,8 @@ export namespace Segment {
  */
 export const Literal: typeof DateFieldLiteral = DateFieldLiteral;
 export namespace Literal {
-  export type Props = TimeFieldLiteralProps;
-  export type State = TimeFieldLiteralState;
+  export type Props = T.TimeFieldLiteralProps;
+  export type State = T.TimeFieldLiteralState;
 }
 
 /**
@@ -135,6 +116,6 @@ export namespace Literal {
  */
 export const Clear: typeof DateFieldClear = DateFieldClear;
 export namespace Clear {
-  export type Props = TimeFieldClearProps;
-  export type State = TimeFieldClearState;
+  export type Props = T.TimeFieldClearProps;
+  export type State = T.TimeFieldClearState;
 }

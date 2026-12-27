@@ -1,5 +1,5 @@
 import MenubarComponent from './Menubar.vue';
-import type { MenubarProps, MenubarState } from './types';
+import type * as T from './types';
 
 /**
  * The container for menus.
@@ -9,8 +9,8 @@ import type { MenubarProps, MenubarState } from './types';
  */
 export const Menubar: typeof MenubarComponent = MenubarComponent;
 export namespace Menubar {
-  export type Props = MenubarProps;
-  export type State = MenubarState;
+  export type Props = T.MenubarProps;
+  export type State = T.MenubarState;
 }
 
 export type * from './types';

@@ -6,27 +6,7 @@ import PreviewCardPositioner from './PreviewCardPositioner.vue';
 import PreviewCardRoot from './PreviewCardRoot.vue';
 import PreviewCardTrigger from './PreviewCardTrigger.vue';
 import PreviewCardViewport from './PreviewCardViewport.vue';
-import type {
-  PreviewCardArrowProps,
-  PreviewCardArrowState,
-  PreviewCardBackdropProps,
-  PreviewCardBackdropState,
-  PreviewCardPopupProps,
-  PreviewCardPopupState,
-  PreviewCardPortalProps,
-  PreviewCardPortalState,
-  PreviewCardPositionerProps,
-  PreviewCardPositionerState,
-  PreviewCardRootChangeEventDetails,
-  PreviewCardRootChangeEventReason,
-  PreviewCardRootEmits,
-  PreviewCardRootProps,
-  PreviewCardRootState,
-  PreviewCardTriggerProps,
-  PreviewCardTriggerState,
-  PreviewCardViewportProps,
-  PreviewCardViewportState,
-} from './types';
+import type * as T from './types';
 
 export { createHandle, PreviewCardHandle as Handle } from './root';
 
@@ -36,11 +16,11 @@ export { createHandle, PreviewCardHandle as Handle } from './root';
  */
 export const Root: typeof PreviewCardRoot = PreviewCardRoot;
 export namespace Root {
-  export type Props<Payload = unknown> = PreviewCardRootProps<Payload>;
-  export type Emits = PreviewCardRootEmits;
-  export type State = PreviewCardRootState;
-  export type ChangeEventReason = PreviewCardRootChangeEventReason;
-  export type ChangeEventDetails = PreviewCardRootChangeEventDetails;
+  export type Props<Payload = unknown> = T.PreviewCardRootProps<Payload>;
+  export type Emits = T.PreviewCardRootEmits;
+  export type State = T.PreviewCardRootState;
+  export type ChangeEventReason = T.PreviewCardRootChangeEventReason;
+  export type ChangeEventDetails = T.PreviewCardRootChangeEventDetails;
 }
 
 /**
@@ -52,8 +32,8 @@ export namespace Root {
  */
 export const Trigger: typeof PreviewCardTrigger = PreviewCardTrigger;
 export namespace Trigger {
-  export type Props<Payload = unknown> = PreviewCardTriggerProps<Payload>;
-  export type State = PreviewCardTriggerState;
+  export type Props<Payload = unknown> = T.PreviewCardTriggerProps<Payload>;
+  export type State = T.PreviewCardTriggerState;
 }
 
 /**
@@ -62,8 +42,8 @@ export namespace Trigger {
  */
 export const Portal: typeof PreviewCardPortal = PreviewCardPortal;
 export namespace Portal {
-  export type Props = PreviewCardPortalProps;
-  export type State = PreviewCardPortalState;
+  export type Props = T.PreviewCardPortalProps;
+  export type State = T.PreviewCardPortalState;
 }
 
 /**
@@ -73,8 +53,8 @@ export namespace Portal {
  */
 export const Backdrop: typeof PreviewCardBackdrop = PreviewCardBackdrop;
 export namespace Backdrop {
-  export type Props = PreviewCardBackdropProps;
-  export type State = PreviewCardBackdropState;
+  export type Props = T.PreviewCardBackdropProps;
+  export type State = T.PreviewCardBackdropState;
 }
 
 /**
@@ -94,8 +74,8 @@ export namespace Backdrop {
  */
 export const Positioner: typeof PreviewCardPositioner = PreviewCardPositioner;
 export namespace Positioner {
-  export type Props = PreviewCardPositionerProps;
-  export type State = PreviewCardPositionerState;
+  export type Props = T.PreviewCardPositionerProps;
+  export type State = T.PreviewCardPositionerState;
 }
 
 /**
@@ -111,8 +91,8 @@ export namespace Positioner {
  */
 export const Popup: typeof PreviewCardPopup = PreviewCardPopup;
 export namespace Popup {
-  export type Props = PreviewCardPopupProps;
-  export type State = PreviewCardPopupState;
+  export type Props = T.PreviewCardPopupProps;
+  export type State = T.PreviewCardPopupState;
 }
 
 /**
@@ -125,8 +105,8 @@ export namespace Popup {
  */
 export const Arrow: typeof PreviewCardArrow = PreviewCardArrow;
 export namespace Arrow {
-  export type Props = PreviewCardArrowProps;
-  export type State = PreviewCardArrowState;
+  export type Props = T.PreviewCardArrowProps;
+  export type State = T.PreviewCardArrowState;
 }
 
 /**
@@ -137,6 +117,6 @@ export namespace Arrow {
  */
 export const Viewport: typeof PreviewCardViewport = PreviewCardViewport;
 export namespace Viewport {
-  export type Props = PreviewCardViewportProps;
-  export type State = PreviewCardViewportState;
+  export type Props = T.PreviewCardViewportProps;
+  export type State = T.PreviewCardViewportState;
 }
