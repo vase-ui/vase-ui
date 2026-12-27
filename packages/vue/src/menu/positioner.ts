@@ -43,7 +43,6 @@ export function useMenuPositioner(
     align: computed(align),
     sideOffset: computed(() => props.sideOffset ?? (atPointer() ? -5 : 0)),
     alignOffset: computed(() => props.alignOffset ?? (atPointer() ? 2 : 0)),
-    anchor: computed(() => props.anchor ?? (kind() === 'context' ? context.anchor : undefined)),
     collisionAvoidance: computed(
       () => props.collisionAvoidance ?? (kind() === 'submenu' ? SUBMENU : DROPDOWN),
     ),
@@ -54,6 +53,7 @@ export function useMenuPositioner(
   });
   const placement = usePlacement(context.root, placementProps, {
     positioner: element,
+    anchor: () => (kind() === 'context' ? context.anchor : undefined),
     insets: () => !!context.viewport.value,
     lazyFlip: () => (context.filter ? 'placement' : false),
     measuring: () => !!context.filter && !!context.viewport.value?.measuring,
