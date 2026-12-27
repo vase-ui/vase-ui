@@ -2,11 +2,10 @@
 import { computed, inject, mergeProps, useAttrs, watch } from 'vue';
 import { createError } from '../common/createError';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { useFormReset } from '../common/formEvents';
 import {
   fieldStateAttributes,
   fieldStateOf,
-  joinDescribedBy,
+  givenAttributes,
   useNativeControl,
 } from '../field/control';
 import { radioGroupKey } from '../radio-group/radio';
@@ -91,12 +90,10 @@ watch(
   { flush: 'post' },
 );
 
-useFormReset(element, (event) => group.onReset(event));
-
 defineExpose({ element });
 
 function elementProps() {
-  return mergeProps(ownProps.value, joinDescribedBy(attrs, field));
+  return mergeProps(ownProps.value, givenAttributes(attrs, field));
 }
 
 function injectGroup() {

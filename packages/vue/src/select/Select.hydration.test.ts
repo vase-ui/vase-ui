@@ -132,29 +132,40 @@ describe('server render and hydration', () => {
   });
 
   test.each([
-    { name: 'Select.List', list: {}, testId: 'list' },
-    { name: 'Select.Popup', list: undefined, testId: 'popup' },
+    { name: 'Select.List', list: {}, testId: 'list', trigger: {} },
+    { name: 'Select.Popup', list: undefined, testId: 'popup', trigger: {} },
+    { name: 'Select.List', list: {}, testId: 'list', trigger: { 'aria-label': 'Region' } },
+    {
+      name: 'Select.Popup',
+      list: undefined,
+      testId: 'popup',
+      trigger: { 'aria-label': 'Region' },
+    },
   ])(
-    'the server HTML of an open select with a disabled portal names its $name, also when a Field.Label comes after the select, and the page hydrates with no message',
-    async ({ list, testId }) => {
+    'the server HTML of an open select with a disabled portal names its $name with the trigger $trigger, also when a Field.Label comes after the select, and the page hydrates with no message',
+    async ({ list, testId, trigger }) => {
       const props = {
         root: { defaultOpen: true },
         portal: { disabled: true },
-        trigger: { 'aria-label': 'Region' },
+        trigger,
         labelAfter: true,
         ...(list && { list }),
       };
       const root = await renderOnServer('SelectInField', props);
       const label = root.querySelector('label')!;
       const target = root.querySelector<HTMLElement>(`[data-testid="${testId}"]`)!;
-      expect(target).toHaveAttribute('aria-labelledby', label.id);
-      expect(target).not.toHaveAttribute('aria-label');
+      const expectName = () => {
+        const given = trigger['aria-label'];
+        expect(target.getAttribute('aria-label')).toBe(given ?? null);
+        expect(target.getAttribute('aria-labelledby')).toBe(given ? null : label.id);
+      };
+      expectName();
       hydrate(SelectInField, props, root);
       await waitFor(() => expect(target.checkVisibility({ opacityProperty: true })).toBe(true));
       expect(root.querySelector(`[data-testid="${testId}"]`)).toBe(target);
-      expect(target).toHaveAttribute('aria-labelledby', label.id);
-      expect(target).not.toHaveAttribute('aria-label');
-      expect(within(root).getByRole('listbox', { name: 'Letter' })).toBe(target);
+      expectName();
+      const name = trigger['aria-label'] ?? 'Letter';
+      expect(within(root).getByRole('listbox', { name })).toBe(target);
     },
   );
 });

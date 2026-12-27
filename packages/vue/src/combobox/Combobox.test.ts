@@ -18,6 +18,7 @@ import ComboboxVirtual from '../../test/fixtures/ComboboxVirtual.vue';
 import ComboboxVirtualGrid from '../../test/fixtures/ComboboxVirtualGrid.vue';
 import { mount, mountError, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
+import { wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
 import { byTestId, opened, closed } from '../../test/page';
 
@@ -77,7 +78,8 @@ describe('the parts', () => {
     expect(element).toHaveAttribute('aria-haspopup', 'listbox');
     expect(element).toHaveAttribute('aria-controls', list().id);
     expect(element).toHaveAttribute('aria-autocomplete', 'list');
-    expect(element).toHaveAttribute('aria-labelledby', byTestId('label')!.id);
+    expect(element).not.toHaveAttribute('aria-labelledby');
+    expect(element).toHaveAccessibleName('Fruit input');
     expect(element).toHaveAttribute('autocomplete', 'off');
     expect(element).toHaveAttribute('autocorrect', 'off');
     expect(element).toHaveAttribute('autocapitalize', 'none');
@@ -319,6 +321,8 @@ describe('open and close', () => {
       input().focus();
       await userEvent.keyboard('{ArrowUp}');
       expect(popup()).toBe(null);
+      // A timer of the part drops the refused key. It can run after the command of the key ends.
+      await wait(0);
       root.open = true;
       await opened(popup);
       await settle();

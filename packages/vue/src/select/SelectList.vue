@@ -51,7 +51,6 @@ function elementProps() {
       id: elementId.value,
       role: 'listbox',
       tabindex: -1,
-      ...context.listName(attrs),
       'aria-multiselectable': context.multiple ? 'true' : undefined,
       'aria-readonly': context.readonly ? 'true' : undefined,
       class: hidesScrollbar.value ? styleDisableScrollbar.className : undefined,
@@ -71,6 +70,7 @@ function elementProps() {
       onScroll: (event: Event) => positioner.onScroll(event.currentTarget as HTMLElement),
     },
     attrs,
+    context.listName(attrs),
   );
 }
 

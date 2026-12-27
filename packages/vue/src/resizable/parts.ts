@@ -1,20 +1,7 @@
 import ResizableHandle from './ResizableHandle.vue';
 import ResizablePanel from './ResizablePanel.vue';
 import ResizableRoot from './ResizableRoot.vue';
-import type {
-  ResizableHandleProps,
-  ResizableHandleState,
-  ResizablePanelEmits,
-  ResizablePanelProps,
-  ResizablePanelState,
-  ResizableRootChangeEventDetails,
-  ResizableRootChangeEventReason,
-  ResizableRootCommitEventDetails,
-  ResizableRootEmits,
-  ResizableRootProps,
-  ResizableRootResizeMode,
-  ResizableRootState,
-} from './types';
+import type * as T from './types';
 
 export type { ResizableLayout as Layout } from './types';
 
@@ -29,13 +16,13 @@ export type { ResizableLayout as Layout } from './types';
  */
 export const Root: typeof ResizableRoot = ResizableRoot;
 export namespace Root {
-  export type Props = ResizableRootProps;
-  export type Emits = ResizableRootEmits;
-  export type State = ResizableRootState;
-  export type ResizeMode = ResizableRootResizeMode;
-  export type ChangeEventReason = ResizableRootChangeEventReason;
-  export type ChangeEventDetails = ResizableRootChangeEventDetails;
-  export type CommitEventDetails = ResizableRootCommitEventDetails;
+  export type Props = T.ResizableRootProps;
+  export type Emits = T.ResizableRootEmits;
+  export type State = T.ResizableRootState;
+  export type ResizeMode = T.ResizableRootResizeMode;
+  export type ChangeEventReason = T.ResizableRootChangeEventReason;
+  export type ChangeEventDetails = T.ResizableRootChangeEventDetails;
+  export type CommitEventDetails = T.ResizableRootCommitEventDetails;
 }
 
 /**
@@ -48,9 +35,9 @@ export namespace Root {
  */
 export const Panel: typeof ResizablePanel = ResizablePanel;
 export namespace Panel {
-  export type Props = ResizablePanelProps;
-  export type Emits = ResizablePanelEmits;
-  export type State = ResizablePanelState;
+  export type Props = T.ResizablePanelProps;
+  export type Emits = T.ResizablePanelEmits;
+  export type State = T.ResizablePanelState;
 }
 
 /**
@@ -73,6 +60,6 @@ export namespace Panel {
  */
 export const Handle: typeof ResizableHandle = ResizableHandle;
 export namespace Handle {
-  export type Props = ResizableHandleProps;
-  export type State = ResizableHandleState;
+  export type Props = T.ResizableHandleProps;
+  export type State = T.ResizableHandleState;
 }

@@ -18,9 +18,11 @@ import {
   useElement,
   type ElementSlotProps,
 } from '../common/element';
+import { useFormReset } from '../common/formEvents';
 import { focusFirst, keyTargets } from '../common/keys';
 import { useModel } from '../common/model';
-import { fieldStateAttributes, fieldStateOf, joinDescribedBy } from '../field/control';
+import { register } from '../common/registry';
+import { fieldStateAttributes, fieldStateOf, givenAttributes } from '../field/control';
 import { useFieldGroup } from '../field/group';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { radioGroupKey, type GroupRadio } from './radio';
@@ -49,8 +51,7 @@ const { value, setOwn, resetValue } = useModel<Value | undefined>(
   props.modelValue !== undefined ? props.modelValue : props.defaultValue,
 );
 const radios = shallowReactive<GroupRadio[]>([]);
-// The last reset that the group followed. Each radio of the group tells the group a reset.
-let lastReset: Event | undefined;
+const elements = () => radios.map((radio) => radio.element);
 const clicks = keepClickForChange();
 // The radio that had the focus at a key press of an arrow with Ctrl, Alt or Meta, until the next
 // task.
@@ -76,7 +77,7 @@ const { field, labelledBy, onFocusout } = useFieldGroup({
   ownDisabled: () => props.disabled || inDisabledFieldset.value,
   readOnly: () => props.readonly,
   name: () => props.name,
-  inputs: () => radios.map((radio) => radio.element),
+  inputs: elements,
   // The focus goes to the tab stop, as the Tab key gives it.
   focusElement: () => tabStop.value?.element,
   // A form gets the value of the checked radio that is mounted, enabled and in that form, as the
@@ -101,6 +102,15 @@ const state = computed<RadioGroupState>(() => ({
 }));
 
 field?.watchValue(() => [value.value, value.value != null]);
+
+useFormReset(elements, () => {
+  const reset = resetValue(props.defaultValue);
+  if (value.value !== reset) {
+    setOwn(reset);
+    emit('update:modelValue', reset);
+  }
+  field?.onReset();
+});
 
 provide(radioGroupKey, {
   get value() {
@@ -129,11 +139,7 @@ provide(radioGroupKey, {
   },
   select: (next, event) => select(next as Value, event),
   onClick,
-  onReset,
-  addRadio(radio) {
-    radios.push(radio);
-    return () => radios.splice(radios.indexOf(radio), 1);
-  },
+  addRadio: (radio) => register(radios, radio),
 });
 
 defineExpose({ element });
@@ -143,7 +149,7 @@ function elementProps() {
   return mergeProps(
     {
       role: 'radiogroup',
-      'aria-labelledby': labelledBy(attrs),
+      'aria-labelledby': labelledBy(),
       // WAI-ARIA gives these states to a radio group, and CSS matches them.
       'aria-disabled': on(isDisabled.value),
       'aria-readonly': on(props.readonly),
@@ -156,7 +162,7 @@ function elementProps() {
       onFocusin: (event: FocusEvent) => (focused.value = event.target),
       onFocusout: [() => (focused.value = null), onFocusout],
     },
-    joinDescribedBy(attrs, field),
+    givenAttributes(attrs, field),
   );
 }
 
@@ -193,17 +199,6 @@ function select(next: Value, event: Event) {
 // show the value again.
 function showValue() {
   for (const radio of radios) radio.element.checked = radio.value === value.value;
-}
-
-function onReset(event: Event) {
-  if (event === lastReset) return;
-  lastReset = event;
-  const reset = resetValue(props.defaultValue);
-  if (value.value !== reset) {
-    setOwn(reset);
-    emit('update:modelValue', reset);
-  }
-  field?.onReset();
 }
 
 // Browsers move the focus between native radios by their own rules: WebKit does not loop and

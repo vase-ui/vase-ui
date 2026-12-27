@@ -1,6 +1,7 @@
 import { inject, onScopeDispose, provide, type InjectionKey, type Ref } from 'vue';
 import { isRtl } from '../common/element';
 import { focusFirst, keyTargets } from '../common/keys';
+import { register } from '../common/registry';
 
 /** A `List` that is not nested, or a `Content`: the arrow keys move the focus between its items. */
 interface KeyGroup {
@@ -19,13 +20,7 @@ const keyGroupKey: InjectionKey<KeyGroup> = Symbol(
 export function useKeyGroup(options: { orientation: () => 'horizontal' | 'vertical' | 'both' }) {
   const items: (() => HTMLElement | null)[] = [];
   provide(keyGroupKey, {
-    add(element) {
-      items.push(element);
-      return () => {
-        const index = items.indexOf(element);
-        if (index !== -1) items.splice(index, 1);
-      };
-    },
+    add: (element) => register(items, element),
   });
 
   return function onKeydown(event: KeyboardEvent) {

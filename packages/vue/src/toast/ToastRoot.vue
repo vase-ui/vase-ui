@@ -15,6 +15,7 @@ import {
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
+import { isText, withGivenLabels } from '../common/name';
 import { closest } from '../common/shadowDom';
 import { isComposing, shadowRootsOf } from '../popup/layer';
 import { hasContent } from './label';
@@ -169,8 +170,6 @@ const state = computed<ToastRootState>(() => ({
   swipeDirection: swipe.direction.value,
 }));
 
-const isText = (value: unknown) => typeof value === 'string' && value.trim() !== '';
-
 function labelId(kind: Label['kind']) {
   // A server writes the group attributes before the labels register.
   if (mounted.value) return lastLabel(kind)?.id;
@@ -180,15 +179,16 @@ function labelId(kind: Label['kind']) {
 function elementProps() {
   const titleId = labelId('title');
   const descriptionId = labelId('description');
-  const named = isText(attrs['aria-label']) || isText(attrs['aria-labelledby']);
-  const byDescription = !titleId && !named;
+  const labelledBy = attrs['aria-labelledby'];
+  // `null` removes the name. A blank `aria-labelledby` names nothing, so the labels name the toast.
+  const given = labelledBy === null || isText(labelledBy);
+  const byDescription = !titleId && !given && !isText(attrs['aria-label']);
   const { height } = props.toast;
   return mergeProps(
     {
       // In browse mode NVDA reads a dialog as one object and skips its description.
       role: 'group',
       tabindex: 0,
-      'aria-labelledby': byDescription ? descriptionId : titleId,
       'aria-describedby': byDescription ? undefined : descriptionId,
       inert: props.toast.limited ? '' : undefined,
       'data-expanded': state.value.expanded ? '' : undefined,
@@ -207,7 +207,8 @@ function elementProps() {
       onKeydown,
       ...swipe.listeners,
     },
-    attrs,
+    withGivenLabels(attrs),
+    { 'aria-labelledby': given ? labelledBy : byDescription ? descriptionId : titleId },
   );
 }
 

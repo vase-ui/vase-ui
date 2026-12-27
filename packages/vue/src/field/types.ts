@@ -1,9 +1,8 @@
 import type { HTMLAttributes, LabelHTMLAttributes } from 'vue';
 import type { FormValidationMode, FormValues } from '../form/field';
 import type { FieldState } from './control';
+import type { FieldValidateResult } from './root';
 import type { AsProps } from '../common/element';
-
-export type FieldValidateResult = string | string[] | null | undefined | void;
 
 export interface FieldRootProps extends AsProps, /* @vue-ignore */ Omit<HTMLAttributes, 'as'> {
   /**

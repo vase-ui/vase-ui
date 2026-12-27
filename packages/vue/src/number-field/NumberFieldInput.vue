@@ -4,7 +4,7 @@ import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { submitAtEnter } from '../common/implicitSubmission';
 import { platform } from '../common/platform';
-import { controlAria, joinDescribedBy, useControlId } from '../field/control';
+import { controlAria, givenAttributes, useControlId } from '../field/control';
 import { injectNumberFieldRoot, stateAttributes } from './root';
 import type { NumberFieldInputProps, NumberFieldInputState } from './types';
 
@@ -89,7 +89,7 @@ const ownProps = computed(() => {
 function elementProps() {
   // A step and the submit at Enter are default actions of a key, so they come after the listeners
   // of the developer, which can prevent them.
-  return mergeProps(ownProps.value, joinDescribedBy(attrs, root.field), { onKeydown });
+  return mergeProps(ownProps.value, givenAttributes(attrs, root.field), { onKeydown });
 }
 
 /** Shows the text of the field again, after an edit that the field refused. */

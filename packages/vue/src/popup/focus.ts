@@ -3,7 +3,7 @@ import { addEventListener } from '../common/addEventListener';
 import { checkVisibility } from '../common/checkVisibility';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerDocument } from '../common/owner';
-import { activeElement } from '../common/shadowDom';
+import { activeElement, closest } from '../common/shadowDom';
 import { CANDIDATES, isTabbable, tabbables } from '../common/tabbable';
 import { isInPopup, layerOf, type Layer } from './layer';
 import type { InteractionType, PopupRoot } from './root';
@@ -21,6 +21,12 @@ export type FocusTarget =
 
 /** The element that had the focus before the open of each root. */
 const befores = new WeakMap<PopupRoot, HTMLElement | null>();
+
+/**
+ * For the root element of each closed toast: moves the focus to where the close of the toast sends
+ * it. An element in `leaving` takes no focus.
+ */
+export const closedToasts = new WeakMap<Element, (leaving?: Element) => void>();
 
 /** The press on the trigger takes the focus from that element, which is then no target. */
 export function dropBefore(root: PopupRoot) {
@@ -434,6 +440,13 @@ export function usePopupFocus(
     // A parent that closes in the same task, such as a menu and its submenu, applies its own close
     // rules and `finalFocus`.
     moved ??= parent?.closing ? parent.settleFromChild(popup) : focusFirst(doc, popup, inherited);
+    if (!moved) {
+      // The trigger can leave with its toast.
+      const [toast] = targets().flatMap(
+        (each) => closest(each, (el) => closedToasts.has(el)) ?? [],
+      );
+      if (toast) closedToasts.get(toast)?.(popup);
+    }
     // While a modal child in this popup is open, each target is `inert`. The child then gives the
     // focus back when it unmounts with this popup.
     if (chain && !moved) chain.settled = false;

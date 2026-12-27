@@ -44,8 +44,8 @@ import {
   startOfWeek,
 } from './pages';
 import { findTarget, getCellMove, getDayMove } from './keys';
+import type { CalendarBaseProps } from './baseProps';
 import type {
-  CalendarBaseProps,
   CalendarCellState,
   CalendarDayState,
   CalendarPage,

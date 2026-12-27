@@ -1,11 +1,5 @@
 import CheckboxComponent from './Checkbox.vue';
-import type {
-  CheckboxChangeEventDetails,
-  CheckboxChangeEventReason,
-  CheckboxEmits,
-  CheckboxProps,
-  CheckboxState,
-} from './types';
+import type * as T from './types';
 
 /**
  * A box that the user can check and clear.
@@ -22,17 +16,11 @@ import type {
  */
 export const Checkbox: typeof CheckboxComponent = CheckboxComponent;
 export namespace Checkbox {
-  export type Props = CheckboxProps;
-  export type Emits = CheckboxEmits;
-  export type State = CheckboxState;
-  export type ChangeEventReason = CheckboxChangeEventReason;
-  export type ChangeEventDetails = CheckboxChangeEventDetails;
+  export type Props = T.CheckboxProps;
+  export type Emits = T.CheckboxEmits;
+  export type State = T.CheckboxState;
+  export type ChangeEventReason = T.CheckboxChangeEventReason;
+  export type ChangeEventDetails = T.CheckboxChangeEventDetails;
 }
 
-export type {
-  CheckboxChangeEventDetails,
-  CheckboxChangeEventReason,
-  CheckboxEmits,
-  CheckboxProps,
-  CheckboxState,
-};
+export type * from './types';

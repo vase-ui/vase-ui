@@ -99,9 +99,7 @@ describe('the name in the server HTML', () => {
 
   test.each([
     ['aria-label', 'Invoice'],
-    ['aria-label', ''],
     ['aria-labelledby', 'heading'],
-    ['aria-labelledby', ''],
   ])(
     'an attribute of the developer wins over the legend on both sides: %s="%s"',
     async (name, value) => {
@@ -116,6 +114,22 @@ describe('the name in the server HTML', () => {
       hydrate(FieldsetParts, props, root);
       await settle();
       expectNamedByDeveloper();
+    },
+  );
+
+  test.each(['aria-label', 'aria-labelledby'])(
+    'a root with a blank %s has the name of the legend on both sides',
+    async (name) => {
+      const props = { root: { [name]: '' } };
+      const root = await renderOnServer('FieldsetParts', props);
+      const fieldset = root.querySelector('fieldset')!;
+      const legendId = fieldset.getAttribute('aria-labelledby');
+      expect(legendId).not.toBeNull();
+      expect(fieldset).toHaveAccessibleName('Billing');
+      hydrate(FieldsetParts, props, root);
+      await settle();
+      expect(fieldset).toHaveAttribute('aria-labelledby', legendId);
+      expect(fieldset).toHaveAccessibleName('Billing');
     },
   );
 

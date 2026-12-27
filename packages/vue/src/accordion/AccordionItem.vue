@@ -3,6 +3,7 @@ import { computed, mergeProps, provide, shallowReactive, useAttrs, useId } from 
 import type { CollapsiblePanelEntry } from '../collapsible/part';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { register } from '../common/registry';
 import { injectAccordionRoot } from './item';
 import { accordionItemKey, type AccordionTriggerEntry } from './part';
 import type { AccordionItemEmits, AccordionItemProps, AccordionItemState } from './types';
@@ -59,14 +60,8 @@ provide(accordionItemKey, {
     emit('openChange', open, details);
     if (!details.isCanceled) root.change(itemValue.value, open, details);
   },
-  addPanel(panel) {
-    panels.push(panel);
-    return () => panels.splice(panels.indexOf(panel), 1);
-  },
-  addTrigger(trigger) {
-    triggers.push(trigger);
-    return () => triggers.splice(triggers.indexOf(trigger), 1);
-  },
+  addPanel: (panel) => register(panels, panel),
+  addTrigger: (trigger) => register(triggers, trigger),
 });
 
 defineExpose({ element });

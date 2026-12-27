@@ -2,6 +2,7 @@ import { computed, useAttrs, watch } from 'vue';
 import { useButton } from '../common/button';
 import { useAsTag, useElement } from '../common/element';
 import { useHold } from '../common/hold';
+import { withGivenLabels } from '../common/name';
 import { getRelativeTimeFormat } from '../common/relativeTimeFormat';
 import { injectCalendar, stateAttributes } from './root';
 import type { CalendarPreviousButtonProps, CalendarState } from './types';
@@ -61,7 +62,7 @@ export function useNavigationButton(props: CalendarPreviousButtonProps, directio
             if (!hold.takeClick()) step(event);
           },
         },
-        attrs,
+        withGivenLabels(attrs),
       ),
   };
 }

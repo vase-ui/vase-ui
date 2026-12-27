@@ -16,51 +16,7 @@ import SelectGroupLabel from './SelectGroupLabel.vue';
 import SelectSeparator from './SelectSeparator.vue';
 import SelectScrollUpArrow from './SelectScrollUpArrow.vue';
 import SelectScrollDownArrow from './SelectScrollDownArrow.vue';
-import type {
-  SelectArrowProps,
-  SelectArrowState,
-  SelectBackdropProps,
-  SelectBackdropState,
-  SelectGroupLabelProps,
-  SelectGroupLabelState,
-  SelectGroupProps,
-  SelectGroupState,
-  SelectIconProps,
-  SelectIconState,
-  SelectItemProps,
-  SelectItemState,
-  SelectItemTextProps,
-  SelectItemTextState,
-  SelectLabelProps,
-  SelectLabelState,
-  SelectListProps,
-  SelectListState,
-  SelectPopupProps,
-  SelectPopupState,
-  SelectPortalProps,
-  SelectPortalState,
-  SelectPositionerProps,
-  SelectPositionerState,
-  SelectRootChangeEventDetails,
-  SelectRootChangeEventReason,
-  SelectRootEmits,
-  SelectRootHighlightEventDetails,
-  SelectRootHighlightEventReason,
-  SelectRootOpenChangeEventDetails,
-  SelectRootOpenChangeEventReason,
-  SelectRootProps,
-  SelectRootState,
-  SelectScrollDownArrowProps,
-  SelectScrollDownArrowState,
-  SelectScrollUpArrowProps,
-  SelectScrollUpArrowState,
-  SelectSeparatorProps,
-  SelectSeparatorState,
-  SelectTriggerProps,
-  SelectTriggerState,
-  SelectValueProps,
-  SelectValueState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups the parts of the select, and holds its value and its form inputs.
@@ -70,21 +26,21 @@ import type {
  */
 export const Root: typeof SelectRoot = SelectRoot;
 export namespace Root {
-  export type Props<Value = any, Multiple extends boolean | undefined = false> = SelectRootProps<
+  export type Props<Value = any, Multiple extends boolean | undefined = false> = T.SelectRootProps<
     Value,
     Multiple
   >;
-  export type Emits<Value = any, Multiple extends boolean | undefined = false> = SelectRootEmits<
+  export type Emits<Value = any, Multiple extends boolean | undefined = false> = T.SelectRootEmits<
     Value,
     Multiple
   >;
-  export type State = SelectRootState;
-  export type ChangeEventReason = SelectRootChangeEventReason;
-  export type ChangeEventDetails = SelectRootChangeEventDetails;
-  export type OpenChangeEventReason = SelectRootOpenChangeEventReason;
-  export type OpenChangeEventDetails = SelectRootOpenChangeEventDetails;
-  export type HighlightEventReason = SelectRootHighlightEventReason;
-  export type HighlightEventDetails = SelectRootHighlightEventDetails;
+  export type State = T.SelectRootState;
+  export type ChangeEventReason = T.SelectRootChangeEventReason;
+  export type ChangeEventDetails = T.SelectRootChangeEventDetails;
+  export type OpenChangeEventReason = T.SelectRootOpenChangeEventReason;
+  export type OpenChangeEventDetails = T.SelectRootOpenChangeEventDetails;
+  export type HighlightEventReason = T.SelectRootHighlightEventReason;
+  export type HighlightEventDetails = T.SelectRootHighlightEventDetails;
 }
 
 /**
@@ -99,8 +55,8 @@ export namespace Root {
  */
 export const Label: typeof SelectLabel = SelectLabel;
 export namespace Label {
-  export type Props = SelectLabelProps;
-  export type State = SelectLabelState;
+  export type Props = T.SelectLabelProps;
+  export type State = T.SelectLabelState;
 }
 
 /**
@@ -124,8 +80,8 @@ export namespace Label {
  */
 export const Trigger: typeof SelectTrigger = SelectTrigger;
 export namespace Trigger {
-  export type Props = SelectTriggerProps;
-  export type State<Value = any> = SelectTriggerState<Value>;
+  export type Props = T.SelectTriggerProps;
+  export type State<Value = any> = T.SelectTriggerState<Value>;
 }
 
 /**
@@ -135,8 +91,8 @@ export namespace Trigger {
  */
 export const Value: typeof SelectValue = SelectValue;
 export namespace Value {
-  export type Props = SelectValueProps;
-  export type State<Value = any> = SelectValueState<Value>;
+  export type Props = T.SelectValueProps;
+  export type State<Value = any> = T.SelectValueState<Value>;
 }
 
 /**
@@ -146,8 +102,8 @@ export namespace Value {
  */
 export const Icon: typeof SelectIcon = SelectIcon;
 export namespace Icon {
-  export type Props = SelectIconProps;
-  export type State = SelectIconState;
+  export type Props = T.SelectIconProps;
+  export type State = T.SelectIconState;
 }
 
 /**
@@ -159,8 +115,8 @@ export namespace Icon {
  */
 export const Portal: typeof SelectPortal = SelectPortal;
 export namespace Portal {
-  export type Props = SelectPortalProps;
-  export type State = SelectPortalState;
+  export type Props = T.SelectPortalProps;
+  export type State = T.SelectPortalState;
 }
 
 /**
@@ -169,8 +125,8 @@ export namespace Portal {
  */
 export const Backdrop: typeof SelectBackdrop = SelectBackdrop;
 export namespace Backdrop {
-  export type Props = SelectBackdropProps;
-  export type State = SelectBackdropState;
+  export type Props = T.SelectBackdropProps;
+  export type State = T.SelectBackdropState;
 }
 
 /**
@@ -188,23 +144,23 @@ export namespace Backdrop {
  */
 export const Positioner: typeof SelectPositioner = SelectPositioner;
 export namespace Positioner {
-  export type Props = SelectPositionerProps;
-  export type State = SelectPositionerState;
+  export type Props = T.SelectPositionerProps;
+  export type State = T.SelectPositionerState;
 }
 
 /**
  * The container of the items.
  * Renders a `<div>` element.
- * Without `Select.List`, it is the listbox and takes its name from the trigger, `Select.Label` or
- * `Field.Label`. Give it `aria-label` when a plain `<label for>` names the trigger.
+ * Without `Select.List`, it is the listbox and takes the name of the trigger: its `aria-label`, else
+ * `Select.Label` or `Field.Label`. Give it `aria-label` when a plain `<label for>` names the trigger.
  * @selector `[data-side]` The side of the trigger that the popup is on, or `none` while the popup covers the trigger.
  * @selector `[data-align]` The alignment of the popup on its side: `start`, `center` or `end`.
  * @selector `[data-instant]` An animation must not run. The value says why: `click` (a key on the trigger or an arrow key opened the popup, or a key picked the item that closed it) or `dismiss` (Escape closed it).
  */
 export const Popup: typeof SelectPopup = SelectPopup;
 export namespace Popup {
-  export type Props = SelectPopupProps;
-  export type State = SelectPopupState;
+  export type Props = T.SelectPopupProps;
+  export type State = T.SelectPopupState;
 }
 
 /**
@@ -218,20 +174,20 @@ export namespace Popup {
  */
 export const Arrow: typeof SelectArrow = SelectArrow;
 export namespace Arrow {
-  export type Props = SelectArrowProps;
-  export type State = SelectArrowState;
+  export type Props = T.SelectArrowProps;
+  export type State = T.SelectArrowState;
 }
 
 /**
  * The element that holds the items and scrolls.
  * Renders a `<div>` element.
- * Takes its name from the trigger, `Select.Label` or `Field.Label`. Give it `aria-label` when a
- * plain `<label for>` names the trigger.
+ * Takes the name of the trigger: its `aria-label`, else `Select.Label` or `Field.Label`. Give it
+ * `aria-label` when a plain `<label for>` names the trigger.
  */
 export const List: typeof SelectList = SelectList;
 export namespace List {
-  export type Props = SelectListProps;
-  export type State = SelectListState;
+  export type Props = T.SelectListProps;
+  export type State = T.SelectListState;
 }
 
 /**
@@ -243,8 +199,8 @@ export namespace List {
  */
 export const Item: typeof SelectItem = SelectItem;
 export namespace Item {
-  export type Props = SelectItemProps;
-  export type State = SelectItemState;
+  export type Props = T.SelectItemProps;
+  export type State = T.SelectItemState;
 }
 
 /**
@@ -253,8 +209,8 @@ export namespace Item {
  */
 export const ItemText: typeof SelectItemText = SelectItemText;
 export namespace ItemText {
-  export type Props = SelectItemTextProps;
-  export type State = SelectItemTextState;
+  export type Props = T.SelectItemTextProps;
+  export type State = T.SelectItemTextState;
 }
 
 /**
@@ -263,8 +219,8 @@ export namespace ItemText {
  */
 export const Group: typeof SelectGroup = SelectGroup;
 export namespace Group {
-  export type Props = SelectGroupProps;
-  export type State = SelectGroupState;
+  export type Props = T.SelectGroupProps;
+  export type State = T.SelectGroupState;
 }
 
 /**
@@ -273,8 +229,8 @@ export namespace Group {
  */
 export const GroupLabel: typeof SelectGroupLabel = SelectGroupLabel;
 export namespace GroupLabel {
-  export type Props = SelectGroupLabelProps;
-  export type State = SelectGroupLabelState;
+  export type Props = T.SelectGroupLabelProps;
+  export type State = T.SelectGroupLabelState;
 }
 
 /**
@@ -284,8 +240,8 @@ export namespace GroupLabel {
  */
 export const Separator: typeof SelectSeparator = SelectSeparator;
 export namespace Separator {
-  export type Props = SelectSeparatorProps;
-  export type State = SelectSeparatorState;
+  export type Props = T.SelectSeparatorProps;
+  export type State = T.SelectSeparatorState;
 }
 
 /**
@@ -296,8 +252,8 @@ export namespace Separator {
  */
 export const ScrollUpArrow: typeof SelectScrollUpArrow = SelectScrollUpArrow;
 export namespace ScrollUpArrow {
-  export type Props = SelectScrollUpArrowProps;
-  export type State = SelectScrollUpArrowState;
+  export type Props = T.SelectScrollUpArrowProps;
+  export type State = T.SelectScrollUpArrowState;
 }
 
 /**
@@ -308,6 +264,6 @@ export namespace ScrollUpArrow {
  */
 export const ScrollDownArrow: typeof SelectScrollDownArrow = SelectScrollDownArrow;
 export namespace ScrollDownArrow {
-  export type Props = SelectScrollDownArrowProps;
-  export type State = SelectScrollDownArrowState;
+  export type Props = T.SelectScrollDownArrowProps;
+  export type State = T.SelectScrollDownArrowState;
 }

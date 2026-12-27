@@ -4,19 +4,7 @@ import ScrollAreaRoot from './ScrollAreaRoot.vue';
 import ScrollAreaScrollbar from './ScrollAreaScrollbar.vue';
 import ScrollAreaThumb from './ScrollAreaThumb.vue';
 import ScrollAreaViewport from './ScrollAreaViewport.vue';
-import type {
-  ScrollAreaContentProps,
-  ScrollAreaContentState,
-  ScrollAreaCornerProps,
-  ScrollAreaRootProps,
-  ScrollAreaRootState,
-  ScrollAreaScrollbarProps,
-  ScrollAreaScrollbarState,
-  ScrollAreaThumbProps,
-  ScrollAreaThumbState,
-  ScrollAreaViewportProps,
-  ScrollAreaViewportState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups all parts of the scroll area. It hides the native scrollbars of the viewport. With the
@@ -35,8 +23,8 @@ import type {
  */
 export const Root: typeof ScrollAreaRoot = ScrollAreaRoot;
 export namespace Root {
-  export type Props = ScrollAreaRootProps;
-  export type State = ScrollAreaRootState;
+  export type Props = T.ScrollAreaRootProps;
+  export type State = T.ScrollAreaRootState;
 }
 
 /**
@@ -61,8 +49,8 @@ export namespace Root {
  */
 export const Viewport: typeof ScrollAreaViewport = ScrollAreaViewport;
 export namespace Viewport {
-  export type Props = ScrollAreaViewportProps;
-  export type State = ScrollAreaViewportState;
+  export type Props = T.ScrollAreaViewportProps;
+  export type State = T.ScrollAreaViewportState;
 }
 
 /**
@@ -78,8 +66,8 @@ export namespace Viewport {
  */
 export const Content: typeof ScrollAreaContent = ScrollAreaContent;
 export namespace Content {
-  export type Props = ScrollAreaContentProps;
-  export type State = ScrollAreaContentState;
+  export type Props = T.ScrollAreaContentProps;
+  export type State = T.ScrollAreaContentState;
 }
 
 /**
@@ -100,8 +88,8 @@ export namespace Content {
  */
 export const Scrollbar: typeof ScrollAreaScrollbar = ScrollAreaScrollbar;
 export namespace Scrollbar {
-  export type Props = ScrollAreaScrollbarProps;
-  export type State = ScrollAreaScrollbarState;
+  export type Props = T.ScrollAreaScrollbarProps;
+  export type State = T.ScrollAreaScrollbarState;
 }
 
 /**
@@ -114,8 +102,8 @@ export namespace Scrollbar {
  */
 export const Thumb: typeof ScrollAreaThumb = ScrollAreaThumb;
 export namespace Thumb {
-  export type Props = ScrollAreaThumbProps;
-  export type State = ScrollAreaThumbState;
+  export type Props = T.ScrollAreaThumbProps;
+  export type State = T.ScrollAreaThumbState;
 }
 
 /**
@@ -125,5 +113,5 @@ export namespace Thumb {
  */
 export const Corner: typeof ScrollAreaCorner = ScrollAreaCorner;
 export namespace Corner {
-  export type Props = ScrollAreaCornerProps;
+  export type Props = T.ScrollAreaCornerProps;
 }

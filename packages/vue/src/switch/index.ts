@@ -1,11 +1,5 @@
 import SwitchComponent from './Switch.vue';
-import type {
-  SwitchChangeEventDetails,
-  SwitchChangeEventReason,
-  SwitchEmits,
-  SwitchProps,
-  SwitchState,
-} from './types';
+import type * as T from './types';
 
 /**
  * A control that the user can set to on or off.
@@ -22,17 +16,11 @@ import type {
  */
 export const Switch: typeof SwitchComponent = SwitchComponent;
 export namespace Switch {
-  export type Props = SwitchProps;
-  export type Emits = SwitchEmits;
-  export type State = SwitchState;
-  export type ChangeEventReason = SwitchChangeEventReason;
-  export type ChangeEventDetails = SwitchChangeEventDetails;
+  export type Props = T.SwitchProps;
+  export type Emits = T.SwitchEmits;
+  export type State = T.SwitchState;
+  export type ChangeEventReason = T.SwitchChangeEventReason;
+  export type ChangeEventDetails = T.SwitchChangeEventDetails;
 }
 
-export type {
-  SwitchChangeEventDetails,
-  SwitchChangeEventReason,
-  SwitchEmits,
-  SwitchProps,
-  SwitchState,
-};
+export type * from './types';

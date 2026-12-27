@@ -203,6 +203,16 @@ describe('the parts', () => {
     expect(await opened(popup)).not.toHaveAttribute('aria-labelledby');
   });
 
+  test.each(['popup', 'list'])(
+    'the trigger names the menu with a blank `aria-label` on the %s',
+    async (part) => {
+      const { trigger } = await mountMenu({ [part]: { 'aria-label': '' } });
+      await userEvent.click(trigger);
+      await opened(popup);
+      expect(document.querySelector('[role=menu]')).toHaveAttribute('aria-labelledby', trigger.id);
+    },
+  );
+
   test('the slot of a checkbox item and of a radio item has `state.checked`', async () => {
     const { trigger } = await mountMenu({
       checkbox: { defaultChecked: true },
@@ -425,7 +435,8 @@ describe('the trigger', () => {
       const { trigger, unmount } = await mountMenu({ root });
       trigger.focus();
       await userEvent.keyboard('{ArrowDown}');
-      await nextTick();
+      // A timer of the part drops the refused key. It can run after the command of the key ends.
+      await wait(0);
       expect(popup(), openLater).toBe(null);
       applies = true;
       if (openLater === 'prop') root.open = true;

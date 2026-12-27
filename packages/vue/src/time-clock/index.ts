@@ -1,26 +1,3 @@
 /// <reference lib="esnext.temporal" preserve="true" />
 export * as TimeClock from './parts';
-export type {
-  TimeClockDayPeriodProps,
-  TimeClockDayPeriodState,
-  TimeClockDayPeriodValue,
-  TimeClockFaceNumber,
-  TimeClockFaceProps,
-  TimeClockFaceState,
-  TimeClockHandProps,
-  TimeClockHandState,
-  TimeClockNumberProps,
-  TimeClockNumberState,
-  TimeClockRootChangeEventDetails,
-  TimeClockRootChangeEventReason,
-  TimeClockRootCommitEventDetails,
-  TimeClockRootCommitEventReason,
-  TimeClockRootEmits,
-  TimeClockRootProps,
-  TimeClockRootState,
-  TimeClockRootViewChangeEventDetails,
-  TimeClockRootViewChangeEventReason,
-  TimeClockView,
-  TimeClockViewTriggerProps,
-  TimeClockViewTriggerState,
-} from './types';
+export type * from './types';

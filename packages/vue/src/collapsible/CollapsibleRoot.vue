@@ -3,6 +3,7 @@ import { computed, mergeProps, provide, shallowReactive, useAttrs } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useModel } from '../common/model';
+import { register } from '../common/registry';
 import { collapsibleKey, type CollapsiblePanelEntry } from './part';
 import type { CollapsibleRootEmits, CollapsibleRootProps, CollapsibleRootState } from './types';
 
@@ -45,10 +46,7 @@ provide(collapsibleKey, {
     setOwn(next);
     emit('update:open', next);
   },
-  addPanel(panel) {
-    panels.push(panel);
-    return () => panels.splice(panels.indexOf(panel), 1);
-  },
+  addPanel: (panel) => register(panels, panel),
 });
 
 defineExpose({ element });

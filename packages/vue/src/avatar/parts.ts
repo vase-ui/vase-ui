@@ -1,15 +1,7 @@
 import AvatarFallback from './AvatarFallback.vue';
 import AvatarImage from './AvatarImage.vue';
 import AvatarRoot from './AvatarRoot.vue';
-import type {
-  AvatarFallbackProps,
-  AvatarFallbackState,
-  AvatarImageEmits,
-  AvatarImageProps,
-  AvatarImageState,
-  AvatarRootProps,
-  AvatarRootState,
-} from './types';
+import type * as T from './types';
 
 // The API reference of the docs reads the description of a part from the JSDoc of its export.
 
@@ -19,8 +11,8 @@ import type {
  */
 export const Root: typeof AvatarRoot = AvatarRoot;
 export namespace Root {
-  export type Props = AvatarRootProps;
-  export type State = AvatarRootState;
+  export type Props = T.AvatarRootProps;
+  export type State = T.AvatarRootState;
 }
 
 /**
@@ -32,9 +24,9 @@ export namespace Root {
  */
 export const Image: typeof AvatarImage = AvatarImage;
 export namespace Image {
-  export type Props = AvatarImageProps;
-  export type Emits = AvatarImageEmits;
-  export type State = AvatarImageState;
+  export type Props = T.AvatarImageProps;
+  export type Emits = T.AvatarImageEmits;
+  export type State = T.AvatarImageState;
 }
 
 /**
@@ -43,6 +35,6 @@ export namespace Image {
  */
 export const Fallback: typeof AvatarFallback = AvatarFallback;
 export namespace Fallback {
-  export type Props = AvatarFallbackProps;
-  export type State = AvatarFallbackState;
+  export type Props = T.AvatarFallbackProps;
+  export type State = T.AvatarFallbackState;
 }

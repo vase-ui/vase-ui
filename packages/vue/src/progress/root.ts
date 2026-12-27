@@ -1,5 +1,6 @@
 import { inject, type InjectionKey } from 'vue';
 import { createError } from '../common/createError';
+import type { Named } from '../common/registry';
 import type { ProgressRootState } from './types';
 
 /** What `Progress.Root` gives to its parts. The properties are reactive. */
@@ -12,7 +13,7 @@ export interface ProgressForParts {
   /** The id of a label with no `id` prop. */
   readonly labelId: string;
   /** Adds a label, for `aria-labelledby` of the root. Returns the function that removes it. */
-  addLabel(label: { readonly id: string | undefined }): () => void;
+  addLabel(label: Named): () => void;
 }
 
 export const progressKey: InjectionKey<ProgressForParts> = Symbol(

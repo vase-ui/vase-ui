@@ -5,6 +5,7 @@ import { createChangeEventDetails } from '../common/changeEventDetails';
 import { getDisplayNames } from '../common/displayNames';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { formatNumber } from '../common/formatNumber';
+import { withGivenLabels } from '../common/name';
 import { useAttributesAfterMount } from '../common/writeAttributes';
 import { clockAttributes, injectClock } from './clock';
 import type { TimeClockViewTriggerProps, TimeClockViewTriggerState } from './types';
@@ -61,7 +62,7 @@ function elementProps() {
       onClick: (event: MouseEvent) =>
         clock.setView(props.view, createChangeEventDetails('trigger-press', event)),
     },
-    attrs,
+    withGivenLabels(attrs),
   );
 }
 </script>

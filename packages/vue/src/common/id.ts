@@ -1,4 +1,5 @@
 import { computed, onUpdated, shallowRef, useId, watch, type Ref } from 'vue';
+import type { Named } from './registry';
 
 /**
  * The `id` of the developer. HTML gives an id no white space, and white space separates the ids of
@@ -9,7 +10,7 @@ export function givenId(id: string | undefined): string | undefined {
 }
 
 /** The `id` of the first of `labels` whose element has one. */
-export function firstId(labels: readonly { readonly id: string | undefined }[]) {
+export function firstId(labels: readonly Named[]) {
   return labels.find((label) => label.id)?.id;
 }
 

@@ -55,7 +55,7 @@ A form control that selects a predefined value from a dropdown menu.
 
 - **Use Combobox for a long list**: Select has no filter, only the keyboard typeahead. When the list needs a filter, use [Combobox](/components/combobox).
 - **Special positioning**: By default, the popup covers its trigger, with the text of the selected item over the text of the value. See [Positioning](#positioning) to turn this off or to change it.
-- **Form controls must have an accessible name**: Use `<Select.Label>`, or give `<Select.Trigger>` an `aria-label` when no label is visible. See [Labeling a select](#labeling-a-select) and the [forms guide](/handbook/forms).
+- **Form controls must have an accessible name**: Use `<Select.Label>`, or give `<Select.Trigger>` an `aria-label` when no label is visible. An `aria-label` wins over the label, and the list takes the name of the trigger. See [Labeling a select](#labeling-a-select) and the [forms guide](/handbook/forms).
 - **Closing animations**: Put a `<Transition>` around `<Select.Popup>`. The popup stays visible until its leave ends. See the [animation guide](/handbook/animation).
 
 ## Anatomy

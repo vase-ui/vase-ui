@@ -3,8 +3,10 @@ import { computed, mergeProps, provide, useAttrs } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useModel } from '../common/model';
+import { withGivenLabels } from '../common/name';
+import { useGroupLabel } from '../common/registry';
 import { useGroupItems } from './filter';
-import { useGroupLabel } from './group';
+import { groupLabelKey } from './group';
 import { radioGroupKey } from './radio';
 import type { MenuRadioGroupEmits, MenuRadioGroupProps, MenuRadioGroupState } from './types';
 
@@ -24,7 +26,7 @@ defineSlots<{
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const model = useModel(() => props.modelValue, props.defaultValue);
-const labelId = useGroupLabel();
+const labelId = useGroupLabel(groupLabelKey);
 const shown = useGroupItems();
 const state = computed<MenuRadioGroupState>(() => ({ disabled: props.disabled }));
 
@@ -54,7 +56,7 @@ function elementProps() {
       'aria-disabled': props.disabled ? 'true' : undefined,
       hidden: shown.value ? undefined : true,
     },
-    attrs,
+    withGivenLabels(attrs),
   );
 }
 

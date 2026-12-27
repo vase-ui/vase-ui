@@ -3,7 +3,7 @@ import { computed, inject, mergeProps, useAttrs, watch } from 'vue';
 import { checkboxGroupKey } from '../checkbox-group/checkbox';
 import { useChecked, type CheckedOwner } from '../common/checked';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { fieldStateOf, joinDescribedBy, useNativeControl } from '../field/control';
+import { fieldStateOf, givenAttributes, useNativeControl } from '../field/control';
 import type { CheckboxEmits, CheckboxProps, CheckboxState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -32,10 +32,10 @@ const isParent = computed(() => !!group?.hasAllValues && props.parent);
 const inGroup = computed(() => !!group && (isParent.value || props.value !== undefined));
 const owner = computed<CheckedOwner | undefined>(() => {
   if (!group || !inGroup.value) return undefined;
-  const common = { onEdit: () => group.onEdit(), onReset: group.onReset };
+  const onEdit = () => group.onEdit();
   if (isParent.value) {
     return {
-      ...common,
+      onEdit,
       get checked() {
         return group.parent.checked;
       },
@@ -45,7 +45,7 @@ const owner = computed<CheckedOwner | undefined>(() => {
   const value = props.value;
   if (value === undefined) return undefined;
   return {
-    ...common,
+    onEdit,
     get checked() {
       return group.value.includes(value);
     },
@@ -99,9 +99,9 @@ const ownProps = computed(() => ({
 }));
 
 watch(
-  [element, () => (isParent.value ? undefined : props.value)],
-  ([el, value], _, onCleanup) => {
-    if (!el || !group || value === undefined) return;
+  [element, inGroup, () => (isParent.value ? undefined : props.value)],
+  ([el, belongs, value], _, onCleanup) => {
+    if (!el || !group || !belongs) return;
     onCleanup(
       group.addCheckbox({
         value,
@@ -121,7 +121,7 @@ watch(
 defineExpose({ element });
 
 function elementProps() {
-  return mergeProps(ownProps.value, joinDescribedBy(attrs, field));
+  return mergeProps(ownProps.value, givenAttributes(attrs, field));
 }
 </script>
 

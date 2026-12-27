@@ -18,13 +18,14 @@ import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/el
 import { useFormReset } from '../common/formEvents';
 import { submitAtEnter } from '../common/implicitSubmission';
 import { useModel } from '../common/model';
+import { register } from '../common/registry';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
 import { warn } from '../common/warn';
 import {
   fieldKey,
   fieldStateAttributes,
   fieldStateOf,
-  joinDescribedBy,
+  givenAttributes,
   useControlId,
   useFieldControl,
 } from '../field/control';
@@ -232,7 +233,7 @@ provide(otpFieldKey, {
     return field?.labelId ?? fieldset?.legendId;
   },
   get describedBy() {
-    const ids = joinDescribedBy(attrs, field)['aria-describedby'];
+    const ids = givenAttributes(attrs, field)['aria-describedby'];
     return typeof ids === 'string' ? ids : undefined;
   },
   get end() {
@@ -243,10 +244,7 @@ provide(otpFieldKey, {
   },
   claimIndex: () => claimed++,
   indexOf,
-  addSlot(slot) {
-    mountedSlots.push(slot);
-    return () => mountedSlots.splice(mountedSlots.indexOf(slot), 1);
-  },
+  addSlot: (slot) => register(mountedSlots, slot),
   enter,
   remove,
   focusSlot,
@@ -264,19 +262,18 @@ provide(otpFieldKey, {
 defineExpose({ element });
 
 function elementProps() {
-  const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
   const on = (value: boolean) => (value ? '' : undefined);
   return mergeProps(
     {
       role: 'group',
-      'aria-labelledby': named ? undefined : (field?.labelId ?? fieldset?.legendId),
+      'aria-labelledby': field?.labelId ?? fieldset?.legendId,
       ...fieldStateAttributes(state.value, isDisabled.value),
       'data-readonly': on(props.readonly),
       'data-required': on(props.required),
       'data-complete': on(state.value.complete),
       onFocusout,
     },
-    joinDescribedBy(attrs, field),
+    givenAttributes(attrs, field),
   );
 }
 

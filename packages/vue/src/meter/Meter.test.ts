@@ -291,7 +291,7 @@ describe('the name', () => {
     }
   });
 
-  test('an aria-labelledby of the developer wins, with and without a label; a bound undefined removes it', async () => {
+  test('an aria-labelledby of the developer wins, with and without a label; a bound null removes it', async () => {
     const parts = reactive<Parts>({ root: { 'aria-labelledby': 'outside' } });
     const { meter } = await mountMeter(parts);
     expect(meter).toHaveAttribute('aria-labelledby', 'outside');
@@ -299,7 +299,7 @@ describe('the name', () => {
     await nextTick();
     expect(meter).toHaveAttribute('aria-labelledby', 'outside');
     parts.label = {};
-    parts.root!['aria-labelledby'] = undefined;
+    parts.root!['aria-labelledby'] = null;
     await nextTick();
     expect(meter).not.toHaveAttribute('aria-labelledby');
   });

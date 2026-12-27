@@ -21,6 +21,7 @@ import { whenAnimationsEnd } from '../common/getAnimations';
 import { useIsHydrated } from '../common/hydration';
 import { useModel } from '../common/model';
 import { ownerDocument } from '../common/owner';
+import { register, type Named } from '../common/registry';
 import { warn } from '../common/warn';
 import type { FocusTarget } from './focus';
 
@@ -183,7 +184,7 @@ export interface PopupRoot<Payload = unknown> {
   /** Adds an element that can leave in a `<Transition>`: the popup, the backdrop. */
   addLeaving(element: () => Element | null): () => void;
   addPortalElement(element: () => Element | null): () => void;
-  addLabel(kind: 'title' | 'description', label: { readonly id: string | undefined }): () => void;
+  addLabel(kind: 'title' | 'description', label: Named): () => void;
   /** Ends `leaving` at once, so that the portal removes the popup that leaves. */
   endLeaving(): void;
 }
@@ -423,8 +424,8 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
   const portalElements = shallowReactive<(() => Element | null)[]>([]);
   // The popup names the last mounted title and description. When it unmounts, the one before it.
   const labels = {
-    title: shallowReactive<{ readonly id: string | undefined }[]>([]),
-    description: shallowReactive<{ readonly id: string | undefined }[]>([]),
+    title: shallowReactive<Named[]>([]),
+    description: shallowReactive<Named[]>([]),
   };
   const popup = shallowRef<{ element: HTMLElement; focus: PopupFocus | undefined }>();
   const portals = shallowReactive<(() => boolean)[]>([]);
@@ -688,7 +689,7 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
       return change(true, 'imperative-action', event, null, { value: payload });
     },
     addTrigger(trigger) {
-      const remove = add(triggers, trigger);
+      const remove = register(triggers, trigger);
       return () => {
         // Vue stops the scope of a trigger before it removes the element. In the update of an open,
         // the trigger can leave before the root gets the `open` of its parent.
@@ -704,14 +705,14 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
     usePortal(keep, inline) {
       // Only a disabled portal can have content in the server HTML.
       if (inline && !mounted.value) inlineKeepMounted.value = keep();
-      watchPostEffect((onCleanup) => onCleanup(add(portals, keep)));
+      watchPostEffect((onCleanup) => onCleanup(register(portals, keep)));
     },
     setInstant(value) {
       instant.value = value;
     },
-    addLeaving: (element) => add(leavingElements, element),
-    addPortalElement: (element) => add(portalElements, element),
-    addLabel: (kind, label) => add(labels[kind], label),
+    addLeaving: (element) => register(leavingElements, element),
+    addPortalElement: (element) => register(portalElements, element),
+    addLabel: (kind, label) => register(labels[kind], label),
     endLeaving,
   };
 
@@ -763,12 +764,4 @@ export function useCloseWhenTriggerLeaves(root: PopupRoot) {
     },
     { flush: 'post' },
   );
-}
-
-function add<T>(list: T[], item: T) {
-  list.push(item);
-  return () => {
-    const index = list.indexOf(item);
-    if (index !== -1) list.splice(index, 1);
-  };
 }

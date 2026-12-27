@@ -6,27 +6,7 @@ import TooltipProvider from './TooltipProvider.vue';
 import TooltipRoot from './TooltipRoot.vue';
 import TooltipTrigger from './TooltipTrigger.vue';
 import TooltipViewport from './TooltipViewport.vue';
-import type {
-  TooltipArrowProps,
-  TooltipArrowState,
-  TooltipPopupProps,
-  TooltipPopupState,
-  TooltipPortalProps,
-  TooltipPortalState,
-  TooltipPositionerProps,
-  TooltipPositionerState,
-  TooltipProviderProps,
-  TooltipProviderState,
-  TooltipRootChangeEventDetails,
-  TooltipRootChangeEventReason,
-  TooltipRootEmits,
-  TooltipRootProps,
-  TooltipRootState,
-  TooltipTriggerProps,
-  TooltipTriggerState,
-  TooltipViewportProps,
-  TooltipViewportState,
-} from './types';
+import type * as T from './types';
 
 export { createHandle, TooltipHandle as Handle } from './root';
 
@@ -38,8 +18,8 @@ export { createHandle, TooltipHandle as Handle } from './root';
  */
 export const Provider: typeof TooltipProvider = TooltipProvider;
 export namespace Provider {
-  export type Props = TooltipProviderProps;
-  export type State = TooltipProviderState;
+  export type Props = T.TooltipProviderProps;
+  export type State = T.TooltipProviderState;
 }
 
 /**
@@ -48,11 +28,11 @@ export namespace Provider {
  */
 export const Root: typeof TooltipRoot = TooltipRoot;
 export namespace Root {
-  export type Props<Payload = unknown> = TooltipRootProps<Payload>;
-  export type Emits = TooltipRootEmits;
-  export type State = TooltipRootState;
-  export type ChangeEventReason = TooltipRootChangeEventReason;
-  export type ChangeEventDetails = TooltipRootChangeEventDetails;
+  export type Props<Payload = unknown> = T.TooltipRootProps<Payload>;
+  export type Emits = T.TooltipRootEmits;
+  export type State = T.TooltipRootState;
+  export type ChangeEventReason = T.TooltipRootChangeEventReason;
+  export type ChangeEventDetails = T.TooltipRootChangeEventDetails;
 }
 
 /**
@@ -66,8 +46,8 @@ export namespace Root {
  */
 export const Trigger: typeof TooltipTrigger = TooltipTrigger;
 export namespace Trigger {
-  export type Props<Payload = unknown> = TooltipTriggerProps<Payload>;
-  export type State = TooltipTriggerState;
+  export type Props<Payload = unknown> = T.TooltipTriggerProps<Payload>;
+  export type State = T.TooltipTriggerState;
 }
 
 /**
@@ -76,8 +56,8 @@ export namespace Trigger {
  */
 export const Portal: typeof TooltipPortal = TooltipPortal;
 export namespace Portal {
-  export type Props = TooltipPortalProps;
-  export type State = TooltipPortalState;
+  export type Props = T.TooltipPortalProps;
+  export type State = T.TooltipPortalState;
 }
 
 /**
@@ -97,8 +77,8 @@ export namespace Portal {
  */
 export const Positioner: typeof TooltipPositioner = TooltipPositioner;
 export namespace Positioner {
-  export type Props = TooltipPositionerProps;
-  export type State = TooltipPositionerState;
+  export type Props = T.TooltipPositionerProps;
+  export type State = T.TooltipPositionerState;
 }
 
 /**
@@ -115,8 +95,8 @@ export namespace Positioner {
  */
 export const Popup: typeof TooltipPopup = TooltipPopup;
 export namespace Popup {
-  export type Props = TooltipPopupProps;
-  export type State = TooltipPopupState;
+  export type Props = T.TooltipPopupProps;
+  export type State = T.TooltipPopupState;
 }
 
 /**
@@ -130,8 +110,8 @@ export namespace Popup {
  */
 export const Arrow: typeof TooltipArrow = TooltipArrow;
 export namespace Arrow {
-  export type Props = TooltipArrowProps;
-  export type State = TooltipArrowState;
+  export type Props = T.TooltipArrowProps;
+  export type State = T.TooltipArrowState;
 }
 
 /**
@@ -142,6 +122,6 @@ export namespace Arrow {
  */
 export const Viewport: typeof TooltipViewport = TooltipViewport;
 export namespace Viewport {
-  export type Props = TooltipViewportProps;
-  export type State = TooltipViewportState;
+  export type Props = T.TooltipViewportProps;
+  export type State = T.TooltipViewportState;
 }

@@ -9,10 +9,9 @@ import {
   type CSSProperties,
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { useFormReset } from '../common/formEvents';
 import { givenId } from '../common/id';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
-import { controlAria, fieldKey, joinDescribedBy } from '../field/control';
+import { controlAria, fieldKey, givenAttributes } from '../field/control';
 import { injectSlider, stateAttributes, type SliderThumbEntry } from './root';
 import type { SliderThumbProps, SliderThumbState } from './types';
 import { percent, snap } from './values';
@@ -129,8 +128,6 @@ const inputStyle = computed<CSSProperties>(() => ({
   writingMode: slider.state.orientation === 'vertical' ? 'vertical-lr' : undefined,
 }));
 
-useFormReset(input, (event) => slider.onReset(event));
-
 defineExpose({
   element,
   /** The range input of the thumb, or `null` while it is not mounted. */
@@ -155,7 +152,6 @@ function elementProps() {
 
 function inputProps() {
   const { ofInput } = splitAttrs();
-  const named = 'aria-label' in ofInput || 'aria-labelledby' in ofInput;
   return mergeProps(
     {
       type: 'range',
@@ -169,14 +165,14 @@ function inputProps() {
       'aria-orientation': slider.state.orientation,
       'aria-valuetext': valueText(),
       ...(field && controlAria(field)),
-      'aria-labelledby': named ? undefined : slider.labelId,
+      'aria-labelledby': slider.labelId,
       style: inputStyle.value,
       onFocus,
       onBlur,
       onInput,
       value: value.value,
     },
-    joinDescribedBy(ofInput, field),
+    givenAttributes(ofInput, field),
     // After the listeners of the developer, so that `preventDefault()` there keeps the value, as
     // it does on a native range input.
     { onKeydown },

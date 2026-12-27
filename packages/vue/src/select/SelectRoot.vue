@@ -8,7 +8,8 @@ import { useInDisabledFieldset } from '../fieldset/part';
 import { isSelectedValueDirty } from '../common/itemEquality';
 import { useSelectForm } from './form';
 import { useSelectRoot } from './root';
-import type { SelectOutputValue, SelectRootEmits, SelectRootProps } from './types';
+import type { SelectRootEmits, SelectRootProps } from './types';
+import type { SelectOutputValue } from './value';
 
 defineOptions({ inheritAttrs: false });
 

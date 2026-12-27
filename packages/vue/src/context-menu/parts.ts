@@ -1,19 +1,7 @@
 import ContextMenuPositioner from './ContextMenuPositioner.vue';
 import ContextMenuRoot from './ContextMenuRoot.vue';
 import ContextMenuTrigger from './ContextMenuTrigger.vue';
-import type {
-  ContextMenuPositionerProps,
-  ContextMenuPositionerState,
-  ContextMenuRootChangeEventDetails,
-  ContextMenuRootChangeEventReason,
-  ContextMenuRootEmits,
-  ContextMenuRootHighlightEventDetails,
-  ContextMenuRootHighlightEventReason,
-  ContextMenuRootProps,
-  ContextMenuRootState,
-  ContextMenuTriggerProps,
-  ContextMenuTriggerState,
-} from './types';
+import type * as T from './types';
 
 export {
   Arrow,
@@ -38,13 +26,13 @@ export {
  */
 export const Root: typeof ContextMenuRoot = ContextMenuRoot;
 export namespace Root {
-  export type Props = ContextMenuRootProps;
-  export type Emits = ContextMenuRootEmits;
-  export type State = ContextMenuRootState;
-  export type ChangeEventReason = ContextMenuRootChangeEventReason;
-  export type ChangeEventDetails = ContextMenuRootChangeEventDetails;
-  export type HighlightEventReason = ContextMenuRootHighlightEventReason;
-  export type HighlightEventDetails = ContextMenuRootHighlightEventDetails;
+  export type Props = T.ContextMenuRootProps;
+  export type Emits = T.ContextMenuRootEmits;
+  export type State = T.ContextMenuRootState;
+  export type ChangeEventReason = T.ContextMenuRootChangeEventReason;
+  export type ChangeEventDetails = T.ContextMenuRootChangeEventDetails;
+  export type HighlightEventReason = T.ContextMenuRootHighlightEventReason;
+  export type HighlightEventDetails = T.ContextMenuRootHighlightEventDetails;
 }
 
 /**
@@ -57,8 +45,8 @@ export namespace Root {
  */
 export const Trigger: typeof ContextMenuTrigger = ContextMenuTrigger;
 export namespace Trigger {
-  export type Props = ContextMenuTriggerProps;
-  export type State = ContextMenuTriggerState;
+  export type Props = T.ContextMenuTriggerProps;
+  export type State = T.ContextMenuTriggerState;
 }
 
 /**
@@ -77,6 +65,6 @@ export namespace Trigger {
  */
 export const Positioner: typeof ContextMenuPositioner = ContextMenuPositioner;
 export namespace Positioner {
-  export type Props = ContextMenuPositionerProps;
-  export type State = ContextMenuPositionerState;
+  export type Props = T.ContextMenuPositionerProps;
+  export type State = T.ContextMenuPositionerState;
 }

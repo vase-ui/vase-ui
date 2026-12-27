@@ -23,65 +23,7 @@ import CalendarWeekday from './CalendarWeekday.vue';
 import CalendarYearCell from './CalendarYearCell.vue';
 import CalendarYearGrid from './CalendarYearGrid.vue';
 import CalendarYearSelect from './CalendarYearSelect.vue';
-import type {
-  CalendarCaptionProps,
-  CalendarCaptionState,
-  CalendarDayButtonProps,
-  CalendarDayButtonState,
-  CalendarDayProps,
-  CalendarDayState,
-  CalendarFooterProps,
-  CalendarFooterState,
-  CalendarGridBodyProps,
-  CalendarGridBodyState,
-  CalendarGridHeaderProps,
-  CalendarGridHeaderRowProps,
-  CalendarGridHeaderRowState,
-  CalendarGridHeaderState,
-  CalendarGridProps,
-  CalendarGridState,
-  CalendarMonthCellProps,
-  CalendarMonthCellState,
-  CalendarMonthGridProps,
-  CalendarMonthGridRowProps,
-  CalendarMonthGridRowState,
-  CalendarMonthGridState,
-  CalendarMonthProps,
-  CalendarMonthSelectProps,
-  CalendarMonthSelectState,
-  CalendarMonthState,
-  CalendarMonthsProps,
-  CalendarMonthsState,
-  CalendarNextButtonProps,
-  CalendarNextButtonState,
-  CalendarPreviousButtonProps,
-  CalendarPreviousButtonState,
-  CalendarRootChangeEventDetails,
-  CalendarRootChangeEventReason,
-  CalendarRootEmits,
-  CalendarRootProps,
-  CalendarRootState,
-  CalendarRootView,
-  CalendarValue,
-  CalendarViewTriggerProps,
-  CalendarViewTriggerState,
-  CalendarWeekNumberHeaderProps,
-  CalendarWeekNumberHeaderState,
-  CalendarWeekNumberProps,
-  CalendarWeekNumberState,
-  CalendarWeekProps,
-  CalendarWeekState,
-  CalendarWeekdayProps,
-  CalendarWeekdayState,
-  CalendarYearCellProps,
-  CalendarYearCellState,
-  CalendarYearGridProps,
-  CalendarYearGridRowProps,
-  CalendarYearGridRowState,
-  CalendarYearGridState,
-  CalendarYearSelectProps,
-  CalendarYearSelectState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups all parts of the calendar.
@@ -96,17 +38,17 @@ import type {
 export const Root: typeof CalendarRoot = CalendarRoot;
 export namespace Root {
   export type Props<
-    Value extends CalendarValue = Temporal.PlainDate,
+    Value extends T.CalendarValue = Temporal.PlainDate,
     Multiple extends boolean | undefined = false,
-  > = CalendarRootProps<Value, Multiple>;
+  > = T.CalendarRootProps<Value, Multiple>;
   export type Emits<
-    Value extends CalendarValue = Temporal.PlainDate,
+    Value extends T.CalendarValue = Temporal.PlainDate,
     Multiple extends boolean | undefined = false,
-  > = CalendarRootEmits<Value, Multiple>;
-  export type State = CalendarRootState;
-  export type ChangeEventReason = CalendarRootChangeEventReason;
-  export type ChangeEventDetails = CalendarRootChangeEventDetails;
-  export type View = CalendarRootView;
+  > = T.CalendarRootEmits<Value, Multiple>;
+  export type State = T.CalendarRootState;
+  export type ChangeEventReason = T.CalendarRootChangeEventReason;
+  export type ChangeEventDetails = T.CalendarRootChangeEventDetails;
+  export type View = T.CalendarRootView;
 }
 
 /**
@@ -120,8 +62,8 @@ export namespace Root {
  */
 export const PreviousButton: typeof CalendarPreviousButton = CalendarPreviousButton;
 export namespace PreviousButton {
-  export type Props = CalendarPreviousButtonProps;
-  export type State = CalendarPreviousButtonState;
+  export type Props = T.CalendarPreviousButtonProps;
+  export type State = T.CalendarPreviousButtonState;
 }
 
 /**
@@ -135,8 +77,8 @@ export namespace PreviousButton {
  */
 export const NextButton: typeof CalendarNextButton = CalendarNextButton;
 export namespace NextButton {
-  export type Props = CalendarNextButtonProps;
-  export type State = CalendarNextButtonState;
+  export type Props = T.CalendarNextButtonProps;
+  export type State = T.CalendarNextButtonState;
 }
 
 /**
@@ -151,8 +93,8 @@ export namespace NextButton {
  */
 export const ViewTrigger: typeof CalendarViewTrigger = CalendarViewTrigger;
 export namespace ViewTrigger {
-  export type Props = CalendarViewTriggerProps;
-  export type State = CalendarViewTriggerState;
+  export type Props = T.CalendarViewTriggerProps;
+  export type State = T.CalendarViewTriggerState;
 }
 
 /**
@@ -166,8 +108,8 @@ export namespace ViewTrigger {
  */
 export const Months: typeof CalendarMonths = CalendarMonths;
 export namespace Months {
-  export type Props = CalendarMonthsProps;
-  export type State = CalendarMonthsState;
+  export type Props = T.CalendarMonthsProps;
+  export type State = T.CalendarMonthsState;
 }
 
 /**
@@ -180,8 +122,8 @@ export namespace Months {
  */
 export const Month: typeof CalendarMonth = CalendarMonth;
 export namespace Month {
-  export type Props = CalendarMonthProps;
-  export type State = CalendarMonthState;
+  export type Props = T.CalendarMonthProps;
+  export type State = T.CalendarMonthState;
 }
 
 /**
@@ -194,8 +136,8 @@ export namespace Month {
  */
 export const Caption: typeof CalendarCaption = CalendarCaption;
 export namespace Caption {
-  export type Props = CalendarCaptionProps;
-  export type State = CalendarCaptionState;
+  export type Props = T.CalendarCaptionProps;
+  export type State = T.CalendarCaptionState;
 }
 
 /**
@@ -208,8 +150,8 @@ export namespace Caption {
  */
 export const MonthSelect: typeof CalendarMonthSelect = CalendarMonthSelect;
 export namespace MonthSelect {
-  export type Props = CalendarMonthSelectProps;
-  export type State = CalendarMonthSelectState;
+  export type Props = T.CalendarMonthSelectProps;
+  export type State = T.CalendarMonthSelectState;
 }
 
 /**
@@ -222,8 +164,8 @@ export namespace MonthSelect {
  */
 export const YearSelect: typeof CalendarYearSelect = CalendarYearSelect;
 export namespace YearSelect {
-  export type Props = CalendarYearSelectProps;
-  export type State = CalendarYearSelectState;
+  export type Props = T.CalendarYearSelectProps;
+  export type State = T.CalendarYearSelectState;
 }
 
 /**
@@ -236,8 +178,8 @@ export namespace YearSelect {
  */
 export const Grid: typeof CalendarGrid = CalendarGrid;
 export namespace Grid {
-  export type Props = CalendarGridProps;
-  export type State = CalendarGridState;
+  export type Props = T.CalendarGridProps;
+  export type State = T.CalendarGridState;
 }
 
 /**
@@ -250,8 +192,8 @@ export namespace Grid {
  */
 export const GridHeader: typeof CalendarGridHeader = CalendarGridHeader;
 export namespace GridHeader {
-  export type Props = CalendarGridHeaderProps;
-  export type State = CalendarGridHeaderState;
+  export type Props = T.CalendarGridHeaderProps;
+  export type State = T.CalendarGridHeaderState;
 }
 
 /**
@@ -264,8 +206,8 @@ export namespace GridHeader {
  */
 export const GridHeaderRow: typeof CalendarGridHeaderRow = CalendarGridHeaderRow;
 export namespace GridHeaderRow {
-  export type Props = CalendarGridHeaderRowProps;
-  export type State = CalendarGridHeaderRowState;
+  export type Props = T.CalendarGridHeaderRowProps;
+  export type State = T.CalendarGridHeaderRowState;
 }
 
 /**
@@ -278,8 +220,8 @@ export namespace GridHeaderRow {
  */
 export const Weekday: typeof CalendarWeekday = CalendarWeekday;
 export namespace Weekday {
-  export type Props = CalendarWeekdayProps;
-  export type State = CalendarWeekdayState;
+  export type Props = T.CalendarWeekdayProps;
+  export type State = T.CalendarWeekdayState;
 }
 
 /**
@@ -292,8 +234,8 @@ export namespace Weekday {
  */
 export const WeekNumberHeader: typeof CalendarWeekNumberHeader = CalendarWeekNumberHeader;
 export namespace WeekNumberHeader {
-  export type Props = CalendarWeekNumberHeaderProps;
-  export type State = CalendarWeekNumberHeaderState;
+  export type Props = T.CalendarWeekNumberHeaderProps;
+  export type State = T.CalendarWeekNumberHeaderState;
 }
 
 /**
@@ -306,8 +248,8 @@ export namespace WeekNumberHeader {
  */
 export const GridBody: typeof CalendarGridBody = CalendarGridBody;
 export namespace GridBody {
-  export type Props = CalendarGridBodyProps;
-  export type State = CalendarGridBodyState;
+  export type Props = T.CalendarGridBodyProps;
+  export type State = T.CalendarGridBodyState;
 }
 
 /**
@@ -320,8 +262,8 @@ export namespace GridBody {
  */
 export const Week: typeof CalendarWeek = CalendarWeek;
 export namespace Week {
-  export type Props = CalendarWeekProps;
-  export type State = CalendarWeekState;
+  export type Props = T.CalendarWeekProps;
+  export type State = T.CalendarWeekState;
 }
 
 /**
@@ -335,8 +277,8 @@ export namespace Week {
  */
 export const WeekNumber: typeof CalendarWeekNumber = CalendarWeekNumber;
 export namespace WeekNumber {
-  export type Props = CalendarWeekNumberProps;
-  export type State = CalendarWeekNumberState;
+  export type Props = T.CalendarWeekNumberProps;
+  export type State = T.CalendarWeekNumberState;
 }
 
 /**
@@ -355,8 +297,8 @@ export namespace WeekNumber {
  */
 export const Day: typeof CalendarDay = CalendarDay;
 export namespace Day {
-  export type Props = CalendarDayProps;
-  export type State = CalendarDayState;
+  export type Props = T.CalendarDayProps;
+  export type State = T.CalendarDayState;
 }
 
 /**
@@ -375,8 +317,8 @@ export namespace Day {
  */
 export const DayButton: typeof CalendarDayButton = CalendarDayButton;
 export namespace DayButton {
-  export type Props = CalendarDayButtonProps;
-  export type State = CalendarDayButtonState;
+  export type Props = T.CalendarDayButtonProps;
+  export type State = T.CalendarDayButtonState;
 }
 
 /**
@@ -389,8 +331,8 @@ export namespace DayButton {
  */
 export const MonthGrid: typeof CalendarMonthGrid = CalendarMonthGrid;
 export namespace MonthGrid {
-  export type Props = CalendarMonthGridProps;
-  export type State = CalendarMonthGridState;
+  export type Props = T.CalendarMonthGridProps;
+  export type State = T.CalendarMonthGridState;
 }
 
 /**
@@ -403,8 +345,8 @@ export namespace MonthGrid {
  */
 export const MonthGridRow: typeof CalendarMonthGridRow = CalendarMonthGridRow;
 export namespace MonthGridRow {
-  export type Props = CalendarMonthGridRowProps;
-  export type State = CalendarMonthGridRowState;
+  export type Props = T.CalendarMonthGridRowProps;
+  export type State = T.CalendarMonthGridRowState;
 }
 
 /**
@@ -417,8 +359,8 @@ export namespace MonthGridRow {
  */
 export const MonthCell: typeof CalendarMonthCell = CalendarMonthCell;
 export namespace MonthCell {
-  export type Props = CalendarMonthCellProps;
-  export type State = CalendarMonthCellState;
+  export type Props = T.CalendarMonthCellProps;
+  export type State = T.CalendarMonthCellState;
 }
 
 /**
@@ -431,8 +373,8 @@ export namespace MonthCell {
  */
 export const YearGrid: typeof CalendarYearGrid = CalendarYearGrid;
 export namespace YearGrid {
-  export type Props = CalendarYearGridProps;
-  export type State = CalendarYearGridState;
+  export type Props = T.CalendarYearGridProps;
+  export type State = T.CalendarYearGridState;
 }
 
 /**
@@ -445,8 +387,8 @@ export namespace YearGrid {
  */
 export const YearGridRow: typeof CalendarMonthGridRow = CalendarMonthGridRow;
 export namespace YearGridRow {
-  export type Props = CalendarYearGridRowProps;
-  export type State = CalendarYearGridRowState;
+  export type Props = T.CalendarYearGridRowProps;
+  export type State = T.CalendarYearGridRowState;
 }
 
 /**
@@ -459,8 +401,8 @@ export namespace YearGridRow {
  */
 export const YearCell: typeof CalendarYearCell = CalendarYearCell;
 export namespace YearCell {
-  export type Props = CalendarYearCellProps;
-  export type State = CalendarYearCellState;
+  export type Props = T.CalendarYearCellProps;
+  export type State = T.CalendarYearCellState;
 }
 
 /**
@@ -473,6 +415,6 @@ export namespace YearCell {
  */
 export const Footer: typeof CalendarFooter = CalendarFooter;
 export namespace Footer {
-  export type Props = CalendarFooterProps;
-  export type State = CalendarFooterState;
+  export type Props = T.CalendarFooterProps;
+  export type State = T.CalendarFooterState;
 }

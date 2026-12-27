@@ -4,6 +4,7 @@ import { calendarKey, useCalendar } from '../calendar/root';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { assertTemporal } from '../common/date-time/temporal';
 import type { DateValue } from '../common/date-time/temporal';
+import { withGivenLabels } from '../common/name';
 import { useRange } from './range';
 import type {
   RangeCalendarRootEmits,
@@ -72,7 +73,7 @@ function elementProps() {
   return mergeProps(
     rootProps(),
     { 'data-selecting': state.value.selecting ? '' : undefined, onKeydown },
-    attrs,
+    withGivenLabels(attrs),
   );
 }
 </script>

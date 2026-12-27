@@ -1,18 +1,10 @@
 <script setup lang="ts">
-import {
-  computed,
-  mergeProps,
-  onMounted,
-  provide,
-  shallowReactive,
-  shallowRef,
-  useAttrs,
-  useId,
-} from 'vue';
+import { computed, mergeProps, provide, useAttrs, useId } from 'vue';
 import { clamp } from '../common/clamp';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { getNumberFormat } from '../common/formatNumber';
-import { firstId } from '../common/id';
+import { withGivenLabels } from '../common/name';
+import { useRootLabel } from '../common/rootLabel';
 import { visuallyHidden } from '../common/visuallyHidden';
 import { useLocale } from '../locale-provider/part';
 import { progressKey, statusAttributes } from './root';
@@ -34,9 +26,7 @@ const attrs = useAttrs();
 const labelId = useId();
 const { element, setElement } = useElement<HTMLDivElement>();
 const textLocale = useLocale(() => props.locale);
-const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
-const mounted = shallowRef(false);
-onMounted(() => (mounted.value = true));
+const { addLabel, labelledBy } = useRootLabel(labelId);
 
 // The status, `aria-valuenow`, the text and the width read one value in the range.
 const valueInRange = computed(() =>
@@ -78,10 +68,7 @@ provide(progressKey, {
     return percent.value;
   },
   labelId,
-  addLabel(label) {
-    labels.push(label);
-    return () => labels.splice(labels.indexOf(label), 1);
-  },
+  addLabel,
 });
 
 defineExpose({ element });
@@ -89,14 +76,6 @@ defineExpose({ element });
 // The value is in the range, so the percent is from 0 to 100. With `max` equal to `min`, it is 0.
 function percentOf(value: number) {
   return ((value - props.min) / (props.max - props.min)) * 100 || 0;
-}
-
-// A server writes the attributes of the root before the `setup` of a label in it, so the root
-// assumes a label until the mount.
-function labelledBy() {
-  // An `aria-labelledby` of the developer wins in the merge.
-  if (attrs['aria-label'] != null) return undefined;
-  return firstId(labels) ?? (mounted.value ? undefined : labelId);
 }
 
 function elementProps() {
@@ -112,7 +91,7 @@ function elementProps() {
       'aria-labelledby': labelledBy(),
       ...statusAttributes(state.value),
     },
-    attrs,
+    withGivenLabels(attrs),
   );
 }
 </script>

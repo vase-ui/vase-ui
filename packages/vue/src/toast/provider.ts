@@ -18,7 +18,7 @@ import { addEventListener } from '../common/addEventListener';
 import { createError } from '../common/createError';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { activeElement, contains, parentElementOrShadowRoot } from '../common/shadowDom';
-import { focusAs } from '../popup/focus';
+import { closedToasts, focusAs } from '../popup/focus';
 import { shadowRootsOf, toastElements, toastPortalMoved } from '../popup/layer';
 import type { PortalTarget } from '../popup/portal';
 import { labelMutations } from './label';
@@ -164,7 +164,8 @@ export function useToastProvider(
   const timers = new Map<string, Timer>();
   /**
    * For each toast with `initialFocus` that took the focus: the element that had the focus before,
-   * then the record of the toast whose root held that element.
+   * then the record of the toast whose root held that element. An element outside the toasts that
+   * gets the focus later comes first in each record.
    */
   const focusRecords = new Map<string, Element[]>();
   let running = false;
@@ -303,12 +304,12 @@ export function useToastProvider(
     const closing = id === undefined ? before : before.filter((toast) => toast.id === id);
     const [first] = closing;
     if (!first) return;
-    const index = id === undefined ? -1 : before.indexOf(first);
-    const element = id === undefined ? viewport.value?.element : rootElement(id);
-    const records = closing.map(
-      (toast) => [rootElement(toast.id), focusRecords.get(toast.id)] as const,
-    );
-    for (const toast of closing) {
+    const older = id !== undefined && byKey ? before.slice(before.indexOf(first) + 1) : null;
+    const closedRoots = closing.map((toast) => rootElement(toast.id));
+    for (const [index, toast] of closing.entries()) {
+      const root = closedRoots[index];
+      const record = focusRecords.get(toast.id);
+      if (root) closedToasts.set(root, (leaving) => moveFocus(record, older, leaving));
       clearTimer(toast.id);
       pending.delete(toast.id);
       dismiss(toast.id);
@@ -320,23 +321,27 @@ export function useToastProvider(
       const mountedRoot = [...toRaw(roots)].some((root) => toRaw(root).id === toast.id);
       if (!mountedRoot && !find(toast.id)) toast.onRemove?.();
     }
-    if (focusRecord(records)) return;
     const region = viewport.value?.element;
-    if (!current.length && region && contains(region, activeElement(region.ownerDocument))) {
+    const active = region && activeElement(region.ownerDocument);
+    const holder = closedRoots.find((root) => contains(root, active));
+    if (holder) closedToasts.get(holder)?.();
+    else if ((id === undefined || !current.length) && contains(region, active)) {
       viewport.value?.returnFocus();
-    } else {
-      moveFocus(element, id !== undefined && byKey ? before.slice(index + 1) : null);
     }
   }
 
   /**
-   * Moves the focus out of the closed toast. After a close by a key, it goes to the next older toast
-   * that is not inert, else to the next newer one. With no such toast, and with `older` `null`, it
-   * goes out of the viewport, to the element that had the focus before.
+   * Moves the focus to the record of a closed toast. With no record that takes it, after a close by
+   * a key, the focus goes to the next older toast that is not inert, else to the next newer one. With
+   * no such toast, and with `older` `null`, it goes out of the viewport, to the element that had it
+   * before.
    */
-  function moveFocus(closed: Element | null | undefined, older: readonly ToastObject[] | null) {
-    const active = closed && activeElement(closed.ownerDocument);
-    if (!closed || !active || !contains(closed, active)) return;
+  function moveFocus(
+    record: readonly Element[] | undefined,
+    older: readonly ToastObject[] | null,
+    leaving?: Element,
+  ) {
+    if (record && focusRecord(record, leaving)) return;
     const olderIds = new Set(older?.map((toast) => toast.id));
     const newer = current.filter((toast) => !olderIds.has(toast.id)).reverse();
     const next =
@@ -358,31 +363,23 @@ export function useToastProvider(
   }
 
   /**
-   * Moves a focus in the root of a toast to the first element of its record that takes the focus. An
-   * element in `leaving` or in the root of a closed toast takes no focus. A record of `<body>` blurs
-   * the focus. Gives `true` when the focus moved.
+   * Moves the focus to the first element of the record that takes it. An element in `leaving` or in
+   * the root of a closed toast takes no focus. A record of `<body>` blurs the focus. Gives `true`
+   * when the focus moved.
    */
-  function focusRecord(
-    records: Iterable<readonly [root: Element | null, record: readonly Element[] | undefined]>,
-    leaving?: Element,
-  ) {
-    for (const [root, record] of records) {
-      const doc = root?.ownerDocument;
-      const active = doc && activeElement(doc);
-      if (!doc || !record || !contains(root, active)) continue;
-      // The root of a closed toast stays in the document until the next update, or for its leave.
-      const gone: (Element | null)[] = [...toRaw(roots)]
-        .map((registration) => toRaw(registration))
-        .filter((registration) => !find(registration.id))
-        .map((registration) => registration.element);
-      gone.push(leaving ?? null);
-      for (const target of record) {
-        if (gone.some((element) => contains(element, target))) continue;
-        if (target === doc.body) (active as HTMLElement).blur();
-        else focusAs(target as HTMLElement);
-        if (activeElement(doc) === target) return true;
-      }
-      return false;
+  function focusRecord(record: readonly Element[], leaving?: Element) {
+    // The root of a closed toast stays in the document until the next update, or for its leave.
+    const gone: (Element | null)[] = [...toRaw(roots)]
+      .map((registration) => toRaw(registration))
+      .filter((registration) => !find(registration.id))
+      .map((registration) => registration.element);
+    gone.push(leaving ?? null);
+    for (const target of record) {
+      if (gone.some((element) => contains(element, target))) continue;
+      const doc = target.ownerDocument;
+      if (target === doc.body) (activeElement(doc) as HTMLElement | null)?.blur();
+      else focusAs(target as HTMLElement);
+      if (activeElement(doc) === target) return true;
     }
     return false;
   }
@@ -450,6 +447,24 @@ export function useToastProvider(
           if (!event.ctrlKey && !event.metaKey) lastInputIsKey = true;
         },
         true,
+      ),
+    );
+  }
+
+  function trackFocus(region: HTMLElement) {
+    const doc = region.ownerDocument;
+    const onFocusin = () => {
+      const active = activeElement(doc);
+      if (!active || [...toastElements].some((toasts) => contains(toasts, active))) return;
+      for (const [id, record] of focusRecords) {
+        const earlier = record.filter((each) => each !== active && each.isConnected);
+        focusRecords.set(id, [active, ...earlier]);
+      }
+    };
+    // The document gets no `focusin` for a move between two elements of one shadow root.
+    return mergeCleanups(
+      ...[doc, ...shadowRootsOf(region)].map((tree) =>
+        addEventListener(tree, 'focusin', onFocusin, true),
       ),
     );
   }
@@ -555,7 +570,9 @@ export function useToastProvider(
     },
     setViewport(next) {
       viewport.value = next;
-      const stop = next.element && trackInput(next.element.ownerDocument);
+      const stop =
+        next.element &&
+        mergeCleanups(trackInput(next.element.ownerDocument), trackFocus(next.element));
       return () => {
         stop?.();
         if (viewport.value !== next) return;
@@ -569,8 +586,9 @@ export function useToastProvider(
     },
     takeFocus,
     returnFocusFromToasts(leaving) {
-      const records = [...focusRecords].map(([id, record]) => [rootElement(id), record] as const);
-      return focusRecord(records, leaving);
+      const active = activeElement(leaving.ownerDocument);
+      const holder = [...focusRecords].find(([id]) => contains(rootElement(id), active));
+      return !!holder && focusRecord(holder[1], leaving);
     },
   };
   provide(providerKey, context);

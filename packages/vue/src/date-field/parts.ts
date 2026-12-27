@@ -3,26 +3,7 @@ import DateFieldInput from './DateFieldInput.vue';
 import DateFieldLiteral from './DateFieldLiteral.vue';
 import DateFieldRoot from './DateFieldRoot.vue';
 import DateFieldSegment from './DateFieldSegment.vue';
-import type {
-  DateFieldClearProps,
-  DateFieldClearState,
-  DateFieldInputProps,
-  DateFieldInputSegment,
-  DateFieldInputState,
-  DateFieldLiteralProps,
-  DateFieldLiteralState,
-  DateFieldRootChangeEventDetails,
-  DateFieldRootChangeEventReason,
-  DateFieldRootCommitEventDetails,
-  DateFieldRootCommitEventReason,
-  DateFieldRootEmits,
-  DateFieldRootGranularity,
-  DateFieldRootProps,
-  DateFieldRootState,
-  DateFieldRootValue,
-  DateFieldSegmentProps,
-  DateFieldSegmentState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups the parts of a date field and holds its value.
@@ -40,17 +21,17 @@ import type {
  */
 export const Root: typeof DateFieldRoot = DateFieldRoot;
 export namespace Root {
-  export type Props<Value extends DateFieldRootValue = DateFieldRootValue> =
-    DateFieldRootProps<Value>;
-  export type Emits<Value extends DateFieldRootValue = DateFieldRootValue> =
-    DateFieldRootEmits<Value>;
-  export type State = DateFieldRootState;
-  export type Value = DateFieldRootValue;
-  export type Granularity = DateFieldRootGranularity;
-  export type ChangeEventReason = DateFieldRootChangeEventReason;
-  export type ChangeEventDetails = DateFieldRootChangeEventDetails;
-  export type CommitEventReason = DateFieldRootCommitEventReason;
-  export type CommitEventDetails = DateFieldRootCommitEventDetails;
+  export type Props<Value extends T.DateFieldRootValue = T.DateFieldRootValue> =
+    T.DateFieldRootProps<Value>;
+  export type Emits<Value extends T.DateFieldRootValue = T.DateFieldRootValue> =
+    T.DateFieldRootEmits<Value>;
+  export type State = T.DateFieldRootState;
+  export type Value = T.DateFieldRootValue;
+  export type Granularity = T.DateFieldRootGranularity;
+  export type ChangeEventReason = T.DateFieldRootChangeEventReason;
+  export type ChangeEventDetails = T.DateFieldRootChangeEventDetails;
+  export type CommitEventReason = T.DateFieldRootCommitEventReason;
+  export type CommitEventDetails = T.DateFieldRootCommitEventDetails;
 }
 
 /**
@@ -69,9 +50,9 @@ export namespace Root {
  */
 export const Input: typeof DateFieldInput = DateFieldInput;
 export namespace Input {
-  export type Props = DateFieldInputProps;
-  export type State = DateFieldInputState;
-  export type Segment = DateFieldInputSegment;
+  export type Props = T.DateFieldInputProps;
+  export type State = T.DateFieldInputState;
+  export type Segment = T.DateFieldInputSegment;
 }
 
 /**
@@ -94,8 +75,8 @@ export namespace Input {
  */
 export const Segment: typeof DateFieldSegment = DateFieldSegment;
 export namespace Segment {
-  export type Props = DateFieldSegmentProps;
-  export type State = DateFieldSegmentState;
+  export type Props = T.DateFieldSegmentProps;
+  export type State = T.DateFieldSegmentState;
 }
 
 /**
@@ -115,8 +96,8 @@ export namespace Segment {
  */
 export const Literal: typeof DateFieldLiteral = DateFieldLiteral;
 export namespace Literal {
-  export type Props = DateFieldLiteralProps;
-  export type State = DateFieldLiteralState;
+  export type Props = T.DateFieldLiteralProps;
+  export type State = T.DateFieldLiteralState;
 }
 
 /**
@@ -136,6 +117,6 @@ export namespace Literal {
  */
 export const Clear: typeof DateFieldClear = DateFieldClear;
 export namespace Clear {
-  export type Props = DateFieldClearProps;
-  export type State = DateFieldClearState;
+  export type Props = T.DateFieldClearProps;
+  export type State = T.DateFieldClearState;
 }

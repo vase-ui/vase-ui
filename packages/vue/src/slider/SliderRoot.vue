@@ -16,11 +16,13 @@ import {
 } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import { useFormReset } from '../common/formEvents';
 import { getNumberFormat } from '../common/formatNumber';
 import { firstId } from '../common/id';
 import { useModel } from '../common/model';
+import { register, type Named } from '../common/registry';
 import { warn } from '../common/warn';
-import { fieldKey, fieldStateOf, useFieldControl } from '../field/control';
+import { fieldKey, fieldStateOf, givenAttributes, useFieldControl } from '../field/control';
 import { fieldsetKey, useInDisabledFieldset } from '../fieldset/part';
 import { useLocale } from '../locale-provider/part';
 import { sliderKey, stateAttributes, type SliderThumbEntry } from './root';
@@ -76,7 +78,7 @@ const formatter = computed(() => getNumberFormat(textLocale.value, props.format)
 
 // The thumbs in the order of `setup`, and the labels.
 const entries = shallowReactive<SliderThumbEntry[]>([]);
-const labels = shallowReactive<{ readonly id: string | undefined }[]>([]);
+const labels = shallowReactive<Named[]>([]);
 const mounted = shallowRef(false);
 const dragging = shallowRef(false);
 const active = shallowRef<SliderThumbEntry>();
@@ -84,8 +86,6 @@ const lastActive = shallowRef<SliderThumbEntry>();
 const elementRtl = shallowRef(false);
 // The last accepted change of the press that is on.
 let press: { change?: { value: Emitted; reason: 'track-press' | 'drag' } } | undefined;
-// The last reset that the slider followed. Each thumb tells the root a reset.
-let lastReset: Event | undefined;
 
 /** The thumbs at the index of their values: the `index` prop, else the place of the thumb. */
 const thumbs = computed(() => {
@@ -135,6 +135,19 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 field?.watchValue(() => [asValue(values.value), true]);
+
+// The form resets each input to the value that Vue wrote last, so the root writes no input.
+useFormReset(
+  () => entries.map((thumb) => thumb.input),
+  () => {
+    const reset = resetValue(props.defaultValue ?? props.min);
+    if (!sameValues(value.value, reset)) {
+      setOwn(reset);
+      emit('update:modelValue', reset as Emitted);
+    }
+    field?.onReset();
+  },
+);
 
 // A parent that adds or removes a value during a press makes its last change stale, so the end of
 // the press commits only a later change.
@@ -208,14 +221,8 @@ provide(sliderKey, {
   },
   text: (number) => formatter.value.format(number),
   readDirection,
-  addThumb(thumb) {
-    entries.push(thumb);
-    return () => entries.splice(entries.indexOf(thumb), 1);
-  },
-  addLabel(label) {
-    labels.push(label);
-    return () => labels.splice(labels.indexOf(label), 1);
-  },
+  addThumb: (thumb) => register(entries, thumb),
+  addLabel: (label) => register(labels, label),
   moveTo(index, target, reason, event) {
     if (!(props.max > props.min) || values.value[index] === undefined) return false;
     const next = moveThumb(values.value, index, target, grid.value, distance.value);
@@ -264,30 +271,18 @@ provide(sliderKey, {
       field?.onLeave(input);
     }
   },
-  // The form resets each input to the value that Vue wrote last, so the root writes no input.
-  onReset(event) {
-    if (event === lastReset) return;
-    lastReset = event;
-    const reset = resetValue(props.defaultValue ?? props.min);
-    if (!sameValues(value.value, reset)) {
-      setOwn(reset);
-      emit('update:modelValue', reset as Emitted);
-    }
-    field?.onReset();
-  },
 });
 
 defineExpose({ element });
 
 function elementProps() {
-  const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
   return mergeProps(
     {
       role: 'group',
-      'aria-labelledby': named ? undefined : labelId.value,
+      'aria-labelledby': labelId.value,
       ...stateAttributes(state.value),
     },
-    attrs,
+    givenAttributes(attrs, null),
   );
 }
 

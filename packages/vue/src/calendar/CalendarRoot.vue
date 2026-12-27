@@ -10,6 +10,7 @@ import { computed, mergeProps, provide, shallowRef, useAttrs, watch } from 'vue'
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useModel } from '../common/model';
 import { assertTemporal, compareDates, withDate } from '../common/date-time/temporal';
+import { withGivenLabels } from '../common/name';
 import { calendarKey, useCalendar } from './root';
 import type {
   CalendarRootChangeEventDetails,
@@ -128,7 +129,7 @@ defineExpose({
 });
 
 function elementProps() {
-  return mergeProps(rootProps(), attrs);
+  return mergeProps(rootProps(), withGivenLabels(attrs));
 }
 </script>
 

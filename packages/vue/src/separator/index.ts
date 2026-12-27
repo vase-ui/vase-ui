@@ -1,5 +1,5 @@
 import SeparatorComponent from './Separator.vue';
-import type { SeparatorProps, SeparatorState } from './types';
+import type * as T from './types';
 
 /**
  * A separator element accessible to screen readers.
@@ -8,8 +8,8 @@ import type { SeparatorProps, SeparatorState } from './types';
  */
 export const Separator: typeof SeparatorComponent = SeparatorComponent;
 export namespace Separator {
-  export type Props = SeparatorProps;
-  export type State = SeparatorState;
+  export type Props = T.SeparatorProps;
+  export type State = T.SeparatorState;
 }
 
-export type { SeparatorProps, SeparatorState };
+export type * from './types';

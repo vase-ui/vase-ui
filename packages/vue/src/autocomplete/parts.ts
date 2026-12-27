@@ -18,54 +18,7 @@ import ComboboxGroupLabel from '../combobox/ComboboxGroupLabel.vue';
 import ComboboxSeparator from '../combobox/ComboboxSeparator.vue';
 import ComboboxStatus from '../combobox/ComboboxStatus.vue';
 import ComboboxEmpty from '../combobox/ComboboxEmpty.vue';
-import type {
-  AutocompleteArrowProps,
-  AutocompleteArrowState,
-  AutocompleteBackdropProps,
-  AutocompleteBackdropState,
-  AutocompleteClearProps,
-  AutocompleteClearState,
-  AutocompleteEmptyProps,
-  AutocompleteEmptyState,
-  AutocompleteGroupLabelProps,
-  AutocompleteGroupLabelState,
-  AutocompleteGroupProps,
-  AutocompleteGroupState,
-  AutocompleteIconProps,
-  AutocompleteIconState,
-  AutocompleteInputGroupProps,
-  AutocompleteInputGroupState,
-  AutocompleteInputProps,
-  AutocompleteInputState,
-  AutocompleteItemProps,
-  AutocompleteItemState,
-  AutocompleteListProps,
-  AutocompleteListState,
-  AutocompletePopupProps,
-  AutocompletePopupState,
-  AutocompletePortalProps,
-  AutocompletePortalState,
-  AutocompletePositionerProps,
-  AutocompletePositionerState,
-  AutocompleteRootChangeEventDetails,
-  AutocompleteRootChangeEventReason,
-  AutocompleteRootEmits,
-  AutocompleteRootHighlightEventDetails,
-  AutocompleteRootHighlightEventReason,
-  AutocompleteRootOpenChangeEventDetails,
-  AutocompleteRootProps,
-  AutocompleteRootState,
-  AutocompleteRowProps,
-  AutocompleteRowState,
-  AutocompleteSeparatorProps,
-  AutocompleteSeparatorState,
-  AutocompleteStatusProps,
-  AutocompleteStatusState,
-  AutocompleteTriggerProps,
-  AutocompleteTriggerState,
-  AutocompleteValueProps,
-  AutocompleteValueState,
-} from './types';
+import type * as T from './types';
 
 export { useCoreFilter as useFilter } from '../combobox/filter';
 export { useFilteredItems } from '../combobox/root';
@@ -76,14 +29,14 @@ export { useFilteredItems } from '../combobox/root';
  */
 export const Root: typeof AutocompleteRoot = AutocompleteRoot;
 export namespace Root {
-  export type Props<Item = unknown> = AutocompleteRootProps<Item>;
-  export type Emits<Item = unknown> = AutocompleteRootEmits<Item>;
-  export type State = AutocompleteRootState;
-  export type ChangeEventReason = AutocompleteRootChangeEventReason;
-  export type ChangeEventDetails = AutocompleteRootChangeEventDetails;
-  export type OpenChangeEventDetails = AutocompleteRootOpenChangeEventDetails;
-  export type HighlightEventReason = AutocompleteRootHighlightEventReason;
-  export type HighlightEventDetails = AutocompleteRootHighlightEventDetails;
+  export type Props<Item = unknown> = T.AutocompleteRootProps<Item>;
+  export type Emits<Item = unknown> = T.AutocompleteRootEmits<Item>;
+  export type State = T.AutocompleteRootState;
+  export type ChangeEventReason = T.AutocompleteRootChangeEventReason;
+  export type ChangeEventDetails = T.AutocompleteRootChangeEventDetails;
+  export type OpenChangeEventDetails = T.AutocompleteRootOpenChangeEventDetails;
+  export type HighlightEventReason = T.AutocompleteRootHighlightEventReason;
+  export type HighlightEventDetails = T.AutocompleteRootHighlightEventDetails;
 }
 
 /**
@@ -92,8 +45,8 @@ export namespace Root {
  */
 export const Value: typeof AutocompleteValue = AutocompleteValue;
 export namespace Value {
-  export type Props = AutocompleteValueProps;
-  export type State = AutocompleteValueState;
+  export type Props = T.AutocompleteValueProps;
+  export type State = T.AutocompleteValueState;
 }
 
 /**
@@ -115,8 +68,8 @@ export namespace Value {
  */
 export const Input: typeof ComboboxInput = ComboboxInput;
 export namespace Input {
-  export type Props = AutocompleteInputProps;
-  export type State = AutocompleteInputState;
+  export type Props = T.AutocompleteInputProps;
+  export type State = T.AutocompleteInputState;
 }
 
 /**
@@ -135,8 +88,8 @@ export namespace Input {
  */
 export const InputGroup: typeof ComboboxInputGroup = ComboboxInputGroup;
 export namespace InputGroup {
-  export type Props = AutocompleteInputGroupProps;
-  export type State = AutocompleteInputGroupState;
+  export type Props = T.AutocompleteInputGroupProps;
+  export type State = T.AutocompleteInputGroupState;
 }
 
 /**
@@ -158,8 +111,8 @@ export namespace InputGroup {
  */
 export const Trigger: typeof ComboboxTrigger = ComboboxTrigger;
 export namespace Trigger {
-  export type Props = AutocompleteTriggerProps;
-  export type State = AutocompleteTriggerState;
+  export type Props = T.AutocompleteTriggerProps;
+  export type State = T.AutocompleteTriggerState;
 }
 
 /**
@@ -168,8 +121,8 @@ export namespace Trigger {
  */
 export const Icon: typeof ComboboxIcon = ComboboxIcon;
 export namespace Icon {
-  export type Props = AutocompleteIconProps;
-  export type State = AutocompleteIconState;
+  export type Props = T.AutocompleteIconProps;
+  export type State = T.AutocompleteIconState;
 }
 
 /**
@@ -183,8 +136,8 @@ export namespace Icon {
  */
 export const Clear: typeof ComboboxClear = ComboboxClear;
 export namespace Clear {
-  export type Props = AutocompleteClearProps;
-  export type State = AutocompleteClearState;
+  export type Props = T.AutocompleteClearProps;
+  export type State = T.AutocompleteClearState;
 }
 
 /**
@@ -196,8 +149,8 @@ export namespace Clear {
  */
 export const Portal: typeof ComboboxPortal = ComboboxPortal;
 export namespace Portal {
-  export type Props = AutocompletePortalProps;
-  export type State = AutocompletePortalState;
+  export type Props = T.AutocompletePortalProps;
+  export type State = T.AutocompletePortalState;
 }
 
 /**
@@ -207,8 +160,8 @@ export namespace Portal {
  */
 export const Backdrop: typeof ComboboxBackdrop = ComboboxBackdrop;
 export namespace Backdrop {
-  export type Props = AutocompleteBackdropProps;
-  export type State = AutocompleteBackdropState;
+  export type Props = T.AutocompleteBackdropProps;
+  export type State = T.AutocompleteBackdropState;
 }
 
 /**
@@ -227,8 +180,8 @@ export namespace Backdrop {
  */
 export const Positioner: typeof ComboboxPositioner = ComboboxPositioner;
 export namespace Positioner {
-  export type Props = AutocompletePositionerProps;
-  export type State = AutocompletePositionerState;
+  export type Props = T.AutocompletePositionerProps;
+  export type State = T.AutocompletePositionerState;
 }
 
 /**
@@ -243,8 +196,8 @@ export namespace Positioner {
  */
 export const Popup: typeof ComboboxPopup = ComboboxPopup;
 export namespace Popup {
-  export type Props = AutocompletePopupProps;
-  export type State = AutocompletePopupState;
+  export type Props = T.AutocompletePopupProps;
+  export type State = T.AutocompletePopupState;
 }
 
 /**
@@ -257,21 +210,21 @@ export namespace Popup {
  */
 export const Arrow: typeof ComboboxArrow = ComboboxArrow;
 export namespace Arrow {
-  export type Props = AutocompleteArrowProps;
-  export type State = AutocompleteArrowState;
+  export type Props = T.AutocompleteArrowProps;
+  export type State = T.AutocompleteArrowState;
 }
 
 /**
  * The list of the items.
  * Renders a `<div>` element.
- * Takes its name from the control or `Field.Label`. Give it `aria-label` when a plain
+ * Takes the name of the control: its `aria-label`, else `Field.Label`. Give it `aria-label` when a plain
  * `<label for>` names the control.
  * @selector `[data-empty]` The list has no item to show.
  */
 export const List: typeof ComboboxList = ComboboxList;
 export namespace List {
-  export type Props = AutocompleteListProps;
-  export type State = AutocompleteListState;
+  export type Props = T.AutocompleteListProps;
+  export type State = T.AutocompleteListState;
 }
 
 /**
@@ -282,8 +235,8 @@ export namespace List {
  */
 export const Item: typeof ComboboxItem = ComboboxItem;
 export namespace Item {
-  export type Props = AutocompleteItemProps;
-  export type State = AutocompleteItemState;
+  export type Props = T.AutocompleteItemProps;
+  export type State = T.AutocompleteItemState;
 }
 
 /**
@@ -292,8 +245,8 @@ export namespace Item {
  */
 export const Row: typeof ComboboxRow = ComboboxRow;
 export namespace Row {
-  export type Props = AutocompleteRowProps;
-  export type State = AutocompleteRowState;
+  export type Props = T.AutocompleteRowProps;
+  export type State = T.AutocompleteRowState;
 }
 
 /**
@@ -302,8 +255,8 @@ export namespace Row {
  */
 export const Group: typeof ComboboxGroup = ComboboxGroup;
 export namespace Group {
-  export type Props = AutocompleteGroupProps;
-  export type State = AutocompleteGroupState;
+  export type Props = T.AutocompleteGroupProps;
+  export type State = T.AutocompleteGroupState;
 }
 
 /**
@@ -312,8 +265,8 @@ export namespace Group {
  */
 export const GroupLabel: typeof ComboboxGroupLabel = ComboboxGroupLabel;
 export namespace GroupLabel {
-  export type Props = AutocompleteGroupLabelProps;
-  export type State = AutocompleteGroupLabelState;
+  export type Props = T.AutocompleteGroupLabelProps;
+  export type State = T.AutocompleteGroupLabelState;
 }
 
 /**
@@ -323,8 +276,8 @@ export namespace GroupLabel {
  */
 export const Separator: typeof ComboboxSeparator = ComboboxSeparator;
 export namespace Separator {
-  export type Props = AutocompleteSeparatorProps;
-  export type State = AutocompleteSeparatorState;
+  export type Props = T.AutocompleteSeparatorProps;
+  export type State = T.AutocompleteSeparatorState;
 }
 
 /**
@@ -333,8 +286,8 @@ export namespace Separator {
  */
 export const Status: typeof ComboboxStatus = ComboboxStatus;
 export namespace Status {
-  export type Props = AutocompleteStatusProps;
-  export type State = AutocompleteStatusState;
+  export type Props = T.AutocompleteStatusProps;
+  export type State = T.AutocompleteStatusState;
 }
 
 /**
@@ -343,6 +296,6 @@ export namespace Status {
  */
 export const Empty: typeof ComboboxEmpty = ComboboxEmpty;
 export namespace Empty {
-  export type Props = AutocompleteEmptyProps;
-  export type State = AutocompleteEmptyState;
+  export type Props = T.AutocompleteEmptyProps;
+  export type State = T.AutocompleteEmptyState;
 }

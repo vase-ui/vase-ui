@@ -4,6 +4,7 @@ import { createError } from '../common/createError';
 import { useAsTag, useElement } from '../common/element';
 import { formatText } from '../common/date-time/text';
 import { isSameDay } from '../common/date-time/temporal';
+import { withGivenLabels } from '../common/name';
 import { injectCalendar } from './root';
 import type { CalendarCellState } from './types';
 
@@ -79,7 +80,7 @@ export function useCell(
           tabindex: calendar.tabStop && isSameDay(calendar.tabStop, date.value) ? 0 : -1,
           onClick: (event: MouseEvent) => calendar.pressCell(options.cell(), options.unit, event),
         },
-        attrs,
+        withGivenLabels(attrs),
       ),
   };
 }

@@ -9,33 +9,7 @@ import PopoverRoot from './PopoverRoot.vue';
 import PopoverTitle from './PopoverTitle.vue';
 import PopoverTrigger from './PopoverTrigger.vue';
 import PopoverViewport from './PopoverViewport.vue';
-import type {
-  PopoverArrowProps,
-  PopoverArrowState,
-  PopoverBackdropProps,
-  PopoverBackdropState,
-  PopoverCloseProps,
-  PopoverCloseState,
-  PopoverDescriptionProps,
-  PopoverDescriptionState,
-  PopoverPopupProps,
-  PopoverPopupState,
-  PopoverPortalProps,
-  PopoverPortalState,
-  PopoverPositionerProps,
-  PopoverPositionerState,
-  PopoverRootChangeEventDetails,
-  PopoverRootChangeEventReason,
-  PopoverRootEmits,
-  PopoverRootProps,
-  PopoverRootState,
-  PopoverTitleProps,
-  PopoverTitleState,
-  PopoverTriggerProps,
-  PopoverTriggerState,
-  PopoverViewportProps,
-  PopoverViewportState,
-} from './types';
+import type * as T from './types';
 
 export { createHandle, PopoverHandle as Handle } from './root';
 
@@ -45,11 +19,11 @@ export { createHandle, PopoverHandle as Handle } from './root';
  */
 export const Root: typeof PopoverRoot = PopoverRoot;
 export namespace Root {
-  export type Props<Payload = unknown> = PopoverRootProps<Payload>;
-  export type Emits = PopoverRootEmits;
-  export type State = PopoverRootState;
-  export type ChangeEventReason = PopoverRootChangeEventReason;
-  export type ChangeEventDetails = PopoverRootChangeEventDetails;
+  export type Props<Payload = unknown> = T.PopoverRootProps<Payload>;
+  export type Emits = T.PopoverRootEmits;
+  export type State = T.PopoverRootState;
+  export type ChangeEventReason = T.PopoverRootChangeEventReason;
+  export type ChangeEventDetails = T.PopoverRootChangeEventDetails;
 }
 
 /**
@@ -62,8 +36,8 @@ export namespace Root {
  */
 export const Trigger: typeof PopoverTrigger = PopoverTrigger;
 export namespace Trigger {
-  export type Props<Payload = unknown> = PopoverTriggerProps<Payload>;
-  export type State = PopoverTriggerState;
+  export type Props<Payload = unknown> = T.PopoverTriggerProps<Payload>;
+  export type State = T.PopoverTriggerState;
 }
 
 /**
@@ -73,8 +47,8 @@ export namespace Trigger {
  */
 export const Portal: typeof PopoverPortal = PopoverPortal;
 export namespace Portal {
-  export type Props = PopoverPortalProps;
-  export type State = PopoverPortalState;
+  export type Props = T.PopoverPortalProps;
+  export type State = T.PopoverPortalState;
 }
 
 /**
@@ -84,8 +58,8 @@ export namespace Portal {
  */
 export const Backdrop: typeof PopoverBackdrop = PopoverBackdrop;
 export namespace Backdrop {
-  export type Props = PopoverBackdropProps;
-  export type State = PopoverBackdropState;
+  export type Props = T.PopoverBackdropProps;
+  export type State = T.PopoverBackdropState;
 }
 
 /**
@@ -105,8 +79,8 @@ export namespace Backdrop {
  */
 export const Positioner: typeof PopoverPositioner = PopoverPositioner;
 export namespace Positioner {
-  export type Props = PopoverPositionerProps;
-  export type State = PopoverPositionerState;
+  export type Props = T.PopoverPositionerProps;
+  export type State = T.PopoverPositionerState;
 }
 
 /**
@@ -121,8 +95,8 @@ export namespace Positioner {
  */
 export const Popup: typeof PopoverPopup = PopoverPopup;
 export namespace Popup {
-  export type Props = PopoverPopupProps;
-  export type State = PopoverPopupState;
+  export type Props = T.PopoverPopupProps;
+  export type State = T.PopoverPopupState;
 }
 
 /**
@@ -135,8 +109,8 @@ export namespace Popup {
  */
 export const Arrow: typeof PopoverArrow = PopoverArrow;
 export namespace Arrow {
-  export type Props = PopoverArrowProps;
-  export type State = PopoverArrowState;
+  export type Props = T.PopoverArrowProps;
+  export type State = T.PopoverArrowState;
 }
 
 /**
@@ -145,8 +119,8 @@ export namespace Arrow {
  */
 export const Title: typeof PopoverTitle = PopoverTitle;
 export namespace Title {
-  export type Props = PopoverTitleProps;
-  export type State = PopoverTitleState;
+  export type Props = T.PopoverTitleProps;
+  export type State = T.PopoverTitleState;
 }
 
 /**
@@ -155,8 +129,8 @@ export namespace Title {
  */
 export const Description: typeof PopoverDescription = PopoverDescription;
 export namespace Description {
-  export type Props = PopoverDescriptionProps;
-  export type State = PopoverDescriptionState;
+  export type Props = T.PopoverDescriptionProps;
+  export type State = T.PopoverDescriptionState;
 }
 
 /**
@@ -167,8 +141,8 @@ export namespace Description {
  */
 export const Close: typeof PopoverClose = PopoverClose;
 export namespace Close {
-  export type Props = PopoverCloseProps;
-  export type State = PopoverCloseState;
+  export type Props = T.PopoverCloseProps;
+  export type State = T.PopoverCloseState;
 }
 
 /**
@@ -179,6 +153,6 @@ export namespace Close {
  */
 export const Viewport: typeof PopoverViewport = PopoverViewport;
 export namespace Viewport {
-  export type Props = PopoverViewportProps;
-  export type State = PopoverViewportState;
+  export type Props = T.PopoverViewportProps;
+  export type State = T.PopoverViewportState;
 }

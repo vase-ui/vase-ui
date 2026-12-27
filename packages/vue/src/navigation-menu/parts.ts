@@ -11,38 +11,7 @@ import NavigationMenuPositioner from './NavigationMenuPositioner.vue';
 import NavigationMenuRoot from './NavigationMenuRoot.vue';
 import NavigationMenuTrigger from './NavigationMenuTrigger.vue';
 import NavigationMenuViewport from './NavigationMenuViewport.vue';
-import type {
-  NavigationMenuArrowProps,
-  NavigationMenuArrowState,
-  NavigationMenuBackdropProps,
-  NavigationMenuBackdropState,
-  NavigationMenuContentProps,
-  NavigationMenuContentState,
-  NavigationMenuIconProps,
-  NavigationMenuIconState,
-  NavigationMenuItemProps,
-  NavigationMenuItemState,
-  NavigationMenuLinkProps,
-  NavigationMenuLinkState,
-  NavigationMenuListProps,
-  NavigationMenuListState,
-  NavigationMenuPopupProps,
-  NavigationMenuPopupState,
-  NavigationMenuPortalProps,
-  NavigationMenuPortalState,
-  NavigationMenuPositionerProps,
-  NavigationMenuPositionerState,
-  NavigationMenuRootChangeEventDetails,
-  NavigationMenuRootChangeEventReason,
-  NavigationMenuRootEmits,
-  NavigationMenuRootProps,
-  NavigationMenuRootState,
-  NavigationMenuRootValue,
-  NavigationMenuTriggerProps,
-  NavigationMenuTriggerState,
-  NavigationMenuViewportProps,
-  NavigationMenuViewportState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups the parts of the navigation menu.
@@ -50,11 +19,11 @@ import type {
  */
 export const Root: typeof NavigationMenuRoot = NavigationMenuRoot;
 export namespace Root {
-  export type Props<Value = NavigationMenuRootValue> = NavigationMenuRootProps<Value>;
-  export type Emits<Value = NavigationMenuRootValue> = NavigationMenuRootEmits<Value>;
-  export type State = NavigationMenuRootState;
-  export type ChangeEventReason = NavigationMenuRootChangeEventReason;
-  export type ChangeEventDetails = NavigationMenuRootChangeEventDetails;
+  export type Props<Value = T.NavigationMenuRootValue> = T.NavigationMenuRootProps<Value>;
+  export type Emits<Value = T.NavigationMenuRootValue> = T.NavigationMenuRootEmits<Value>;
+  export type State = T.NavigationMenuRootState;
+  export type ChangeEventReason = T.NavigationMenuRootChangeEventReason;
+  export type ChangeEventDetails = T.NavigationMenuRootChangeEventDetails;
 }
 
 /**
@@ -63,8 +32,8 @@ export namespace Root {
  */
 export const List: typeof NavigationMenuList = NavigationMenuList;
 export namespace List {
-  export type Props = NavigationMenuListProps;
-  export type State = NavigationMenuListState;
+  export type Props = T.NavigationMenuListProps;
+  export type State = T.NavigationMenuListState;
 }
 
 /**
@@ -73,8 +42,8 @@ export namespace List {
  */
 export const Item: typeof NavigationMenuItem = NavigationMenuItem;
 export namespace Item {
-  export type Props<Value = NavigationMenuRootValue> = NavigationMenuItemProps<Value>;
-  export type State = NavigationMenuItemState;
+  export type Props<Value = T.NavigationMenuRootValue> = T.NavigationMenuItemProps<Value>;
+  export type State = T.NavigationMenuItemState;
 }
 
 /**
@@ -86,8 +55,8 @@ export namespace Item {
  */
 export const Trigger: typeof NavigationMenuTrigger = NavigationMenuTrigger;
 export namespace Trigger {
-  export type Props = NavigationMenuTriggerProps;
-  export type State = NavigationMenuTriggerState;
+  export type Props = T.NavigationMenuTriggerProps;
+  export type State = T.NavigationMenuTriggerState;
 }
 
 /**
@@ -97,8 +66,8 @@ export namespace Trigger {
  */
 export const Icon: typeof NavigationMenuIcon = NavigationMenuIcon;
 export namespace Icon {
-  export type Props = NavigationMenuIconProps;
-  export type State = NavigationMenuIconState;
+  export type Props = T.NavigationMenuIconProps;
+  export type State = T.NavigationMenuIconState;
 }
 
 /**
@@ -110,8 +79,8 @@ export namespace Icon {
  */
 export const Content: typeof NavigationMenuContent = NavigationMenuContent;
 export namespace Content {
-  export type Props = NavigationMenuContentProps;
-  export type State = NavigationMenuContentState;
+  export type Props = T.NavigationMenuContentProps;
+  export type State = T.NavigationMenuContentState;
 }
 
 /**
@@ -121,8 +90,8 @@ export namespace Content {
  */
 export const Link: typeof NavigationMenuLink = NavigationMenuLink;
 export namespace Link {
-  export type Props = NavigationMenuLinkProps;
-  export type State = NavigationMenuLinkState;
+  export type Props = T.NavigationMenuLinkProps;
+  export type State = T.NavigationMenuLinkState;
 }
 
 /**
@@ -131,8 +100,8 @@ export namespace Link {
  */
 export const Portal: typeof NavigationMenuPortal = NavigationMenuPortal;
 export namespace Portal {
-  export type Props = NavigationMenuPortalProps;
-  export type State = NavigationMenuPortalState;
+  export type Props = T.NavigationMenuPortalProps;
+  export type State = T.NavigationMenuPortalState;
 }
 
 /**
@@ -142,8 +111,8 @@ export namespace Portal {
  */
 export const Backdrop: typeof NavigationMenuBackdrop = NavigationMenuBackdrop;
 export namespace Backdrop {
-  export type Props = NavigationMenuBackdropProps;
-  export type State = NavigationMenuBackdropState;
+  export type Props = T.NavigationMenuBackdropProps;
+  export type State = T.NavigationMenuBackdropState;
 }
 
 /**
@@ -164,8 +133,8 @@ export namespace Backdrop {
  */
 export const Positioner: typeof NavigationMenuPositioner = NavigationMenuPositioner;
 export namespace Positioner {
-  export type Props = NavigationMenuPositionerProps;
-  export type State = NavigationMenuPositionerState;
+  export type Props = T.NavigationMenuPositionerProps;
+  export type State = T.NavigationMenuPositionerState;
 }
 
 /**
@@ -180,8 +149,8 @@ export namespace Positioner {
  */
 export const Popup: typeof NavigationMenuPopup = NavigationMenuPopup;
 export namespace Popup {
-  export type Props = NavigationMenuPopupProps;
-  export type State = NavigationMenuPopupState;
+  export type Props = T.NavigationMenuPopupProps;
+  export type State = T.NavigationMenuPopupState;
 }
 
 /**
@@ -194,8 +163,8 @@ export namespace Popup {
  */
 export const Arrow: typeof NavigationMenuArrow = NavigationMenuArrow;
 export namespace Arrow {
-  export type Props = NavigationMenuArrowProps;
-  export type State = NavigationMenuArrowState;
+  export type Props = T.NavigationMenuArrowProps;
+  export type State = T.NavigationMenuArrowState;
 }
 
 /**
@@ -204,6 +173,6 @@ export namespace Arrow {
  */
 export const Viewport: typeof NavigationMenuViewport = NavigationMenuViewport;
 export namespace Viewport {
-  export type Props = NavigationMenuViewportProps;
-  export type State = NavigationMenuViewportState;
+  export type Props = T.NavigationMenuViewportProps;
+  export type State = T.NavigationMenuViewportState;
 }

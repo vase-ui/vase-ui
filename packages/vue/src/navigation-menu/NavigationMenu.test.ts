@@ -1288,6 +1288,12 @@ describe('the placement', () => {
     await shows('one');
     expect(get('popup')).not.toHaveAttribute('aria-labelledby');
   });
+
+  test('VUE-105: a blank aria-label keeps the name of the trigger', async () => {
+    await mountMenu({ root: { defaultValue: 'one' }, popup: { 'aria-label': ' ' } });
+    await shows('one');
+    expect(get('popup')).toHaveAttribute('aria-labelledby', get('trigger-one').id);
+  });
 });
 
 describe('nested roots', () => {

@@ -26,8 +26,6 @@ export interface RadioGroupForRadio {
   select(value: unknown, event: Event): void;
   /** A `click` on a radio. The group prevents the click that must select nothing. */
   onClick(event: MouseEvent, readonly: boolean): void;
-  /** A native reset of a form that owns a radio of the group. The group acts one time. */
-  onReset(event: Event): void;
   /** Adds a radio. Returns the function that removes it. */
   addRadio(radio: GroupRadio): () => void;
 }

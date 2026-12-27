@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from 'vue';
-import { useAfterRender } from '../common/afterRender';
+import { afterRender } from '../common/afterRender';
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useFormReset } from '../common/formEvents';
@@ -8,7 +8,7 @@ import { useModel } from '../common/model';
 import {
   controlAttributes,
   fieldStateOf,
-  joinDescribedBy,
+  givenAttributes,
   useNativeControl,
 } from '../field/control';
 import type { InputEmits, InputProps, InputState } from './types';
@@ -31,7 +31,6 @@ const { field, elementId, isDisabled } = useNativeControl(element, {
   disabled: () => props.disabled,
   readOnly: () => props.readonly,
 });
-const afterRender = useAfterRender();
 
 const { value, setOwn, resetValue } = useModel(
   () => (props.modelValue === undefined ? undefined : String(props.modelValue)),
@@ -67,7 +66,7 @@ useFormReset(element, () => {
 defineExpose({ element });
 
 function elementProps() {
-  return mergeProps(ownProps.value, joinDescribedBy(attrs, field));
+  return mergeProps(ownProps.value, givenAttributes(attrs, field));
 }
 
 // The binding of `value` writes only a value that changed. When the parent refuses a value, or a
@@ -90,7 +89,9 @@ function onInput(event: Event) {
   emit('valueChange', next, details);
   if (!details.isCanceled) changeValue(next);
   // The parent can refuse or change a controlled value, also in its own `input` listener.
-  afterRender(() => {
+  void afterRender(() => {
+    // An input that this render unmounted is no control of the field.
+    if (!element.value) return;
     showValue();
     if (!details.isCanceled) field?.onEdit();
   });

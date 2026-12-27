@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type {
   OTPFieldRootChangeEventDetails,
@@ -786,6 +786,52 @@ describe('a composition', () => {
       expect(values()).toEqual(['1', '2', '', '', '', '']);
       expect(focused()).toBe(1);
       expect(log).toEqual(['invalid あ input-change']);
+    },
+  );
+
+  /** Composes `か` in the slot, and leaves the composition open. */
+  async function startComposition(slot: HTMLInputElement) {
+    slot.focus();
+    // Only Chromium has `Input.imeSetComposition` of the Chrome DevTools Protocol.
+    if (server.browser === 'chromium') {
+      await cdp().send('Input.imeSetComposition', {
+        text: 'か',
+        selectionStart: 1,
+        selectionEnd: 1,
+      });
+      return;
+    }
+    slot.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    slot.value = 'か';
+  }
+
+  test('the composed text stays when the slot renders again', async () => {
+    const root = recorded([], { defaultValue: '12' });
+    const { slots } = await mountField({ root });
+    await startComposition(slots[1]!);
+    root.required = true;
+    await settle();
+    expect(slots[1]).toBeRequired();
+    expect(slots[1]!.value).toBe('か');
+  });
+
+  // Chromium sends no `compositionend` after a script writes the value.
+  test.each([
+    { cause: 'a new character', props: { modelValue: '13' }, shown: '3' },
+    { cause: 'a lock', props: { readonly: true }, shown: '2' },
+  ])(
+    '$cause replaces the composed text, and the slot takes the next text',
+    async ({ props, shown }) => {
+      const root = model('12', []);
+      const { slots } = await mountField({ root });
+      await startComposition(slots[1]!);
+      Object.assign(root, props);
+      await settle();
+      expect(slots[1]!.value).toBe(shown);
+      root.readonly = false;
+      await nextTick();
+      await type(slots[1]!, '4');
+      expect(root.modelValue).toBe('14');
     },
   );
 

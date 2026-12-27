@@ -1,5 +1,6 @@
-import { computed, nextTick } from 'vue';
+import { computed } from 'vue';
 import { useFieldControl, type FieldControl, type FieldForControl } from '../field/control';
+import { afterRender } from './afterRender';
 import { useFormReset } from './formEvents';
 import { visuallyHiddenInput } from './visuallyHidden';
 
@@ -73,7 +74,7 @@ export function useValueInputs(
       onInput(event: Event) {
         const input = event.currentTarget as HTMLInputElement;
         options.fill(input.value, event);
-        void nextTick(() => showText(input));
+        void afterRender(() => showText(input));
       },
       // The browser gives the focus to an invalid input at a submit. `focusVisible` gives the
       // control its focus ring in each browser (test/measurements/select.test.ts).
@@ -87,7 +88,7 @@ export function useValueInputs(
     computed(() => options.input()),
     () => {
       options.reset();
-      void nextTick(() => showText(options.textInput()));
+      void afterRender(() => showText(options.textInput()));
     },
   );
 

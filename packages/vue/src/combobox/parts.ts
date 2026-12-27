@@ -22,62 +22,7 @@ import ComboboxGroupLabel from './ComboboxGroupLabel.vue';
 import ComboboxSeparator from './ComboboxSeparator.vue';
 import ComboboxStatus from './ComboboxStatus.vue';
 import ComboboxEmpty from './ComboboxEmpty.vue';
-import type {
-  ComboboxArrowProps,
-  ComboboxArrowState,
-  ComboboxBackdropProps,
-  ComboboxBackdropState,
-  ComboboxChipProps,
-  ComboboxChipRemoveProps,
-  ComboboxChipRemoveState,
-  ComboboxChipState,
-  ComboboxChipsProps,
-  ComboboxChipsState,
-  ComboboxClearProps,
-  ComboboxClearState,
-  ComboboxEmptyProps,
-  ComboboxEmptyState,
-  ComboboxGroupLabelProps,
-  ComboboxGroupLabelState,
-  ComboboxGroupProps,
-  ComboboxGroupState,
-  ComboboxIconProps,
-  ComboboxIconState,
-  ComboboxInputGroupProps,
-  ComboboxInputGroupState,
-  ComboboxInputProps,
-  ComboboxInputState,
-  ComboboxItemProps,
-  ComboboxItemState,
-  ComboboxLabelProps,
-  ComboboxLabelState,
-  ComboboxListProps,
-  ComboboxListState,
-  ComboboxPopupProps,
-  ComboboxPopupState,
-  ComboboxPortalProps,
-  ComboboxPortalState,
-  ComboboxPositionerProps,
-  ComboboxPositionerState,
-  ComboboxRootChangeEventDetails,
-  ComboboxRootChangeEventReason,
-  ComboboxRootEmits,
-  ComboboxRootHighlightEventDetails,
-  ComboboxRootHighlightEventReason,
-  ComboboxRootOpenChangeEventDetails,
-  ComboboxRootProps,
-  ComboboxRootState,
-  ComboboxRowProps,
-  ComboboxRowState,
-  ComboboxSeparatorProps,
-  ComboboxSeparatorState,
-  ComboboxStatusProps,
-  ComboboxStatusState,
-  ComboboxTriggerProps,
-  ComboboxTriggerState,
-  ComboboxValueProps,
-  ComboboxValueState,
-} from './types';
+import type * as T from './types';
 
 export { createComboboxItems as createItems } from './items';
 export { useComboboxFilter as useFilter } from './filter';
@@ -93,17 +38,17 @@ export namespace Root {
     Value = unknown,
     Multiple extends boolean | undefined = false,
     Item = Value,
-  > = ComboboxRootProps<Value, Multiple, Item>;
+  > = T.ComboboxRootProps<Value, Multiple, Item>;
   export type Emits<
     Value = unknown,
     Multiple extends boolean | undefined = false,
-  > = ComboboxRootEmits<Value, Multiple>;
-  export type State = ComboboxRootState;
-  export type ChangeEventReason = ComboboxRootChangeEventReason;
-  export type ChangeEventDetails = ComboboxRootChangeEventDetails;
-  export type OpenChangeEventDetails = ComboboxRootOpenChangeEventDetails;
-  export type HighlightEventReason = ComboboxRootHighlightEventReason;
-  export type HighlightEventDetails = ComboboxRootHighlightEventDetails;
+  > = T.ComboboxRootEmits<Value, Multiple>;
+  export type State = T.ComboboxRootState;
+  export type ChangeEventReason = T.ComboboxRootChangeEventReason;
+  export type ChangeEventDetails = T.ComboboxRootChangeEventDetails;
+  export type OpenChangeEventDetails = T.ComboboxRootOpenChangeEventDetails;
+  export type HighlightEventReason = T.ComboboxRootHighlightEventReason;
+  export type HighlightEventDetails = T.ComboboxRootHighlightEventDetails;
 }
 
 /**
@@ -118,8 +63,8 @@ export namespace Root {
  */
 export const Label: typeof ComboboxLabel = ComboboxLabel;
 export namespace Label {
-  export type Props = ComboboxLabelProps;
-  export type State = ComboboxLabelState;
+  export type Props = T.ComboboxLabelProps;
+  export type State = T.ComboboxLabelState;
 }
 
 /**
@@ -139,8 +84,8 @@ export namespace Label {
  */
 export const Input: typeof ComboboxInput = ComboboxInput;
 export namespace Input {
-  export type Props = ComboboxInputProps;
-  export type State = ComboboxInputState;
+  export type Props = T.ComboboxInputProps;
+  export type State = T.ComboboxInputState;
 }
 
 /**
@@ -160,8 +105,8 @@ export namespace Input {
  */
 export const InputGroup: typeof ComboboxInputGroup = ComboboxInputGroup;
 export namespace InputGroup {
-  export type Props = ComboboxInputGroupProps;
-  export type State = ComboboxInputGroupState;
+  export type Props = T.ComboboxInputGroupProps;
+  export type State = T.ComboboxInputGroupState;
 }
 
 /**
@@ -187,8 +132,8 @@ export namespace InputGroup {
  */
 export const Trigger: typeof ComboboxTrigger = ComboboxTrigger;
 export namespace Trigger {
-  export type Props = ComboboxTriggerProps;
-  export type State = ComboboxTriggerState;
+  export type Props = T.ComboboxTriggerProps;
+  export type State = T.ComboboxTriggerState;
 }
 
 /**
@@ -197,8 +142,8 @@ export namespace Trigger {
  */
 export const Value: typeof ComboboxValue = ComboboxValue;
 export namespace Value {
-  export type Props = ComboboxValueProps;
-  export type State = ComboboxValueState;
+  export type Props = T.ComboboxValueProps;
+  export type State = T.ComboboxValueState;
 }
 
 /**
@@ -207,8 +152,8 @@ export namespace Value {
  */
 export const Icon: typeof ComboboxIcon = ComboboxIcon;
 export namespace Icon {
-  export type Props = ComboboxIconProps;
-  export type State = ComboboxIconState;
+  export type Props = T.ComboboxIconProps;
+  export type State = T.ComboboxIconState;
 }
 
 /**
@@ -222,8 +167,8 @@ export namespace Icon {
  */
 export const Clear: typeof ComboboxClear = ComboboxClear;
 export namespace Clear {
-  export type Props = ComboboxClearProps;
-  export type State = ComboboxClearState;
+  export type Props = T.ComboboxClearProps;
+  export type State = T.ComboboxClearState;
 }
 
 /**
@@ -232,8 +177,8 @@ export namespace Clear {
  */
 export const Chips: typeof ComboboxChips = ComboboxChips;
 export namespace Chips {
-  export type Props = ComboboxChipsProps;
-  export type State = ComboboxChipsState;
+  export type Props = T.ComboboxChipsProps;
+  export type State = T.ComboboxChipsState;
 }
 
 /**
@@ -244,8 +189,8 @@ export namespace Chips {
  */
 export const Chip: typeof ComboboxChip = ComboboxChip;
 export namespace Chip {
-  export type Props = ComboboxChipProps;
-  export type State = ComboboxChipState;
+  export type Props = T.ComboboxChipProps;
+  export type State = T.ComboboxChipState;
 }
 
 /**
@@ -256,8 +201,8 @@ export namespace Chip {
  */
 export const ChipRemove: typeof ComboboxChipRemove = ComboboxChipRemove;
 export namespace ChipRemove {
-  export type Props = ComboboxChipRemoveProps;
-  export type State = ComboboxChipRemoveState;
+  export type Props = T.ComboboxChipRemoveProps;
+  export type State = T.ComboboxChipRemoveState;
 }
 
 /**
@@ -269,8 +214,8 @@ export namespace ChipRemove {
  */
 export const Portal: typeof ComboboxPortal = ComboboxPortal;
 export namespace Portal {
-  export type Props = ComboboxPortalProps;
-  export type State = ComboboxPortalState;
+  export type Props = T.ComboboxPortalProps;
+  export type State = T.ComboboxPortalState;
 }
 
 /**
@@ -280,8 +225,8 @@ export namespace Portal {
  */
 export const Backdrop: typeof ComboboxBackdrop = ComboboxBackdrop;
 export namespace Backdrop {
-  export type Props = ComboboxBackdropProps;
-  export type State = ComboboxBackdropState;
+  export type Props = T.ComboboxBackdropProps;
+  export type State = T.ComboboxBackdropState;
 }
 
 /**
@@ -300,8 +245,8 @@ export namespace Backdrop {
  */
 export const Positioner: typeof ComboboxPositioner = ComboboxPositioner;
 export namespace Positioner {
-  export type Props = ComboboxPositionerProps;
-  export type State = ComboboxPositionerState;
+  export type Props = T.ComboboxPositionerProps;
+  export type State = T.ComboboxPositionerState;
 }
 
 /**
@@ -316,8 +261,8 @@ export namespace Positioner {
  */
 export const Popup: typeof ComboboxPopup = ComboboxPopup;
 export namespace Popup {
-  export type Props = ComboboxPopupProps;
-  export type State = ComboboxPopupState;
+  export type Props = T.ComboboxPopupProps;
+  export type State = T.ComboboxPopupState;
 }
 
 /**
@@ -330,21 +275,21 @@ export namespace Popup {
  */
 export const Arrow: typeof ComboboxArrow = ComboboxArrow;
 export namespace Arrow {
-  export type Props = ComboboxArrowProps;
-  export type State = ComboboxArrowState;
+  export type Props = T.ComboboxArrowProps;
+  export type State = T.ComboboxArrowState;
 }
 
 /**
  * The list of the items.
  * Renders a `<div>` element.
- * Takes its name from the control, `Combobox.Label` or `Field.Label`. Give it `aria-label` when a
- * plain `<label for>` names the control.
+ * Takes the name of the control: its `aria-label`, else `Combobox.Label` or `Field.Label`. Give it
+ * `aria-label` when a plain `<label for>` names the control.
  * @selector `[data-empty]` The list has no item to show.
  */
 export const List: typeof ComboboxList = ComboboxList;
 export namespace List {
-  export type Props = ComboboxListProps;
-  export type State = ComboboxListState;
+  export type Props = T.ComboboxListProps;
+  export type State = T.ComboboxListState;
 }
 
 /**
@@ -356,8 +301,8 @@ export namespace List {
  */
 export const Item: typeof ComboboxItem = ComboboxItem;
 export namespace Item {
-  export type Props = ComboboxItemProps;
-  export type State = ComboboxItemState;
+  export type Props = T.ComboboxItemProps;
+  export type State = T.ComboboxItemState;
 }
 
 /**
@@ -366,8 +311,8 @@ export namespace Item {
  */
 export const Row: typeof ComboboxRow = ComboboxRow;
 export namespace Row {
-  export type Props = ComboboxRowProps;
-  export type State = ComboboxRowState;
+  export type Props = T.ComboboxRowProps;
+  export type State = T.ComboboxRowState;
 }
 
 /**
@@ -376,8 +321,8 @@ export namespace Row {
  */
 export const Group: typeof ComboboxGroup = ComboboxGroup;
 export namespace Group {
-  export type Props = ComboboxGroupProps;
-  export type State = ComboboxGroupState;
+  export type Props = T.ComboboxGroupProps;
+  export type State = T.ComboboxGroupState;
 }
 
 /**
@@ -386,8 +331,8 @@ export namespace Group {
  */
 export const GroupLabel: typeof ComboboxGroupLabel = ComboboxGroupLabel;
 export namespace GroupLabel {
-  export type Props = ComboboxGroupLabelProps;
-  export type State = ComboboxGroupLabelState;
+  export type Props = T.ComboboxGroupLabelProps;
+  export type State = T.ComboboxGroupLabelState;
 }
 
 /**
@@ -397,8 +342,8 @@ export namespace GroupLabel {
  */
 export const Separator: typeof ComboboxSeparator = ComboboxSeparator;
 export namespace Separator {
-  export type Props = ComboboxSeparatorProps;
-  export type State = ComboboxSeparatorState;
+  export type Props = T.ComboboxSeparatorProps;
+  export type State = T.ComboboxSeparatorState;
 }
 
 /**
@@ -407,8 +352,8 @@ export namespace Separator {
  */
 export const Status: typeof ComboboxStatus = ComboboxStatus;
 export namespace Status {
-  export type Props = ComboboxStatusProps;
-  export type State = ComboboxStatusState;
+  export type Props = T.ComboboxStatusProps;
+  export type State = T.ComboboxStatusState;
 }
 
 /**
@@ -417,6 +362,6 @@ export namespace Status {
  */
 export const Empty: typeof ComboboxEmpty = ComboboxEmpty;
 export namespace Empty {
-  export type Props = ComboboxEmptyProps;
-  export type State = ComboboxEmptyState;
+  export type Props = T.ComboboxEmptyProps;
+  export type State = T.ComboboxEmptyState;
 }

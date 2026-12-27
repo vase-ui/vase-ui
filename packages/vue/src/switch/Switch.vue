@@ -2,7 +2,7 @@
 import { computed, mergeProps, useAttrs } from 'vue';
 import { useChecked } from '../common/checked';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { fieldStateOf, joinDescribedBy, useNativeControl } from '../field/control';
+import { fieldStateOf, givenAttributes, useNativeControl } from '../field/control';
 import type { SwitchEmits, SwitchProps, SwitchState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -82,7 +82,7 @@ function elementProps() {
       'aria-disabled': keepsFocus.value ? 'true' : undefined,
       ...attributes.value,
     },
-    joinDescribedBy(attrs, field),
+    givenAttributes(attrs, field),
     // Runs after the key listeners of the developer, so they see `defaultPrevented` as false.
     { onKeydown },
   );

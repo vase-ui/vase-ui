@@ -214,13 +214,19 @@ describe('listbox name', () => {
       root: { defaultOpen: true },
     });
     await waitFor(() => expect(shown()).toBe(true));
-    expect(screen.getByRole('listbox', { name: 'Fruit' })).toBe(byTestId('list'));
+    expect(screen.getByRole('combobox', { name: 'Region' })).toBe(byTestId('trigger'));
+    expect(screen.getByRole('listbox', { name: 'Region' })).toBe(byTestId('list'));
     labeledTrigger['aria-labelledby'] = '';
     await nextTick();
     expect(screen.getByRole('combobox', { name: 'Region' })).toBe(byTestId('trigger'));
     expect(screen.getByRole('listbox', { name: 'Region' })).toBe(byTestId('list'));
     delete labeledTrigger['aria-label'];
     await nextTick();
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toBe(byTestId('trigger'));
+    expect(screen.getByRole('listbox', { name: 'Fruit' })).toBe(byTestId('list'));
+    labeledTrigger['aria-labelledby'] = null;
+    await nextTick();
+    expect(byTestId('trigger')).not.toHaveAttribute('aria-labelledby');
     expect(byTestId('list')).not.toHaveAttribute('aria-labelledby');
     expect(byTestId('list')).not.toHaveAttribute('aria-label');
     withLabelAndTrigger.unmount();
@@ -249,7 +255,7 @@ describe('listbox name', () => {
     byTrigger.unmount();
   });
 
-  test('an aria-label or an aria-labelledby on the list wins, and the part then writes neither attribute: an aria-labelledby on the list leaves no aria-label from the trigger', async () => {
+  test('an aria-label or an aria-labelledby on the list wins, and the part then writes neither attribute: an aria-labelledby on the list leaves no aria-label from the trigger; a blank one does not win, and null leaves no name', async () => {
     const withLabel = mount(SelectParts, {
       label: {},
       list: { 'aria-label': 'Custom list' },
@@ -277,9 +283,17 @@ describe('listbox name', () => {
       root: { defaultOpen: true },
     });
     await waitFor(() => expect(shown()).toBe(true));
-    expect(byTestId('list')).toHaveAttribute('aria-label', '');
-    expect(byTestId('list')).not.toHaveAttribute('aria-labelledby');
+    expect(screen.getByRole('listbox', { name: 'Fruit' })).toBe(byTestId('list'));
     blankLabel.unmount();
+
+    const nullLabelledBy = mount(SelectParts, {
+      label: {},
+      list: { 'aria-labelledby': null },
+      root: { defaultOpen: true },
+    });
+    await waitFor(() => expect(shown()).toBe(true));
+    expect(byTestId('list')).not.toHaveAttribute('aria-labelledby');
+    nullLabelledBy.unmount();
 
     const blankOnPopup = mount(SelectParts, {
       popup: { 'aria-labelledby': '' },
@@ -287,8 +301,7 @@ describe('listbox name', () => {
       root: { defaultOpen: true },
     });
     await waitFor(() => expect(shown()).toBe(true));
-    expect(byTestId('popup')).toHaveAttribute('aria-labelledby', '');
-    expect(byTestId('popup')).not.toHaveAttribute('aria-label');
+    expect(screen.getByRole('listbox', { name: 'Region' })).toBe(byTestId('popup'));
     blankOnPopup.unmount();
   });
 });

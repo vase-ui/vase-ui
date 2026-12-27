@@ -4,25 +4,7 @@ import NumberFieldIncrement from './NumberFieldIncrement.vue';
 import NumberFieldInput from './NumberFieldInput.vue';
 import NumberFieldRoot from './NumberFieldRoot.vue';
 import NumberFieldScrubArea from './NumberFieldScrubArea.vue';
-import type {
-  NumberFieldDecrementProps,
-  NumberFieldDecrementState,
-  NumberFieldGroupProps,
-  NumberFieldGroupState,
-  NumberFieldIncrementProps,
-  NumberFieldIncrementState,
-  NumberFieldInputProps,
-  NumberFieldInputState,
-  NumberFieldRootChangeEventDetails,
-  NumberFieldRootChangeEventReason,
-  NumberFieldRootCommitEventDetails,
-  NumberFieldRootCommitEventReason,
-  NumberFieldRootEmits,
-  NumberFieldRootProps,
-  NumberFieldRootState,
-  NumberFieldScrubAreaProps,
-  NumberFieldScrubAreaState,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups all parts of the number field and manages its state.
@@ -39,13 +21,13 @@ import type {
  */
 export const Root: typeof NumberFieldRoot = NumberFieldRoot;
 export namespace Root {
-  export type Props = NumberFieldRootProps;
-  export type Emits = NumberFieldRootEmits;
-  export type State = NumberFieldRootState;
-  export type ChangeEventReason = NumberFieldRootChangeEventReason;
-  export type ChangeEventDetails = NumberFieldRootChangeEventDetails;
-  export type CommitEventReason = NumberFieldRootCommitEventReason;
-  export type CommitEventDetails = NumberFieldRootCommitEventDetails;
+  export type Props = T.NumberFieldRootProps;
+  export type Emits = T.NumberFieldRootEmits;
+  export type State = T.NumberFieldRootState;
+  export type ChangeEventReason = T.NumberFieldRootChangeEventReason;
+  export type ChangeEventDetails = T.NumberFieldRootChangeEventDetails;
+  export type CommitEventReason = T.NumberFieldRootCommitEventReason;
+  export type CommitEventDetails = T.NumberFieldRootCommitEventDetails;
 }
 
 /**
@@ -63,8 +45,8 @@ export namespace Root {
  */
 export const Group: typeof NumberFieldGroup = NumberFieldGroup;
 export namespace Group {
-  export type Props = NumberFieldGroupProps;
-  export type State = NumberFieldGroupState;
+  export type Props = T.NumberFieldGroupProps;
+  export type State = T.NumberFieldGroupState;
 }
 
 /**
@@ -82,8 +64,8 @@ export namespace Group {
  */
 export const Input: typeof NumberFieldInput = NumberFieldInput;
 export namespace Input {
-  export type Props = NumberFieldInputProps;
-  export type State = NumberFieldInputState;
+  export type Props = T.NumberFieldInputProps;
+  export type State = T.NumberFieldInputState;
 }
 
 /**
@@ -102,8 +84,8 @@ export namespace Input {
  */
 export const Increment: typeof NumberFieldIncrement = NumberFieldIncrement;
 export namespace Increment {
-  export type Props = NumberFieldIncrementProps;
-  export type State = NumberFieldIncrementState;
+  export type Props = T.NumberFieldIncrementProps;
+  export type State = T.NumberFieldIncrementState;
 }
 
 /**
@@ -122,8 +104,8 @@ export namespace Increment {
  */
 export const Decrement: typeof NumberFieldDecrement = NumberFieldDecrement;
 export namespace Decrement {
-  export type Props = NumberFieldDecrementProps;
-  export type State = NumberFieldDecrementState;
+  export type Props = T.NumberFieldDecrementProps;
+  export type State = T.NumberFieldDecrementState;
 }
 
 /**
@@ -141,6 +123,6 @@ export namespace Decrement {
  */
 export const ScrubArea: typeof NumberFieldScrubArea = NumberFieldScrubArea;
 export namespace ScrubArea {
-  export type Props = NumberFieldScrubAreaProps;
-  export type State = NumberFieldScrubAreaState;
+  export type Props = T.NumberFieldScrubAreaProps;
+  export type State = T.NumberFieldScrubAreaState;
 }

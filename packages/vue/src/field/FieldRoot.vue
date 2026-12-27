@@ -16,24 +16,19 @@ import {
 } from 'vue';
 import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
 import { firstId } from '../common/id';
+import { register } from '../common/registry';
 import { sameValue } from '../common/values';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { formKey, type FormField } from '../form/field';
 import {
   fieldKey,
   fieldStateAttributes,
-  usePendingControlId,
+  useGivenControlId,
   type FieldControl,
   type NativeControl,
 } from './control';
-import { fieldPartsKey, joinIds, type FieldLabel } from './root';
-import type {
-  FieldRootEmits,
-  FieldRootProps,
-  FieldRootState,
-  FieldValidateResult,
-  FieldValidity,
-} from './types';
+import { fieldPartsKey, joinIds, type FieldLabel, type FieldValidateResult } from './root';
+import type { FieldRootEmits, FieldRootProps, FieldRootState, FieldValidity } from './types';
 
 type Failures = Omit<FieldValidity, 'valid'>;
 interface Result {
@@ -93,7 +88,7 @@ const describers = shallowReactive<{ readonly id: string | undefined; readonly s
   [],
 );
 const labels = shallowReactive<FieldLabel[]>([]);
-const { givenControlId, setGivenId } = usePendingControlId(labels, controlId);
+const { givenControlId, setGivenId } = useGivenControlId();
 
 const value = shallowRef<unknown>();
 const filled = ref(false);
@@ -312,14 +307,8 @@ provide(fieldPartsKey, {
   get formErrors() {
     return formErrors.value;
   },
-  addDescriber(describer) {
-    describers.push(describer);
-    return () => describers.splice(describers.indexOf(describer), 1);
-  },
-  addLabel(label) {
-    labels.push(label);
-    return () => labels.splice(labels.indexOf(label), 1);
-  },
+  addDescriber: (describer) => register(describers, describer),
+  addLabel: (label) => register(labels, label),
   focusControl() {
     // A group of controls gets the focus at the element that it names.
     const target = labelable.value ? control.value?.element : control.value?.focusElement;

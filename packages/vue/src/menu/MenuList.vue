@@ -2,6 +2,7 @@
 import { computed, mergeProps, useAttrs, useId, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
+import { withGivenLabels } from '../common/name';
 import { CANDIDATES } from '../common/tabbable';
 import { injectMenu } from './root';
 import type { MenuListProps, MenuListState } from './types';
@@ -54,17 +55,16 @@ function onMousedown(event: MouseEvent) {
 }
 
 function elementProps() {
-  const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
   return mergeProps(
     {
       id: elementId.value,
       role: 'menu',
       tabindex: -1,
-      'aria-labelledby': named ? undefined : menu.root.activeTriggerId || undefined,
+      'aria-labelledby': menu.root.activeTriggerId || undefined,
       'aria-orientation': menu.orientation === 'horizontal' ? 'horizontal' : undefined,
       onMousedown,
     },
-    attrs,
+    withGivenLabels(attrs),
   );
 }
 

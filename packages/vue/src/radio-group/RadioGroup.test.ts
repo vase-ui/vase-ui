@@ -657,6 +657,25 @@ describe('native forms', () => {
     expect(checked()).toBe('hdd');
     expect(radio('ssd').checked).toBe(false);
   });
+
+  test('a reset of each form that owns a radio of the group gives the first value with one update:modelValue', async () => {
+    const other = document.body.appendChild(document.createElement('form'));
+    other.id = 'other-form';
+    onTestFinished(() => other.remove());
+    const log: string[] = [];
+    const group = groupModel(log, 'ssd');
+    const { root } = await mountGroup({
+      group,
+      items: [...choices('ssd'), { key: 'hdd', attrs: { form: 'other-form' } }],
+    });
+    for (const form of [root.querySelector('form')!, other]) {
+      group.modelValue = 'hdd';
+      await nextTick();
+      form.reset();
+      await settle();
+      expect(log.splice(0)).toEqual(['update ssd']);
+    }
+  });
 });
 
 describe('in a field', () => {

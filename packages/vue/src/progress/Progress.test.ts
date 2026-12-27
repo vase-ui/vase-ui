@@ -342,10 +342,9 @@ describe('the label', () => {
     expect(screen.getByRole('progressbar', { name: 'Upload' })).toBe(root);
   });
 
-  test('a blank aria-label of the developer counts as given, so the root has no aria-labelledby', async () => {
+  test('a blank aria-label of the developer keeps the name that the label gives', async () => {
     const { root } = await mountParts({ root: { value: 30, 'aria-label': '' } });
-    expect(root).toHaveAttribute('aria-label', '');
-    expect(root).not.toHaveAttribute('aria-labelledby');
+    expect(screen.getByRole('progressbar', { name: 'Upload' })).toBe(root);
   });
 
   test('a root with no label has no aria-labelledby after the mount', async () => {

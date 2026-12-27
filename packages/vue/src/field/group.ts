@@ -96,9 +96,8 @@ export function useFieldGroup(group: {
 
   return {
     field,
-    /** The `aria-labelledby` of the group, when no attribute of the developer names it. */
-    labelledBy(attrs: Record<string, unknown>) {
-      if ('aria-label' in attrs || 'aria-labelledby' in attrs) return undefined;
+    /** The `aria-labelledby` of the group. A name of the developer wins in the merge. */
+    labelledBy() {
       return field?.labelId ?? fieldset?.legendId;
     },
     onFocusout(event: FocusEvent) {

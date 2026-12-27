@@ -20,6 +20,7 @@ import {
 } from '../../test/menuFilter';
 import { byTestId } from '../../test/page';
 import { mount, settle } from '../../test/render';
+import { wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
 
 type Props = Record<string, unknown>;
@@ -367,7 +368,8 @@ describe('the first highlight', () => {
     const { trigger } = await mountTree({ root, entries: entries('Rename', 'Delete') });
     trigger.focus();
     await userEvent.keyboard('{ArrowDown}');
-    await nextTick();
+    // A timer of the part drops the refused key. It can run after the command of the key ends.
+    await wait(0);
     expect(popup()).toBe(null);
     root.open = true;
     await opened();

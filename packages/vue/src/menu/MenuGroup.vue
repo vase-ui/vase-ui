@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { withGivenLabels } from '../common/name';
+import { useGroupLabel } from '../common/registry';
 import { useGroupItems } from './filter';
-import { useGroupLabel } from './group';
+import { groupLabelKey } from './group';
 import type { MenuGroupProps, MenuGroupState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -15,14 +17,14 @@ defineSlots<{
 
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-const labelId = useGroupLabel();
+const labelId = useGroupLabel(groupLabelKey);
 const shown = useGroupItems();
 const state = computed<MenuGroupState>(() => ({}));
 
 function elementProps() {
   return mergeProps(
     { role: 'group', 'aria-labelledby': labelId.value, hidden: shown.value ? undefined : true },
-    attrs,
+    withGivenLabels(attrs),
   );
 }
 

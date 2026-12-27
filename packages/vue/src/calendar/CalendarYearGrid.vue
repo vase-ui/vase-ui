@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, provide, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { withGivenLabels } from '../common/name';
 import { gridKey } from './cell';
 import { formatFieldName, getRows } from './pages';
 import { injectCalendar, stateAttributes } from './root';
@@ -41,7 +42,7 @@ function elementProps() {
       'aria-label': formatFieldName('year', calendar.locale),
       ...stateAttributes(calendar.state),
     },
-    attrs,
+    withGivenLabels(attrs),
   );
 }
 </script>

@@ -3,18 +3,7 @@ import ProgressLabel from './ProgressLabel.vue';
 import ProgressRoot from './ProgressRoot.vue';
 import ProgressTrack from './ProgressTrack.vue';
 import ProgressValue from './ProgressValue.vue';
-import type {
-  ProgressIndicatorProps,
-  ProgressIndicatorState,
-  ProgressLabelProps,
-  ProgressLabelState,
-  ProgressRootProps,
-  ProgressRootState,
-  ProgressTrackProps,
-  ProgressTrackState,
-  ProgressValueProps,
-  ProgressValueState,
-} from './types';
+import type * as T from './types';
 
 export type { ProgressStatus as Status } from './types';
 
@@ -30,8 +19,8 @@ export type { ProgressStatus as Status } from './types';
  */
 export const Root: typeof ProgressRoot = ProgressRoot;
 export namespace Root {
-  export type Props = ProgressRootProps;
-  export type State = ProgressRootState;
+  export type Props = T.ProgressRootProps;
+  export type State = T.ProgressRootState;
 }
 
 /**
@@ -43,8 +32,8 @@ export namespace Root {
  */
 export const Track: typeof ProgressTrack = ProgressTrack;
 export namespace Track {
-  export type Props = ProgressTrackProps;
-  export type State = ProgressTrackState;
+  export type Props = T.ProgressTrackProps;
+  export type State = T.ProgressTrackState;
 }
 
 /**
@@ -58,8 +47,8 @@ export namespace Track {
  */
 export const Indicator: typeof ProgressIndicator = ProgressIndicator;
 export namespace Indicator {
-  export type Props = ProgressIndicatorProps;
-  export type State = ProgressIndicatorState;
+  export type Props = T.ProgressIndicatorProps;
+  export type State = T.ProgressIndicatorState;
 }
 
 /**
@@ -71,8 +60,8 @@ export namespace Indicator {
  */
 export const Value: typeof ProgressValue = ProgressValue;
 export namespace Value {
-  export type Props = ProgressValueProps;
-  export type State = ProgressValueState;
+  export type Props = T.ProgressValueProps;
+  export type State = T.ProgressValueState;
 }
 
 /**
@@ -84,6 +73,6 @@ export namespace Value {
  */
 export const Label: typeof ProgressLabel = ProgressLabel;
 export namespace Label {
-  export type Props = ProgressLabelProps;
-  export type State = ProgressLabelState;
+  export type Props = T.ProgressLabelProps;
+  export type State = T.ProgressLabelState;
 }

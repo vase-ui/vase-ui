@@ -3,7 +3,7 @@ import type { AsProps } from '../common/element';
 import type { Align, PlacementProps, Side } from '../popup/placement';
 import type { PopupPortalProps } from '../popup/portal';
 import type { PopupChangeEventDetails } from '../popup/root';
-import type { TooltipHandle } from './root';
+import type { TooltipHandle, TooltipInstant } from './root';
 
 export type {
   Align,
@@ -26,14 +26,6 @@ export type TooltipRootChangeEventReason =
   | 'none';
 
 export type TooltipRootChangeEventDetails = PopupChangeEventDetails<TooltipRootChangeEventReason>;
-
-/**
- * Why a style should skip its animation: `'delay'` (the tooltip opened while another tooltip of its
- * group was open or in the `timeout` after its close, or it closed because another tooltip of the
- * group opened or its active trigger left the DOM), `'focus'` (the focus opened the tooltip),
- * `'dismiss'` (Escape or a press on the trigger closed it).
- */
-export type TooltipInstant = 'delay' | 'focus' | 'dismiss' | undefined;
 
 export interface TooltipProviderProps {
   /** The time in milliseconds that the mouse rests on a trigger before the open. */

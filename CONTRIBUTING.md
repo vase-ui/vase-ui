@@ -198,14 +198,15 @@ The entry points:
 - `package.json` has the export pattern `./*` and the export `./nuxt`. The build and `pnpm typecheck` write the barrel `src/index.ts`, which is `@vase-ui/vue`.
 - `src/nuxt.ts` is the Nuxt module, `@vase-ui/vue/nuxt`. It runs in Node.js when Nuxt starts, and it reads the entry points from `dist`. The build writes its `meta` to `dist/module.json`, which the module list of nuxt.com reads.
 - The barrel leaves out an entry whose `index.ts` starts with `/// <reference lib="esnext.temporal" preserve="true" />`. That line gives a consumer the `Temporal` types, and the consumer needs TypeScript 6.0 or `skipLibCheck`.
-- `index.ts` exports the namespace of the parts and the flat types: `export * as Field from './parts'`, then `export type { FieldRootProps, … } from './types'`.
-- `parts.ts` declares the constant of each part with the type `typeof` its SFC, and a type-only namespace beside it. A family with one part declares them in `index.ts`:
+- `index.ts` exports the namespace of the parts and the flat types: `export * as Field from './parts'`, then `export type * from './types'`. So each type that `types.ts` exports is public.
+- A type that stays private has no `export` in `types.ts`. A type that another module or the declaration of a component needs by name goes in a module beside `types.ts`, such as `calendar/baseProps.ts`. Else the declaration build can write the text of the type in the place of its name, or a name that no file declares. `pnpm check:package` finds the second fault.
+- `parts.ts` declares the constant of each part with the type `typeof` its SFC, and a type-only namespace beside it. It takes the types with `import type * as T from './types'`. A family with one part declares them in `index.ts`:
 
 ```ts
 export const Root: typeof FieldRoot = FieldRoot;
 export namespace Root {
-  export type Props = FieldRootProps;
-  export type State = FieldRootState;
+  export type Props = T.FieldRootProps;
+  export type State = T.FieldRootState;
 }
 ```
 
@@ -255,8 +256,9 @@ Each part follows the rules of this section.
 
 - `useElement` of `src/common/element.ts` gives `element` and `setElement`. A component in `as` or in the slot gives its element as an exposed `element`, else as its `$el`. A Vapor component has no `$el`, so it exposes `element`.
 - A template ref on a part has `element`.
-- A part sets `inheritAttrs: false` and binds `mergeProps` of Vue with its own props first and `useAttrs()` last. The value of the developer wins, `undefined` too.
-- The control of a field gives `joinDescribedBy(attrs, field)` of `src/field/control.ts` to `mergeProps` in place of `useAttrs()`. Its `aria-describedby` then has the ids of the developer and the ids of the field, each id one time. `null` of the developer removes the ids of the field.
+- A part sets `inheritAttrs: false` and binds `mergeProps` of Vue with its own props first and `useAttrs()` last. The value of the developer wins, `undefined` too, except for a name and a description.
+- The control of a field gives `givenAttributes(attrs, field)` of `src/field/control.ts` to `mergeProps` in place of `useAttrs()`. Its `aria-describedby` then has the ids of the developer and the ids of the field, each id one time. `null` of the developer removes the ids of the field.
+- A part that writes its own `aria-label`, `aria-labelledby` or `aria-describedby` gives `withGivenLabels(attrs)` of `src/common/name.ts` to `mergeProps` in place of `useAttrs()`. `givenAttributes` calls it. A name of the developer then replaces each name of the part, and a description replaces its description. A blank or `undefined` value counts as not given, and `null` removes the attribute. In `Toast.Root`, the title wins over an `aria-label`.
 - The props type of a part extends `AsProps` and the attributes of its element with `/* @vue-ignore */`, so that a template can give them. It omits from the attributes each attribute that the part declares as a prop, and `as`, because motion-v adds an `as` to `HTMLAttributes`.
 - A part that reads its element in its render reads its tag before the mount with `useAsTag`: the tag in `as`, else the default tag of the part. The server HTML then has the attributes of the client. `Tabs.Tab` writes `type="button"` only on a `<button>`.
 - A part that acts as a button takes `useButton` of `src/common/button.ts`. A `<button>` and an `<input>` of a button type are native buttons. Each other element gets `role="button"`, a tab stop, and a click from Enter and Space. Until the mount, an element that the part does not know yet gets the attributes of both, so that the server HTML suits each element.

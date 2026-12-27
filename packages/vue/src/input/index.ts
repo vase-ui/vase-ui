@@ -1,11 +1,5 @@
 import InputComponent from './Input.vue';
-import type {
-  InputChangeEventDetails,
-  InputChangeEventReason,
-  InputEmits,
-  InputProps,
-  InputState,
-} from './types';
+import type * as T from './types';
 
 /**
  * A native input element that works with Field.
@@ -20,11 +14,11 @@ import type {
  */
 export const Input: typeof InputComponent = InputComponent;
 export namespace Input {
-  export type Props = InputProps;
-  export type Emits = InputEmits;
-  export type State = InputState;
-  export type ChangeEventReason = InputChangeEventReason;
-  export type ChangeEventDetails = InputChangeEventDetails;
+  export type Props = T.InputProps;
+  export type Emits = T.InputEmits;
+  export type State = T.InputState;
+  export type ChangeEventReason = T.InputChangeEventReason;
+  export type ChangeEventDetails = T.InputChangeEventDetails;
 }
 
-export type { InputChangeEventDetails, InputChangeEventReason, InputEmits, InputProps, InputState };
+export type * from './types';

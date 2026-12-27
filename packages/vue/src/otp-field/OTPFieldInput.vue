@@ -2,7 +2,7 @@
 import { computed, mergeProps, useAttrs, watch, type InputHTMLAttributes } from 'vue';
 import { isRtl, useElement, type ElementSlotProps } from '../common/element';
 import { platform } from '../common/platform';
-import { fieldStateAttributes, joinDescribedBy } from '../field/control';
+import { fieldStateAttributes, givenAttributes } from '../field/control';
 import { injectOTPFieldRoot } from './root';
 import type { OTPFieldInputState } from './types';
 
@@ -35,6 +35,9 @@ const state = computed<OTPFieldInputState>(() => ({
 }));
 // Some Android keyboards send all text as a composition, so Android takes each `input` event.
 let composing = false;
+// At a new character and at a lock, the slot shows its character again. Chromium sends no
+// `compositionend` after such a write.
+watch([character, () => root.state.disabled, () => root.state.readonly], () => (composing = false));
 
 watch(
   element,
@@ -48,13 +51,13 @@ defineExpose({ element });
 
 function elementProps() {
   const at = index.value;
-  const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
   const invalid = root.state.valid === false;
   return mergeProps(
     {
       type: 'text',
       id: at === 0 ? root.id : `${root.id}-${at + 1}`,
-      value: character.value,
+      // A write of another text ends a composition.
+      value: composing ? element.value?.value : character.value,
       inputmode: root.inputmode,
       // A password manager shows its list at each input with `autocomplete` or `maxlength`.
       autocomplete: at === 0 ? root.autocomplete : 'off',
@@ -66,7 +69,7 @@ function elementProps() {
       disabled: root.state.disabled,
       readonly: root.state.readonly,
       required: root.state.required,
-      'aria-labelledby': named ? undefined : root.labelledBy,
+      'aria-labelledby': root.labelledBy,
       'aria-invalid': invalid ? 'true' : undefined,
       ...fieldStateAttributes(state.value),
       'data-invalid': undefined,
@@ -81,7 +84,7 @@ function elementProps() {
     },
     // A slot that says that it is invalid also says why. Else only the first slot has the
     // description, so that a move between slots does not repeat it.
-    joinDescribedBy(attrs, { describedBy: invalid || at === 0 ? root.describedBy : undefined }),
+    givenAttributes(attrs, { describedBy: invalid || at === 0 ? root.describedBy : undefined }),
   );
 }
 

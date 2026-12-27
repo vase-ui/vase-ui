@@ -3,25 +3,7 @@ import AccordionItem from './AccordionItem.vue';
 import AccordionPanel from './AccordionPanel.vue';
 import AccordionRoot from './AccordionRoot.vue';
 import AccordionTrigger from './AccordionTrigger.vue';
-import type {
-  AccordionHeaderProps,
-  AccordionHeaderState,
-  AccordionItemChangeEventDetails,
-  AccordionItemChangeEventReason,
-  AccordionItemEmits,
-  AccordionItemProps,
-  AccordionItemState,
-  AccordionPanelProps,
-  AccordionPanelState,
-  AccordionRootChangeEventDetails,
-  AccordionRootChangeEventReason,
-  AccordionRootEmits,
-  AccordionRootProps,
-  AccordionRootState,
-  AccordionTriggerProps,
-  AccordionTriggerState,
-  AccordionValue,
-} from './types';
+import type * as T from './types';
 
 /**
  * Groups all parts of the accordion.
@@ -30,12 +12,12 @@ import type {
  */
 export const Root: typeof AccordionRoot = AccordionRoot;
 export namespace Root {
-  export type Props<Value = any> = AccordionRootProps<Value>;
-  export type Emits<Value = any> = AccordionRootEmits<Value>;
-  export type State<Value = any> = AccordionRootState<Value>;
-  export type Value<TValue = any> = AccordionValue<TValue>;
-  export type ChangeEventReason = AccordionRootChangeEventReason;
-  export type ChangeEventDetails = AccordionRootChangeEventDetails;
+  export type Props<Value = any> = T.AccordionRootProps<Value>;
+  export type Emits<Value = any> = T.AccordionRootEmits<Value>;
+  export type State<Value = any> = T.AccordionRootState<Value>;
+  export type Value<TValue = any> = T.AccordionValue<TValue>;
+  export type ChangeEventReason = T.AccordionRootChangeEventReason;
+  export type ChangeEventDetails = T.AccordionRootChangeEventDetails;
 }
 
 /**
@@ -46,11 +28,11 @@ export namespace Root {
  */
 export const Item: typeof AccordionItem = AccordionItem;
 export namespace Item {
-  export type Props = AccordionItemProps;
-  export type Emits = AccordionItemEmits;
-  export type State = AccordionItemState;
-  export type ChangeEventReason = AccordionItemChangeEventReason;
-  export type ChangeEventDetails = AccordionItemChangeEventDetails;
+  export type Props = T.AccordionItemProps;
+  export type Emits = T.AccordionItemEmits;
+  export type State = T.AccordionItemState;
+  export type ChangeEventReason = T.AccordionItemChangeEventReason;
+  export type ChangeEventDetails = T.AccordionItemChangeEventDetails;
 }
 
 /**
@@ -61,8 +43,8 @@ export namespace Item {
  */
 export const Header: typeof AccordionHeader = AccordionHeader;
 export namespace Header {
-  export type Props = AccordionHeaderProps;
-  export type State = AccordionHeaderState;
+  export type Props = T.AccordionHeaderProps;
+  export type State = T.AccordionHeaderState;
 }
 
 /**
@@ -74,8 +56,8 @@ export namespace Header {
  */
 export const Trigger: typeof AccordionTrigger = AccordionTrigger;
 export namespace Trigger {
-  export type Props = AccordionTriggerProps;
-  export type State = AccordionTriggerState;
+  export type Props = T.AccordionTriggerProps;
+  export type State = T.AccordionTriggerState;
 }
 
 /**
@@ -89,6 +71,6 @@ export namespace Trigger {
  */
 export const Panel: typeof AccordionPanel = AccordionPanel;
 export namespace Panel {
-  export type Props = AccordionPanelProps;
-  export type State = AccordionPanelState;
+  export type Props = T.AccordionPanelProps;
+  export type State = T.AccordionPanelState;
 }

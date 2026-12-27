@@ -266,7 +266,7 @@ describe('the list', () => {
     },
   );
 
-  test('the listbox has the name of its control: Combobox.Label, Field.Label, or the aria-label or aria-labelledby of the input, and for the grid role', async () => {
+  test('the listbox has the name of its control: Combobox.Label, Field.Label, or an aria-label or aria-labelledby of the input, which wins over each label, and for the grid role', async () => {
     const shown = () => popup()?.checkVisibility({ opacityProperty: true });
 
     const labelInput = reactive<Props>({ 'aria-label': 'Search fruit' });
@@ -276,11 +276,15 @@ describe('the list', () => {
       root: { defaultOpen: true },
     });
     await waitFor(() => expect(shown()).toBe(true));
-    expect(screen.getByRole('listbox', { name: 'Fruit' })).toBe(byTestId('list'));
+    expect(screen.getByRole('listbox', { name: 'Search fruit' })).toBe(byTestId('list'));
     labelInput['aria-labelledby'] = '';
     await nextTick();
     expect(screen.getByRole('combobox', { name: 'Search fruit' })).toBe(byTestId('input'));
     expect(screen.getByRole('listbox', { name: 'Search fruit' })).toBe(byTestId('list'));
+    delete labelInput['aria-label'];
+    await nextTick();
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toBe(byTestId('input'));
+    expect(screen.getByRole('listbox', { name: 'Fruit' })).toBe(byTestId('list'));
     byLabel.unmount();
 
     const byNativeField = mount(ComboboxInField, { root: { defaultOpen: true } });
@@ -308,15 +312,19 @@ describe('the list', () => {
       input: nonNativeInput,
     });
     await waitFor(() => expect(shown()).toBe(true));
-    expect(byTestId('list')).toHaveAttribute(
-      'aria-labelledby',
-      `${byTestId('combobox-label')!.id} ${byTestId('field-label')!.id}`,
-    );
+    expect(byTestId('list')).toHaveAttribute('aria-label', 'Search fruit');
+    expect(byTestId('list')).not.toHaveAttribute('aria-labelledby');
     nonNativeInput['aria-labelledby'] = '';
     delete nonNativeInput['aria-label'];
     await nextTick();
-    expect(byTestId('list')).not.toHaveAttribute('aria-labelledby');
+    const labels = `${byTestId('combobox-label')!.id} ${byTestId('field-label')!.id}`;
+    expect(byTestId('input')).toHaveAttribute('aria-labelledby', labels);
+    expect(byTestId('list')).toHaveAttribute('aria-labelledby', labels);
     expect(byTestId('list')).not.toHaveAttribute('aria-label');
+    nonNativeInput['aria-labelledby'] = null;
+    await nextTick();
+    expect(byTestId('input')).not.toHaveAttribute('aria-labelledby');
+    expect(byTestId('list')).not.toHaveAttribute('aria-labelledby');
     byNonNativeField.unmount();
 
     const inputProps = reactive<Props>({ 'aria-label': 'Search fruit' });
@@ -336,7 +344,7 @@ describe('the list', () => {
     grid.unmount();
   });
 
-  test('an aria-label or an aria-labelledby on the list wins, and the part then writes neither attribute', async () => {
+  test('an aria-label or an aria-labelledby on the list wins, and the part then writes neither attribute; a blank one does not win', async () => {
     const shown = () => popup()?.checkVisibility({ opacityProperty: true });
 
     const withLabel = await mountCombobox({
@@ -365,8 +373,7 @@ describe('the list', () => {
       root: { defaultOpen: true },
     });
     await waitFor(() => expect(shown()).toBe(true));
-    expect(byTestId('list')).toHaveAttribute('aria-label', '');
-    expect(byTestId('list')).not.toHaveAttribute('aria-labelledby');
+    expect(screen.getByRole('listbox', { name: 'Fruit' })).toBe(byTestId('list'));
     withBlank.unmount();
 
     const withBlankLabelledBy = await mountCombobox({
@@ -375,9 +382,22 @@ describe('the list', () => {
       root: { defaultOpen: true },
     });
     await waitFor(() => expect(shown()).toBe(true));
-    expect(byTestId('list')).toHaveAttribute('aria-labelledby', '');
-    expect(byTestId('list')).not.toHaveAttribute('aria-label');
+    expect(screen.getByRole('listbox', { name: 'Search fruit' })).toBe(byTestId('list'));
     withBlankLabelledBy.unmount();
+  });
+
+  test('Combobox.Label names a trigger beside the input; an aria-label of the trigger wins, and a blank one does not', async () => {
+    const triggerAttrs = reactive<Props>({});
+    await mountCombobox({ label: true, trigger: true, triggerAttrs });
+    const labelId = byTestId('label')!.id;
+    expect(trigger()).toHaveAttribute('aria-labelledby', labelId);
+    triggerAttrs['aria-label'] = 'Open popup';
+    await nextTick();
+    expect(trigger()).toHaveAccessibleName('Open popup');
+    expect(input()).toHaveAccessibleName('Fruit');
+    triggerAttrs['aria-label'] = ' ';
+    await nextTick();
+    expect(trigger()).toHaveAttribute('aria-labelledby', labelId);
   });
 
   test('a trigger beside the input with an aria-label of its own does not name the list; with the input in the popup, the list has the name of the trigger', async () => {

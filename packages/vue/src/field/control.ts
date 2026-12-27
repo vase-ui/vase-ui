@@ -1,8 +1,6 @@
 import {
   computed,
   inject,
-  nextTick,
-  onMounted,
   onScopeDispose,
   shallowRef,
   useId,
@@ -16,8 +14,8 @@ import {
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useIsHydrated } from '../common/hydration';
 import { givenId } from '../common/id';
+import { withGivenLabels } from '../common/name';
 import { useInDisabledFieldset } from '../fieldset/part';
-import type { FieldLabel } from './root';
 
 export interface FieldState {
   /** The focus left the control one time or more. */
@@ -87,8 +85,8 @@ export interface FieldForControl {
   readonly controlId: string | undefined;
   /** A `Field.Label` that names the control by `for` has registered. */
   readonly hasLabel: boolean;
-  /** The id for labels while the control waits for mount. */
-  setGivenId(id: () => string | undefined, afterLabel: boolean): void;
+  /** The own id of a control that no label comes before, for the labels until its mount. */
+  setGivenId(id: () => string | undefined): void;
   /** The element of the control got a new `id`. A label reads the `id` again. */
   onIdChange(): void;
   /** The id of the label, for a group that a `<label for>` cannot name. */
@@ -152,7 +150,7 @@ export function controlAttributes(field: FieldForControl) {
 
 /**
  * The ARIA attributes that a field gives to the element of its control, but for
- * `aria-describedby`, which `joinDescribedBy` gives.
+ * `aria-describedby`, which `givenAttributes` gives.
  */
 export function controlAria(field: FieldForControl) {
   return {
@@ -162,49 +160,34 @@ export function controlAria(field: FieldForControl) {
 }
 
 /**
- * The attributes of the developer for the element of a control, with the ids of the developer and
- * then the ids of the field in `aria-describedby`, so that the user gets both descriptions. `null`
- * of the developer removes the ids of the field.
+ * The attributes of the developer for the element of a control, for a merge after the attributes
+ * of the part. `aria-describedby` has the ids of the developer and then the ids of the field, so
+ * that the user gets both descriptions. `null` of the developer removes the ids of the field.
  */
-export function joinDescribedBy(
+export function givenAttributes(
   attrs: Record<string, unknown>,
   field: Pick<FieldForControl, 'describedBy'> | null,
 ) {
-  if (!field) return attrs;
-  const given = attrs['aria-describedby'];
-  if (given === null) return attrs;
+  const given = withGivenLabels(attrs);
+  const describedBy = given['aria-describedby'];
+  if (!field || describedBy === null) return given;
   // Each id one time. Chromium reads the text of an id again for each time that the list names it
   // (test/measurements/field.test.ts).
   const ids = new Set(
-    `${typeof given === 'string' ? given : ''} ${field.describedBy ?? ''}`.split(/\s+/),
+    `${typeof describedBy === 'string' ? describedBy : ''} ${field.describedBy ?? ''}`.split(/\s+/),
   );
   ids.delete('');
-  return { ...attrs, 'aria-describedby': [...ids].join(' ') || undefined };
+  given['aria-describedby'] = [...ids].join(' ') || undefined;
+  return given;
 }
 
-/** A label can mount while Suspense still holds the control. */
-export function usePendingControlId(labels: readonly FieldLabel[], controlId: string) {
+/** The own id of a control that comes before the labels of its field, until the control mounts. */
+export function useGivenControlId() {
   const givenControlId = shallowRef<() => string | undefined>();
-  const usesServerId = shallowRef(false);
-  let mounted = false;
-  function hasServerControl() {
-    return labels.some((label) => label.connectedControlId === controlId);
-  }
-  onMounted(() => {
-    mounted = true;
-    const pending = givenControlId.value;
-    if (!pending || !usesServerId.value || hasServerControl()) return;
-    // The app can attach the container just after hydration.
-    void nextTick(() => {
-      if (givenControlId.value === pending) usesServerId.value = hasServerControl();
-    });
-  });
-  function setGivenId(id: () => string | undefined, afterLabel: boolean) {
-    usesServerId.value = afterLabel && (!mounted || hasServerControl());
-    const read = () => (usesServerId.value ? controlId : id());
-    givenControlId.value = read;
+  function setGivenId(id: () => string | undefined) {
+    givenControlId.value = id;
     onScopeDispose(() => {
-      if (givenControlId.value === read) givenControlId.value = undefined;
+      if (givenControlId.value === id) givenControlId.value = undefined;
     });
   }
   return { givenControlId, setGivenId };
@@ -222,7 +205,7 @@ export function useControlId(
 ): ComputedRef<string> {
   if (!field) return computed(() => givenId(id()) ?? fallback());
   const afterLabel = field.hasLabel;
-  field.setGivenId(() => givenId(id()), afterLabel);
+  if (!afterLabel) field.setGivenId(() => givenId(id()));
   const takesOwnId = afterLabel ? useIsHydrated() : { value: true };
   const elementId = computed(
     () => (takesOwnId.value ? givenId(id()) : undefined) ?? field.controlId ?? fallback(),

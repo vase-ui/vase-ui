@@ -14,7 +14,7 @@ import {
 import {
   fieldKey,
   fieldStateOf,
-  joinDescribedBy,
+  givenAttributes,
   useControlId,
   useFieldControl,
 } from '../../field/control';
@@ -705,7 +705,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
       return state.value.valid === false;
     },
     get describedBy() {
-      const ids = joinDescribedBy(attrs, field)['aria-describedby'];
+      const ids = givenAttributes(attrs, field)['aria-describedby'];
       return typeof ids === 'string' ? ids : undefined;
     },
     get digits() {
@@ -777,16 +777,15 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
     state,
     /** The attributes of the group element, with the attributes of the developer. */
     groupProps() {
-      const named = 'aria-label' in attrs || 'aria-labelledby' in attrs;
       return mergeProps(
         {
           role: 'group',
           id: host?.groupId,
-          'aria-labelledby': named ? undefined : (field?.labelId ?? nativeLabelIds.value),
+          'aria-labelledby': field?.labelId ?? nativeLabelIds.value,
           ...stateAttributes(state.value),
           onFocusout,
         },
-        joinDescribedBy(attrs, field),
+        givenAttributes(attrs, field),
       );
     },
     /** The attributes of the form input. */

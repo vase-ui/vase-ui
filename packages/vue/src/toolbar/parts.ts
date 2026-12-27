@@ -4,24 +4,9 @@ import ToolbarInput from './ToolbarInput.vue';
 import ToolbarLink from './ToolbarLink.vue';
 import ToolbarRoot from './ToolbarRoot.vue';
 import ToolbarSeparator from './ToolbarSeparator.vue';
-import type {
-  ToolbarButtonProps,
-  ToolbarButtonState,
-  ToolbarGroupProps,
-  ToolbarGroupState,
-  ToolbarInputEmits,
-  ToolbarInputProps,
-  ToolbarInputState,
-  ToolbarLinkProps,
-  ToolbarLinkState,
-  ToolbarOrientation,
-  ToolbarRootProps,
-  ToolbarRootState,
-  ToolbarSeparatorProps,
-  ToolbarSeparatorState,
-} from './types';
+import type * as T from './types';
 
-export type Orientation = ToolbarOrientation;
+export type Orientation = T.ToolbarOrientation;
 
 /**
  * A container for a set of controls, such as buttons, toggle groups or menus. The toolbar is one
@@ -33,9 +18,9 @@ export type Orientation = ToolbarOrientation;
  */
 export const Root: typeof ToolbarRoot = ToolbarRoot;
 export namespace Root {
-  export type Props = ToolbarRootProps;
-  export type State = ToolbarRootState;
-  export type Orientation = ToolbarOrientation;
+  export type Props = T.ToolbarRootProps;
+  export type State = T.ToolbarRootState;
+  export type Orientation = T.ToolbarOrientation;
 }
 
 /**
@@ -46,8 +31,8 @@ export namespace Root {
  */
 export const Group: typeof ToolbarGroup = ToolbarGroup;
 export namespace Group {
-  export type Props = ToolbarGroupProps;
-  export type State = ToolbarGroupState;
+  export type Props = T.ToolbarGroupProps;
+  export type State = T.ToolbarGroupState;
 }
 
 /**
@@ -59,8 +44,8 @@ export namespace Group {
  */
 export const Button: typeof ToolbarButton = ToolbarButton;
 export namespace Button {
-  export type Props = ToolbarButtonProps;
-  export type State = ToolbarButtonState;
+  export type Props = T.ToolbarButtonProps;
+  export type State = T.ToolbarButtonState;
 }
 
 /**
@@ -70,8 +55,8 @@ export namespace Button {
  */
 export const Link: typeof ToolbarLink = ToolbarLink;
 export namespace Link {
-  export type Props = ToolbarLinkProps;
-  export type State = ToolbarLinkState;
+  export type Props = T.ToolbarLinkProps;
+  export type State = T.ToolbarLinkState;
 }
 
 /**
@@ -85,9 +70,9 @@ export namespace Link {
  */
 export const Input: typeof ToolbarInput = ToolbarInput;
 export namespace Input {
-  export type Props = ToolbarInputProps;
-  export type Emits = ToolbarInputEmits;
-  export type State = ToolbarInputState;
+  export type Props = T.ToolbarInputProps;
+  export type Emits = T.ToolbarInputEmits;
+  export type State = T.ToolbarInputState;
 }
 
 /**
@@ -97,6 +82,6 @@ export namespace Input {
  */
 export const Separator: typeof ToolbarSeparator = ToolbarSeparator;
 export namespace Separator {
-  export type Props = ToolbarSeparatorProps;
-  export type State = ToolbarSeparatorState;
+  export type Props = T.ToolbarSeparatorProps;
+  export type State = T.ToolbarSeparatorState;
 }
