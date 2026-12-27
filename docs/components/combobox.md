@@ -64,7 +64,7 @@ An input with a list of predefined items to select.
 - **Combobox is a Select with a filter**: Use Combobox when the value must be one of a set of predefined items. It works like [Select](/components/select), but the user types in an input to filter the items. Prefer Combobox to Select when the list is long enough to need a filter.
 - **Avoid for search widgets**: Combobox does not accept free-form text. For a search widget, use [Autocomplete](/components/autocomplete).
 - **Avoid when there is no input**: Use [Select](/components/select) when the combobox has no input. Select has the accessibility features of a listbox with no input.
-- **Form controls must have an accessible name**: Label the control with a native `<label>`, `<Field.Label>` or `<Combobox.Label>`. `<Combobox.Label>` names the control: the input, or the trigger when the input is in the popup. When no label is visible, give the control an `aria-label`. See the [forms guide](/handbook/forms).
+- **Form controls must have an accessible name**: Label the control with a native `<label>`, `<Field.Label>` or `<Combobox.Label>`. `<Combobox.Label>` names the control: the input, or the trigger when the input is in the popup. When no label is visible, give the control an `aria-label`. An `aria-label` wins over the label, and the list takes the name of the control. See the [forms guide](/handbook/forms).
 - **Closing animations**: Put a `<Transition>` with no `appear` around `<Combobox.Popup>`. The popup stays in the DOM until its leave ends. A close puts the text back at once. An open during the leave keeps the same popup, goes back from where it is, and starts with that text and with each item. See the [animation guide](/handbook/animation).
 
 ## Anatomy

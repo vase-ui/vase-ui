@@ -151,8 +151,8 @@ export namespace Positioner {
 /**
  * The container of the items.
  * Renders a `<div>` element.
- * Without `Select.List`, it is the listbox and takes its name from the trigger, `Select.Label` or
- * `Field.Label`. Give it `aria-label` when a plain `<label for>` names the trigger.
+ * Without `Select.List`, it is the listbox and takes the name of the trigger: its `aria-label`, else
+ * `Select.Label` or `Field.Label`. Give it `aria-label` when a plain `<label for>` names the trigger.
  * @selector `[data-side]` The side of the trigger that the popup is on, or `none` while the popup covers the trigger.
  * @selector `[data-align]` The alignment of the popup on its side: `start`, `center` or `end`.
  * @selector `[data-instant]` An animation must not run. The value says why: `click` (a key on the trigger or an arrow key opened the popup, or a key picked the item that closed it) or `dismiss` (Escape closed it).
@@ -181,8 +181,8 @@ export namespace Arrow {
 /**
  * The element that holds the items and scrolls.
  * Renders a `<div>` element.
- * Takes its name from the trigger, `Select.Label` or `Field.Label`. Give it `aria-label` when a
- * plain `<label for>` names the trigger.
+ * Takes the name of the trigger: its `aria-label`, else `Select.Label` or `Field.Label`. Give it
+ * `aria-label` when a plain `<label for>` names the trigger.
  */
 export const List: typeof SelectList = SelectList;
 export namespace List {

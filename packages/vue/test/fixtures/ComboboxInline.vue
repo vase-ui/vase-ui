@@ -14,7 +14,7 @@ const FRUITS = ['Apple', 'Banana', 'Cherry'];
 <template>
   <Combobox.Root inline :items="FRUITS" v-bind="root">
     <Combobox.Label v-if="label" data-testid="label">Fruits</Combobox.Label>
-    <Combobox.Input data-testid="input" aria-label="Fruit" />
+    <Combobox.Input data-testid="input" :aria-label="label || labelAfter ? undefined : 'Fruit'" />
     <Combobox.Status data-testid="status">Three fruits.</Combobox.Status>
     <Combobox.List data-testid="list">
       <template #item="{ item }">

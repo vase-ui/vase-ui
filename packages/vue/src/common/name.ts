@@ -1,4 +1,5 @@
-const isText = (value: unknown) => typeof value === 'string' && value.trim() !== '';
+export const isText = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim() !== '';
 
 /**
  * The developer gave the element a name. AccName 1.2 skips a blank `aria-label` and a blank

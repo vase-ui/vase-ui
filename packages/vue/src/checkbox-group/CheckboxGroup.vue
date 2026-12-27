@@ -159,7 +159,7 @@ function elementProps() {
       ...fieldStateAttributes(state.value, isDisabled.value),
       onFocusout,
     },
-    givenAttributes(attrs, field),
+    field ? givenAttributes(attrs, field) : attrs,
   );
 }
 

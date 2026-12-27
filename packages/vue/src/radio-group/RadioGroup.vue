@@ -162,7 +162,7 @@ function elementProps() {
       onFocusin: (event: FocusEvent) => (focused.value = event.target),
       onFocusout: [() => (focused.value = null), onFocusout],
     },
-    givenAttributes(attrs, field),
+    field ? givenAttributes(attrs, field) : attrs,
   );
 }
 
