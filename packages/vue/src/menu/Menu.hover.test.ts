@@ -39,15 +39,15 @@ async function openSubmenu(root: Props = {}, target?: string) {
   return log;
 }
 
-// The gap keeps the popup clear of the trigger at fractional widths. A move across the
-// width of the trigger puts the end point inside the triangle.
+// The submenu covers the last 4 px of its trigger. A move across the width of the trigger puts the
+// end point inside the triangle.
 function points() {
   const from = item('sub').getBoundingClientRect();
   const to = item('b').getBoundingClientRect();
   const y = to.top + to.height / 2;
   return {
     start: { x: from.left + 4, y: from.top + from.height / 2 },
-    end: { x: to.right - 2, y },
+    end: { x: to.right - 6, y },
     away: { x: to.left + 4, y },
   };
 }
