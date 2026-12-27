@@ -20,7 +20,7 @@ import { getNumberFormat } from '../common/formatNumber';
 import { firstId } from '../common/id';
 import { useModel } from '../common/model';
 import { warn } from '../common/warn';
-import { fieldKey, fieldStateOf } from '../field/control';
+import { fieldKey, fieldStateOf, useFieldControl } from '../field/control';
 import { fieldsetKey, useInDisabledFieldset } from '../fieldset/part';
 import { useLocale } from '../locale-provider/part';
 import { sliderKey, stateAttributes, type SliderThumbEntry } from './root';
@@ -146,30 +146,25 @@ watch(
 );
 
 // The input of the first thumb is the control of the field.
-watch(
+useFieldControl(
+  field,
   () => firstThumb.value?.input,
-  (input, _, onCleanup) => {
-    if (!input || !field) return;
-    onCleanup(
-      field.setControl({
-        element: input,
-        get id() {
-          return firstThumb.value?.id ?? input.id;
-        },
-        get name() {
-          return props.name;
-        },
-        get disabled() {
-          return props.disabled || inDisabledFieldset.value;
-        },
-        readOnly: false,
-        get inputs() {
-          return thumbs.value.flatMap((thumb) => (thumb?.input ? [thumb.input] : []));
-        },
-      }),
-    );
-  },
-  { flush: 'post' },
+  (input) => ({
+    element: input,
+    get id() {
+      return firstThumb.value?.id ?? input.id;
+    },
+    get name() {
+      return props.name;
+    },
+    get disabled() {
+      return props.disabled || inDisabledFieldset.value;
+    },
+    readOnly: false,
+    get inputs() {
+      return thumbs.value.flatMap((thumb) => (thumb?.input ? [thumb.input] : []));
+    },
+  }),
 );
 
 onMounted(() => {

@@ -1,10 +1,11 @@
-import { computed, inject, provide, shallowReactive, watch, type InjectionKey } from 'vue';
+import { computed, inject, shallowReactive, type InjectionKey } from 'vue';
 import { createError } from '../common/createError';
 import type { DateValue } from '../common/date-time/temporal';
 import { sameTemporal } from '../common/date-time/temporal';
 import { byDocumentOrder } from '../common/element';
 import type { PickerForPart } from '../common/picker/root';
-import { fieldKey, type FieldControl, type FieldForControl } from '../field/control';
+import { useFieldControl, type FieldControl, type FieldForControl } from '../field/control';
+import { provideItemField } from '../field/group';
 import type { DateRangePickerRootProps, DateRangePickerRootValue } from './types';
 
 /** The start field or the end field. */
@@ -40,7 +41,7 @@ export const sameRange = (a: DateRangePickerRootValue | null, b: DateRangePicker
 
 /**
  * The picker is the one control of a `Field` around it. Its two field roots give it their controls
- * through a field of the form of `useFieldGroup`, and it gives the `Field` one control of both.
+ * through the field of `provideItemField`, and it gives the `Field` one control of both.
  */
 export function useRangeControl(
   field: FieldForControl | null,
@@ -73,69 +74,48 @@ export function useRangeControl(
   );
 
   if (field) {
-    provide(fieldKey, {
+    provideItemField(field, {
       get disabled() {
         return field.disabled;
       },
       name: undefined,
-      controlId: undefined,
-      hasLabel: false,
-      setGivenId() {},
-      onIdChange() {},
-      labelId: undefined,
-      labelledBy: undefined,
-      get describedBy() {
-        return field.describedBy;
-      },
-      get state() {
-        return field.state;
-      },
       setControl(control) {
         controls.push(control);
         return () => controls.splice(controls.indexOf(control), 1);
       },
-      watchValue() {},
-      onEdit() {},
-      onLeave() {},
-      onReset() {},
     });
     field.watchValue(() => {
       const next = range();
       return [next, next[0] !== null || next[1] !== null];
     });
-    watch(
+    useFieldControl(
+      field,
       () => ordered.value[0],
-      (first, _, onCleanup) => {
-        if (!first) return;
-        onCleanup(
-          field.setControl({
-            element: first.element,
-            id: first.id,
-            name: undefined,
-            get disabled() {
-              return state.disabled();
-            },
-            get readOnly() {
-              return state.readonly();
-            },
-            get inputs() {
-              return ordered.value.flatMap((control) => control.inputs);
-            },
-            get customError() {
-              return ordered.value.find((control) => control.customError)?.customError;
-            },
-            get focusElement() {
-              const failing = ordered.value.find((control) =>
-                control.inputs.some((input) => !input.validity.valid),
-              );
-              return (failing ?? first).focusElement;
-            },
-            sameValue: (a, b) =>
-              sameRange(a as DateRangePickerRootValue | null, b as DateRangePickerRootValue | null),
-          }),
-        );
-      },
-      { flush: 'post' },
+      (first) => ({
+        element: first.element,
+        id: first.id,
+        name: undefined,
+        get disabled() {
+          return state.disabled();
+        },
+        get readOnly() {
+          return state.readonly();
+        },
+        get inputs() {
+          return ordered.value.flatMap((control) => control.inputs);
+        },
+        get customError() {
+          return ordered.value.find((control) => control.customError)?.customError;
+        },
+        get focusElement() {
+          const failing = ordered.value.find((control) =>
+            control.inputs.some((input) => !input.validity.valid),
+          );
+          return (failing ?? first).focusElement;
+        },
+        sameValue: (a, b) =>
+          sameRange(a as DateRangePickerRootValue | null, b as DateRangePickerRootValue | null),
+      }),
     );
   }
 

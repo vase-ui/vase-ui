@@ -1,5 +1,5 @@
-import { computed, nextTick, watch } from 'vue';
-import type { FieldControl, FieldForControl } from '../field/control';
+import { computed, nextTick } from 'vue';
+import { useFieldControl, type FieldControl, type FieldForControl } from '../field/control';
 import { useFormReset } from './formEvents';
 import { visuallyHiddenInput } from './visuallyHidden';
 
@@ -91,40 +91,35 @@ export function useValueInputs(
     },
   );
 
-  watch(
+  const { fieldControl } = options;
+  useFieldControl(
+    field,
     () => options.control(),
-    (element, _, onCleanup) => {
-      if (!element || !field) return;
-      const { fieldControl } = options;
-      onCleanup(
-        field.setControl({
-          element,
-          get id() {
-            return element.id;
-          },
-          get name() {
-            return fieldControl.name;
-          },
-          get disabled() {
-            return fieldControl.disabled;
-          },
-          get readOnly() {
-            return options.readonly();
-          },
-          get inputs() {
-            const input = options.input();
-            return input ? [input] : [];
-          },
-          focusElement: element,
-          formValue: fieldControl.formValue,
-          sameValue: fieldControl.sameValue,
-          get countsMissingAtLeave() {
-            return fieldControl.countsMissingAtLeave;
-          },
-        }),
-      );
-    },
-    { flush: 'post' },
+    (element) => ({
+      element,
+      get id() {
+        return element.id;
+      },
+      get name() {
+        return fieldControl.name;
+      },
+      get disabled() {
+        return fieldControl.disabled;
+      },
+      get readOnly() {
+        return options.readonly();
+      },
+      get inputs() {
+        const input = options.input();
+        return input ? [input] : [];
+      },
+      focusElement: element,
+      formValue: fieldControl.formValue,
+      sameValue: fieldControl.sameValue,
+      get countsMissingAtLeave() {
+        return fieldControl.countsMissingAtLeave;
+      },
+    }),
   );
 
   return { name, values, textProps };

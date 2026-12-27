@@ -26,6 +26,7 @@ import {
   fieldStateOf,
   joinDescribedBy,
   useControlId,
+  useFieldControl,
 } from '../field/control';
 import { fieldsetKey, useInDisabledFieldset } from '../fieldset/part';
 import { inputmodeOf, patternOf, removeAt, toCode, writeAt } from './code';
@@ -145,36 +146,30 @@ watch(isDisabled, (disabled) => {
   if (disabled) focused.value = undefined;
 });
 
-watch(
-  [() => sortedSlots.value[0], formInput],
-  ([first, input], _, onCleanup) => {
-    const control = first ?? input;
-    if (!control || !field) return;
-    onCleanup(
-      field.setControl({
-        element: control,
-        get id() {
-          return first?.id || elementId.value;
-        },
-        get name() {
-          return props.name;
-        },
-        get disabled() {
-          return props.disabled || inDisabledFieldset.value;
-        },
-        get readOnly() {
-          return props.readonly;
-        },
-        get inputs() {
-          return formInput.value ? [formInput.value] : [];
-        },
-        get focusElement() {
-          return sortedSlots.value[tabStop.value];
-        },
-      }),
-    );
-  },
-  { flush: 'post' },
+useFieldControl(
+  field,
+  () => sortedSlots.value[0] ?? formInput.value,
+  (el) => ({
+    element: el,
+    get id() {
+      return sortedSlots.value[0]?.id || elementId.value;
+    },
+    get name() {
+      return props.name;
+    },
+    get disabled() {
+      return props.disabled || inDisabledFieldset.value;
+    },
+    get readOnly() {
+      return props.readonly;
+    },
+    get inputs() {
+      return formInput.value ? [formInput.value] : [];
+    },
+    get focusElement() {
+      return sortedSlots.value[tabStop.value];
+    },
+  }),
 );
 
 useFormReset(formInput, () => {

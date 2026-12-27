@@ -1,6 +1,41 @@
-import { inject, provide, watch, type Ref } from 'vue';
+import { inject, provide, type Ref } from 'vue';
 import { fieldsetKey } from '../fieldset/part';
-import { fieldKey, type NativeControl } from './control';
+import { fieldKey, useFieldControl, type FieldForControl, type NativeControl } from './control';
+
+/**
+ * Gives the items of a group their field. They show the state and the descriptions of `field`. The
+ * group is the control of `field`, so they get no label and no id, and they tell it nothing.
+ */
+export function provideItemField(
+  field: FieldForControl,
+  own: Pick<FieldForControl, 'disabled' | 'name' | 'setControl'>,
+) {
+  provide(fieldKey, {
+    get disabled() {
+      return own.disabled;
+    },
+    get name() {
+      return own.name;
+    },
+    controlId: undefined,
+    hasLabel: false,
+    setGivenId() {},
+    onIdChange() {},
+    labelId: undefined,
+    labelledBy: undefined,
+    get describedBy() {
+      return field.describedBy;
+    },
+    get state() {
+      return field.state;
+    },
+    setControl: own.setControl,
+    watchValue() {},
+    onEdit() {},
+    onLeave() {},
+    onReset() {},
+  });
+}
 
 /** A group that is the control of its field: a checkbox group or a radio group. */
 export function useFieldGroup(group: {
@@ -22,66 +57,39 @@ export function useFieldGroup(group: {
   const field = inject(fieldKey, null);
   const fieldset = inject(fieldsetKey, null);
 
-  watch(
-    group.element,
-    (el, _, onCleanup) => {
-      if (!el || !field) return;
-      onCleanup(
-        field.setControl({
-          element: el,
-          get id() {
-            return el.id;
-          },
-          get name() {
-            return group.name?.();
-          },
-          get disabled() {
-            return group.ownDisabled();
-          },
-          get readOnly() {
-            return group.readOnly();
-          },
-          get inputs() {
-            return group.inputs();
-          },
-          get focusElement() {
-            return group.focusElement?.();
-          },
-          ...(group.formValue && { formValue: group.formValue }),
-          countsMissingAtLeave: group.countsMissingAtLeave,
-        }),
-      );
+  useFieldControl(field, group.element, (el) => ({
+    element: el,
+    get id() {
+      return el.id;
     },
-    { flush: 'post' },
-  );
+    get name() {
+      return group.name?.();
+    },
+    get disabled() {
+      return group.ownDisabled();
+    },
+    get readOnly() {
+      return group.readOnly();
+    },
+    get inputs() {
+      return group.inputs();
+    },
+    get focusElement() {
+      return group.focusElement?.();
+    },
+    ...(group.formValue && { formValue: group.formValue }),
+    countsMissingAtLeave: group.countsMissingAtLeave,
+  }));
 
-  // The items of the group show the state of the field. The group is the control of the field,
-  // so it gives them no part in it.
   if (field) {
-    provide(fieldKey, {
+    provideItemField(field, {
       get disabled() {
         return group.disabled();
       },
       get name() {
         return field.name;
       },
-      controlId: undefined,
-      hasLabel: false,
-      setGivenId() {},
-      onIdChange() {},
-      labelId: undefined,
-      labelledBy: undefined,
-      get describedBy() {
-        return field.describedBy;
-      },
-      get state() {
-        return field.state;
-      },
       setControl: () => () => {},
-      watchValue() {},
-      onEdit() {},
-      onLeave() {},
-      onReset() {},
     });
   }
 
