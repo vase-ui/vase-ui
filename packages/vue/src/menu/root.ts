@@ -19,7 +19,7 @@ import { popupFamily } from '../popup/family';
 import { usePopupFocus } from '../popup/focus';
 import { isInPopup, type Layer } from '../popup/layer';
 import { useModalLayer } from '../popup/modal';
-import type { VirtualElement } from '../popup/placement';
+import { useFullWidth, type VirtualElement } from '../popup/placement';
 import { usePopupPress } from '../popup/press';
 import { PopupHandle, pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import type { ViewportSizes } from '../popup/viewport';
@@ -150,9 +150,6 @@ function submenuTriggersOf(menu: MenuContext | null) {
     .filter((element) => submenus.has(element));
 }
 
-// A popup that covers the view leaves no room for a swipe outside, so a touch open locks the page.
-const FULL_WIDTH_TOLERANCE = 20;
-
 interface MenuRootOptions {
   open?: boolean | undefined;
   defaultOpen: boolean;
@@ -256,15 +253,7 @@ export function useMenuRoot<Payload>(
   );
   const filter = provider ? useMenuFilter(provider) : null;
 
-  const fullWidth = shallowRef(false);
-  watch(placed, (isPlaced) => {
-    const element = positioner.value;
-    fullWidth.value =
-      isPlaced &&
-      !!element &&
-      element.offsetWidth >=
-        element.ownerDocument.documentElement.clientWidth - FULL_WIDTH_TOLERANCE;
-  });
+  const fullWidth = useFullWidth(positioner, placed);
 
   const hoverOpen = computed(() => root.reason === 'trigger-hover' && root.instant !== 'group');
   const layer = useModalLayer(root, () => {

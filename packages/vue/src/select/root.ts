@@ -25,7 +25,7 @@ import { listNameFromControl } from '../list/name';
 import { useTypeahead } from '../list/typeahead';
 import { usePopupFocus } from '../popup/focus';
 import { isInPopup, useLayer, type Layer } from '../popup/layer';
-import type { Align, Side, usePlacement } from '../popup/placement';
+import { useFullWidth, type Align, type Side, type usePlacement } from '../popup/placement';
 import { usePopupPress } from '../popup/press';
 import { pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import { useScrollLock } from '../popup/useScrollLock';
@@ -109,9 +109,6 @@ const selectKey: InjectionKey<SelectContext> = Symbol(
 const NO_VALUES: readonly unknown[] = Object.freeze([]);
 const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
 
-// A touch open locks the page only when the popup covers the view (as Popover).
-const FULL_WIDTH_TOLERANCE = 20;
-
 export function useSelectRoot(
   props: Required<
     Pick<
@@ -192,15 +189,7 @@ export function useSelectRoot(
   const triggerNames = shallowReactive<Record<string, unknown>[]>([]);
   const container = () => listElement.value ?? root.popup;
 
-  const fullWidth = computed(() => {
-    const element = positioner.value;
-    return (
-      placed.value &&
-      !!element &&
-      element.offsetWidth >=
-        element.ownerDocument.documentElement.clientWidth - FULL_WIDTH_TOLERANCE
-    );
-  });
+  const fullWidth = useFullWidth(positioner, placed);
   const layer = useLayer(root, () => ({
     escape: true,
     outsidePress: true,
