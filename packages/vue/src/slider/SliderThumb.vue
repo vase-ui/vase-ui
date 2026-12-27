@@ -10,7 +10,6 @@ import {
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
-import { hasName } from '../common/name';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
 import { controlAria, fieldKey, givenAttributes } from '../field/control';
 import { injectSlider, stateAttributes, type SliderThumbEntry } from './root';
@@ -166,7 +165,7 @@ function inputProps() {
       'aria-orientation': slider.state.orientation,
       'aria-valuetext': valueText(),
       ...(field && controlAria(field)),
-      'aria-labelledby': hasName(ofInput) ? undefined : slider.labelId,
+      'aria-labelledby': slider.labelId,
       style: inputStyle.value,
       onFocus,
       onBlur,

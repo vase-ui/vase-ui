@@ -339,16 +339,19 @@ describe('the label', () => {
   );
 
   test.each(['radio-group', 'checkbox-group', 'slider', 'otp-field', 'date-field'] as const)(
-    'names a group (%s) with a blank or undefined aria-label',
+    'names a group (%s) with a blank or undefined aria-label or aria-labelledby',
     async (control) => {
       const attrs = reactive<Record<string, unknown>>({});
       const { root } = mount(FieldSpanLabel, { control, attrs });
       await settle();
       const group = root.querySelector('.Control')!;
-      for (const label of ['', ' \n\t', undefined]) {
-        attrs['aria-label'] = label;
-        await nextTick();
-        expect.soft(group, JSON.stringify(label)).toHaveAccessibleName('Storage');
+      for (const name of ['aria-label', 'aria-labelledby']) {
+        for (const value of ['', ' \n\t', undefined]) {
+          attrs[name] = value;
+          await nextTick();
+          expect.soft(group, `${name} ${JSON.stringify(value)}`).toHaveAccessibleName('Storage');
+        }
+        delete attrs[name];
       }
       attrs['aria-label'] = 'Files';
       await nextTick();

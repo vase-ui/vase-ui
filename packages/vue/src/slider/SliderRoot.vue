@@ -20,10 +20,9 @@ import { useFormReset } from '../common/formEvents';
 import { getNumberFormat } from '../common/formatNumber';
 import { firstId } from '../common/id';
 import { useModel } from '../common/model';
-import { hasName } from '../common/name';
 import { register, type Named } from '../common/registry';
 import { warn } from '../common/warn';
-import { fieldKey, fieldStateOf, useFieldControl } from '../field/control';
+import { fieldKey, fieldStateOf, givenAttributes, useFieldControl } from '../field/control';
 import { fieldsetKey, useInDisabledFieldset } from '../fieldset/part';
 import { useLocale } from '../locale-provider/part';
 import { sliderKey, stateAttributes, type SliderThumbEntry } from './root';
@@ -280,10 +279,10 @@ function elementProps() {
   return mergeProps(
     {
       role: 'group',
-      'aria-labelledby': hasName(attrs) ? undefined : labelId.value,
+      'aria-labelledby': labelId.value,
       ...stateAttributes(state.value),
     },
-    attrs,
+    givenAttributes(attrs, null),
   );
 }
 

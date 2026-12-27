@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs, watch, type InputHTMLAttributes } from 'vue';
 import { isRtl, useElement, type ElementSlotProps } from '../common/element';
-import { hasName } from '../common/name';
 import { platform } from '../common/platform';
 import { fieldStateAttributes, givenAttributes } from '../field/control';
 import { injectOTPFieldRoot } from './root';
@@ -70,7 +69,7 @@ function elementProps() {
       disabled: root.state.disabled,
       readonly: root.state.readonly,
       required: root.state.required,
-      'aria-labelledby': hasName(attrs) ? undefined : root.labelledBy,
+      'aria-labelledby': root.labelledBy,
       'aria-invalid': invalid ? 'true' : undefined,
       ...fieldStateAttributes(state.value),
       'data-invalid': undefined,

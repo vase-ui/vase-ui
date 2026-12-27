@@ -18,7 +18,6 @@ import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/el
 import { useFormReset } from '../common/formEvents';
 import { submitAtEnter } from '../common/implicitSubmission';
 import { useModel } from '../common/model';
-import { hasName } from '../common/name';
 import { register } from '../common/registry';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
 import { warn } from '../common/warn';
@@ -267,7 +266,7 @@ function elementProps() {
   return mergeProps(
     {
       role: 'group',
-      'aria-labelledby': hasName(attrs) ? undefined : (field?.labelId ?? fieldset?.legendId),
+      'aria-labelledby': field?.labelId ?? fieldset?.legendId,
       ...fieldStateAttributes(state.value, isDisabled.value),
       'data-readonly': on(props.readonly),
       'data-required': on(props.required),

@@ -155,11 +155,11 @@ function elementProps() {
   return mergeProps(
     {
       role: 'group',
-      'aria-labelledby': labelledBy(attrs),
+      'aria-labelledby': labelledBy(),
       ...fieldStateAttributes(state.value, isDisabled.value),
       onFocusout,
     },
-    field ? givenAttributes(attrs, field) : attrs,
+    givenAttributes(attrs, field),
   );
 }
 

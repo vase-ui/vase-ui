@@ -45,7 +45,6 @@ import { byDocumentOrder } from '../element';
 import { getNumberFormat } from '../formatNumber';
 import { useFormReset } from '../formEvents';
 import { useModel } from '../model';
-import { hasName } from '../name';
 import { useValueCommit } from '../valueCommit';
 import { visuallyHiddenInput } from '../visuallyHidden';
 import {
@@ -782,7 +781,7 @@ export function useDateTimeFieldRoot<Value extends TemporalValue>(options: {
         {
           role: 'group',
           id: host?.groupId,
-          'aria-labelledby': hasName(attrs) ? undefined : (field?.labelId ?? nativeLabelIds.value),
+          'aria-labelledby': field?.labelId ?? nativeLabelIds.value,
           ...stateAttributes(state.value),
           onFocusout,
         },

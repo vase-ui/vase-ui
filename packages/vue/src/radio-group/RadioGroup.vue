@@ -149,7 +149,7 @@ function elementProps() {
   return mergeProps(
     {
       role: 'radiogroup',
-      'aria-labelledby': labelledBy(attrs),
+      'aria-labelledby': labelledBy(),
       // WAI-ARIA gives these states to a radio group, and CSS matches them.
       'aria-disabled': on(isDisabled.value),
       'aria-readonly': on(props.readonly),
@@ -162,7 +162,7 @@ function elementProps() {
       onFocusin: (event: FocusEvent) => (focused.value = event.target),
       onFocusout: [() => (focused.value = null), onFocusout],
     },
-    field ? givenAttributes(attrs, field) : attrs,
+    givenAttributes(attrs, field),
   );
 }
 
