@@ -684,6 +684,22 @@ describe('the positioner', () => {
     expect(positioner().style.transform).not.toBe('');
   });
 
+  test('an `anchor` that gives `null` leaves the popup at its default anchor, the input group', async () => {
+    let anchorWidth = 0;
+    await mountCombobox({
+      root: { defaultOpen: true },
+      positioner: {
+        anchor: () => null,
+        sideOffset: (data: { anchor: { width: number } }) => {
+          anchorWidth = data.anchor.width;
+          return 0;
+        },
+      },
+    });
+    const { width } = byTestId('group')!.getBoundingClientRect();
+    await waitFor(() => expect(anchorWidth).toBe(width));
+  });
+
   test('anchors to the input when there is no input group', async () => {
     let anchorWidth = 0;
     mount(ComboboxPieces, {

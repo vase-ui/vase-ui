@@ -30,13 +30,10 @@ const context = injectComboboxRoot('Positioner');
 injectPortal(context, 'Positioner');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-// The default anchor is the control, or the group around the input.
-const placementProps = new Proxy(props, {
-  get: (target, key) =>
-    key === 'anchor' ? (target.anchor ?? (() => context.anchor)) : Reflect.get(target, key),
-});
-const placement = usePlacement(context.root, placementProps, {
+const placement = usePlacement(context.root, props, {
   positioner: element,
+  // The default anchor is the control, or the group around the input.
+  anchor: () => context.anchor ?? undefined,
   insets: () => false,
   // A filter that makes the popup smaller does not flip it back.
   lazyFlip: () => true,

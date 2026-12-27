@@ -1,4 +1,4 @@
-import { computed, type Ref } from 'vue';
+import { computed, reactive, toRefs, type Ref } from 'vue';
 import {
   usePositioner,
   usePlacement,
@@ -17,7 +17,13 @@ const SUBMENU: CollisionAvoidance = { fallbackAxisSide: 'end' };
  * at the inline end of its trigger, and a context menu at the pointer.
  */
 export function useMenuPositioner(
-  props: PlacementProps,
+  props: PlacementProps &
+    Required<
+      Pick<
+        PlacementProps,
+        'collisionBoundary' | 'collisionPadding' | 'sticky' | 'disableAnchorTracking'
+      >
+    >,
   element: Readonly<Ref<HTMLElement | null>>,
 ) {
   const context = injectMenu('Positioner');
@@ -27,47 +33,25 @@ export function useMenuPositioner(
   const align = () => props.align ?? (kind() === 'menu' ? 'center' : 'start');
   // A context menu with no side opens at the pointer, a little over it.
   const atPointer = () => kind() === 'context' && !props.side && align() !== 'center';
-  const placementProps = {
-    get side() {
-      return (
+  const placementProps = reactive({
+    ...toRefs(props),
+    side: computed(
+      () =>
         props.side ??
-        (kind() === 'submenu' || (kind() === 'menubar' && verticalBar()) ? 'inline-end' : 'bottom')
-      );
-    },
-    get align() {
-      return align();
-    },
-    get sideOffset() {
-      return props.sideOffset ?? (atPointer() ? -5 : 0);
-    },
-    get alignOffset() {
-      return props.alignOffset ?? (atPointer() ? 2 : 0);
-    },
-    get anchor() {
-      return props.anchor ?? (kind() === 'context' ? context.anchor : undefined);
-    },
-    get collisionAvoidance() {
-      return props.collisionAvoidance ?? (kind() === 'submenu' ? SUBMENU : DROPDOWN);
-    },
-    get collisionBoundary() {
-      return props.collisionBoundary ?? 'clipping-ancestors';
-    },
-    get collisionPadding() {
-      return props.collisionPadding ?? 5;
-    },
-    get sticky() {
-      return props.sticky ?? false;
-    },
-    get arrowPadding() {
-      return props.arrowPadding ?? (kind() === 'context' ? 0 : 5);
-    },
-    get positionMethod() {
-      return kind() === 'context' ? 'fixed' : (props.positionMethod ?? 'absolute');
-    },
-    get disableAnchorTracking() {
-      return props.disableAnchorTracking ?? false;
-    },
-  };
+        (kind() === 'submenu' || (kind() === 'menubar' && verticalBar()) ? 'inline-end' : 'bottom'),
+    ),
+    align: computed(align),
+    sideOffset: computed(() => props.sideOffset ?? (atPointer() ? -5 : 0)),
+    alignOffset: computed(() => props.alignOffset ?? (atPointer() ? 2 : 0)),
+    anchor: computed(() => props.anchor ?? (kind() === 'context' ? context.anchor : undefined)),
+    collisionAvoidance: computed(
+      () => props.collisionAvoidance ?? (kind() === 'submenu' ? SUBMENU : DROPDOWN),
+    ),
+    arrowPadding: computed(() => props.arrowPadding ?? (kind() === 'context' ? 0 : 5)),
+    positionMethod: computed(() =>
+      kind() === 'context' ? 'fixed' : (props.positionMethod ?? 'absolute'),
+    ),
+  });
   const placement = usePlacement(context.root, placementProps, {
     positioner: element,
     insets: () => !!context.viewport.value,
