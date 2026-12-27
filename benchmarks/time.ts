@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import type { CDPSession, Page } from 'playwright';
+import { errors, type Browser, type CDPSession, type Page } from 'playwright';
 import { hydrationApp, librariesOf, libraryApp, SERVER_RENDER_ERROR_FILE } from './build.ts';
 import { installDriver, type Action, type Condition } from './harness/driver.ts';
 import type { TimeResults } from './results.ts';
@@ -18,6 +18,7 @@ import {
 } from './runner.ts';
 import {
   appSetupOf,
+  controlsOf,
   FILTER,
   LIBRARIES,
   LONG_LIST_OPTIONS,
@@ -30,6 +31,8 @@ import {
   type Setup,
   type Visit,
 } from './scenarios.ts';
+
+type Measures = Partial<Record<Measure, number>>;
 
 const CPU_THROTTLE = 4;
 /** The untimed open and close pairs before the timed ones. */
@@ -109,11 +112,7 @@ function pathOf(visit: Visit, setup: Setup, library: Library): string {
 }
 
 /** Runs the steps of a visit on a loaded page. */
-async function runSteps(
-  page: Page,
-  cdp: CDPSession | undefined,
-  visit: Visit,
-): Promise<Partial<Record<Measure, number>>> {
+async function runSteps(page: Page, cdp: CDPSession | undefined, visit: Visit): Promise<Measures> {
   const { scenario } = visit;
   switch (visit.kind) {
     case 'mount': {
@@ -150,6 +149,97 @@ async function runSteps(
     case 'hydration':
       return { hydrate: await measure(page, { kind: 'start' }, { kind: 'hydrated' }) };
   }
+}
+
+/**
+ * Fails when an instance of the scenario does not hold its controls. A library can render no control
+ * and throw no error, and the timed step finds only the elements of the harness.
+ */
+async function requireControls(page: Page, scenario: string): Promise<void> {
+  const reason = await page.evaluate((controls) => {
+    const instances = Array.from(document.querySelectorAll('[data-bench="instance"]'));
+    for (const control of controls) {
+      const rendered = instances.filter((instance) => instance.querySelector(control)).length;
+      if (rendered === 0 || rendered < instances.length) {
+        return `${String(rendered)} of ${String(instances.length)} instances rendered ${control}.`;
+      }
+    }
+    return undefined;
+  }, controlsOf(scenario));
+  if (reason !== undefined) {
+    throw new Error(reason);
+  }
+}
+
+/** Runs one visit of the page of an app in a new context, and gives its measures. */
+export async function sample(browser: Browser, visit: Visit, url: string): Promise<Measures> {
+  const context = await browser.newContext();
+  const limit = timeout(VISIT_TIMEOUT);
+  try {
+    await context.addInitScript(installDriver);
+    const page = await context.newPage();
+    const messages: Promise<string>[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error' || message.type() === 'warning') {
+        messages.push(textOf(message));
+      }
+    });
+    page.on('pageerror', (error) => messages.push(Promise.resolve(error.message)));
+    const run = async () => {
+      await page.goto(url);
+      if (!(await page.evaluate(() => crossOriginIsolated))) {
+        throw new Error('The page is not cross-origin isolated.');
+      }
+      await page.evaluate(() => window.benchmarkDriver.nextFrames());
+      const cdp =
+        browser.browserType().name() === 'chromium' ? await context.newCDPSession(page) : undefined;
+      await cdp?.send('Emulation.setCPUThrottlingRate', { rate: CPU_THROTTLE });
+      return runSteps(page, cdp, visit);
+    };
+    const measures = await Promise.race([run(), limit.promise]);
+    const [message] = await Promise.all(messages);
+    if (message !== undefined) {
+      throw new Error(message);
+    }
+    await requireControls(page, visit.scenario);
+    return measures;
+  } finally {
+    limit.clear();
+    await context.close();
+  }
+}
+
+/**
+ * Runs one round of a visit: one sample of each case. A case fails at its first error, but a page
+ * load that runs out says little about a library. The first time for a case, the round then has no
+ * measures for any case, because `compare` pairs the samples of two cases by round. `timedOut` holds
+ * the names of these cases, and the second time fails the case.
+ */
+export async function runVisit<Case extends { name: string }>(
+  cases: readonly Case[],
+  run: (item: Case) => Promise<Measures>,
+  timedOut: Set<string>,
+): Promise<{ measured: [Case, Measures][]; failed: [Case, string][] }> {
+  const measured: [Case, Measures][] = [];
+  const failed: [Case, string][] = [];
+  let counts = true;
+  for (const item of cases) {
+    try {
+      measured.push([item, await run(item)]);
+    } catch (error) {
+      const reason = reasonOf(error);
+      // In a visit, only `page.goto` has a time limit of Playwright.
+      if (error instanceof errors.TimeoutError && !timedOut.has(item.name)) {
+        timedOut.add(item.name);
+        counts = false;
+        console.log(`${item.name}: ${reason} This round of the visit does not count.`);
+      } else {
+        failed.push([item, reason]);
+        console.log(`${item.name}: ${reason}`);
+      }
+    }
+  }
+  return { measured: counts ? measured : [], failed };
 }
 
 function shuffled<T>(items: readonly T[]): T[] {
@@ -269,75 +359,42 @@ async function main(): Promise<void> {
     setups: setups.map((setup) => setup.id),
   };
 
-  /** Runs one visit of one library in a new context, and gives its measures. */
-  async function sample(visit: Visit, path: string): Promise<Partial<Record<Measure, number>>> {
-    const context = await browser.newContext();
-    const limit = timeout(VISIT_TIMEOUT);
-    try {
-      await context.addInitScript(installDriver);
-      const page = await context.newPage();
-      const messages: Promise<string>[] = [];
-      page.on('console', (message) => {
-        if (message.type() === 'error' || message.type() === 'warning') {
-          messages.push(textOf(message));
-        }
-      });
-      page.on('pageerror', (error) => messages.push(Promise.resolve(error.message)));
-      const run = async () => {
-        await page.goto(new URL(path, server.origin).href);
-        if (!(await page.evaluate(() => crossOriginIsolated))) {
-          throw new Error('The page is not cross-origin isolated.');
-        }
-        await page.evaluate(() => window.benchmarkDriver.nextFrames());
-        const cdp = hasCdp ? await context.newCDPSession(page) : undefined;
-        await cdp?.send('Emulation.setCPUThrottlingRate', { rate: CPU_THROTTLE });
-        return runSteps(page, cdp, visit);
-      };
-      const measures = await Promise.race([run(), limit.promise]);
-      const [message] = await Promise.all(messages);
-      if (message !== undefined) {
-        throw new Error(message);
-      }
-      return measures;
-    } finally {
-      limit.clear();
-      await context.close();
-    }
-  }
+  const timedOut = new Set<string>();
 
   try {
     for (let round = 1; round <= rounds; round++) {
       const roundStart = performance.now();
       for (const visit of VISITS) {
         const visitCells = cells.get(visit);
-        for (const entry of shuffled(entries)) {
+        const cases = shuffled(entries).flatMap((entry) => {
           const cell = visitCells?.get(entry);
           if (cell === null || cell === undefined || 'failed' in cell) {
-            continue;
+            return [];
           }
-          const setupMetrics = metrics.get(entry.setup);
-          try {
-            const measures = await sample(visit, cell.path);
-            for (const [measureName, value] of Object.entries(measures)) {
-              const samples =
-                setupMetrics?.[metricOf(visit.scenario, measureName as Measure)]?.[
-                  entry.library.id
-                ];
-              if (Array.isArray(samples)) {
-                samples.push(measureName === 'heap' ? value : Math.round(value * 100) / 100);
-              }
+          const name = `${visit.scenario} ${visit.kind}, ${entry.setup.id} ${entry.library.id}`;
+          return [{ name, entry, url: new URL(cell.path, server.origin).href }];
+        });
+        const { measured, failed } = await runVisit(
+          cases,
+          ({ url }) => sample(browser, visit, url),
+          timedOut,
+        );
+        for (const [{ entry }, reason] of failed) {
+          const cell = { failed: reason };
+          visitCells?.set(entry, cell);
+          for (const measureName of visit.measures) {
+            const metric = metrics.get(entry.setup)?.[metricOf(visit.scenario, measureName)];
+            if (metric) {
+              metric[entry.library.id] = cell;
             }
-          } catch (error) {
-            const failed = { failed: reasonOf(error) };
-            console.log(
-              `${visit.scenario} ${visit.kind}, ${entry.setup.id} ${entry.library.id}: ${failed.failed}`,
-            );
-            visitCells?.set(entry, failed);
-            for (const measureName of visit.measures) {
-              const metric = setupMetrics?.[metricOf(visit.scenario, measureName)];
-              if (metric) {
-                metric[entry.library.id] = failed;
-              }
+          }
+        }
+        for (const [{ entry }, measures] of measured) {
+          for (const [measureName, value] of Object.entries(measures)) {
+            const metric = metricOf(visit.scenario, measureName as Measure);
+            const samples = metrics.get(entry.setup)?.[metric]?.[entry.library.id];
+            if (Array.isArray(samples)) {
+              samples.push(measureName === 'heap' ? value : Math.round(value * 100) / 100);
             }
           }
         }

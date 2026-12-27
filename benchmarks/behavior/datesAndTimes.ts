@@ -30,7 +30,7 @@ function result(pass: boolean, measure: string, reason = measure): CaseResult {
 
 /**
  * The text that the focused element shows two frames after an input, and whether the element is in
- * the element of a marker.
+ * the element of a marker. For a grid with `aria-activedescendant`, it is the active element.
  */
 async function focusAfterInput(
   page: Page,
@@ -39,7 +39,9 @@ async function focusAfterInput(
   await readAfterInput(page, []);
   return page.evaluate((container) => {
     const element = document.querySelector(`[data-bench="${container}"]`);
-    const active = document.activeElement;
+    const focused = document.activeElement;
+    const activeId = focused?.getAttribute('aria-activedescendant');
+    const active = (activeId && document.getElementById(activeId)) || focused;
     const text = active instanceof HTMLInputElement ? active.value : (active?.textContent ?? '');
     return {
       inside: element !== null && active !== null && active !== element && element.contains(active),
@@ -132,11 +134,19 @@ async function gridRoles(page: Page): Promise<CaseResult> {
   const selected = (await grid.getByRole('gridcell', { selected: true }).allTextContents()).map(
     (text) => text.trim(),
   );
-  const tabStops = await grid.evaluate((element) =>
-    Array.from(element.querySelectorAll<HTMLElement>('*'))
-      .filter((item) => item.tabIndex >= 0 && !item.matches(':disabled') && item.checkVisibility())
-      .map((item) => item.textContent.trim()),
-  );
+  // A grid with `aria-activedescendant` is the tab stop, and its active day is the day in the Tab
+  // sequence.
+  const tabStops = await grid.evaluate((element: HTMLElement) => {
+    const activeId = element.getAttribute('aria-activedescendant');
+    const active = activeId && element.tabIndex >= 0 && document.getElementById(activeId);
+    return Array.from(element.querySelectorAll<HTMLElement>('*'))
+      .filter(
+        (item) =>
+          item === active ||
+          (item.tabIndex >= 0 && !item.matches(':disabled') && item.checkVisibility()),
+      )
+      .map((item) => item.textContent.trim());
+  });
   const list = (items: readonly string[]) => (items.length === 0 ? 'none' : items.join(', '));
   const measure = `Name: ${name || 'none'}. Selected: ${list(selected)}. In the Tab sequence: ${list(tabStops)}.`;
   return result(name !== '' && selected.length === 1 && tabStops.length === 1, measure);
@@ -283,7 +293,7 @@ export const DATES_AND_TIMES: Group = {
     'ark-ui':
       'The calendar is Date Picker, open at the start. The time field is Date Input with the time format of its docs.',
     vuetify0:
-      'The calendar is the grid of buttons of the createCalendar docs. These docs say that the grid handles no keys. TimePicker has no date and no time zone.',
+      'The calendar is DatePicker, with its grid in the page. Its field is a text input, so the library has no date field with parts. TimePicker has no date and no time zone.',
   },
   checks: [
     {

@@ -812,8 +812,8 @@ const vapor = benchmarksReportOf(
         Dialog: {
           vdom: { 'vase-ui': size(150) },
           'vdom-3.6': { 'vase-ui': size(165) },
-          'vapor-interop': { 'vase-ui': size(250), 'ark-ui': size(200) },
-          vapor: { 'vase-ui': size(120), 'reka-ui': size(300) },
+          'vapor-interop': { 'vase-ui': size(250), 'reka-ui': size(300), 'ark-ui': size(200) },
+          vapor: { 'vase-ui': size(120) },
         },
       },
     },

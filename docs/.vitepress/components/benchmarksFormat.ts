@@ -112,11 +112,8 @@ export function columnName(id: string, setup?: string): string {
   if (id === 'base-ui') {
     return `${libraryName(id)} (React reference)`;
   }
-  if (setup === 'vapor' && library?.vaporComponents === undefined) {
+  if (setup === 'vapor' && !library?.vaporComponents) {
     return `${libraryName(id)} (through vaporInteropPlugin)`;
-  }
-  if (setup === 'vapor' && library?.vaporComponents === 'entry') {
-    return `${libraryName(id)} (Vapor entry)`;
   }
   return libraryName(id);
 }

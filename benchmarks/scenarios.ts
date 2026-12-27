@@ -22,12 +22,11 @@ export interface Library {
   package: string;
   framework: Framework;
   /**
-   * How the setup `vapor` gets the Vapor components of the library. `condition`: the export
-   * condition `vapor` selects them, and the fixtures stay the same. `entry`: the fixtures of
-   * `libraries/<library>/vapor` import the Vapor entry of the library. A library with no Vapor
-   * components has no value, and a Vapor app renders it through `vaporInteropPlugin`.
+   * `true` when the library has Vapor components that render with the Vue of the setup `vapor`. The
+   * export condition `vapor` selects them, and the fixtures stay the same. A Vapor app renders each
+   * other library through `vaporInteropPlugin`.
    */
-  vaporComponents?: 'condition' | 'entry';
+  vaporComponents?: true;
 }
 
 export const SETUPS: readonly Setup[] = [
@@ -66,7 +65,7 @@ export const SETUPS: readonly Setup[] = [
     vapor: true,
   },
   {
-    // A Vapor app with the Vapor components of each library that has them, and no plugin.
+    // A Vapor app with the Vapor components of a library, and no plugin.
     id: 'vapor',
     framework: 'vue',
     frameworkPackage: 'vue-3.6',
@@ -89,8 +88,8 @@ export const SETUPS: readonly Setup[] = [
 ];
 
 export const LIBRARIES: readonly Library[] = [
-  { id: 'vase-ui', package: '@vase-ui/vue', framework: 'vue', vaporComponents: 'condition' },
-  { id: 'reka-ui', package: 'reka-ui', framework: 'vue', vaporComponents: 'entry' },
+  { id: 'vase-ui', package: '@vase-ui/vue', framework: 'vue', vaporComponents: true },
+  { id: 'reka-ui', package: 'reka-ui', framework: 'vue' },
   { id: 'ark-ui', package: '@ark-ui/vue', framework: 'vue' },
   { id: 'headless-ui', package: '@headlessui/vue', framework: 'vue' },
   { id: 'vuetify0', package: '@vuetify/v0', framework: 'vue' },
@@ -105,23 +104,36 @@ export function appSetupOf(setup: Setup['id'], library: Library): Setup['id'] {
   if (library.framework === 'react') {
     return 'react';
   }
-  return setup === 'vapor' && library.vaporComponents === undefined ? 'vapor-interop' : setup;
+  return setup === 'vapor' && !library.vaporComponents ? 'vapor-interop' : setup;
 }
 
+/**
+ * The control of each component, as a CSS selector. A library renders a native control, or an
+ * element with its role. Dialog, Popover and Tooltip are closed at the mount, so their control is the
+ * trigger.
+ */
+const CONTROLS: Readonly<Record<string, string>> = {
+  Accordion: 'button[aria-expanded]',
+  Checkbox: '[role="checkbox"], input[type="checkbox"]',
+  Combobox: 'input[role="combobox"]',
+  Dialog: 'button',
+  Menu: 'button[aria-haspopup="menu"]',
+  Popover: 'button',
+  Select: 'button[role="combobox"], button[aria-haspopup="listbox"]',
+  Slider: '[role="slider"], input[type="range"]',
+  Tabs: '[role="tab"]',
+  Tooltip: 'button',
+};
+
 /** Each scenario is a fixture file `libraries/<library>/<scenario>.vue`, or `.tsx` for React. */
-export const SCENARIOS: readonly string[] = [
-  'Accordion',
-  'Checkbox',
-  'Combobox',
-  'Dialog',
-  'Menu',
-  'Popover',
-  'Select',
-  'Slider',
-  'Tabs',
-  'Tooltip',
-  'AllComponents',
-];
+export const SCENARIOS: readonly string[] = [...Object.keys(CONTROLS), 'AllComponents'];
+
+/** The selectors of the controls that each instance of the scenario must hold. */
+export function controlsOf(scenario: string): string[] {
+  return Object.entries(CONTROLS)
+    .filter(([component]) => scenario === component || scenario === 'AllComponents')
+    .map(([, selector]) => selector);
+}
 
 /** A measure of `time.ts`. Each one is a duration in milliseconds, except `heap`, in bytes. */
 export type Measure =

@@ -1,40 +1,42 @@
 <script setup lang="ts">
-import { createCalendar } from '@vuetify/v0';
+import { DatePicker, type CalendarValue } from '@vuetify/v0';
+import { shallowRef } from 'vue';
 import '../../../behavior/style.css';
 
-const calendar = createCalendar({
-  month: '2026-01',
-  value: '2026-01-31',
-  locale: new URLSearchParams(location.search).get('locale') ?? 'en-US',
-});
-const { month, label, weekdays } = calendar;
+const locale = new URLSearchParams(location.search).get('locale') ?? 'en-US';
+const value = shallowRef<CalendarValue>('2026-01-31');
 </script>
 
 <template>
   <div class="bench-page">
-    <div data-bench="calendar">
+    <DatePicker.Root
+      v-slot="{ presets }"
+      v-model="value"
+      data-bench="calendar"
+      month="2026-01"
+      :locale="locale"
+    >
+      <DatePicker.Field />
       <div>
-        <button type="button" @click="calendar.prev()">Prev</button>
-        <span data-bench="calendar-heading">{{ label }}</span>
-        <button type="button" @click="calendar.next()">Next</button>
+        <DatePicker.Preset v-for="preset in presets" :id="preset.id" :key="preset.id" />
       </div>
       <div>
-        <span v-for="(name, index) in weekdays" :key="index">{{ name }}</span>
+        <DatePicker.Prev>Prev</DatePicker.Prev>
+        <DatePicker.Title data-bench="calendar-heading" />
+        <DatePicker.Next>Next</DatePicker.Next>
       </div>
-      <div v-for="(week, weekIndex) in month.weeks" :key="weekIndex">
-        <button
-          v-for="cell in week"
-          :key="cell.iso"
-          :data-disabled="cell.disabled || undefined"
-          :data-outside="cell.outside || undefined"
-          :data-today="cell.today || undefined"
-          :disabled="cell.disabled || cell.outside"
-          type="button"
-          @click="calendar.select(cell.iso)"
-        >
-          {{ cell.day }}
-        </button>
-      </div>
-    </div>
+      <DatePicker.Grid v-slot="{ weekdays, weeks }">
+        <div role="row">
+          <span v-for="(name, index) in weekdays" :key="index" role="columnheader">
+            {{ name }}
+          </span>
+        </div>
+        <div v-for="(week, index) in weeks" :key="index" role="row">
+          <DatePicker.Day v-for="cell in week" :key="cell.iso" v-slot="{ day }" :iso="cell.iso">
+            <span>{{ day }}</span>
+          </DatePicker.Day>
+        </div>
+      </DatePicker.Grid>
+    </DatePicker.Root>
   </div>
 </template>
