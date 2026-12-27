@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
-import { byDocumentOrder, firstShown, useElement, type ElementSlotProps } from '../common/element';
+import {
+  byDocumentOrder,
+  firstShown,
+  isRtl,
+  useElement,
+  type ElementSlotProps,
+} from '../common/element';
 import { focusFirst, keyTargets } from '../common/keys';
 import { ownerWindow } from '../common/owner';
 import { toolbarKey, type ToolbarItem } from './item';
@@ -106,7 +112,7 @@ function moveFocus(event: KeyboardEvent) {
   if (!isDisabled(target) && keepsKey(target, event.key)) return false;
   const targets = keyTargets(event.key, target, sequence(), {
     orientation: props.orientation,
-    rtl: ownerWindow(root).getComputedStyle(root).direction === 'rtl',
+    rtl: isRtl(root),
     loop: props.loopFocus,
   });
   if (!targets) return false;
@@ -162,8 +168,7 @@ function keepsKey(target: HTMLElement, key: string) {
   if (start === null || end === null) return false;
   if (key === 'ArrowLeft' || key === 'ArrowRight') {
     if (start !== end) return true;
-    const towardEnd =
-      (key === 'ArrowRight') !== (window.getComputedStyle(target).direction === 'rtl');
+    const towardEnd = (key === 'ArrowRight') !== isRtl(target);
     return towardEnd ? end < value.length : start > 0;
   }
   // The caret of an input has one line, so an input keeps no vertical key.

@@ -11,7 +11,13 @@ import {
 import { createChangeEventDetails } from '../common/changeEventDetails';
 import { keepClickForChange } from '../common/checked';
 import { useDeferredServerRender } from '../common/deferredServerRender';
-import { byDocumentOrder, firstShown, useElement, type ElementSlotProps } from '../common/element';
+import {
+  byDocumentOrder,
+  firstShown,
+  isRtl,
+  useElement,
+  type ElementSlotProps,
+} from '../common/element';
 import { focusFirst, keyTargets } from '../common/keys';
 import { useModel } from '../common/model';
 import { fieldStateAttributes, fieldStateOf, joinDescribedBy } from '../field/control';
@@ -208,7 +214,7 @@ function onKeydown(event: KeyboardEvent) {
   const enabled = radios.filter((radio) => !radio.disabled).map((radio) => radio.element);
   const targets = keyTargets(event.key, current, enabled, {
     orientation: 'both',
-    rtl: getComputedStyle(current).direction === 'rtl',
+    rtl: isRtl(current),
     loop: true,
   });
   if (!targets) return;

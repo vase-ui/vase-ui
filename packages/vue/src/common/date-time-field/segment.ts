@@ -1,5 +1,6 @@
 import { computed, nextTick, shallowRef, watch, type Ref } from 'vue';
 import { createChangeEventDetails } from '../changeEventDetails';
+import { isRtl } from '../element';
 import { platform } from '../platform';
 import {
   injectDateTimeField,
@@ -154,7 +155,7 @@ export function useDateTimeFieldSegment(
         return;
       case 'ArrowLeft':
       case 'ArrowRight': {
-        const rtl = getComputedStyle(event.currentTarget as Element).direction === 'rtl';
+        const rtl = isRtl(event.currentTarget as Element);
         moveFocus((event.key === 'ArrowRight') !== rtl ? 1 : -1);
         break;
       }

@@ -2,10 +2,15 @@
 // vue-tsc resolves `Value` before it checks a listener of a template. With the default `any`, that
 // check accepts `(value: ('a' | 'b')[]) => void`.
 import { computed, inject, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
-import { byDocumentOrder, firstShown, useElement, type ElementSlotProps } from '../common/element';
+import {
+  byDocumentOrder,
+  firstShown,
+  isRtl,
+  useElement,
+  type ElementSlotProps,
+} from '../common/element';
 import { focusFirst, keyTargets } from '../common/keys';
 import { useModel } from '../common/model';
-import { ownerWindow } from '../common/owner';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { toolbarKey } from '../toolbar/item';
 import { toggleGroupKey, type GroupToggle } from './toggle';
@@ -127,12 +132,11 @@ function onFocusin(event: FocusEvent) {
 function onKeydown(event: KeyboardEvent) {
   const current = toggles.find((toggle) => toggle.element === event.target);
   if (!current || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
-  const group = event.currentTarget as HTMLElement;
   const enabled = toggles.filter((toggle) => !toggle.disabled).map((toggle) => toggle.element);
   // A focused toggle can be disabled, and the keys still move on from it.
   const targets = keyTargets(event.key, current.element, enabled, {
     orientation: props.orientation,
-    rtl: ownerWindow(group).getComputedStyle(group).direction === 'rtl',
+    rtl: isRtl(event.currentTarget as Element),
     loop: props.loopFocus,
     ends: true,
   });

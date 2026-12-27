@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, onMounted, provide, shallowRef, useAttrs, watch } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { isRtl, useElement, type ElementSlotProps } from '../common/element';
 import { focusFirst, keyTargets } from '../common/keys';
 import { ownerWindow } from '../common/owner';
 import { tabsListKey } from './list';
@@ -78,7 +78,7 @@ function onKeydown(event: KeyboardEvent, from: RootTab) {
   const elements = root.tabs.flatMap((tab) => (tab.element ? [tab.element] : []));
   const targets = keyTargets(event.key, from.element, elements, {
     orientation: root.state.orientation,
-    rtl: ownerWindow(list).getComputedStyle(list).direction === 'rtl',
+    rtl: isRtl(list),
     loop: props.loopFocus,
     ends: true,
   });

@@ -1,6 +1,6 @@
 import { inject, onScopeDispose, provide, type InjectionKey, type Ref } from 'vue';
+import { isRtl } from '../common/element';
 import { focusFirst, keyTargets } from '../common/keys';
-import { ownerWindow } from '../common/owner';
 
 /** A `List` that is not nested, or a `Content`: the arrow keys move the focus between its items. */
 interface KeyGroup {
@@ -38,9 +38,7 @@ export function useKeyGroup(options: { orientation: () => 'horizontal' | 'vertic
     const both = orientation === 'both';
     const targets = keyTargets(event.key, target, elements, {
       orientation,
-      rtl:
-        !both &&
-        ownerWindow(target).getComputedStyle(event.currentTarget as Element).direction === 'rtl',
+      rtl: !both && isRtl(event.currentTarget as Element),
       loop: both,
     });
     if (!targets) return;

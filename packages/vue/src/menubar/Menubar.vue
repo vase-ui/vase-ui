@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { computed, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
-import { byDocumentOrder, firstShown, useElement, type ElementSlotProps } from '../common/element';
+import {
+  byDocumentOrder,
+  firstShown,
+  isRtl,
+  useElement,
+  type ElementSlotProps,
+} from '../common/element';
 import { keyTargets } from '../common/keys';
-import { ownerWindow } from '../common/owner';
 import { useList } from '../list/list';
 import type { MenuContext } from '../menu/root';
 import { menubarKey, type MenubarForMenu } from './menu';
@@ -92,7 +97,7 @@ const bar: MenubarForMenu = {
       items.map((item) => item.element),
       {
         orientation: props.orientation,
-        rtl: ownerWindow(bar).getComputedStyle(bar).direction === 'rtl',
+        rtl: isRtl(bar),
         loop: props.loopFocus,
       },
     )?.[0];

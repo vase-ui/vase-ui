@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mergeProps, onBeforeUnmount, useAttrs, watch } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { isRtl, useElement, type ElementSlotProps } from '../common/element';
 import { ownerWindow } from '../common/owner';
 import { injectNumberFieldRoot, stateAttributes } from './root';
 import type { NumberFieldScrubAreaProps, NumberFieldScrubAreaState } from './types';
@@ -70,7 +70,7 @@ function onPointerdown(event: PointerEvent) {
     window: win,
     pointerId: event.pointerId,
     start: state.value,
-    rtl: win.getComputedStyle(area).direction === 'rtl',
+    rtl: isRtl(area),
     x: event.clientX,
     y: event.clientY,
     distance: 0,
