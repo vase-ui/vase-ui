@@ -62,18 +62,7 @@ export default defineConfig({
           provide: { testApp: 'vdom', testParts: 'vdom', app: 'vdom' },
           browser: {
             ...browserOptions,
-            instances: [
-              ...engineInstances(),
-              // `render` mounts each test in a Vapor app. The project needs Vue 3.6, so `pnpm test`
-              // leaves it out.
-              // The helpers of `test/render.ts` mount a fixture in an app of its own mode. This
-              // project compiles no fixture as Vapor, so it gives `app: 'vdom'`.
-              // `vitest.vue-3.6.config.ts` runs those tests in Vapor apps.
-              ...engineInstances('vapor').map((instance) => ({
-                ...instance,
-                provide: { testApp: 'vapor', app: 'vdom' },
-              })),
-            ],
+            instances: engineInstances(),
           },
         },
       },

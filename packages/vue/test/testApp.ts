@@ -23,7 +23,7 @@ const vapor = Vue as typeof Vue &
 /** Whether the tests of this project run in a Vapor app. */
 export const isVaporApp = inject('testApp') === 'vapor';
 
-const vaporVersionMessage = `The projects \`vapor\` and \`vapor-parts\` need Vue 3.6. The installed Vue is ${Vue.version}. Run \`pnpm install:vue-3.6\` first.`;
+const vaporVersionMessage = `The tests of \`vapor-parts\` need Vue 3.6. The installed Vue is ${Vue.version}. Run \`pnpm install:vue-3.6\` first.`;
 
 /**
  * Makes a test app. Omit `mode` to use the test app mode of the project.

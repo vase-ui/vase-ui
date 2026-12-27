@@ -14,7 +14,6 @@
     "test:firefox": "pnpm --filter @vase-ui/vue test:firefox",
     "test:webkit": "pnpm --filter @vase-ui/vue test:webkit",
     "test:vapor-parts": "pnpm --filter @vase-ui/vue test:vapor-parts",
-    "test:vapor": "pnpm --filter @vase-ui/vue test:vapor",
     "test:nuxt": "pnpm --filter @vase-ui/nuxt-fixture test",
     "test:lint-rules": "node --test eslint.config.test.js",
     "test:parity": "node --test \"scripts/parity/*.test.ts\"",

@@ -13,17 +13,11 @@ const setups = [
 ] as const;
 const expected = [
   ...browsers.map((browser) => ({ name: browser, browser, provide: ordinary })),
-  ...browsers.flatMap((browser) => {
-    const suffix = browser === 'chromium' ? '' : ` (${browser})`;
-    return [
-      { name: `vapor${suffix}`, browser, provide: { ...ordinary, testApp: 'vapor' } },
-      {
-        name: `vapor-parts${suffix}`,
-        browser,
-        provide: { app: 'vapor-interop', testApp: 'vapor', testParts: 'vapor' },
-      },
-    ];
-  }),
+  ...browsers.map((browser) => ({
+    name: browser === 'chromium' ? 'vapor-parts' : `vapor-parts (${browser})`,
+    browser,
+    provide: { app: 'vapor-interop', testApp: 'vapor', testParts: 'vapor' },
+  })),
   ...setups.flatMap(([setup, provide]) =>
     browsers.map((browser) => ({ name: `${setup} (${browser})`, browser, provide })),
   ),
