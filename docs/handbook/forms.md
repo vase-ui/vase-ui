@@ -165,7 +165,7 @@ You can add custom validation logic with a synchronous or an asynchronous functi
 Use the `validationMode` prop to set when the validation runs:
 
 - `submit` (default) validates the fields when the parent `<Form>` is submitted. Afterward, the fields validate again when their value changes.
-- `blur` validates the field when the focus moves away.
+- `blur` validates the field when the focus moves away. A Date Picker, a Date Range Picker or a Time Picker is one control with its fields, its trigger and its popup. So the field becomes touched and validates when the focus leaves all of them, after `valueCommitted` of the picker.
 - `change` validates the field when its value changes. A key press in a text field is an example. So is a click on a checkbox.
 
 `validationDebounceTime` sets, in milliseconds, how long to wait between `validate` calls in `change` mode. Use it for asynchronous requests and for text fields that validate on change.

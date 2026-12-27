@@ -11,7 +11,7 @@ import {
   watch,
   type InjectionKey,
 } from 'vue';
-import { fieldKey } from '../../field/control';
+import { fieldKey, type FieldForControl } from '../../field/control';
 import { useInDisabledFieldset } from '../../fieldset/part';
 import type { PopoverPositionerProps, PopoverRootChangeEventDetails } from '../../popover/types';
 import type { ChangeEventDetails, GenericEventDetails } from '../changeEventDetails';
@@ -19,6 +19,7 @@ import { createError } from '../createError';
 import { isKind } from '../date-time/temporal';
 import { byDocumentOrder } from '../element';
 import { useModel } from '../model';
+import { contains } from '../shadowDom';
 import { useValueCommit } from '../valueCommit';
 import { usePickerLeave, type PickerPopover } from './focus';
 
@@ -36,6 +37,8 @@ export interface PickerForPart<Value, Template = Value> {
   readonly disabled: boolean;
   readonly readonly: boolean;
   readonly closeOnSelect: boolean;
+  /** The `Field` around the picker. */
+  readonly field: FieldForControl | null;
   readonly firstField: HTMLElement | undefined;
   readonly firstTrigger: HTMLElement | undefined;
   /** The default anchor of the popup. With `undefined`, the popup is at the trigger. */
@@ -119,6 +122,8 @@ export function usePicker<Value, Template = Value>(
   },
 ) {
   const field = inject(fieldKey, null);
+  // In the popup of another picker, the `Field` of that picker hears only from that picker.
+  const isFieldOfOuter = !!field && inject(pickerKey, null)?.field === field;
   const first = (props.modelValue !== undefined ? props.modelValue : props.defaultValue) ?? null;
   const model = useModel<Value | null>(() => props.modelValue, first);
   const value = model.value;
@@ -168,7 +173,15 @@ export function usePicker<Value, Template = Value>(
     partial: () => [...partials].some((partial) => partial()),
     emit: (next, details) => options.emitCommit(next, details),
   });
-  const addPart = usePickerLeave((event) => entry.end('input-blur', event));
+  const addPart = usePickerLeave((event) => {
+    entry.end('input-blur', event);
+    const from = event.target as Element;
+    // The popup can be gone, so a leave of it gives the `Field` a part that stays.
+    const left = [...fields, ...triggers].some((part) => contains(part, from))
+      ? from
+      : (firstField.value ?? firstTrigger.value);
+    if (left && !isFieldOfOuter) field?.onLeave(left);
+  });
   const add = (list: HTMLElement[], element: HTMLElement) => {
     list.push(element);
     const removePart = addPart(element);
@@ -224,6 +237,7 @@ export function usePicker<Value, Template = Value>(
     get closeOnSelect() {
       return props.closeOnSelect ?? options.closes(template.value);
     },
+    field,
     get firstField() {
       return firstField.value;
     },
@@ -259,7 +273,6 @@ export function usePicker<Value, Template = Value>(
 
   return {
     picker,
-    field,
     /** The ref of the `Popover.Root` that the root renders. */
     setPopover: (value: unknown) => {
       popover.value = value as { close(): void } | null;

@@ -20,8 +20,6 @@ export interface DateRangePickerForPart extends PickerForPart<DateRangePickerRoo
   /** The `id` of the label of the `Field` around the picker. */
   readonly labelId: string | undefined;
   addEnd(end: RangeEnd, element: HTMLElement): () => void;
-  /** The focus left a field. The `Field` gets a leave only when the focus left both fields. */
-  onFocusout(event: FocusEvent): void;
 }
 
 export const dateRangePickerKey: InjectionKey<DateRangePickerForPart> = Symbol(
@@ -152,12 +150,6 @@ export function useRangeControl(
       const list = ends[end];
       list.push(element);
       return () => list.splice(list.indexOf(element), 1);
-    },
-    onFocusout(event: FocusEvent) {
-      const next = event.relatedTarget as Node | null;
-      if (!ends.some((list) => list.some((element) => element.contains(next)))) {
-        field?.onLeave(event.target as Element);
-      }
     },
   };
 }
