@@ -270,7 +270,11 @@ watch(
     // A touch device sends `mouseleave` only at the next tap on another element
     // (test/measurements/toast.test.ts).
     const onPointerdown = (event: PointerEvent) => {
-      if (event.pointerType === 'touch' && !event.composedPath().includes(viewport)) {
+      const inside = event.composedPath().includes(viewport);
+      const active = activeElement(doc);
+      // A press on the trigger of a popup can give the focus to the popup, and none to the viewport.
+      if (inside && !contains(viewport, active)) entry = active;
+      if (event.pointerType === 'touch' && !inside) {
         provider.setInteraction({ hover: false, focus: false });
       }
     };
