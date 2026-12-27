@@ -876,10 +876,10 @@ describe('a real pointer', () => {
     async () => {
       const log: string[] = [];
       // Chromium can give a touch to an input near the point, so the control is high.
-      const slider = await mountSlider(
-        { root: sliderModel(log, 0), control: { style: 'height: 60px' } },
-        false,
-      );
+      const slider = await mountSlider({
+        root: sliderModel(log, 0),
+        control: { style: 'height: 60px' },
+      });
       const rect = slider.control.getBoundingClientRect();
       const y = rect.top + 30;
       await touchDrag({ x: rect.left + 20, y }, { x: rect.left + 70, y });
