@@ -3,6 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
 import ToastParts from '../../test/fixtures/ToastParts.vue';
+import ToastTwoProviders from '../../test/fixtures/ToastTwoProviders.vue';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
@@ -107,7 +108,7 @@ describe('the show', () => {
     expect(document.activeElement).toBe(byId('toast-after'));
     closeOf('a').focus();
     manager.close('a');
-    expect(document.activeElement).toBe(byId('toast-before'));
+    expect(document.activeElement).toBe(byId('toast-after'));
   });
 });
 
@@ -300,7 +301,94 @@ describe('the close', () => {
   );
 });
 
+describe('a move of the focus after the show', () => {
+  const pressText = async () => {
+    const text = document.createElement('p');
+    text.textContent = 'Text';
+    byId('toast-before').after(text);
+    onTestFinished(() => text.remove());
+    await userEvent.click(text);
+    expect(document.activeElement).toBe(document.body);
+  };
+
+  test.each([
+    {
+      name: 'to a field gives the focus back to the field',
+      move: () => userEvent.click(byId('toast-after')),
+      to: 'toast-after',
+    },
+    {
+      name: 'to a field, and then to no element, gives the focus back to the field',
+      move: async () => {
+        await userEvent.click(byId('toast-after'));
+        await pressText();
+      },
+      to: 'toast-after',
+    },
+    {
+      name: 'to no element gives the focus back to the element that had it before the show',
+      move: pressText,
+      to: 'toast-before',
+    },
+  ])('a press on `Toast.Close` after a move $name', async ({ move, to }) => {
+    const { manager } = await mountToasts();
+    byId('toast-before').focus();
+    await addedWithFocus(manager, 'a');
+    await move();
+    await userEvent.click(closeOf('a'));
+    expect(manager.toasts.value).toEqual([]);
+    expect(document.activeElement).toBe(byId(to));
+  });
+
+  test.each([
+    { name: 'a press', close: (id: string) => userEvent.click(closeOf(id)) },
+    { name: 'a key', close: () => userEvent.keyboard('{Tab}{Escape}') },
+  ])(
+    'the close of each of two toasts by $name gives the focus back to the field that had it last',
+    async ({ close }) => {
+      const { manager } = await mountToasts();
+      byId('toast-before').focus();
+      await addedWithFocus(manager, 'a');
+      await addedWithFocus(manager, 'b');
+      await userEvent.click(byId('toast-after'));
+      for (const id of ['b', 'a']) {
+        await close(id);
+        expect(manager.toasts.value.some((toast) => toast.id === id)).toBe(false);
+        expect(document.activeElement).toBe(byId('toast-after'));
+      }
+    },
+  );
+
+  test('a close gives the focus back to a field in the shadow root of the toasts', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => host.remove());
+    const shadow = host.attachShadow({ mode: 'open' });
+    const field = shadow.appendChild(document.createElement('input'));
+    const { manager } = await mountToasts({ portal: { to: shadow } });
+    byId('toast-before').focus();
+    manager.add({ id: 'a', title: 'a', timeout: 0, initialFocus: true });
+    await waitFor(() => expect(shadow.activeElement).toHaveTextContent('Close'));
+    const close = shadow.activeElement as HTMLElement;
+    field.focus();
+    close.focus();
+    manager.close('a');
+    expect(shadow.activeElement).toBe(field);
+  });
+});
+
 describe('two toasts with `initialFocus`', () => {
+  test('of two providers give the focus back in turn', async () => {
+    const { exposed } = mount(ToastTwoProviders);
+    await nextTick();
+    byId('toast-before').focus();
+    await addedWithFocus(exposed.first as Manager, 'a');
+    await addedWithFocus(exposed.second as Manager, 'b');
+    (exposed.second as Manager).close('b');
+    expect(document.activeElement).toBe(closeOf('a'));
+    (exposed.first as Manager).close('a');
+    expect(document.activeElement).toBe(byId('toast-before'));
+  });
+
   test('a close of the second gives the focus to the close button of the first; a close of the first then gives it to the element that had it', async () => {
     const { manager } = await mountToasts();
     byId('toast-before').focus();

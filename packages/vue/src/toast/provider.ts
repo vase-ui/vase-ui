@@ -164,7 +164,8 @@ export function useToastProvider(
   const timers = new Map<string, Timer>();
   /**
    * For each toast with `initialFocus` that took the focus: the element that had the focus before,
-   * then the record of the toast whose root held that element.
+   * then the record of the toast whose root held that element. An element outside the toasts that
+   * gets the focus later replaces each record.
    */
   const focusRecords = new Map<string, Element[]>();
   let running = false;
@@ -454,6 +455,21 @@ export function useToastProvider(
     );
   }
 
+  function trackFocus(region: HTMLElement) {
+    const doc = region.ownerDocument;
+    const onFocusin = () => {
+      const active = activeElement(doc);
+      if (!active || [...toastElements].some((toasts) => contains(toasts, active))) return;
+      for (const id of focusRecords.keys()) focusRecords.set(id, [active]);
+    };
+    // The document gets no `focusin` for a move between two elements of one shadow root.
+    return mergeCleanups(
+      ...[doc, ...shadowRootsOf(region)].map((tree) =>
+        addEventListener(tree, 'focusin', onFocusin, true),
+      ),
+    );
+  }
+
   function onManagerEvent({ action, options }: ToastManagerEvent) {
     // The manager waits for the promise of each provider.
     if (action === 'promise') void promise(options.promise, options);
@@ -555,7 +571,9 @@ export function useToastProvider(
     },
     setViewport(next) {
       viewport.value = next;
-      const stop = next.element && trackInput(next.element.ownerDocument);
+      const stop =
+        next.element &&
+        mergeCleanups(trackInput(next.element.ownerDocument), trackFocus(next.element));
       return () => {
         stop?.();
         if (viewport.value !== next) return;
