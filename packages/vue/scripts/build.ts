@@ -111,7 +111,16 @@ export function buildOptions(
       prehydrationScripts(sourceRoots),
       // `unplugin-vue` runs the development build of the compiler, which keeps a comment beside the
       // root of a part. The part then renders a fragment, and a fragment gets no scope id.
-      Vue({ isProduction: true, template: { compilerOptions: { comments: false } } }),
+      //
+      // The compiler does not read the `lib` of TypeScript. A production compile leaves a type that it
+      // does not know out of the runtime type of a prop that also takes a `boolean`, and the
+      // development build of Vue then warns about a value of that type. `globalTypes.d.ts` gives such
+      // types to the compiler.
+      Vue({
+        isProduction: true,
+        script: { globalTypeFiles: [resolve('scripts/globalTypes.d.ts')] },
+        template: { compilerOptions: { comments: false } },
+      }),
     ],
     tsconfig: 'tsconfig.build.json',
     dts: { generator: 'tsc', tsc: { vue: true } },
