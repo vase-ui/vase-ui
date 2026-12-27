@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, nextTick, onScopeDispose, provide, useAttrs, watch } from 'vue';
+import { clamp } from '../common/clamp';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { observeResize } from '../common/observeResize';
 import { injectDialogPortal } from '../dialog/root';
@@ -221,13 +222,10 @@ const tracker = useSwipeTracker({
     let progress: number;
     if (points.length > 0) {
       place = snapMovement(offset ?? 0, movement);
-      progress = snapProgress(
-        points,
-        Math.min(Math.max((offset ?? 0) + movement, 0), drawer.height),
-      );
+      progress = snapProgress(points, clamp((offset ?? 0) + movement, 0, drawer.height));
     } else {
       place = resist(movement);
-      progress = size > 0 ? Math.min(Math.max(movement / size, 0), 1) : 0;
+      progress = size > 0 ? clamp(movement / size, 0, 1) : 0;
     }
     const moved = toward(direction, place);
     drawer.write({ x: moved.x + base.x, y: moved.y + base.y, progress });

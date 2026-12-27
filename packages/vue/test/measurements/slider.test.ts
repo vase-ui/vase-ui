@@ -346,8 +346,8 @@ describe('the native keys of a range input', () => {
 describe('a click on the label of a clipped range input', () => {
   // WebKit on macOS gives a control that is not a text field no focus at a click.
   test.each([
-    { listener: 'nothing', focus: !(webkit && platform.os.mac), ring: false },
-    { listener: 'a script focus', focus: true, ring: webkit && platform.os.mac },
+    { listener: 'nothing', focus: !(webkit && platform.os.apple), ring: false },
+    { listener: 'a script focus', focus: true, ring: webkit && platform.os.apple },
     { listener: 'a script focus with focusVisible true', focus: true, ring: true },
   ] as const)(
     'with $listener in a click listener of the label, the input has the focus: $focus, and :focus-visible: $ring',

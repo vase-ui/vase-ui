@@ -5,6 +5,7 @@ import { trackPressPosition, wheelPosition } from './geometry';
 import {
   useScrollAreaPart,
   injectScrollArea,
+  readRange,
   readTrack,
   scrollbarKey,
   stateAttributes,
@@ -52,15 +53,6 @@ const rendered = computed(
   () => props.keepMounted || (vertical.value ? state.value.hasOverflowY : state.value.hasOverflowX),
 );
 
-/** The range of the scroll position on the axis. In right-to-left it is `-max` to `0`. */
-function range(viewport: HTMLElement) {
-  const max = vertical.value
-    ? viewport.scrollHeight - viewport.clientHeight
-    : viewport.scrollWidth - viewport.clientWidth;
-  const rtl = !vertical.value && getComputedStyle(viewport).direction === 'rtl';
-  return { rtl, min: rtl ? -max : 0, max: rtl ? 0 : max };
-}
-
 // The thumb gets the `pointerdown` first. A press on the thumb is then in progress, and
 // `startPress` starts no other.
 async function onPointerDown(event: PointerEvent) {
@@ -68,7 +60,7 @@ async function onPointerDown(event: PointerEvent) {
   const thumb = root.thumb(vertical.value);
   const track = element.value;
   if (!viewport || !thumb || !track) return;
-  const { rtl, min, max } = range(viewport);
+  const { rtl, max } = readRange(viewport, vertical.value);
   const { start, length } = readTrack(track, thumb, vertical.value);
   const rect = track.getBoundingClientRect();
   const point = vertical.value
@@ -77,7 +69,7 @@ async function onPointerDown(event: PointerEvent) {
       ? rect.right - event.clientX - start
       : event.clientX - rect.left - start;
   const thumbLength = vertical.value ? thumb.offsetHeight : thumb.offsetWidth;
-  const distance = trackPressPosition(point, length, thumbLength, max - min);
+  const distance = trackPressPosition(point, length, thumbLength, max);
   if (distance === undefined) return;
   const press = root.startPress(event, vertical.value);
   if (!press) return;
@@ -91,16 +83,12 @@ function onWheel(event: WheelEvent) {
   const viewport = root.viewport;
   // Ctrl with the wheel is the zoom of the browser.
   if (!viewport || event.ctrlKey) return;
-  const { min, max } = range(viewport);
-  const position = wheelPosition(
-    vertical.value ? viewport.scrollTop : viewport.scrollLeft,
-    vertical.value ? event.deltaY : event.deltaX,
-    min,
-    max,
-  );
-  if (position === undefined) return;
+  const { rtl, position, max } = readRange(viewport, vertical.value);
+  const delta = vertical.value ? event.deltaY : event.deltaX;
+  const next = wheelPosition(position, rtl ? -delta : delta, max);
+  if (next === undefined) return;
   event.preventDefault();
-  root.scrollTo(vertical.value, position);
+  root.scrollTo(vertical.value, rtl ? -next : next);
 }
 
 defineExpose({ element });

@@ -148,3 +148,21 @@ export function readTrack(scrollbar: HTMLElement, thumb: HTMLElement, vertical: 
     length: scrollbar.offsetWidth - px(track.paddingLeft) - px(track.paddingRight) - 2 * margin,
   };
 }
+
+/** The scroll position of an axis, from its start, and the largest one. */
+export function readRange(viewport: HTMLElement, vertical: boolean) {
+  if (vertical) {
+    return {
+      rtl: false,
+      position: viewport.scrollTop,
+      max: viewport.scrollHeight - viewport.clientHeight,
+    };
+  }
+  // In right-to-left, `scrollLeft` is `0` at the start and negative to the end.
+  const rtl = getComputedStyle(viewport).direction === 'rtl';
+  return {
+    rtl,
+    position: rtl ? -viewport.scrollLeft : viewport.scrollLeft,
+    max: viewport.scrollWidth - viewport.clientWidth,
+  };
+}

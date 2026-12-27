@@ -65,12 +65,13 @@ export function trackPressPosition(point: number, track: number, length: number,
 }
 
 /**
- * The scroll position after a wheel delta, in the range `min` to `max`. `undefined` when the position
- * does not change, so that the browser keeps the event and scrolls a parent.
+ * The position after a wheel delta, in the range 0 to `max`. Both count from the start of the axis.
+ * `undefined` when the position does not change, so that the browser keeps the event and scrolls a
+ * parent.
  */
-export function wheelPosition(position: number, delta: number, min: number, max: number) {
-  if (delta === 0 || (delta < 0 && position <= min) || (delta > 0 && position >= max)) {
+export function wheelPosition(position: number, delta: number, max: number) {
+  if (delta === 0 || (delta < 0 && position <= 0) || (delta > 0 && position >= max)) {
     return undefined;
   }
-  return clamp(position + delta, min, max);
+  return clamp(position + delta, 0, max);
 }

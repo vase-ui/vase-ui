@@ -16,6 +16,7 @@ import StyleDisableScrollbar from './StyleDisableScrollbar.vue';
 import { useStyleDisableScrollbar } from '../common/styles';
 import { edgeDistances, thumbLength, thumbPlace } from './geometry';
 import {
+  readRange,
   readTrack,
   scrollAreaKey,
   stateAttributes,
@@ -104,20 +105,15 @@ const state = computed<ScrollAreaRootState>(() => ({
   ...overflowState.value,
 }));
 
-function readAxis(target: HTMLElement, vertical: boolean, rtl: boolean) {
-  const scroll = vertical ? target.scrollHeight : target.scrollWidth;
-  const client = vertical ? target.clientHeight : target.clientWidth;
-  // In right-to-left, `scrollLeft` is `0` at the start and negative to the end.
-  const position = vertical ? target.scrollTop : rtl ? -target.scrollLeft : target.scrollLeft;
-  const max = scroll - client;
+function readAxis(target: HTMLElement, vertical: boolean) {
+  const range = readRange(target, vertical);
   const scrollbar = vertical ? scrollbarY.value : scrollbarX.value;
   const thumb = vertical ? thumbY.value : thumbX.value;
   return {
-    scroll,
-    client,
-    position,
-    max,
-    distances: edgeDistances(position, max),
+    ...range,
+    scroll: vertical ? target.scrollHeight : target.scrollWidth,
+    client: vertical ? target.clientHeight : target.clientWidth,
+    distances: edgeDistances(range.position, range.max),
     thumb,
     track: scrollbar && thumb ? readTrack(scrollbar, thumb, vertical).length : undefined,
     // The thickness of the scrollbar gives the corner its size.
@@ -150,9 +146,8 @@ function measure() {
   // observer gives no report when the viewport shows again with the same size.
   const readable = measured.value ? target.getClientRects().length > 0 : checkVisibility(target);
   if (!readable) return;
-  const rtl = getComputedStyle(target).direction === 'rtl';
-  const x = readAxis(target, false, rtl);
-  const y = readAxis(target, true, rtl);
+  const x = readAxis(target, false);
+  const y = readAxis(target, true);
 
   const [xStart, xEnd] = x.distances;
   const [yStart, yEnd] = y.distances;
@@ -177,7 +172,7 @@ function measure() {
       `${place.length}px`,
     );
     read.thumb.style.translate =
-      axis === 'y' ? `0 ${place.offset}px` : `${rtl ? -place.offset : place.offset}px 0`;
+      axis === 'y' ? `0 ${place.offset}px` : `${read.rtl ? -place.offset : place.offset}px 0`;
     thumbLengths[axis] = length;
   }
 

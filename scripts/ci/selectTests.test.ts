@@ -4,8 +4,8 @@ import { MAX_RELATED_PATHS, selectTests, vitestCommand } from './selectTests.ts'
 import type { Change, Selection } from './selectTests.ts';
 
 const PACKAGE_FILES = [
+  'packages/vue/src/common/date-time-field/segment.ts',
   'packages/vue/src/common/server.node.test.ts',
-  'packages/vue/src/common/platform/parts.ts',
   'packages/vue/src/slider/SliderFamily.test.tsx',
   'packages/vue/src/slider/root/SliderRoot.test.tsx',
   'packages/vue/src/slider/thumb/SliderThumb.test.tsx',
@@ -138,11 +138,11 @@ const rows: { name: string; changes: Change[]; selection: Selection; files?: str
   },
   {
     name: 'a module below a test file that imports each module of its folder at run time',
-    changes: modified('packages/vue/src/common/platform/parts.ts'),
+    changes: modified('packages/vue/src/common/date-time-field/segment.ts'),
     selection: {
       tests: 'related',
       related: [
-        'packages/vue/src/common/platform/parts.ts',
+        'packages/vue/src/common/date-time-field/segment.ts',
         'packages/vue/src/common/server.node.test.ts',
       ],
       fixtures: true,

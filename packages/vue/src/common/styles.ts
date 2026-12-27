@@ -2,7 +2,7 @@ import { isShadowRoot } from '@floating-ui/utils/dom';
 import { inject, shallowRef, toValue, watch, watchPostEffect } from 'vue';
 import type { MaybeRefOrGetter } from 'vue';
 import { cspKey } from '../csp-provider/part';
-import { followRootNode, isDocumentOrShadowRoot } from './observeRootNode';
+import { followRootNode, isDocumentOrShadowRoot } from './followRootNode';
 
 const DISABLE_SCROLLBAR_CLASS_NAME = 'vase-ui-disable-scrollbar';
 const CONTENT_CLASS_NAME = 'vase-ui-scroll-area-content';

@@ -73,14 +73,13 @@ describe('trackPressPosition', () => {
 
 describe('wheelPosition', () => {
   test('adds the delta in the range', () => {
-    expect(wheelPosition(0, 100, 0, 800)).toBe(100);
-    expect(wheelPosition(750, 100, 0, 800)).toBe(800);
-    expect(wheelPosition(0, -100, -800, 0)).toBe(-100);
+    expect(wheelPosition(0, 100, 800)).toBe(100);
+    expect(wheelPosition(750, 100, 800)).toBe(800);
   });
 
   test('gives no position at the edge in the direction of the delta, and for no delta', () => {
-    expect(wheelPosition(0, -100, 0, 800)).toBeUndefined();
-    expect(wheelPosition(800, 100, 0, 800)).toBeUndefined();
-    expect(wheelPosition(400, 0, 0, 800)).toBeUndefined();
+    expect(wheelPosition(0, -100, 800)).toBeUndefined();
+    expect(wheelPosition(800, 100, 800)).toBeUndefined();
+    expect(wheelPosition(400, 0, 800)).toBeUndefined();
   });
 });
