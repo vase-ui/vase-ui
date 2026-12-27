@@ -1,13 +1,12 @@
 import { compareDates, isSameDay } from '../common/date-time/temporal';
-import type { DayOfWeek } from '../common/date-time/temporal';
-import { getYearPageStart, startOfWeek } from './pages';
 
 /**
- * A move of the focus by a key in a grid of days. A move by a duration adds it to the focused day.
- * `stepDays` is the step to the next day that can take the focus. Its sign is the direction.
+ * A move of the focus by a key in a grid: to an edge of the row, or by a duration. A cell is a day,
+ * or the first day of a month or of a year. `step` goes on to the next cell that can take the focus,
+ * in the direction of the move.
  */
-export type DayMove =
-  { weekEdge: 'start' | 'end' } | { duration: Temporal.DurationLike; stepDays: number };
+export type GridMove =
+  { rowEdge: 'start' | 'end' } | { by: Temporal.DurationLike; step: Temporal.DurationLike };
 
 /**
  * The move of a key in a grid of days, and whether it extends the selection, or `null` for a key
@@ -18,27 +17,29 @@ export function getDayMove(
   key: string,
   shiftKey: boolean,
   { rtl, canExtend }: { rtl: boolean; canExtend: boolean },
-): { move: DayMove; extend: boolean } | null {
+): { move: GridMove; extend: boolean } | null {
   switch (key) {
     case 'ArrowLeft':
     case 'ArrowRight': {
       const amount = (key === 'ArrowRight') !== rtl ? 1 : -1;
+      const step = { days: amount };
       return shiftKey && !canExtend
-        ? { move: { duration: { months: amount }, stepDays: amount }, extend: false }
-        : { move: { duration: { days: amount }, stepDays: amount }, extend: shiftKey };
+        ? { move: { by: { months: amount }, step }, extend: false }
+        : { move: { by: step, step }, extend: shiftKey };
     }
     case 'ArrowUp':
     case 'ArrowDown': {
       const amount = key === 'ArrowDown' ? 1 : -1;
+      const week = { days: amount * 7 };
       return shiftKey && !canExtend
-        ? { move: { duration: { years: amount }, stepDays: amount }, extend: false }
-        : { move: { duration: { days: amount * 7 }, stepDays: amount * 7 }, extend: shiftKey };
+        ? { move: { by: { years: amount }, step: { days: amount } }, extend: false }
+        : { move: { by: week, step: week }, extend: shiftKey };
     }
     case 'PageUp':
     case 'PageDown': {
       const amount = key === 'PageDown' ? 1 : -1;
       return {
-        move: { duration: shiftKey ? { years: amount } : { months: amount }, stepDays: amount },
+        move: { by: shiftKey ? { years: amount } : { months: amount }, step: { days: amount } },
         extend: false,
       };
     }
@@ -46,159 +47,93 @@ export function getDayMove(
     case 'End':
       return shiftKey
         ? null
-        : { move: { weekEdge: key === 'Home' ? 'start' : 'end' }, extend: false };
+        : { move: { rowEdge: key === 'Home' ? 'start' : 'end' }, extend: false };
     default:
       return null;
   }
 }
 
-// A rule that disables each day stops the search after one year.
-const MAX_STEPS = 366;
-
 /**
- * The day that a move reaches, or `null` when the focus stays. The move never stops on a day that
- * cannot take the focus: it goes on in its direction, and it stops at `min` and `max`. A move to
- * the edge of a week stops at the first day of the week that can take the focus.
+ * The move of a key in a grid of months or years, or `null` for a key that the grid does not
+ * handle. A page has `pageYears` years: a grid of months shows the months of one year.
  */
-export function findDayTarget(
-  from: Temporal.PlainDate,
-  move: DayMove,
-  {
-    firstDay,
-    canFocus,
-    min,
-    max,
-  }: {
-    firstDay: DayOfWeek;
-    canFocus: (date: Temporal.PlainDate) => boolean;
-    min: Temporal.PlainDate | undefined;
-    max: Temporal.PlainDate | undefined;
-  },
-): Temporal.PlainDate | null {
-  if ('weekEdge' in move) {
-    const first = startOfWeek(from, firstDay);
-    const step = move.weekEdge === 'start' ? 1 : -1;
-    const edge = move.weekEdge === 'start' ? first : first.add({ days: 6 });
-    for (let day = edge; compareDates(day, from) * step <= 0; day = day.add({ days: step })) {
-      if (canFocus(day)) return isSameDay(day, from) ? null : day;
-    }
-    return null;
-  }
-  let candidate = from.add(move.duration);
-  if (min && compareDates(candidate, min) < 0) candidate = min;
-  if (max && compareDates(candidate, max) > 0) candidate = max;
-  for (let attempt = 0; attempt < MAX_STEPS; attempt += 1) {
-    if (canFocus(candidate)) return isSameDay(candidate, from) ? null : candidate;
-    candidate = candidate.add({ days: move.stepDays });
-    if (
-      (move.stepDays < 0 && min && compareDates(candidate, min) < 0) ||
-      (move.stepDays > 0 && max && compareDates(candidate, max) > 0)
-    ) {
-      return null;
-    }
-  }
-  return null;
-}
-
-/**
- * A move of the focus by a key in a grid of months or years: by cells, to the first or the last
- * cell of the row, or by pages. A page is a year of months, or a page of years.
- */
-export type CellMove = { cells: number } | { rowEdge: 'start' | 'end' } | { pages: number };
-
-/** The move of a key in a grid of cells, or `null` for a key that the grid does not handle. */
 export function getCellMove(
   key: string,
-  { rtl, columns }: { rtl: boolean; columns: number },
-): CellMove | null {
+  {
+    rtl,
+    unit,
+    columns,
+    pageYears,
+  }: { rtl: boolean; unit: 'month' | 'year'; columns: number; pageYears: number },
+): GridMove | null {
+  const cells = (count: number) => (unit === 'month' ? { months: count } : { years: count });
   const horizontal = rtl ? -1 : 1;
   switch (key) {
     case 'ArrowLeft':
-      return { cells: -horizontal };
+      return { by: cells(-horizontal), step: cells(-horizontal) };
     case 'ArrowRight':
-      return { cells: horizontal };
+      return { by: cells(horizontal), step: cells(horizontal) };
     case 'ArrowUp':
-      return { cells: -columns };
+      return { by: cells(-columns), step: cells(-1) };
     case 'ArrowDown':
-      return { cells: columns };
+      return { by: cells(columns), step: cells(1) };
     case 'Home':
       return { rowEdge: 'start' };
     case 'End':
       return { rowEdge: 'end' };
     case 'PageUp':
-      return { pages: -1 };
+      return { by: { years: -pageYears }, step: cells(-1) };
     case 'PageDown':
-      return { pages: 1 };
+      return { by: { years: pageYears }, step: cells(1) };
     default:
       return null;
   }
 }
 
-type CellUnit = 'month' | 'year';
-
-function compareCells(unit: CellUnit, a: Temporal.PlainYearMonth, b: Temporal.PlainYearMonth) {
-  return unit === 'month' ? Temporal.PlainYearMonth.compare(a, b) : a.year - b.year;
-}
-
-function stepCell(unit: CellUnit, cell: Temporal.PlainYearMonth, count: number) {
-  return unit === 'month' ? cell.add({ months: count }) : cell.add({ years: count });
-}
+// A rule that disables each cell stops the search. For days, that is after one year.
+const MAX_STEPS = 366;
 
 /**
- * The cell that a move reaches, or `null` when the focus stays. A cell is a month, or the first
- * month of a year. The move never stops on a cell that cannot take the focus, and it stops at the
- * cells of `min` and `max`.
+ * The cell that a move reaches, or `null` when the focus stays. The move never stops on a cell that
+ * cannot take the focus: it goes on in its direction, and it stops at `min` and `max`. A move to an
+ * edge of the row stops at the first cell from that edge that can take the focus. `cells` are the
+ * cells of the grid that holds `from`, in rows of `columns` cells.
  */
-export function findCellTarget(
-  from: Temporal.PlainYearMonth,
-  move: CellMove,
+export function findTarget(
+  from: Temporal.PlainDate,
+  move: GridMove,
   {
-    unit,
+    cells,
     columns,
-    visibleYears,
     canFocus,
     min,
     max,
   }: {
-    unit: CellUnit;
+    cells: readonly Temporal.PlainDate[];
     columns: number;
-    visibleYears: number;
-    canFocus: (cell: Temporal.PlainYearMonth) => boolean;
-    min: Temporal.PlainYearMonth | undefined;
-    max: Temporal.PlainYearMonth | undefined;
+    canFocus: (cell: Temporal.PlainDate) => boolean;
+    min: Temporal.PlainDate | undefined;
+    max: Temporal.PlainDate | undefined;
   },
-): Temporal.PlainYearMonth | null {
+): Temporal.PlainDate | null {
   if ('rowEdge' in move) {
-    const index =
-      unit === 'month' ? from.month - 1 : from.year - getYearPageStart(from.year, visibleYears);
-    const count = unit === 'month' ? from.monthsInYear : visibleYears;
+    const index = cells.findIndex((cell) => isSameDay(cell, from));
     const rowStart = index - (index % columns);
-    const edge = move.rowEdge === 'start' ? rowStart : Math.min(rowStart + columns, count) - 1;
-    const direction = move.rowEdge === 'start' ? 1 : -1;
-    for (let offset = edge - index; offset * direction <= 0; offset += direction) {
-      const cell = stepCell(unit, from, offset);
-      if (canFocus(cell)) return cell.equals(from) ? null : cell;
-    }
-    return null;
+    const target =
+      move.rowEdge === 'start'
+        ? cells.slice(rowStart, index).find(canFocus)
+        : cells.slice(index + 1, rowStart + columns).findLast(canFocus);
+    return target ?? null;
   }
-  const direction = 'cells' in move ? move.cells : move.pages;
-  const toCell = (month: Temporal.PlainYearMonth) =>
-    unit === 'month' ? month : month.with({ month: 1 });
-  let candidate =
-    'cells' in move
-      ? stepCell(unit, from, move.cells)
-      : from.add({ years: unit === 'month' ? move.pages : move.pages * visibleYears });
-  if (min && compareCells(unit, candidate, min) < 0) candidate = toCell(min);
-  if (max && compareCells(unit, candidate, max) > 0) candidate = toCell(max);
+  const direction = Temporal.Duration.from(move.step).sign;
+  const limit = direction < 0 ? min : max;
+  let candidate = from.add(move.by);
+  if (min && compareDates(candidate, min) < 0) candidate = min;
+  if (max && compareDates(candidate, max) > 0) candidate = max;
   for (let attempt = 0; attempt < MAX_STEPS; attempt += 1) {
-    if (canFocus(candidate)) return candidate.equals(from) ? null : candidate;
-    candidate = stepCell(unit, candidate, Math.sign(direction));
-    if (
-      (direction < 0 && min && compareCells(unit, candidate, min) < 0) ||
-      (direction > 0 && max && compareCells(unit, candidate, max) > 0)
-    ) {
-      return null;
-    }
+    if (canFocus(candidate)) return isSameDay(candidate, from) ? null : candidate;
+    candidate = candidate.add(move.step);
+    if (limit && compareDates(candidate, limit) * direction > 0) return null;
   }
   return null;
 }

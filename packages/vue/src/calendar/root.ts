@@ -30,6 +30,7 @@ import { getFirstDayOfWeek } from './firstDayOfWeek';
 import {
   alignPageStart,
   broadcastMonthOf,
+  createWeek,
   formatPages,
   getBroadcastPage,
   getDurationPage,
@@ -39,8 +40,9 @@ import {
   getWeekNumber,
   getYearCells,
   ownsDay,
+  startOfWeek,
 } from './pages';
-import { findCellTarget, findDayTarget, getCellMove, getDayMove } from './keys';
+import { findTarget, getCellMove, getDayMove } from './keys';
 import type {
   CalendarBaseProps,
   CalendarCellState,
@@ -682,8 +684,9 @@ export function useCalendar(
     });
     if (!action) return;
     event.preventDefault();
-    const target = findDayTarget(date, action.move, {
-      firstDay: firstDay.value,
+    const target = findTarget(date, action.move, {
+      cells: createWeek(startOfWeek(date, firstDay.value)).days,
+      columns: 7,
       canFocus: (day) => canFocus(stateOf(day)),
       min: props.min && toGridDate(props.min),
       max: props.max && toGridDate(props.max),
@@ -701,19 +704,22 @@ export function useCalendar(
     rtl: boolean,
   ) {
     if (event.shiftKey) return;
-    const move = getCellMove(event.key, { rtl, columns });
+    const unit = cellUnit();
+    const move = getCellMove(event.key, { rtl, unit, columns, pageYears: step.value.count });
     if (!move) return;
     event.preventDefault();
-    const unit = cellUnit();
-    const target = findCellTarget(cell, move, {
-      unit,
+    // While the cells of the previous page leave, the root already has the cells of the next page.
+    const cells = unit === 'year' ? getYearCells(cell, yearCount.value) : getMonthCells(cell);
+    const limitCell = (month: Temporal.PlainYearMonth | undefined) =>
+      month && cellDate(cellOf(cellDate(month)));
+    const target = findTarget(cellDate(cell), move, {
+      cells: cells.map(cellDate),
       columns,
-      visibleYears: yearCount.value,
-      canFocus: (candidate) => !cellState(candidate, unit).disabled,
-      min: monthLimits.value.min,
-      max: monthLimits.value.max,
+      canFocus: (day) => !isCellDisabled(cellOf(day), unit),
+      min: limitCell(monthLimits.value.min),
+      max: limitCell(monthLimits.value.max),
     });
-    if (target) moveCellFocus(target, () => create('keyboard', event));
+    if (target) moveCellFocus(cellOf(target), () => create('keyboard', event));
   }
 
   function onFocusin(event: FocusEvent) {

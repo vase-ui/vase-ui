@@ -21,7 +21,8 @@ export function isInMonth(date: Temporal.PlainDate, yearMonth: Temporal.PlainYea
   return date.year === yearMonth.year && date.monthCode === yearMonth.monthCode;
 }
 
-function createWeek(start: Temporal.PlainDate, length = 7): CalendarWeek {
+/** The days from `start`: a week, or a row of `length` days. */
+export function createWeek(start: Temporal.PlainDate, length = 7): CalendarWeek {
   return { start, days: Array.from({ length }, (_, index) => start.add({ days: index })) };
 }
 

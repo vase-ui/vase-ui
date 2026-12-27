@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { findCellTarget, findDayTarget, getCellMove, getDayMove } from './keys';
-import type { CellMove } from './keys';
+import { findTarget, getCellMove, getDayMove } from './keys';
+import { createWeek, getMonthCells, getYearCells, startOfWeek } from './pages';
+import type { DayOfWeek } from '../common/date-time/temporal';
 
 const day = (text: string) => Temporal.PlainDate.from(text);
 const text = (date: Temporal.PlainDate | null) => date?.toString() ?? null;
 
-type DayTargetOptions = Parameters<typeof findDayTarget>[2];
-type CellTargetOptions = Parameters<typeof findCellTarget>[2];
+interface Rules {
+  canFocus?: (cell: Temporal.PlainDate) => boolean;
+  min?: Temporal.PlainDate;
+  max?: Temporal.PlainDate;
+}
 
 describe('getDayMove', () => {
   it.each([
@@ -21,13 +25,13 @@ describe('getDayMove', () => {
     'moves $expected for $key, Shift $shiftKey, rtl $rtl',
     ({ key, shiftKey, rtl, expected, extend }) => {
       const action = getDayMove(key, shiftKey, { rtl, canExtend: false });
-      expect(action).toMatchObject({ move: { duration: expected }, extend });
+      expect(action).toMatchObject({ move: { by: expected }, extend });
     },
   );
 
   it('extends a selection that can extend with Shift and an arrow key', () => {
     expect(getDayMove('ArrowRight', true, { rtl: false, canExtend: true })).toEqual({
-      move: { duration: { days: 1 }, stepDays: 1 },
+      move: { by: { days: 1 }, step: { days: 1 } },
       extend: true,
     });
   });
@@ -43,17 +47,21 @@ describe('getDayMove', () => {
   });
 });
 
-describe('findDayTarget', () => {
+describe('findTarget in a grid of days', () => {
   // 2026-11-13 is a Friday.
-  function options(overrides: Partial<DayTargetOptions> = {}): DayTargetOptions {
-    return { firstDay: 1, canFocus: () => true, min: undefined, max: undefined, ...overrides };
+  function options(
+    from: string,
+    { firstDay = 1, ...rules }: Rules & { firstDay?: DayOfWeek } = {},
+  ) {
+    const cells = createWeek(startOfWeek(day(from), firstDay)).days;
+    return { cells, columns: 7, canFocus: () => true, min: undefined, max: undefined, ...rules };
   }
   const disabled =
     (...dates: string[]) =>
     (date: Temporal.PlainDate) =>
       !dates.includes(date.toString());
-  const find = (from: string, duration: Temporal.DurationLike, stepDays: number, rest?: object) =>
-    text(findDayTarget(day(from), { duration, stepDays }, options(rest)));
+  const find = (from: string, by: Temporal.DurationLike, days: number, rules?: Rules) =>
+    text(findTarget(day(from), { by, step: { days } }, options(from, rules)));
 
   it.each([
     { name: 'a day', from: '2026-11-13', duration: { days: 1 }, step: 1, expected: '2026-11-14' },
@@ -178,15 +186,18 @@ describe('findDayTarget', () => {
   });
 
   describe('the edge of a week', () => {
-    const edge = (weekEdge: 'start' | 'end', from: string, rest?: Partial<DayTargetOptions>) =>
-      text(findDayTarget(day(from), { weekEdge }, options(rest)));
+    const edge = (
+      rowEdge: 'start' | 'end',
+      from: string,
+      rules?: Rules & { firstDay?: DayOfWeek },
+    ) => text(findTarget(day(from), { rowEdge }, options(from, rules)));
 
     // The week of 2026-11-11 is 2026-11-09 to 2026-11-15, with Monday first.
     it.each([
-      { name: 'the first day', weekEdge: 'start', expected: '2026-11-09' },
-      { name: 'the last day', weekEdge: 'end', expected: '2026-11-15' },
-    ] as const)('goes to $name of the week', ({ weekEdge, expected }) => {
-      expect(edge(weekEdge, '2026-11-11')).toBe(expected);
+      { name: 'the first day', rowEdge: 'start', expected: '2026-11-09' },
+      { name: 'the last day', rowEdge: 'end', expected: '2026-11-15' },
+    ] as const)('goes to $name of the week', ({ rowEdge, expected }) => {
+      expect(edge(rowEdge, '2026-11-11')).toBe(expected);
     });
 
     it('goes to the first day of a week that starts on Sunday', () => {
@@ -211,193 +222,199 @@ describe('findDayTarget', () => {
 
 const month = (value: string) => Temporal.PlainYearMonth.from(value);
 
-const months: CellTargetOptions = {
-  unit: 'month',
-  columns: 3,
-  visibleYears: 12,
-  canFocus: () => true,
-  min: undefined,
-  max: undefined,
-};
-
-const years: CellTargetOptions = { ...months, unit: 'year' };
-
-function target(from: string, move: CellMove, options: CellTargetOptions = months) {
-  return findCellTarget(month(from), move, options)?.toString() ?? null;
+/** The cell that `key` reaches in a grid that has rows of three cells and pages of 12 years. */
+function pressIn(
+  unit: 'month' | 'year',
+  from: Temporal.PlainYearMonth,
+  key: string,
+  rules: Rules = {},
+) {
+  const pageYears = unit === 'month' ? 1 : 12;
+  const cells = unit === 'month' ? getMonthCells(from) : getYearCells(from, pageYears);
+  const move = getCellMove(key, { rtl: false, unit, columns: 3, pageYears });
+  const target =
+    move &&
+    findTarget(from.toPlainDate({ day: 1 }), move, {
+      cells: cells.map((cell) => cell.toPlainDate({ day: 1 })),
+      columns: 3,
+      canFocus: () => true,
+      min: undefined,
+      max: undefined,
+      ...rules,
+    });
+  return target?.toPlainYearMonth() ?? null;
 }
 
+const pressMonth = (from: string, key: string, rules?: Rules) =>
+  pressIn('month', month(from), key, rules)?.toString() ?? null;
+const pressYear = (from: string, key: string, rules?: Rules) =>
+  pressIn('year', month(from), key, rules)?.toString() ?? null;
+
 describe('getCellMove', () => {
+  const months = (by: number, step: number) => ({ by: { months: by }, step: { months: step } });
+
   it.each([
-    { key: 'ArrowRight', rtl: false, expected: { cells: 1 } },
-    { key: 'ArrowLeft', rtl: false, expected: { cells: -1 } },
-    { key: 'ArrowRight', rtl: true, expected: { cells: -1 } },
-    { key: 'ArrowLeft', rtl: true, expected: { cells: 1 } },
-    { key: 'ArrowDown', rtl: false, expected: { cells: 4 } },
-    { key: 'ArrowUp', rtl: true, expected: { cells: -4 } },
+    { key: 'ArrowRight', rtl: false, expected: months(1, 1) },
+    { key: 'ArrowLeft', rtl: false, expected: months(-1, -1) },
+    { key: 'ArrowRight', rtl: true, expected: months(-1, -1) },
+    { key: 'ArrowLeft', rtl: true, expected: months(1, 1) },
+    { key: 'ArrowDown', rtl: false, expected: months(4, 1) },
+    { key: 'ArrowUp', rtl: true, expected: months(-4, -1) },
     { key: 'Home', rtl: false, expected: { rowEdge: 'start' } },
     { key: 'End', rtl: true, expected: { rowEdge: 'end' } },
-    { key: 'PageDown', rtl: true, expected: { pages: 1 } },
-    { key: 'PageUp', rtl: false, expected: { pages: -1 } },
+    { key: 'PageDown', rtl: true, expected: { by: { years: 1 }, step: { months: 1 } } },
+    { key: 'PageUp', rtl: false, expected: { by: { years: -1 }, step: { months: -1 } } },
     { key: 'a', rtl: false, expected: null },
     { key: 'Tab', rtl: false, expected: null },
   ])('gives $expected for $key, rtl $rtl', ({ key, rtl, expected }) => {
-    expect(getCellMove(key, { rtl, columns: 4 })).toEqual(expected);
+    expect(getCellMove(key, { rtl, unit: 'month', columns: 4, pageYears: 1 })).toEqual(expected);
   });
 });
 
-describe('findCellTarget in a grid of months', () => {
+describe('findTarget in a grid of months', () => {
   it.each([
-    { name: 'the next month', from: '2026-11', move: { cells: 1 }, expected: '2026-12' },
-    { name: 'the next year', from: '2026-12', move: { cells: 1 }, expected: '2027-01' },
-    { name: 'the year before', from: '2026-01', move: { cells: -1 }, expected: '2025-12' },
-    { name: 'a row down', from: '2026-11', move: { cells: 3 }, expected: '2027-02' },
-    { name: 'a row up', from: '2026-02', move: { cells: -3 }, expected: '2025-11' },
+    { name: 'the next month', from: '2026-11', key: 'ArrowRight', expected: '2026-12' },
+    { name: 'the next year', from: '2026-12', key: 'ArrowRight', expected: '2027-01' },
+    { name: 'the year before', from: '2026-01', key: 'ArrowLeft', expected: '2025-12' },
+    { name: 'a row down', from: '2026-11', key: 'ArrowDown', expected: '2027-02' },
+    { name: 'a row up', from: '2026-02', key: 'ArrowUp', expected: '2025-11' },
     {
       name: 'the same month a year after',
       from: '2026-05',
-      move: { pages: 1 },
+      key: 'PageDown',
       expected: '2027-05',
     },
     {
       name: 'the same month a year before',
       from: '2026-05',
-      move: { pages: -1 },
+      key: 'PageUp',
       expected: '2025-05',
     },
     {
       name: 'the start of the row',
       from: '2026-05',
-      move: { rowEdge: 'start' },
+      key: 'Home',
       expected: '2026-04',
     },
-    { name: 'the end of the row', from: '2026-05', move: { rowEdge: 'end' }, expected: '2026-06' },
+    { name: 'the end of the row', from: '2026-05', key: 'End', expected: '2026-06' },
     {
       name: 'no move from the start of its row',
       from: '2026-04',
-      move: { rowEdge: 'start' },
+      key: 'Home',
       expected: null,
     },
     {
       name: 'no move from the end of its row',
       from: '2026-12',
-      move: { rowEdge: 'end' },
+      key: 'End',
       expected: null,
     },
-  ] satisfies { name: string; from: string; move: CellMove; expected: string | null }[])(
-    'gives $name',
-    ({ from, move, expected }) => {
-      expect(target(from, move)).toBe(expected);
-    },
-  );
+  ])('gives $name', ({ from, key, expected }) => {
+    expect(pressMonth(from, key)).toBe(expected);
+  });
 
   it('ends the last row of a year of 13 months with that month', () => {
     const hebrew = Temporal.PlainYearMonth.from({ year: 5787, month: 11, calendar: 'hebrew' });
 
-    const end = findCellTarget(hebrew, { rowEdge: 'end' }, months);
+    const end = pressIn('month', hebrew, 'End');
 
     expect(end?.month).toBe(12);
-    expect(findCellTarget(end!.add({ months: 1 }), { rowEdge: 'start' }, months)).toBeNull();
+    expect(pressIn('month', end!.add({ months: 1 }), 'Home')).toBeNull();
   });
 
   it('goes on in the direction of the move to the next month that can take focus', () => {
-    const canFocus = (cell: Temporal.PlainYearMonth) =>
-      !['2026-12', '2027-01'].includes(cell.toString());
+    const canFocus = (cell: Temporal.PlainDate) =>
+      !['2026-12-01', '2027-01-01'].includes(cell.toString());
 
-    expect(target('2026-11', { cells: 1 }, { ...months, canFocus })).toBe('2027-02');
-    expect(target('2027-02', { cells: -1 }, { ...months, canFocus })).toBe('2026-11');
-    expect(target('2026-11', { pages: 1 }, { ...months, canFocus })).toBe('2027-11');
+    expect(pressMonth('2026-11', 'ArrowRight', { canFocus })).toBe('2027-02');
+    expect(pressMonth('2027-02', 'ArrowLeft', { canFocus })).toBe('2026-11');
+    expect(pressMonth('2026-11', 'PageDown', { canFocus })).toBe('2027-11');
   });
 
   it('stops the edge of a row at the first month of the row that can take focus', () => {
-    const canFocus = (cell: Temporal.PlainYearMonth) => cell.month !== 4;
+    const canFocus = (cell: Temporal.PlainDate) => cell.month !== 4;
 
-    expect(target('2026-06', { rowEdge: 'start' }, { ...months, canFocus })).toBe('2026-05');
+    expect(pressMonth('2026-06', 'Home', { canFocus })).toBe('2026-05');
   });
 
   it.each([
     {
       name: 'a move past the last month',
       from: '2026-11',
-      move: { cells: 3 },
+      key: 'ArrowDown',
       expected: '2026-12',
     },
-    { name: 'a move from the last month', from: '2026-12', move: { cells: 1 }, expected: null },
+    { name: 'a move from the last month', from: '2026-12', key: 'ArrowRight', expected: null },
     {
       name: 'a move past the first month',
       from: '2026-03',
-      move: { cells: -3 },
+      key: 'ArrowUp',
       expected: '2026-02',
     },
-    { name: 'a move from the first month', from: '2026-02', move: { cells: -1 }, expected: null },
-  ] satisfies { name: string; from: string; move: CellMove; expected: string | null }[])(
-    'stops at the limits: $name',
-    ({ from, move, expected }) => {
-      expect(target(from, move, { ...months, min: month('2026-02'), max: month('2026-12') })).toBe(
-        expected,
-      );
-    },
-  );
+    { name: 'a move from the first month', from: '2026-02', key: 'ArrowLeft', expected: null },
+  ])('stops at the limits: $name', ({ from, key, expected }) => {
+    expect(pressMonth(from, key, { min: day('2026-02-01'), max: day('2026-12-01') })).toBe(
+      expected,
+    );
+  });
 
   it('gives no target when no month can take focus', () => {
-    expect(target('2026-11', { cells: 1 }, { ...months, canFocus: () => false })).toBeNull();
-    expect(target('2026-11', { pages: 1 }, { ...months, canFocus: () => false })).toBeNull();
+    expect(pressMonth('2026-11', 'ArrowRight', { canFocus: () => false })).toBeNull();
+    expect(pressMonth('2026-11', 'PageDown', { canFocus: () => false })).toBeNull();
   });
 });
 
-describe('findCellTarget in a grid of years', () => {
+describe('findTarget in a grid of years', () => {
   // The page that holds 2026 has the years 2016 to 2027, in four rows of three.
   it.each([
-    { name: 'the next year', from: '2026-01', move: { cells: 1 }, expected: '2027-01' },
+    { name: 'the next year', from: '2026-01', key: 'ArrowRight', expected: '2027-01' },
     {
       name: 'the first year of the next page',
       from: '2027-01',
-      move: { cells: 1 },
+      key: 'ArrowRight',
       expected: '2028-01',
     },
     {
       name: 'the last year of the page before',
       from: '2016-01',
-      move: { cells: -1 },
+      key: 'ArrowLeft',
       expected: '2015-01',
     },
-    { name: 'a row down', from: '2026-01', move: { cells: 3 }, expected: '2029-01' },
+    { name: 'a row down', from: '2026-01', key: 'ArrowDown', expected: '2029-01' },
     {
       name: 'the same place in the next page',
       from: '2026-01',
-      move: { pages: 1 },
+      key: 'PageDown',
       expected: '2038-01',
     },
     {
       name: 'the same place in the page before',
       from: '2026-01',
-      move: { pages: -1 },
+      key: 'PageUp',
       expected: '2014-01',
     },
     {
       name: 'the start of the row',
       from: '2026-01',
-      move: { rowEdge: 'start' },
+      key: 'Home',
       expected: '2025-01',
     },
-    { name: 'the end of the row', from: '2026-01', move: { rowEdge: 'end' }, expected: '2027-01' },
-  ] satisfies { name: string; from: string; move: CellMove; expected: string | null }[])(
-    'gives $name',
-    ({ from, move, expected }) => {
-      expect(target(from, move, years)).toBe(expected);
-    },
-  );
+    { name: 'the end of the row', from: '2026-01', key: 'End', expected: '2027-01' },
+  ])('gives $name', ({ from, key, expected }) => {
+    expect(pressYear(from, key)).toBe(expected);
+  });
 
-  it('stops at the year of a limit, whatever the month of the limit', () => {
-    const limits = { ...years, min: month('2020-06'), max: month('2030-03') };
+  it('stops at the year of a limit', () => {
+    const limits = { min: day('2020-01-01'), max: day('2030-01-01') };
 
-    expect(target('2021-01', { cells: -3 }, limits)).toBe('2020-01');
-    expect(target('2029-01', { cells: 3 }, limits)).toBe('2030-01');
-    expect(target('2030-01', { cells: 1 }, limits)).toBeNull();
+    expect(pressYear('2021-01', 'ArrowUp', limits)).toBe('2020-01');
+    expect(pressYear('2029-01', 'ArrowDown', limits)).toBe('2030-01');
+    expect(pressYear('2030-01', 'ArrowRight', limits)).toBeNull();
   });
 
   it('goes on to the next year that can take focus', () => {
-    const canFocus = (cell: Temporal.PlainYearMonth) => cell.year !== 2027 && cell.year !== 2028;
+    const canFocus = (cell: Temporal.PlainDate) => cell.year !== 2027 && cell.year !== 2028;
 
-    expect(target('2026-01', { cells: 1 }, { ...years, canFocus })).toBe('2029-01');
+    expect(pressYear('2026-01', 'ArrowRight', { canFocus })).toBe('2029-01');
   });
 });

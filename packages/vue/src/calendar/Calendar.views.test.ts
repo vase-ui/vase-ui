@@ -149,6 +149,22 @@ describe('the cells', () => {
     await waitFor(() => expect(document.activeElement).toBe(monthCell('2027-09')));
   });
 
+  test('the arrow keys stop at the year of a limit that is in the middle of that year', async () => {
+    const moves: string[] = [];
+    const { yearCell } = await mountCalendar({
+      defaultView: 'year',
+      max: day('2026-10-15'),
+      onFocusedDateChange: (date: unknown, details: CalendarRootChangeEventDetails) => {
+        if (details.reason === 'keyboard') moves.push(String(date));
+      },
+    });
+    yearCell(2024).focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(document.activeElement).toBe(yearCell(2026)));
+    await userEvent.keyboard('{ArrowRight}');
+    expect(moves).toEqual(['2026-10-15']);
+  });
+
   test('a new view gives the focus that a cell has to the tab stop of the new grid', async () => {
     const { yearCell } = await mountCalendar({ defaultView: 'year' });
     yearCell(2025).focus();
