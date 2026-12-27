@@ -1,16 +1,22 @@
 import {
   computed,
+  inject,
   nextTick,
   onMounted,
   onScopeDispose,
   shallowRef,
+  useId,
+  useSlots,
   watch,
   type ComputedRef,
   type InjectionKey,
   type Ref,
+  type WatchSource,
 } from 'vue';
+import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useIsHydrated } from '../common/hydration';
 import { givenId } from '../common/id';
+import { useInDisabledFieldset } from '../fieldset/part';
 import type { FieldLabel } from './root';
 
 export interface FieldState {
@@ -229,40 +235,78 @@ export function useControlId(
   });
 }
 
-/** Makes the element the control of its field while the element is mounted. */
-export function useFieldControl(
+/** Makes the control of `source` the control of the field while `source` gives a value. */
+export function useFieldControl<Source>(
   field: FieldForControl | null,
+  source: WatchSource<Source | null | undefined>,
+  control: (source: Source) => FieldControl,
+) {
+  if (!field) return;
+  watch(
+    source,
+    (current, _, onCleanup) => {
+      if (current != null) onCleanup(field.setControl(control(current)));
+    },
+    { flush: 'post' },
+  );
+}
+
+/** The state of the field for the state of a part. With no field, the part has the first state. */
+export function fieldStateOf(field: FieldForControl | null): FieldState {
+  const {
+    touched = false,
+    dirty = false,
+    valid = null,
+    filled = false,
+  }: Partial<FieldState> = field?.state ?? {};
+  return { touched, dirty, valid, filled };
+}
+
+/**
+ * What each control with one native element shares: its field, its id, its disabled state and its
+ * place in the field.
+ */
+export function useNativeControl(
   element: Readonly<Ref<NativeControl | null>>,
-  control: {
-    id(): string;
+  options: {
+    id(): string | undefined;
+    /** The `name` for a field with no name. */
     name(): string | undefined;
+    /** Disabled by a cause that is not the field or a fieldset. */
     disabled(): boolean;
     readOnly(): boolean;
   },
 ) {
-  watch(
-    element,
-    (el, _, onCleanup) => {
-      if (!el || !field) return;
-      onCleanup(
-        field.setControl({
-          element: el,
-          get id() {
-            return control.id();
-          },
-          get name() {
-            return control.name();
-          },
-          get disabled() {
-            return control.disabled();
-          },
-          get readOnly() {
-            return control.readOnly();
-          },
-          inputs: [el],
-        }),
-      );
-    },
-    { flush: 'post' },
+  const field = inject(fieldKey, null);
+  const slots = useSlots();
+  // The label and the messages of the field can come after the control.
+  useDeferredServerRender();
+  const generatedId = useId();
+  const inDisabledFieldset = useInDisabledFieldset(element);
+  const ownDisabled = () => options.disabled() || inDisabledFieldset.value;
+  const isDisabled = computed(() => !!field?.disabled || ownDisabled());
+  const elementId = useControlId(
+    field,
+    () => options.id(),
+    () => generatedId,
   );
+  // The `element` slot can give the element another `id`.
+  const shownId = () => (slots.element && element.value?.id) || elementId.value;
+  useFieldControl(field, element, (el) => ({
+    element: el,
+    get id() {
+      return shownId();
+    },
+    get name() {
+      return options.name();
+    },
+    get disabled() {
+      return ownDisabled();
+    },
+    get readOnly() {
+      return options.readOnly();
+    },
+    inputs: [el],
+  }));
+  return { field, elementId, shownId, inDisabledFieldset, isDisabled };
 }

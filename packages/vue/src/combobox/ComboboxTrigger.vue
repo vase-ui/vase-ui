@@ -6,6 +6,7 @@ import {
   controlAttributes,
   fieldKey,
   fieldStateAttributes,
+  fieldStateOf,
   joinDescribedBy,
   useControlId,
 } from '../field/control';
@@ -70,10 +71,7 @@ const state = computed<ComboboxTriggerState>(() => ({
   popupSide: context.popupSide,
   listEmpty: context.empty,
   placeholder: context.mode !== 'none' && !context.hasValue,
-  touched: field?.state.touched ?? false,
-  dirty: field?.state.dirty ?? false,
-  valid: field?.state.valid ?? null,
-  filled: field?.state.filled ?? false,
+  ...fieldStateOf(field),
 }));
 
 function inputElement() {

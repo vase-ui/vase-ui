@@ -8,6 +8,7 @@ import ErrorInTransition from '../../test/fixtures/ErrorInTransition.vue';
 import FieldControlReset, { type ResetControl } from '../../test/fixtures/FieldControlReset.vue';
 import FieldElementIds from '../../test/fixtures/FieldElementIds.vue';
 import FieldGroupOrInput from '../../test/fixtures/FieldGroupOrInput.vue';
+import FieldInGroup from '../../test/fixtures/FieldInGroup.vue';
 import FieldPartsReplaced from '../../test/fixtures/FieldPartsReplaced.vue';
 import FieldSlots from '../../test/fixtures/FieldSlots.vue';
 import FieldsInForm from '../../test/fixtures/FieldsInForm.vue';
@@ -232,6 +233,25 @@ describe('a disabled field', () => {
     expect(field).not.toHaveAttribute('data-invalid');
     expect(error()).toBeNull();
   });
+
+  test.each(['checkbox', 'radio'])(
+    'a %s that its group disables gives the field no validity until the group is enabled',
+    async (control) => {
+      const group = reactive({ disabled: true });
+      const { root } = mount(FieldInGroup, { control, group });
+      await settle();
+      const field = root.querySelector('.field')!;
+      const input = root.querySelector('input')!;
+      expect(input.matches(':disabled')).toBe(true);
+      expect(field).not.toHaveAttribute('data-invalid');
+      expect(input.matches('[aria-invalid], [data-invalid]')).toBe(false);
+      group.disabled = false;
+      await settle();
+      expect(input.matches(':disabled')).toBe(false);
+      expect(field).toHaveAttribute('data-invalid');
+      expect(input.matches('[aria-invalid], [data-invalid]')).toBe(true);
+    },
+  );
 });
 
 describe('the label', () => {

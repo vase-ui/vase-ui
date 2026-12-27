@@ -1,56 +1,42 @@
 <script setup lang="ts" generic="Value = any">
-import { computed, inject, mergeProps, useAttrs, useId, watch } from 'vue';
+import { computed, inject, mergeProps, useAttrs, watch } from 'vue';
 import { createError } from '../common/createError';
-import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useFormReset } from '../common/formEvents';
 import {
-  fieldKey,
   fieldStateAttributes,
+  fieldStateOf,
   joinDescribedBy,
-  useControlId,
-  useFieldControl,
+  useNativeControl,
 } from '../field/control';
-import { useInDisabledFieldset } from '../fieldset/part';
 import { radioGroupKey } from '../radio-group/radio';
 import type { RadioProps, RadioState } from './types';
 
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<RadioProps<Value>>();
-const slots = defineSlots<{
+defineSlots<{
   element?(scope: ElementSlotProps<RadioState>): unknown;
 }>();
 
 const group = injectGroup();
-// The field of the group, or the `Field.Item` around the radio.
-const field = inject(fieldKey, null);
-// The label and the messages of the field can come after the radio.
-useDeferredServerRender();
 const attrs = useAttrs();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLInputElement>();
-const inDisabledFieldset = useInDisabledFieldset(element);
-
-const elementId = useControlId(
-  field,
-  () => props.id,
-  () => generatedId,
-);
+// The field is the field of the group, or the `Field.Item` around the radio.
+const { field, elementId, isDisabled } = useNativeControl(element, {
+  id: () => props.id,
+  name: () => undefined,
+  disabled: () => group.disabled || props.disabled,
+  readOnly: () => isReadonly.value,
+});
 const checked = computed(() => group.value === props.value);
-const isDisabled = computed(
-  () => !!field?.disabled || group.disabled || props.disabled || inDisabledFieldset.value,
-);
 const isReadonly = computed(() => group.readonly || props.readonly);
 const state = computed<RadioState>(() => ({
   checked: checked.value,
   disabled: isDisabled.value,
   readonly: isReadonly.value,
   required: group.required || props.required,
-  touched: field?.state.touched ?? false,
-  dirty: field?.state.dirty ?? false,
-  valid: field?.state.valid ?? null,
-  filled: field?.state.filled ?? false,
+  ...fieldStateOf(field),
 }));
 
 const ownProps = computed(() => {
@@ -104,15 +90,6 @@ watch(
   },
   { flush: 'post' },
 );
-
-// A `Field.Item` names the radio with its label.
-useFieldControl(field, element, {
-  // The `element` slot can give the element another `id`.
-  id: () => (slots.element && element.value?.id) || elementId.value,
-  name: () => undefined,
-  disabled: () => isDisabled.value,
-  readOnly: () => isReadonly.value,
-});
 
 useFormReset(element, (event) => group.onReset(event));
 

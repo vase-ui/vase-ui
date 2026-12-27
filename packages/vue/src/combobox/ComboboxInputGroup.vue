@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { fieldKey, fieldStateAttributes } from '../field/control';
+import { fieldKey, fieldStateAttributes, fieldStateOf } from '../field/control';
 import { injectComboboxRoot, pressAroundInput } from './root';
 import type { ComboboxInputGroupProps, ComboboxInputGroupState } from './types';
 
@@ -28,10 +28,7 @@ const state = computed<ComboboxInputGroupState>(() => ({
   popupSide: context.popupSide,
   listEmpty: context.empty,
   placeholder: context.mode !== 'none' && !context.hasValue,
-  touched: field?.state.touched ?? false,
-  dirty: field?.state.dirty ?? false,
-  valid: field?.state.valid ?? null,
-  filled: field?.state.filled ?? false,
+  ...fieldStateOf(field),
 }));
 
 const onMousedown = (event: MouseEvent) => pressAroundInput(context, event);

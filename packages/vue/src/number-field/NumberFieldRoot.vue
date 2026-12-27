@@ -5,7 +5,7 @@ import { useElement } from '../common/element';
 import { useFormReset } from '../common/formEvents';
 import { useModel } from '../common/model';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
-import { fieldKey } from '../field/control';
+import { fieldKey, fieldStateOf } from '../field/control';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { useLocale } from '../locale-provider/part';
 import { numberFieldKey, stateAttributes, type StepKeys } from './root';
@@ -78,10 +78,7 @@ const state = computed<NumberFieldRootState>(() => ({
   disabled: isDisabled.value,
   readonly: props.readonly,
   scrubbing: scrubs.value > 0,
-  touched: field?.state.touched ?? false,
-  dirty: field?.state.dirty ?? false,
-  valid: field?.state.valid ?? null,
-  filled: field?.state.filled ?? false,
+  ...fieldStateOf(field),
 }));
 /** The range of a value that the user typed, pasted or filled. */
 const typedRange = computed(() =>
