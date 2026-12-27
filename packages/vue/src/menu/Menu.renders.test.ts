@@ -5,8 +5,7 @@ import MenuRenders from '../../test/fixtures/MenuRenders.vue';
 import { highlighted, item, mountTree, openWithKey } from '../../test/menuFilter';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
-
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+import { waitSingleFrame } from '../../test/wait';
 
 function counter() {
   const calls: Record<string, number> = {};
@@ -53,7 +52,7 @@ describe('the work of an open', () => {
     document.querySelector<HTMLElement>('[data-testid="trigger"]')!.focus();
     await spy.during(() => userEvent.keyboard('{ArrowDown}'));
     await waitFor(() => expect(document.activeElement).toHaveTextContent('Item 1'));
-    for (let frame = 0; frame < 3; frame += 1) await nextFrame();
+    for (let frame = 0; frame < 3; frame += 1) await waitSingleFrame();
     expect(document.querySelectorAll('[data-testid="positioner"]')).toHaveLength(1);
     const expectedItems = {
       'Item 1': 2,
@@ -87,7 +86,7 @@ test('a close of a menu of 300 items renders the highlighted item only', async (
   const before = { ...spy.calls };
   await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(document.querySelector('[role="menu"]')).toHaveAttribute('hidden'));
-  for (let frame = 0; frame < 3; frame += 1) await nextFrame();
+  for (let frame = 0; frame < 3; frame += 1) await waitSingleFrame();
   const rendered = Object.keys(spy.calls).filter(
     (part) => part.startsWith('Item') && spy.calls[part] !== before[part],
   );

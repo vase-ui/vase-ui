@@ -7,8 +7,7 @@ import PickersInLocaleProviders from '../../../test/fixtures/PickersInLocaleProv
 import { mount, mountError } from '../../../test/render';
 import { takeReportedMessages } from '../../../test/reportedMessages';
 import { waitFor } from '../../../test/waitFor';
-
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+import { byTestId } from '../../../test/page';
 
 test('the parts of a picker in the popup of another picker take the inner picker', async () => {
   mount(PickerInPicker, {

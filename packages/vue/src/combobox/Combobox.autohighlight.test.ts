@@ -12,10 +12,10 @@ import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
 import { fireEvent } from '../../test/fireEvent';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const popup = () => byTestId('popup');
 const item = (name: string) => byTestId(`item-${name}`)!;
@@ -33,10 +33,6 @@ function logHighlights(log: string[], props: Props = {}): Props {
     onItemHighlighted: (value: unknown, details: ComboboxRootHighlightEventDetails) =>
       log.push(`${String(value)} ${details.index} ${details.reason}`),
   };
-}
-
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
 }
 
 describe('`autoHighlight`', () => {
@@ -89,7 +85,7 @@ describe('`autoHighlight`', () => {
     input().value = 'ch';
     await fireEvent.input(input(), { isComposing: true, inputType: 'insertCompositionText' });
     await fireEvent.compositionEnd(input());
-    await opened();
+    await opened(popup);
     await expectHighlight('cherry');
   });
 
@@ -125,7 +121,7 @@ describe('`autoHighlight`', () => {
     });
     await nextTick();
     await userEvent.type(input(), 'ba');
-    await opened();
+    await opened(popup);
     await expectHighlight('banana');
   });
 
@@ -135,7 +131,7 @@ describe('`autoHighlight`', () => {
       remove: {},
       root: { autoHighlight: true, defaultOpen: true, defaultValue: ['apple'] },
     });
-    await opened();
+    await opened(popup);
     await userEvent.type(input(), 'a');
     await expectHighlight('apple');
     await fireEvent.click(byTestId('remove-apple')!);
@@ -149,11 +145,11 @@ describe('`autoHighlight`', () => {
     });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('epsilon'));
     await waitFor(() => expect(popup()).toBe(null));
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{End}{Backspace}');
     await expectHighlight('epsilon');
   });
@@ -165,12 +161,12 @@ describe('`autoHighlight`', () => {
     });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Apple'));
     await userEvent.click(input());
     await userEvent.clear(input());
     await userEvent.type(input(), 'Ape');
-    await opened();
+    await opened(popup);
     await expectHighlight('Grape');
     await userEvent.keyboard('{ArrowDown}');
     await expectHighlight('Grapefruit');
@@ -182,7 +178,7 @@ describe('`autoHighlight`', () => {
       items: ['banana', 'apple', 'apricot'],
       root: logHighlights(log, { autoHighlight: true, defaultOpen: true }),
     });
-    await opened();
+    await opened(popup);
     await userEvent.click(input());
     await userEvent.keyboard('{ArrowDown}');
     expect(log.at(-1)).toBe('banana 0 keyboard');
@@ -198,7 +194,7 @@ describe('`autoHighlight`', () => {
     });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.type(input(), 'ap');
     await expectHighlight('Apple');
     log.length = 0;
@@ -217,7 +213,7 @@ describe('the highlight of a multiple root after a pick', () => {
     });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.hover(item('TypeScript'));
     await expectHighlight('TypeScript');
     await userEvent.keyboard('{Enter}');
@@ -232,7 +228,7 @@ describe('the highlight of a multiple root after a pick', () => {
     mount(ComboboxParts, { items, root: { multiple: true } });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     for (const name of ['JavaScript', 'TypeScript', 'Python']) {
       await userEvent.hover(item(name));
       await userEvent.click(item(name));
@@ -248,7 +244,7 @@ describe('the highlight of a multiple root after a pick', () => {
       remove: {},
       root: { defaultOpen: true, defaultValue: ['apple', 'banana'] },
     });
-    await opened();
+    await opened(popup);
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(highlighted()).not.toBe(null));
@@ -271,7 +267,7 @@ describe('items that arrive later', () => {
     await userEvent.type(input(), '32');
     items.push('32');
     root.open = true;
-    await opened();
+    await opened(popup);
     await settle();
     expect(item('32')).not.toHaveAttribute('data-highlighted');
   });
@@ -282,7 +278,7 @@ describe('items that arrive later', () => {
     await nextTick();
     await userEvent.type(input(), 'a');
     items.push('a1', 'a2', 'a3');
-    await opened();
+    await opened(popup);
     await userEvent.hover(item('a2'));
     await expectHighlight('a2');
     items.push('a4');
@@ -295,7 +291,7 @@ describe('items that arrive later', () => {
     mount(ComboboxParts, { items, root: { autoHighlight: true } });
     await nextTick();
     await userEvent.type(input(), 'b');
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}');
     await expectHighlight('blueberry');
     await userEvent.type(input(), 'l');
@@ -307,7 +303,7 @@ describe('items that arrive later', () => {
     mount(ComboboxParts, { items, root: { autoHighlight: true } });
     await nextTick();
     await userEvent.type(input(), '32');
-    await opened();
+    await opened(popup);
     items.push('320');
     await nextTick();
     await userEvent.keyboard('{ArrowDown}');
@@ -348,7 +344,7 @@ describe('items that arrive later', () => {
     await nextTick();
     items.push('32');
     root.open = true;
-    await opened();
+    await opened(popup);
     await settle();
     expect(item('32')).not.toHaveAttribute('data-highlighted');
   });
@@ -363,7 +359,7 @@ describe('items that arrive later', () => {
     await nextTick();
     root.autoHighlight = true;
     items.push('32');
-    await opened();
+    await opened(popup);
     await settle();
     expect(item('32')).not.toHaveAttribute('data-highlighted');
   });
@@ -376,7 +372,7 @@ describe('`itemHighlighted`', () => {
       items: ['apple', 'banana'],
       root: logHighlights(log, { defaultOpen: true }),
     });
-    await opened();
+    await opened(popup);
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
     expect(log.at(-1)).toBe('apple 0 keyboard');
@@ -391,7 +387,7 @@ describe('`itemHighlighted`', () => {
       clear: {},
       root: logHighlights(log, { defaultOpen: true, defaultValue: 'apple' }),
     });
-    await opened();
+    await opened(popup);
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
     await userEvent.keyboard('x');
@@ -409,7 +405,7 @@ describe('`itemHighlighted`', () => {
     mount(ComboboxParts, { items: ['apple', 'banana'] });
     await nextTick();
     await userEvent.type(input(), 'ap');
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}');
     await expectHighlight('apple');
     await userEvent.clear(input());

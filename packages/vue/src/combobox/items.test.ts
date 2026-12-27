@@ -6,6 +6,7 @@ import ComboboxCollection from '../../test/fixtures/ComboboxCollection.vue';
 import { mount } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';
+import { existingByTestId as byTestId } from '../../test/page';
 
 interface Country {
   id: number;
@@ -18,7 +19,6 @@ const COUNTRIES: Country[] = [
   { id: 3, name: 'Greece' },
 ];
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const input = () => byTestId('input') as HTMLInputElement;
 const itemNames = () =>
   [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent!.trim());

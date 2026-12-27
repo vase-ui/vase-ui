@@ -5,13 +5,10 @@ import type { NavigationMenuRootChangeEventDetails } from '@vase-ui/vue/navigati
 import NavigationMenuParts from '../../test/fixtures/NavigationMenuParts.vue';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, existingByTestId as get, closed } from '../../test/page';
+import { waitSingleFrame, wait } from '../../test/wait';
 
 type Props = Record<string, unknown>;
-
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const get = (id: string) => byTestId(id)!;
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function mountMenu(setup: Props = {}) {
   const result = mount(NavigationMenuParts, setup);
@@ -24,9 +21,7 @@ async function shows(item: string) {
   await waitFor(() => expect(get(`content-${item}`)).not.toHaveAttribute('hidden'));
 }
 
-async function closed() {
-  await waitFor(() => expect(byTestId('popup')).toBe(null));
-}
+const popup = () => byTestId('popup');
 
 /** A tap: the pointer events of a touch, then the `click`. */
 function tap(element: Element) {
@@ -39,7 +34,7 @@ function tap(element: Element) {
 }
 
 afterEach(async () => {
-  await frame();
+  await waitSingleFrame();
 });
 
 describe('the pointer', () => {
@@ -50,7 +45,7 @@ describe('the pointer', () => {
     tap(get('trigger-sub-b'));
     await shows('sub-b');
     await userEvent.click(document.getElementById('outside')!);
-    await closed();
+    await closed(popup);
     await userEvent.hover(get('trigger-one'));
     await shows('one');
   });
@@ -63,7 +58,7 @@ describe('the pointer', () => {
     await userEvent.hover(get('trigger-two'));
     await shows('two');
     await userEvent.hover(document.getElementById('outside')!);
-    await closed();
+    await closed(popup);
     await userEvent.hover(get('trigger-one'));
     await shows('one');
   });
@@ -77,7 +72,7 @@ describe('the pointer', () => {
       new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
     );
     await userEvent.hover(document.getElementById('outside')!);
-    await closed();
+    await closed(popup);
   });
 
   test('a tap on another trigger moves the menu there', async () => {
@@ -119,7 +114,7 @@ describe('the pointer', () => {
     await shows('sub-a');
     await userEvent.hover(document.getElementById('outside')!);
     await waitFor(() => expect(byTestId('content-sub-a')).toBe(null));
-    await closed();
+    await closed(popup);
     expect(get('trigger-one')).toHaveAttribute('aria-expanded', 'false');
   });
 });

@@ -9,10 +9,10 @@ import DialogSiblings from '../../test/fixtures/DialogSiblings.vue';
 import DialogTwoOpen from '../../test/fixtures/DialogTwoOpen.vue';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const nestedCount = (element: HTMLElement) => element.style.getPropertyValue('--nested-dialogs');
 
 async function opened(id: string) {

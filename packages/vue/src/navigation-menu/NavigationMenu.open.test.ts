@@ -5,13 +5,10 @@ import type { NavigationMenuRootChangeEventDetails } from '@vase-ui/vue/navigati
 import NavigationMenuParts from '../../test/fixtures/NavigationMenuParts.vue';
 import { hydrate, mount, renderOnServer } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, existingByTestId as get } from '../../test/page';
+import { waitSingleFrame, wait } from '../../test/wait';
 
 type Props = Record<string, unknown>;
-
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const get = (id: string) => byTestId(id)!;
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function mountMenu(setup: Props = {}) {
   const result = mount(NavigationMenuParts, setup);
@@ -31,7 +28,7 @@ async function tab(shift = false) {
 }
 
 afterEach(async () => {
-  await frame();
+  await waitSingleFrame();
 });
 
 describe('the first place', () => {
@@ -82,7 +79,7 @@ describe('a controlled value', () => {
     const content = get('content-two');
     root.modelValue = null;
     await nextTick();
-    await frame();
+    await waitSingleFrame();
     expect(content).not.toHaveAttribute('data-activation-direction');
   });
 

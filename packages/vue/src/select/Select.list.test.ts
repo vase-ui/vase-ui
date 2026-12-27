@@ -11,11 +11,11 @@ import { clientCenter } from '../../test/pointer';
 import { mount } from '../../test/render';
 import { wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { existingByTestId as byTestId, centerOf } from '../../test/page';
 
 type Props = Record<string, unknown>;
 type Item = { value: unknown; text: string; label?: string; disabled?: boolean };
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const trigger = () => byTestId('trigger');
 const popup = () => byTestId('popup');
 const item = (value: string) => byTestId(`item-${value}`);
@@ -36,11 +36,6 @@ async function opened() {
 
 async function focused(element: () => Element | null) {
   await waitFor(() => expect(document.activeElement).toBe(element()));
-}
-
-function centerOf(element: Element) {
-  const { clientX, clientY } = clientCenter(element);
-  return { x: clientX, y: clientY };
 }
 
 describe('the typeahead', () => {

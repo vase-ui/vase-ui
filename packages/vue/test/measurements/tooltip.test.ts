@@ -1,29 +1,14 @@
 // Measurements for Tooltip, with native elements and plain Vue, and no code of the library. Each
 // one states what the browser or Vue does, so that Tooltip has code only where they do not do it.
 // Where the browsers differ, the measurement states each one.
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureTooltipLeave from '../fixtures/MeasureTooltipLeave.vue';
 import { touchDrag } from '../pointer';
 import { mount } from '../render';
-
-let root: HTMLElement | undefined;
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-function element<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
+import { html, byId as element } from '../page';
+import { wait } from '../wait';
 
 /** The types of the events that reach `target`, each one time, in their order. */
 function record(target: EventTarget, types: string[]) {
@@ -36,7 +21,6 @@ function record(target: EventTarget, types: string[]) {
   return log;
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const BOX = 'display: block; width: 120px; height: 40px';
 
 describe('a mouse on a disabled control', () => {
@@ -126,7 +110,7 @@ describe('a tap', () => {
       const rect = element('t').getBoundingClientRect();
       const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       await touchDrag(center, center, 0);
-      await sleep(50);
+      await wait(50);
       expect(log).toEqual(['pointerdown touch', 'focusin true']);
     },
   );
@@ -208,7 +192,7 @@ describe('`data-instant` and a leave of Vue', () => {
       tip.setAttribute('data-instant', 'delay');
       scene.open = false;
       await nextTick();
-      await sleep(500);
+      await wait(500);
       expect(tip.isConnected).toBe(false);
     },
   );
@@ -220,9 +204,9 @@ describe('`data-instant` and a leave of Vue', () => {
     const tip = document.querySelector<HTMLElement>('.measure-tip')!;
     scene.open = false;
     await nextTick();
-    await sleep(200);
+    await wait(200);
     tip.setAttribute('data-instant', 'delay');
-    await sleep(300);
+    await wait(300);
     expect(getComputedStyle(tip).opacity).toBe('1');
     expect(tip.isConnected).toBe(true);
   });
@@ -234,7 +218,7 @@ describe('`data-instant` and a leave of Vue', () => {
     const tip = document.querySelector<HTMLElement>('.measure-tip')!;
     scene.open = false;
     await nextTick();
-    await sleep(100);
+    await wait(100);
     expect(tip.isConnected).toBe(true);
     scene.portal = false;
     await nextTick();

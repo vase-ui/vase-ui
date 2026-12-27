@@ -8,6 +8,7 @@ import ToolbarElements from '../../test/fixtures/ToolbarElements.vue';
 import type { ToolbarFixtureItem } from '../../test/fixtures/ToolbarItem.vue';
 import { mount, mountError, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
+import { byId } from '../../test/page';
 
 type Entry =
   | ToolbarFixtureItem
@@ -532,7 +533,6 @@ describe('the tab stop', () => {
     ['after the toolbar', false],
   ])('is an item that mounts %s and takes the focus in a mount hook', async (_, b) => {
     const scene = reactive({ b });
-    const byId = (id: string) => document.getElementById(id)!;
     mount(ToolbarFocusedAtMount, { scene, focus: () => byId('b').focus() });
     await nextTick();
     scene.b = true;

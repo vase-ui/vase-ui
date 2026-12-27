@@ -17,10 +17,10 @@ import { screen } from '../../test/queries';
 import { mount, mountError, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const popup = () => byTestId('popup');
 const form = () => byTestId('form') as HTMLFormElement;
@@ -32,10 +32,6 @@ async function mountAutocomplete(props: Props = {}) {
   const result = mount(AutocompleteParts, props);
   await nextTick();
   return result;
-}
-
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
 }
 
 describe('the text', () => {
@@ -51,7 +47,7 @@ describe('the text', () => {
     await userEvent.click(input());
     expect(popup()).toBe(null);
     await userEvent.keyboard('f');
-    await opened();
+    await opened(popup);
     expect(itemNames()).toEqual(['feature', 'fix']);
     expect(log).toEqual(['valueChange f input-change', 'update f']);
     expect(input()).toHaveAttribute('aria-autocomplete', 'list');
@@ -62,7 +58,7 @@ describe('the text', () => {
     await mountAutocomplete();
     input().focus();
     await userEvent.keyboard('d');
-    await opened();
+    await opened(popup);
     await userEvent.click(byTestId('item-docs')!);
     await waitFor(() => expect(popup()).toBe(null));
     expect(input().value).toBe('docs');
@@ -88,7 +84,7 @@ describe('the text', () => {
     await mountAutocomplete();
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await nextTick();
     expect(highlighted()).toBe(undefined);
     await userEvent.keyboard('{ArrowDown}');
@@ -99,14 +95,14 @@ describe('the text', () => {
     await mountAutocomplete({ root: { autoHighlight: 'always' } });
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('feature'));
   });
 
   test("with `autoHighlight: 'always'`, a press open highlights the first item, and so does an emptied text", async () => {
     await mountAutocomplete({ root: { autoHighlight: 'always', openOnInputClick: true } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('feature'));
     await userEvent.keyboard('d');
     await waitFor(() => expect(highlighted()).toBe('docs'));
@@ -117,7 +113,7 @@ describe('the text', () => {
   test('with `keepHighlight`, a pointer that leaves the list keeps the highlight', async () => {
     await mountAutocomplete({ root: { keepHighlight: true, openOnInputClick: true } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.hover(byTestId('item-fix')!);
     await waitFor(() => expect(highlighted()).toBe('fix'));
     await userEvent.hover(input());
@@ -166,7 +162,7 @@ describe('the modes', () => {
     const root = reactive<Props>({ mode: 'both', openOnInputClick: true });
     await mountAutocomplete({ root });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('f');
     await waitFor(() => expect(itemNames()).toEqual(['feature', 'fix']));
     await userEvent.keyboard('{ArrowDown}');
@@ -186,7 +182,7 @@ describe('the modes', () => {
     await mountAutocomplete({ root: { mode: 'none' } });
     input().focus();
     await userEvent.keyboard('f');
-    await opened();
+    await opened(popup);
     expect(itemNames()).toHaveLength(4);
   });
 });
@@ -274,7 +270,7 @@ describe('the form', () => {
     });
     form().addEventListener('submit', () => values.push(new FormData(form()).get('tag')));
     await userEvent.click(byTestId('trigger')!);
-    await opened();
+    await opened(popup);
     await userEvent.click(byTestId('item-chore')!);
     await waitFor(() => expect(values).toEqual(['chore']));
   });
@@ -290,12 +286,12 @@ describe('the items', () => {
       onItemClick: (item: unknown) => clicks.push(item),
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(byTestId('item-fix')!);
     await waitFor(() => expect(popup()).toBe(null));
     expect(clicks).toEqual(['fix']);
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     expect(byTestId('item-fix')).not.toHaveAttribute('aria-selected');
     expect(byTestId('item-fix')).not.toHaveAttribute('data-selected');
     await userEvent.keyboard('{ArrowDown}');
@@ -307,7 +303,7 @@ describe('the items', () => {
   test('Space while the text is empty fills the input with the highlighted item', async () => {
     await mountAutocomplete({ root: { openOnInputClick: true } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('feature'));
     await userEvent.keyboard(' ');
@@ -318,11 +314,11 @@ describe('the items', () => {
     await mountAutocomplete();
     input().focus();
     await userEvent.keyboard('f');
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{Enter}');
     await waitFor(() => expect(input().value).toBe('feature'));
     await userEvent.keyboard('s');
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Tab}');
     await waitFor(() => expect(popup()).toBe(null));
   });
@@ -356,7 +352,7 @@ describe('the input in the popup', () => {
     await mountAutocomplete({ inputInPopup: true });
     byTestId('trigger')!.focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.keyboard('do{ArrowDown}{Enter}');
     await waitFor(() => expect(popup()?.checkVisibility() ?? false).toBe(false));
@@ -400,7 +396,7 @@ describe('a read-only or disabled root', () => {
     expect(input()).toHaveAttribute('aria-autocomplete', 'none');
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('feature'));
     expect(input().value).toBe('');
@@ -493,21 +489,21 @@ describe('the highlight', () => {
       root: { autoHighlight: true, openOnInputClick: true },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await nextTick();
     expect(highlighted()).toBe(undefined);
     unmount();
     await mountAutocomplete({ root: { autoHighlight: true } });
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('feature'));
   });
 
   test("with `autoHighlight: 'always'`, an outside blur keeps the last pointer highlight", async () => {
     await mountAutocomplete({ root: { autoHighlight: 'always', keepHighlight: true, open: true } });
     input().focus();
-    await opened();
+    await opened(popup);
     await userEvent.hover(byTestId('item-docs')!);
     await waitFor(() => expect(highlighted()).toBe('docs'));
     outside().focus();
@@ -532,7 +528,7 @@ describe('the highlight', () => {
     await mountAutocomplete({ root: { autoHighlight: 'always', filter: null }, items });
     input().focus();
     await userEvent.keyboard('f');
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Backspace}');
     await settle();
     items.push('feature', 'fix');
@@ -548,7 +544,7 @@ describe('the highlight', () => {
     });
     input().focus();
     await userEvent.keyboard('f');
-    await opened();
+    await opened(popup);
     await userEvent.click(byTestId('clear')!);
     await waitFor(() => expect(input().value).toBe(''));
     items.push('feature');
@@ -577,7 +573,7 @@ describe('the highlight', () => {
     const root = reactive<Props>({ openOnInputClick: true });
     await mountAutocomplete({ root });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.hover(byTestId('item-fix')!);
     await waitFor(() => expect(highlighted()).toBe('fix'));
     await userEvent.hover(input());
@@ -594,7 +590,7 @@ describe('the highlight', () => {
   test("with `autoHighlight: 'always'`, a pointer that leaves the list gives the highlight to the first item", async () => {
     await mountAutocomplete({ root: { autoHighlight: 'always', openOnInputClick: true } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.hover(byTestId('item-docs')!);
     await waitFor(() => expect(highlighted()).toBe('docs'));
     await userEvent.hover(input());
@@ -612,7 +608,7 @@ describe('the highlight', () => {
       list: { style: 'max-height: 60px; overflow: auto' },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('feature'));
     const list = byTestId('list')!;
     const label = byTestId('group-label-Chores')!;
@@ -652,7 +648,7 @@ describe('the highlight when the items change', () => {
   async function openWith(text: string) {
     input().focus();
     await userEvent.keyboard(text === '' ? '{ArrowDown}' : text);
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('feature'));
   }
 
@@ -836,7 +832,7 @@ describe('the highlight when the items change', () => {
       await mountAutocomplete({ root: { mode, ...logOf(log) }, items });
       input().focus();
       await userEvent.keyboard('f');
-      await opened();
+      await opened(popup);
       await userEvent.hover(byTestId('item-format')!);
       await waitFor(() => expect(highlighted()).toBe('format'));
       log.length = 0;
@@ -884,7 +880,7 @@ describe('the modes and the filter', () => {
     });
     input().focus();
     await userEvent.keyboard('f');
-    await opened();
+    await opened(popup);
     expect(itemNames()).toHaveLength(4);
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(input().value).toBe('feature'));
@@ -943,7 +939,7 @@ describe('the modes and the filter', () => {
     });
     input().focus();
     await userEvent.keyboard('i');
-    await opened();
+    await opened(popup);
     for (let step = 0; step < 10; step += 1) await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('item 09'));
     await settle();
@@ -1068,7 +1064,7 @@ describe('a popup in a <Transition>', () => {
       backdrop: { class: 'slow' },
       log,
     });
-    await opened();
+    await opened(popup);
     const first = popup()!;
     const backdrop = byTestId('backdrop')!;
     await Promise.all([finishAnimations(first), finishAnimations(backdrop)]);
@@ -1093,7 +1089,7 @@ describe('a popup in a <Transition>', () => {
     mount(AutocompleteInTransition, { popup: { class: 'slow' } });
     await nextTick();
     await userEvent.type(input(), 'f');
-    await opened();
+    await opened(popup);
     const element = popup()!;
     await finishAnimations(element);
     await waitFor(() => expect(itemNames()).toEqual(['feature', 'fix']));
@@ -1113,7 +1109,7 @@ describe('a popup in a <Transition>', () => {
       popup: { class: 'slow' },
       log: { add: (entry: string) => log.push(entry) },
     });
-    await opened();
+    await opened(popup);
     const element = popup()!;
     await finishAnimations(element);
     await waitFor(() => expect(log).toContain('after-enter'));
@@ -1144,7 +1140,7 @@ describe('a popup in a <Transition>', () => {
       },
       log: { add: (entry: string) => log.push(entry) },
     });
-    await opened();
+    await opened(popup);
     const element = popup()!;
     await waitFor(() => expect(log).toEqual(['before-enter', 'enter', 'after-enter']));
     root.open = false;

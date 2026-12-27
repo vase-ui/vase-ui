@@ -30,10 +30,10 @@ import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { readAfter, readWhen, wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened, closed, centerOf } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const popup = () => byTestId('popup');
 const subPopup = () => byTestId('sub-popup');
 const item = (key: string) => document.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
@@ -69,22 +69,8 @@ const owners = [
   { owner: 'its parent', root: heldOpen },
 ];
 
-async function opened(find = popup) {
-  await waitFor(() => expect(find()).not.toBe(null));
-  return find()!;
-}
-
-async function closed(find = popup) {
-  await waitFor(() => expect(find()).toBe(null));
-}
-
 async function placed() {
   await waitFor(() => expect(byTestId('positioner')?.style.opacity).toBe(''));
-}
-
-function centerOf(element: Element) {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 /**
@@ -103,7 +89,7 @@ function limitPressTime(latest: number) {
 async function openWithKeyboard(trigger: HTMLElement, first = 'a') {
   trigger.focus();
   await userEvent.keyboard('{Enter}');
-  await opened();
+  await opened(popup);
   await waitFor(() => expect(active()?.getAttribute('data-key')).toBe(first));
 }
 
@@ -121,7 +107,7 @@ describe('the parts', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).not.toHaveAttribute('aria-controls');
     await userEvent.click(trigger);
-    const element = await opened();
+    const element = await opened(popup);
     expect(exposed.popup.element).toBe(element);
     expect(element).toHaveAttribute('role', 'menu');
     expect(element).toHaveAttribute('tabindex', '-1');
@@ -200,7 +186,7 @@ describe('the parts', () => {
   test('a `List` has the role and the name of the menu, and the popup is presentation', async () => {
     const { trigger } = await mountMenu({ list: {}, root: { orientation: 'horizontal' } });
     await userEvent.click(trigger);
-    const element = await opened();
+    const element = await opened(popup);
     const list = byTestId('list')!;
     expect(element).toHaveAttribute('role', 'presentation');
     expect(element).not.toHaveAttribute('aria-labelledby');
@@ -214,7 +200,7 @@ describe('the parts', () => {
   test('`aria-label` of the developer names the popup in place of the trigger', async () => {
     const { trigger } = await mountMenu({ popup: { 'aria-label': 'Actions' } });
     await userEvent.click(trigger);
-    expect(await opened()).not.toHaveAttribute('aria-labelledby');
+    expect(await opened(popup)).not.toHaveAttribute('aria-labelledby');
   });
 
   test.each(['popup', 'list'])(
@@ -222,7 +208,7 @@ describe('the parts', () => {
     async (part) => {
       const { trigger } = await mountMenu({ [part]: { 'aria-label': '' } });
       await userEvent.click(trigger);
-      await opened();
+      await opened(popup);
       expect(document.querySelector('[role=menu]')).toHaveAttribute('aria-labelledby', trigger.id);
     },
   );
@@ -233,7 +219,7 @@ describe('the parts', () => {
       radio: { group: { defaultValue: 'r2' } },
     });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     expect(item('checkbox')).toHaveTextContent('Checkbox true');
     expect(item('r1')).toHaveTextContent('r1 false');
     expect(item('r2')).toHaveTextContent('r2 true');
@@ -244,7 +230,7 @@ describe('the parts', () => {
     const label = reactive<Props>({ id: 'first' });
     const { trigger } = await mountMenu({ group: { label } });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     expect(byTestId('group')).toHaveAttribute('aria-labelledby', 'first');
     label.id = 'second';
     await nextTick();
@@ -262,7 +248,7 @@ describe('the parts', () => {
     expect(trigger).toHaveAttribute('tabindex', '0');
     trigger.focus();
     await userEvent.keyboard('{Enter}');
-    expect((await opened()).localName).toBe('section');
+    expect((await opened(popup)).localName).toBe('section');
     await waitFor(() => expect(active()).toBe(item('a')));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(popup()).not.toBe(null);
@@ -278,12 +264,12 @@ describe('the root', () => {
     const { trigger } = await mountMenu({ root: rootEvents(log) });
     const point = centerOf(trigger);
     await userEvent.pointer([{ coords: point }, '[MouseLeft>]']);
-    await opened();
+    await opened(popup);
     expect(log).toEqual(['openChange true trigger-press', 'update true']);
     await userEvent.pointer('[/MouseLeft]');
     expect(popup()).not.toBe(null);
     await userEvent.pointer('[MouseLeft>]');
-    await closed();
+    await closed(popup);
     await userEvent.pointer('[/MouseLeft]');
     expect(log).toEqual([
       'openChange true trigger-press',
@@ -309,15 +295,15 @@ describe('the root', () => {
     expect(log).toEqual(['openChange true', 'openChange true', 'update true']);
     expect(popup()).toBe(null);
     root.open = true;
-    await opened();
+    await opened(popup);
   });
 
   test('the template ref closes the menu with `imperative-action`', async () => {
     const log: string[] = [];
     const { exposed } = await mountMenu({ root: rootEvents(log, { defaultOpen: true }) });
-    await opened();
+    await opened(popup);
     exposed.root.close();
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false imperative-action', 'update false']);
   });
 
@@ -329,7 +315,7 @@ describe('the root', () => {
     });
     await opened(subPopup);
     exposed.root.close();
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false imperative-action', 'update false']);
   });
 
@@ -371,7 +357,7 @@ describe('the root', () => {
     await userEvent.keyboard('b');
     await waitFor(() => expect(events.at(-1)).toEqual(['b', 'keyboard', 'keydown', 'b']));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(events.at(-1)).toEqual([undefined, 'none', undefined, undefined]));
   });
 
@@ -383,11 +369,11 @@ describe('the root', () => {
       trigger: { id: 'detached', handle },
     });
     handle.open('detached');
-    await opened();
+    await opened(popup);
     expect(handle.isOpen).toBe(true);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     handle.close();
-    await closed();
+    await closed(popup);
     expect(handle.isOpen).toBe(false);
   });
 });
@@ -403,7 +389,7 @@ describe('the trigger', () => {
       const { trigger } = await mountMenu({ root: root() });
       trigger.focus();
       await userEvent.keyboard(key);
-      await opened();
+      await opened(popup);
       await waitFor(() => expect(active()).toBe(item(first)));
       expect(item(first)).toHaveAttribute('data-highlighted');
       expect(item(first)).toHaveAttribute('tabindex', '0');
@@ -434,7 +420,7 @@ describe('the trigger', () => {
     const { trigger } = await mountMenu({ root });
     trigger.focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(popup()));
     expect(document.querySelector('[data-highlighted]')).toBe(null);
   });
@@ -455,7 +441,7 @@ describe('the trigger', () => {
       applies = true;
       if (openLater === 'prop') root.open = true;
       else await userEvent.click(trigger);
-      await opened();
+      await opened(popup);
       await waitFor(() => expect(active(), openLater).toBe(popup()));
       expect(document.querySelector('[data-highlighted]'), openLater).toBe(null);
       unmount();
@@ -476,7 +462,7 @@ describe('the trigger', () => {
     const { trigger } = await mountMenu({ root });
     trigger.focus();
     await userEvent.keyboard(key);
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(item(edge)));
     expect(item(edge)).toHaveAttribute('data-highlighted');
   });
@@ -493,7 +479,7 @@ describe('the trigger', () => {
     expect(popup()).toBe(null);
     applies = true;
     await userEvent.keyboard('{Enter}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(item('a')));
   });
 
@@ -514,7 +500,7 @@ describe('the trigger', () => {
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(popup()).toBe(null));
     root.open = true;
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(popup()));
     expect(document.querySelector('[data-highlighted]')).toBe(null);
   });
@@ -550,7 +536,7 @@ describe('the trigger', () => {
         cancelable: true,
       }),
     );
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(popup()));
     expect(document.querySelector('[data-highlighted]')).toBe(null);
     expect(popup()).toHaveAttribute('aria-labelledby', 'second');
@@ -564,7 +550,7 @@ describe('the trigger', () => {
       detached: { id: 'second', handle },
     });
     await userEvent.hover(document.getElementById('first')!);
-    await opened();
+    await opened(popup);
     await placed();
     document.getElementById('second')!.focus();
     await userEvent.keyboard('{Enter}');
@@ -583,7 +569,7 @@ describe('the trigger', () => {
       shown,
     });
     await userEvent.click(document.getElementById('first')!);
-    await opened();
+    await opened(popup);
     await placed();
     const second = document.getElementById('second')!;
     second.focus();
@@ -594,7 +580,7 @@ describe('the trigger', () => {
     shown.popup = false;
     await nextTick();
     shown.popup = true;
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(popup()));
     expect(document.querySelector('[data-highlighted]')).toBe(null);
   });
@@ -605,7 +591,7 @@ describe('the trigger', () => {
     expect(popup()).toHaveAttribute('data-instant', 'click');
     const element = popup()!;
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(element).toHaveAttribute('data-instant', 'dismiss');
     expect(active()).toBe(trigger);
   });
@@ -674,7 +660,7 @@ describe('the trigger', () => {
     element.addEventListener('keydown', (event) => (down ??= event));
     await userEvent.keyboard('{ArrowDown}');
     expect(down?.defaultPrevented).toBe(true);
-    await opened();
+    await opened(popup);
   });
 
   test('the keys on a trigger of a handle that no root uses do nothing', async () => {
@@ -700,7 +686,7 @@ describe('the trigger', () => {
   test('a click with no press, as `click()` gives, opens the menu', async () => {
     const { trigger } = await mountMenu();
     trigger.click();
-    await opened();
+    await opened(popup);
   });
 
   test.skipIf(server.browser !== 'chromium')(
@@ -709,9 +695,9 @@ describe('the trigger', () => {
       const { trigger } = await mountMenu();
       await openWithKeyboard(trigger);
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popup);
       await touchDrag(centerOf(trigger), centerOf(trigger), 0);
-      await opened();
+      await opened(popup);
       await placed();
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(document.querySelector('[data-highlighted]')).toBe(null);
@@ -744,7 +730,7 @@ describe('the trigger', () => {
   test('`data-pressed` marks a trigger that a press opened', async () => {
     const { trigger } = await mountMenu();
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     expect(trigger).toHaveAttribute('data-pressed', '');
   });
 
@@ -752,7 +738,7 @@ describe('the trigger', () => {
     const { trigger } = await mountMenu({ trigger: { openOnHover: true, delay: 0 } });
     trigger.focus();
     await userEvent.hover(trigger);
-    await opened();
+    await opened(popup);
     expect(active()).toBe(trigger);
     expect(document.querySelector(BLOCK)).toBe(null);
     await userEvent.keyboard('{ArrowDown}');
@@ -768,11 +754,11 @@ describe('press, drag, release', () => {
       items: [{ key: 'a' }, { key: 'b', attrs: { onClick: () => log.push('click b') } }],
     });
     await userEvent.pointer([{ coords: centerOf(trigger) }, '[MouseLeft>]']);
-    await opened();
+    await opened(popup);
     await placed();
     await new Promise((resolve) => setTimeout(resolve, 220));
     await userEvent.pointer([{ coords: centerOf(item('b')) }, '[/MouseLeft]']);
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'openChange true trigger-press',
       'update true',
@@ -802,11 +788,11 @@ describe('press, drag, release', () => {
     expect(active()).toBe(webkitOnMac ? document.body : trigger);
     parent.accepts = true;
     const press = await holdPress(trigger);
-    await opened();
+    await opened(popup);
     await placed();
     await new Promise((resolve) => setTimeout(resolve, 220));
     await press.release(centerOf(item('b')));
-    await closed();
+    await closed(popup);
     expect(clicks).toEqual(['b']);
   });
 
@@ -826,7 +812,7 @@ describe('press, drag, release', () => {
       items: [{ key: 'a' }, { key: 'b', attrs: { onClick: () => clicks.push('b') } }],
     });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     await placed();
     const press = await holdPress(byTestId('detached')!);
     await new Promise((resolve) => setTimeout(resolve, 220));
@@ -842,7 +828,7 @@ describe('press, drag, release', () => {
       trigger: { openOnHover: true, delay: 0 },
     });
     await userEvent.hover(trigger);
-    const element = await opened();
+    const element = await opened(popup);
     limitPressTime(openedAt + 499);
     const press = await holdPress(trigger);
     expect(active()).toBe(element);
@@ -854,11 +840,11 @@ describe('press, drag, release', () => {
   test('a press that closes a menu that a hover opened moves the focus as a press on a button does', async () => {
     const { trigger } = await mountMenu({ trigger: { openOnHover: true, delay: 0 } });
     await userEvent.hover(trigger);
-    await opened();
+    await opened(popup);
     // A press closes a menu that a hover opened 500 ms or more before it.
     await new Promise((resolve) => setTimeout(resolve, 550));
     await userEvent.pointer({ coords: centerOf(trigger), keys: '[MouseLeft]' });
-    await closed();
+    await closed(popup);
     const webkitOnMac = server.browser === 'webkit' && server.platform === 'darwin';
     expect(active()).toBe(webkitOnMac ? document.body : trigger);
   });
@@ -866,10 +852,10 @@ describe('press, drag, release', () => {
   test('a press closes the menu, and the trigger keeps the focus', async () => {
     const { trigger } = await mountMenu();
     await userEvent.click(trigger);
-    const element = await opened();
+    const element = await opened(popup);
     await waitFor(() => expect(active()).toBe(element));
     await userEvent.pointer({ coords: centerOf(trigger), keys: '[MouseLeft]' });
-    await closed();
+    await closed(popup);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(active()).toBe(trigger);
   });
@@ -879,10 +865,10 @@ describe('press, drag, release', () => {
       popup: { finalFocus: () => document.getElementById('before') },
     });
     await userEvent.click(trigger);
-    const element = await opened();
+    const element = await opened(popup);
     await waitFor(() => expect(active()).toBe(element));
     await userEvent.pointer({ coords: centerOf(trigger), keys: '[MouseLeft]' });
-    await closed();
+    await closed(popup);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(active()?.id).toBe('before');
   });
@@ -892,7 +878,7 @@ describe('press, drag, release', () => {
     root['onUpdate:open'] = (open: boolean) => (root.open = open);
     const { trigger } = await mountMenu({ root });
     await userEvent.click(trigger);
-    const element = await opened();
+    const element = await opened(popup);
     await waitFor(() => expect(active()).toBe(element));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(active()).toBe(element);
@@ -950,14 +936,14 @@ describe('press, drag, release', () => {
     await userEvent.pointer([{ coords: { x: point.x + 6, y: point.y + 6 } }, '[/MouseLeft]']);
     expect(popup()).not.toBe(null);
     await userEvent.pointer('[MouseLeft>]');
-    await closed();
+    await closed(popup);
     await userEvent.pointer('[/MouseLeft]');
     log.length = 0;
     await userEvent.pointer([{ coords: point }, '[MouseLeft>]']);
     await placed();
     await userEvent.pointer([{ coords: centerOf(popup()!) }, { coords: { x: 2, y: 600 } }]);
     await userEvent.pointer('[/MouseLeft]');
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'openChange true trigger-press',
       'update true',
@@ -1015,14 +1001,14 @@ describe('the keys of the list', () => {
     });
     trigger.focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(item('b')));
     await userEvent.keyboard('{ArrowUp}');
     expect(active()).toBe(item('a'));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await userEvent.keyboard('{ArrowUp}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(item('b')));
   });
 
@@ -1041,7 +1027,7 @@ describe('the keys of the list', () => {
     const [one, two] = [document.getElementById('one')!, document.getElementById('two')!];
     one.focus();
     await userEvent.keyboard('{Enter}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.querySelector('[data-highlighted]')).not.toBe(null));
     two.focus();
     await nextTick();
@@ -1158,7 +1144,7 @@ describe('the keys of the list', () => {
   test('a pointer move highlights an item and gives it the focus; a leave to no item gives the focus to the popup', async () => {
     const { trigger } = await mountMenu();
     await userEvent.click(trigger);
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     await userEvent.hover(item('b'));
     await waitFor(() => expect(active()).toBe(item('b')));
@@ -1194,7 +1180,7 @@ describe('the keys of the list', () => {
     const rect = trigger.getBoundingClientRect();
     await userEvent.pointer({ coords: { x: rect.left + 10, y: rect.bottom + 20 } });
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(item('sub').matches(':hover')).toBe(true));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(subPopup()).toBe(null);
@@ -1209,7 +1195,7 @@ describe('the keys of the list', () => {
     const rect = trigger.getBoundingClientRect();
     await userEvent.pointer({ coords: { x: rect.left + 10, y: rect.bottom + 12 } });
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(item('a')));
     await userEvent.keyboard('{ArrowDown}');
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -1223,7 +1209,7 @@ describe('the focus', () => {
     const { trigger } = await mountMenu({ root: rootEvents(log) });
     await openWithKeyboard(trigger);
     await userEvent.keyboard('{Tab}');
-    await closed();
+    await closed(popup);
     expect(active()?.id).toBe('after');
     expect(log).toEqual([
       'openChange true trigger-press',
@@ -1239,7 +1225,7 @@ describe('the focus', () => {
     const { trigger } = await mountMenu({ root });
     await openWithKeyboard(trigger);
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-    await closed();
+    await closed(popup);
     expect(active()).toBe(trigger);
     root.onOpenChange = (open: boolean, details: MenuRootChangeEventDetails) => {
       log.push(`openChange ${open} ${details.reason}`);
@@ -1255,7 +1241,7 @@ describe('the focus', () => {
     await waitFor(() => expect(active()).toBe(item('a')));
     root.onOpenChange = undefined;
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(active()).toBe(trigger);
   });
 
@@ -1277,7 +1263,7 @@ describe('the focus', () => {
     });
     await openWithKeyboard(trigger);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(active()?.id).toBe('before');
   });
 });
@@ -1294,7 +1280,7 @@ describe('the items', () => {
     await userEvent.click(item('a'));
     expect(popup()).not.toBe(null);
     await userEvent.click(item('b'));
-    await closed();
+    await closed(popup);
     expect(log.slice(2)).toEqual(['openChange false item-press', 'update false']);
   });
 
@@ -1353,7 +1339,7 @@ describe('the items', () => {
       await userEvent.click(trigger);
       await placed();
       await userEvent.click(item(key));
-      await closed();
+      await closed(popup);
       expect(log, key).toContain('openChange false item-press');
       unmount();
     }
@@ -1518,7 +1504,7 @@ describe('submenus', () => {
     await userEvent.keyboard('{End}{ArrowRight}');
     await waitFor(() => expect(active()).toBe(item('s1')));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(active()).toBe(trigger);
   });
 
@@ -1539,7 +1525,7 @@ describe('submenus', () => {
     await userEvent.keyboard('{End}{ArrowRight}');
     await waitFor(() => expect(active()).toBe(item('s1')));
     await userEvent.keyboard('{Enter}');
-    await closed();
+    await closed(popup);
     expect(log.slice(2)).toEqual(['openChange false item-press', 'update false']);
     expect(sub).toEqual(['true list-navigation', 'false item-press']);
     expect(active()).toBe(trigger);
@@ -1554,7 +1540,7 @@ describe('submenus', () => {
     await userEvent.keyboard('{End}{ArrowRight}');
     await waitFor(() => expect(active()).toBe(item('s1')));
     await userEvent.keyboard('{Enter}');
-    await closed();
+    await closed(popup);
     expect(active()).toBe(document.getElementById('before'));
   });
 
@@ -1567,7 +1553,7 @@ describe('submenus', () => {
     await userEvent.keyboard('{End}{ArrowRight}');
     await waitFor(() => expect(active()).toBe(item('s1')));
     await userEvent.keyboard('{Enter}');
-    await closed();
+    await closed(popup);
     await nextTick();
     expect(active()).not.toBe(trigger);
   });
@@ -1581,7 +1567,7 @@ describe('submenus', () => {
     await waitFor(() => expect(active()).toBe(item('a')));
     popupFocuses = 0;
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(active()).toBe(trigger);
     expect(popupFocuses).toBe(0);
   });
@@ -1705,7 +1691,7 @@ describe('submenus', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(subPopup()).not.toBe(null);
     root.open = false;
-    await closed();
+    await closed(popup);
     expect(sub).toEqual(['true trigger-hover', 'false sibling-open']);
   });
 
@@ -1763,7 +1749,7 @@ describe('submenus', () => {
     await userEvent.keyboard('{ArrowRight}');
     await waitFor(() => expect(active()).toBe(item('s1')));
     await userEvent.keyboard('{Tab}');
-    await closed();
+    await closed(popup);
     expect(active()?.id).toBe('after');
   });
 
@@ -1792,7 +1778,7 @@ describe('submenus', () => {
       { coords: centerOf(document.getElementById('outside')!) },
       '[MouseLeft]',
     ]);
-    await closed();
+    await closed(popup);
     expect(byTestId('deep-popup')).toBe(null);
   });
 });
@@ -1837,7 +1823,7 @@ describe('the layer', () => {
     await userEvent.click(trigger);
     await placed();
     await userEvent.pointer([{ coords: centerOf(outside) }, '[MouseRight>]']);
-    await closed();
+    await closed(popup);
     await userEvent.pointer('[/MouseRight]');
     expect(log.slice(2)).toEqual(['openChange false outside-press', 'update false']);
   });
@@ -1936,7 +1922,7 @@ describe('the viewport', () => {
     mount(MenuViewportParts);
     await nextTick();
     await userEvent.click(document.getElementById('one')!);
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     const sizes: string[] = [];
     const observer = new MutationObserver(() => {
@@ -1976,7 +1962,7 @@ describe('the viewport', () => {
     });
     await nextTick();
     await userEvent.click(document.getElementById('one')!);
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     const box = byTestId('positioner')!;
     await waitFor(() =>
@@ -2026,7 +2012,7 @@ describe('more behaviors of the parts', () => {
     const { trigger } = await mountMenu({ trigger: { id: '  ' } });
     expect(trigger.id.trim()).not.toBe('');
     await userEvent.click(trigger);
-    expect(await opened()).toHaveAttribute('aria-labelledby', trigger.id);
+    expect(await opened(popup)).toHaveAttribute('aria-labelledby', trigger.id);
   });
 
   test('a trigger in a disabled fieldset is disabled', async () => {
@@ -2131,7 +2117,7 @@ describe('more behaviors of the parts', () => {
     await nextTick();
     byTestId('trigger')!.focus();
     await userEvent.keyboard('{Enter}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(item('a')));
     await userEvent.keyboard('{ArrowDown}{ArrowRight}');
     await waitFor(() => expect(active()).toBe(item('s1')));
@@ -2198,7 +2184,7 @@ describe('more behaviors of the parts', () => {
     await nextTick();
     byTestId('trigger')!.focus();
     await userEvent.keyboard('{Enter}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(item('a')));
     await userEvent.keyboard('{ArrowDown}{ArrowRight}');
     await waitFor(() => expect(active()).toBe(item('s1')));
@@ -2220,15 +2206,15 @@ describe('a menu and a popover', () => {
     mount(MenuInPopover, { popover: { defaultOpen: true } });
     await waitFor(() => expect(byTestId('popover-popup')).not.toBe(null));
     await userEvent.click(byTestId('trigger')!);
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.click(item('a'));
-    await closed();
+    await closed(popup);
     expect(byTestId('popover-popup')).not.toBe(null);
     await userEvent.click(byTestId('trigger')!);
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(byTestId('popover-popup')).not.toBe(null);
   });
 
@@ -2236,7 +2222,7 @@ describe('a menu and a popover', () => {
     mount(MenuInPopover, { popover: { defaultOpen: true } });
     await waitFor(() => expect(byTestId('popover-popup')).not.toBe(null));
     await userEvent.click(byTestId('trigger')!);
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.click(byTestId('inner-trigger')!);
     await waitFor(() => expect(byTestId('inner-popup')).not.toBe(null));
@@ -2327,7 +2313,7 @@ describe('the state of the items', () => {
     const { trigger } = await mountMenu({ items: [], checkbox: {} });
     await openWithKeyboard(trigger, 'checkbox');
     await userEvent.keyboard('c{Escape}');
-    await closed();
+    await closed(popup);
     expect(active()).toBe(trigger);
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(active()).toBe(item('checkbox')));
@@ -2354,7 +2340,7 @@ describe('the state of the items', () => {
       // A key open highlights no disabled item, and an arrow key reaches one.
       trigger.focus();
       await userEvent.keyboard('{Enter}');
-      await opened();
+      await opened(popup);
       await userEvent.keyboard('{ArrowDown}');
       await waitFor(() => expect(active()).toBe(item('checkbox')));
       expect(item('checkbox')).toHaveAttribute('aria-disabled', 'true');
@@ -2436,7 +2422,7 @@ describe('the focus of an item press', () => {
       } else {
         await userEvent.click(item('a'));
       }
-      await closed();
+      await closed(popup);
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(active()?.id, press).toBe('after');
       unmount();
@@ -2462,7 +2448,7 @@ describe('the focus of an item press', () => {
     await userEvent.click(item('a'));
     expect(focused).toEqual(['mouseup a', 'click a']);
     await userEvent.click(item('b'));
-    await closed();
+    await closed(popup);
     expect(active()).toBe(trigger);
   });
 
@@ -2479,15 +2465,15 @@ describe('the focus of an item press', () => {
     await userEvent.click(trigger);
     await placed();
     await userEvent.click(item('a'));
-    await closed();
+    await closed(popup);
     await openWithKeyboard(trigger);
     await userEvent.keyboard('{Enter}');
-    await closed();
+    await closed(popup);
     await userEvent.pointer([{ coords: centerOf(trigger) }, '[MouseLeft>]']);
     await placed();
     await new Promise((resolve) => setTimeout(resolve, 220));
     await userEvent.pointer([{ coords: centerOf(item('b')) }, '[/MouseLeft]']);
-    await closed();
+    await closed(popup);
     expect(types).toEqual(['mouse', 'keyboard', 'mouse']);
     expect(active()).toBe(trigger);
   });
@@ -2585,7 +2571,7 @@ describe('the keys and the typed string of more items', () => {
   test('`aria-labelledby` of the developer names the popup in place of the trigger', async () => {
     const { trigger } = await mountMenu({ popup: { 'aria-labelledby': 'before' } });
     await userEvent.click(trigger);
-    expect(await opened()).toHaveAttribute('aria-labelledby', 'before');
+    expect(await opened(popup)).toHaveAttribute('aria-labelledby', 'before');
   });
 
   test('a backdrop lets the pointer through when a hover opened the menu, and not when a press opened it', async () => {
@@ -2594,12 +2580,12 @@ describe('the keys and the typed string of more items', () => {
       trigger: { openOnHover: true, delay: 0 },
     });
     await userEvent.hover(trigger);
-    await opened();
+    await opened(popup);
     expect(byTestId('backdrop')!.style.pointerEvents).toBe('none');
     await userEvent.pointer({ coords: { x: 2, y: window.innerHeight - 2 } });
-    await closed();
+    await closed(popup);
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     await placed();
     expect(byTestId('backdrop')!.style.pointerEvents).toBe('');
   });
@@ -2611,7 +2597,7 @@ describe('a menu and a dialog', () => {
       const { unmount } = mount(MenuWithDialog, { alert });
       await nextTick();
       await userEvent.click(byTestId('trigger')!);
-      await opened();
+      await opened(popup);
       await waitFor(() => expect(item('open')).not.toBe(null));
       await userEvent.click(item('open'));
       const dialog = await opened(() => byTestId('dialog-popup'));
@@ -2651,9 +2637,9 @@ describe('a menu and a dialog', () => {
     mount(MenuTriggerHides, { dialog: true });
     await opened(() => byTestId('dialog-popup'));
     await userEvent.click(byTestId('trigger')!);
-    await opened();
+    await opened(popup);
     await userEvent.click(item('blank'));
-    await closed();
+    await closed(popup);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(byTestId('dialog-popup')).not.toBe(null);
     expect(active()).not.toBe(byTestId('dialog-trigger'));
@@ -2667,9 +2653,9 @@ describe('a menu and a dialog', () => {
     await userEvent.keyboard('{Escape}');
     await closed(() => byTestId('other-popup'));
     await userEvent.click(byTestId('trigger')!);
-    await opened();
+    await opened(popup);
     await userEvent.click(item('rename'));
-    await closed();
+    await closed(popup);
     const input = () => document.querySelector('input[aria-label="Name"]');
     await waitFor(() => expect(active()).toBe(input()));
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -2742,7 +2728,7 @@ describe('more of the submenus', () => {
     await nextTick();
     expect(trigger).toHaveAttribute('aria-controls', 'menu-2');
     await userEvent.keyboard('{Escape}{Escape}');
-    await closed();
+    await closed(popup);
     expect(active()).toBe(trigger);
   });
 
@@ -2863,7 +2849,7 @@ describe('more of the trigger', () => {
       trigger.focus();
       expect(trigger).toHaveAttribute('aria-expanded', 'true');
       await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-      await closed();
+      await closed(popup);
       expect(active()?.id).toBe('before');
     },
   );
@@ -2894,7 +2880,7 @@ describe('more of the trigger', () => {
       trigger.dispatchEvent(new PointerEvent('pointerup', pointer));
       trigger.dispatchEvent(new MouseEvent('mouseup', mouse));
       trigger.dispatchEvent(new MouseEvent('click', mouse));
-      await opened();
+      await opened(popup);
       await waitFor(() => expect(active()).toBe(item('a')));
     },
   );
@@ -2907,7 +2893,7 @@ describe('more of the trigger', () => {
     await nextTick();
     expect(trigger).toHaveAttribute('aria-expanded', String(!chromium));
     press.release();
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(chromium ? item('a') : popup()));
     expect(document.querySelectorAll('[data-highlighted]')).toHaveLength(chromium ? 1 : 0);
     expect(log).toEqual(['openChange true trigger-press', 'update true']);
@@ -2920,7 +2906,7 @@ describe('more of the trigger', () => {
       const log: string[] = [];
       const { trigger } = await mountMenu({ root: rootEvents(log) });
       const press = startFastPress(trigger);
-      await opened();
+      await opened(popup);
       await placed();
       press.move(document.getElementById('outside')!);
       press.release(item('b'));
@@ -2958,7 +2944,7 @@ describe('more of the trigger', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(handle.isOpen).toBe(true);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(handle.isOpen).toBe(false);
   });
@@ -2970,7 +2956,7 @@ describe('more of the trigger', () => {
       trigger: { openOnHover: true, delay: 0 },
     });
     await userEvent.hover(trigger);
-    await opened();
+    await opened(popup);
     expect(document.querySelector(BLOCK)).toBe(null);
     limitPressTime(openedAt + 499);
     await userEvent.click(trigger);
@@ -2983,12 +2969,12 @@ describe('more of the trigger', () => {
     expect(popup()).not.toBe(null);
     // An item press closes it, and a new hover opens it again.
     await userEvent.click(item('a'));
-    await closed();
+    await closed(popup);
     await userEvent.hover(trigger);
-    await opened();
+    await opened(popup);
     await new Promise((resolve) => setTimeout(resolve, 550));
     await userEvent.click(trigger);
-    await closed();
+    await closed(popup);
   });
 
   test('with `openOnHover`, the menu closes `closeDelay` after the pointer leaves; a menu that the parent opened stays', async () => {
@@ -2999,11 +2985,11 @@ describe('more of the trigger', () => {
       trigger: { openOnHover: true, delay: 0, closeDelay: 200 },
     });
     await userEvent.hover(trigger);
-    await opened();
+    await opened(popup);
     const beforeClose = readAfter(trigger, 'pointerleave', 100, popup);
     await userEvent.pointer({ coords: { x: 2, y: window.innerHeight - 2 } });
     expect(await beforeClose).not.toBe(null);
-    await closed();
+    await closed(popup);
     expect(active()).toBe(document.body);
     expect(log).toEqual([
       'openChange true trigger-hover',
@@ -3012,7 +2998,7 @@ describe('more of the trigger', () => {
       'update false',
     ]);
     root.open = true;
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.hover(item('a'));
     await userEvent.pointer({ coords: { x: 2, y: window.innerHeight - 2 } });
@@ -3040,7 +3026,7 @@ describe('more of the trigger', () => {
       positioner: { sideOffset: 24 },
     });
     await userEvent.hover(trigger);
-    await opened();
+    await opened(popup);
     await placed();
     const from = centerOf(trigger);
     const to = centerOf(item('a'));
@@ -3067,7 +3053,7 @@ describe('more of the root', () => {
     });
     const portal = reactive<Props>({ to: first, keepMounted: true });
     await mountMenu({ portal, root: { defaultOpen: true } });
-    const element = await opened();
+    const element = await opened(popup);
     expect(first.contains(element)).toBe(true);
     await waitFor(() => expect(active()).toBe(element));
     portal.to = second;
@@ -3107,15 +3093,15 @@ describe('more of the root', () => {
       await userEvent.keyboard('{Escape}');
       await closed(subPopup);
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popup);
       expect(active()).toBe(element);
     }
     log.length = 0;
     await userEvent.click(document.getElementById('second')!);
-    await opened();
+    await opened(popup);
     handle.open('second');
     handle.close();
-    await closed();
+    await closed(popup);
     handle.close();
     expect(log).toEqual(['true trigger-press second', 'false imperative-action second']);
   });
@@ -3147,7 +3133,7 @@ describe('more of the root', () => {
       radio: {},
       submenu: { trigger: { openOnHover: false } },
     });
-    await opened();
+    await opened(popup);
     await placed();
     for (const key of ['a', 'checkbox', 'r1', 'sub']) {
       expect(item(key), key).toHaveAttribute('aria-disabled', 'true');
@@ -3231,7 +3217,7 @@ describe('more of the keys', () => {
     await closed(subPopup);
     expect(active()).toBe(item('sub'));
     await userEvent.keyboard('{Home}{Enter}');
-    await closed();
+    await closed(popup);
     expect(details).toEqual([0]);
   });
 
@@ -3261,7 +3247,7 @@ describe('more of the keys', () => {
     const { trigger } = await mountMenu({ trigger: { openOnHover: true, delay: 300 } });
     await userEvent.hover(trigger);
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     await userEvent.pointer({ coords: { x: 2, y: window.innerHeight - 2 } });
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(popup()).not.toBe(null);
@@ -3314,7 +3300,7 @@ describe('more of the pointer', () => {
     await userEvent.keyboard('{ArrowDown}');
     expect(active()).toBe(item('r1'));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await userEvent.pointer([{ coords: centerOf(trigger) }, '[MouseLeft>]']);
     await placed();
     await new Promise((resolve) => setTimeout(resolve, 220));
@@ -3340,7 +3326,7 @@ describe('more of the pointer', () => {
     await new Promise((resolve) => setTimeout(resolve, 220));
     await movePointerThrough(centerOf(item('sub')), [centerOf(item('s1'))], 1);
     await userEvent.pointer([{ coords: centerOf(item('s1')) }, '[/MouseLeft]']);
-    await closed();
+    await closed(popup);
     expect(clicks).toEqual(['s1']);
   });
 
@@ -3378,7 +3364,7 @@ describe('more of the pointer', () => {
       submenu: { trigger: { delay: 0 }, nested: { trigger: { delay: 0 } } },
     });
     await userEvent.hover(trigger);
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.hover(item('a'));
     await userEvent.hover(item('sub'));

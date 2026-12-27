@@ -11,15 +11,14 @@ import { inSubmenu, input, mountTree, opened as openedPopup } from '../../test/m
 import { pressWithScreenReader } from '../../test/pointer';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId } from '../../test/page';
+import { waitSingleFrame } from '../../test/wait';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const popup = () => byTestId('popup');
 const item = (key: string) => document.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
 const active = () => document.activeElement as HTMLElement | null;
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-
 async function mountMenu(setup: Props = {}) {
   const result = mount(MenuParts, setup);
   await nextTick();
@@ -69,8 +68,8 @@ describe('a press of a screen reader', () => {
       await waitFor(() => expect(active()).toBe(input()));
       pressWithScreenReader(item('More'));
       await inSubmenu('More');
-      await frame();
-      await frame();
+      await waitSingleFrame();
+      await waitSingleFrame();
       expect(active()).toBe(input('More'));
     },
   );
@@ -164,7 +163,7 @@ describe('the focus at the close', () => {
       await waitFor(() => expect(item('delete')).not.toBe(null));
       await userEvent.click(item('delete'));
       await waitFor(() => expect(byTestId('trigger-one')).toBe(null));
-      await frame();
+      await waitSingleFrame();
       expect(active()).toBe(target());
     },
   );
@@ -222,7 +221,7 @@ describe('the focus at the close', () => {
       });
       root.open = false;
       await waitFor(() => expect(popup()).toBe(null));
-      await frame();
+      await waitSingleFrame();
       expect(active()).toBe(document.getElementById(target) ?? document.body);
     },
   );
@@ -253,7 +252,7 @@ describe('the focus at the close', () => {
     outside.focus();
     await userEvent.hover(trigger);
     await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
-    await frame();
+    await waitSingleFrame();
     expect(active()).toBe(outside);
   });
 
@@ -289,7 +288,7 @@ describe('the focus out', () => {
       .appendChild(document.createElement('button'));
     control.focus();
     await new Promise((resolve) => setTimeout(resolve));
-    await frame();
+    await waitSingleFrame();
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(host.shadowRoot!.activeElement).toBe(control);
   });

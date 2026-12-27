@@ -1,7 +1,7 @@
 // Measurements with native elements and plain Vue, with no code of the library. Each one states
 // what the browser or Vue does, so that a part has code only where they do not do it. Where the
 // browsers differ, the measurement states each one.
-import { afterEach, describe, expect, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureFlexMount from '../fixtures/MeasureFlexMount.vue';
@@ -10,31 +10,11 @@ import MeasureStyleHydration from '../fixtures/MeasureStyleHydration.vue';
 import { touchDrag } from '../pointer';
 import { takeReportedMessages } from '../reportedMessages';
 import { hydrate, mount, renderOnServer } from '../render';
-
-let root: HTMLElement | undefined;
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
-
-function frame() {
-  return new Promise((resolve) => requestAnimationFrame(resolve));
-}
+import { html, root, centerOf } from '../page';
+import { waitSingleFrame } from '../wait';
 
 async function frames(count: number) {
-  for (let index = 0; index < count; index += 1) await frame();
-}
-
-function center(element: Element) {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  for (let index = 0; index < count; index += 1) await waitSingleFrame();
 }
 
 /** Releases the main button at the end of the test, outside the page. */
@@ -303,7 +283,7 @@ describe('the press of a div with pointer capture', () => {
     releaseAfterTest();
     const { target } = pressTarget();
     const log = recordEvents(['click'], target);
-    const at = center(target);
+    const at = centerOf(target);
     await userEvent.pointer({ coords: at, keys: '[MouseLeft>]' });
     await userEvent.pointer({ coords: { x: at.x + 15, y: at.y } });
     await userEvent.pointer({ keys: '[/MouseLeft]' });
@@ -316,7 +296,7 @@ describe('the press of a div with pointer capture', () => {
       const { target } = pressTarget();
       target.style.touchAction = 'none';
       const log = recordEvents(['click', 'pointerup'], target);
-      const at = center(target);
+      const at = centerOf(target);
       await touchDrag(at, { x: at.x + 15, y: at.y });
       expect(log).toEqual(['pointerup@target', 'click@target']);
     },

@@ -10,11 +10,11 @@ import { mount } from '../../test/render';
 import { vnodeLabelCases } from '../../test/vnodeLabelCases';
 import { wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { existingByTestId as byTestId } from '../../test/page';
 
 type Props = Record<string, unknown>;
 type Item = { value: unknown; text: string; label?: string; disabled?: boolean };
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const trigger = () => byTestId('trigger');
 const popup = () => byTestId('popup');
 const item = (value: string) => byTestId(`item-${value}`);

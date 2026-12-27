@@ -7,7 +7,6 @@ import type { MenuEntry } from '../../test/fixtures/menuEntries';
 import {
   active,
   activeDescendant,
-  byTestId,
   closed,
   highlighted,
   inSubmenu,
@@ -19,6 +18,7 @@ import {
   popup,
   shown,
 } from '../../test/menuFilter';
+import { byTestId } from '../../test/page';
 import { mount, settle } from '../../test/render';
 import { wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';

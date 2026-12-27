@@ -16,19 +16,16 @@ import {
 import { touchDrag } from '../../test/pointer';
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
-import { readAfter, readWhen, waitSingleFrame } from '../../test/wait';
+import { readAfter, readWhen, waitSingleFrame, wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { existingByTestId as byTestId, byId, opened, closed, centerOf } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
 const popup = () => document.querySelector<HTMLElement>('[data-testid="popup"]');
 const positioner = () => document.querySelector<HTMLElement>('[data-testid="positioner"]');
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-const byId = (id: string) => document.getElementById(id)!;
 // WebKit moves Tab to a link only with Option, by the default setting of macOS.
 const TAB = server.browser === 'webkit' ? '{Alt>}{Tab}{/Alt}' : '{Tab}';
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 async function mountCard(setup: Props = {}) {
   const { root, exposed, unmount } = mount(PreviewCardParts, setup);
   await nextTick();
@@ -44,15 +41,6 @@ function rootEvents(log: string[], props: Props = {}) {
       log.push(`openChange ${open} ${details.reason}`),
     'onUpdate:open': (open: boolean) => log.push(`update ${open}`),
   });
-}
-
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-  return popup()!;
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
 }
 
 async function placed() {
@@ -77,11 +65,6 @@ async function moveMouse(points: { x: number; y: number }[]) {
     );
     await wait(10);
   }
-}
-
-function centerOf(element: Element) {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 /** Tab from the input before the root to the first link. */
@@ -109,7 +92,7 @@ describe('the parts', () => {
       backdrop: {},
       arrow: {},
     });
-    const element = await opened();
+    const element = await opened(popup);
     expect(trigger().localName).toBe('a');
     expect(trigger().getAttributeNames().sort()).toEqual([
       'data-key',
@@ -133,7 +116,7 @@ describe('the parts', () => {
       triggers: [{ key: 't', attrs: { as: 'span' } }],
       popup: { as: 'section' },
     });
-    const element = await opened();
+    const element = await opened(popup);
     expect(trigger().localName).toBe('span');
     expect(element.localName).toBe('section');
     expect(element).toHaveAttribute('tabindex', '-1');
@@ -149,11 +132,11 @@ describe('the element slot', () => {
     expect(byId('second')).toHaveAttribute('href', '#second');
     renders.length = 0;
     await userEvent.hover(byId('first'));
-    const element = await opened();
+    const element = await opened(popup);
     expect(element.localName).toBe('section');
     expect(element).toHaveAttribute('tabindex', '-1');
     await userEvent.hover(byId('outside'));
-    await closed();
+    await closed(popup);
     expect(renders).toEqual([]);
   });
 });
@@ -168,13 +151,13 @@ describe('the root', () => {
     const beforeOpen = readAfter(trigger(), 'pointerenter', 50, popup);
     await userEvent.hover(trigger());
     expect(await beforeOpen).toBe(null);
-    await opened();
+    await opened(popup);
     expect(trigger()).toHaveAttribute('data-popup-open');
     expect(document.activeElement).not.toBe(trigger());
     const beforeClose = readAfter(trigger(), 'pointerleave', 50, popup);
     await userEvent.hover(byId('outside'));
     expect(await beforeClose).not.toBe(null);
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'openChange true trigger-hover',
       'update true',
@@ -191,14 +174,14 @@ describe('the root', () => {
       if (details.reason === 'escape-key') details.cancel();
     };
     await mountCard({ root });
-    const element = await opened();
+    const element = await opened(popup);
     element.focus();
     await userEvent.keyboard('{Escape}');
     await userEvent.click(byId('outside'));
     await nextTick();
     expect(popup()).not.toBe(null);
     root.open = false;
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'openChange false escape-key',
       'openChange false outside-press',
@@ -219,9 +202,9 @@ describe('the root', () => {
         'onUpdate:open': (open: boolean) => log.push(`update ${open}`),
       },
     });
-    await opened();
+    await opened(popup);
     exposed.root.close();
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false imperative-action', 'update false']);
     expect(triggers).toEqual([trigger()]);
   });
@@ -236,7 +219,7 @@ describe('the root', () => {
       ],
     });
     await userEvent.hover(trigger('a'));
-    expect(await opened()).toHaveTextContent('first');
+    expect(await opened(popup)).toHaveTextContent('first');
     await userEvent.hover(trigger('b'));
     expect(trigger('b')).toHaveAttribute('data-popup-open');
     await waitFor(() => expect(popup()).toHaveTextContent('second'));
@@ -269,7 +252,7 @@ describe('the root', () => {
       triggers: [{ key: 't', attrs: { delay: 0, closeDelay: 100 } }],
     });
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
     await userEvent.hover(byTestId('text'));
     await userEvent.hover(trigger());
     await wait(150);
@@ -280,11 +263,11 @@ describe('the root', () => {
     const handle = PreviewCard.createHandle<string>();
     const root = reactive<Props>({ open: true, triggerId: 'first' });
     mount(PreviewCardHandles, { handle, root });
-    expect(await opened()).toHaveTextContent('first');
+    expect(await opened(popup)).toHaveTextContent('first');
     root.open = false;
-    await closed();
+    await closed(popup);
     Object.assign(root, { open: true, triggerId: 'second' });
-    expect(await opened()).toHaveTextContent('second');
+    expect(await opened(popup)).toHaveTextContent('second');
   });
 });
 
@@ -304,13 +287,13 @@ describe('the handle', () => {
     expect(isOpen.value).toBe(false);
     handle.open('first');
     expect(isOpen.value).toBe(true);
-    expect(await opened()).toHaveTextContent('first');
+    expect(await opened(popup)).toHaveTextContent('first');
     expect(byId('first')).toHaveAttribute('data-popup-open');
     handle.open('second');
     await waitFor(() => expect(popup()).toHaveTextContent('second'));
     expect(byId('first')).not.toHaveAttribute('data-popup-open');
     handle.close();
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'true imperative-action first',
       'true imperative-action second',
@@ -370,7 +353,7 @@ describe('the handle', () => {
       handle: PreviewCard.createHandle(),
       root: rootEvents(log, { defaultOpen: true, defaultTriggerId: 'second' }),
     });
-    expect(await opened()).toHaveTextContent('second');
+    expect(await opened(popup)).toHaveTextContent('second');
     await nextTick();
     expect(byId('second')).toHaveAttribute('data-popup-open');
     expect(log).toEqual([]);
@@ -380,7 +363,7 @@ describe('the handle', () => {
 describe('in the DOM', () => {
   test('a popup in a <Transition> gets the leave classes after a close, and the portal keeps it until the leave ends', async () => {
     mount(PreviewCardInTransition, { root: { defaultOpen: true, defaultTriggerId: 'a' } });
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     // The leave of 300 ms can end before the command ends, so the case reads the page when the
     // leave starts.
@@ -395,7 +378,7 @@ describe('in the DOM', () => {
     const { leaving, positioner: positionerAtLeave } = await atLeave;
     expect(leaving).toBe(true);
     expect(positionerAtLeave).not.toBe(null);
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(positioner()).toBe(null));
   });
 
@@ -408,7 +391,7 @@ describe('in the DOM', () => {
       backdrop: { class: 'slow' },
       log,
     });
-    const first = await opened();
+    const first = await opened(popup);
     const backdrop = byTestId('backdrop');
     await Promise.all([finishAnimations(first), finishAnimations(backdrop)]);
     await waitFor(() => expect(log.has('after-enter')).toBe(true));
@@ -436,7 +419,7 @@ describe('in the DOM', () => {
     });
     await nextTick();
     await userEvent.hover(byId('a'));
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     await finishAnimations(element);
     await waitFor(() => expect(element).not.toHaveClass('card-enter-active'));
@@ -475,7 +458,7 @@ describe('in the DOM', () => {
     });
     await nextTick();
     await userEvent.hover(byId('a'));
-    const element = await opened();
+    const element = await opened(popup);
     await finishAnimations(element);
     await waitFor(() => expect(element).not.toHaveClass('card-enter-active'));
     await userEvent.hover(byId('outside'));
@@ -492,7 +475,7 @@ describe('in the DOM', () => {
       popup: { class: 'slow' },
       log: { add: (entry: string) => log.push(entry) },
     });
-    const element = await opened();
+    const element = await opened(popup);
     await finishAnimations(element);
     await waitFor(() => expect(log).toContain('after-enter'));
     await userEvent.click(byId('outside'));
@@ -522,7 +505,7 @@ describe('in the DOM', () => {
       },
       log: { add: (entry: string) => log.push(entry) },
     });
-    const element = await opened();
+    const element = await opened(popup);
     await waitFor(() => expect(log).toEqual(['before-enter', 'enter', 'after-enter']));
     root.open = false;
     await waitFor(() => expect(log).toContain('leave'));
@@ -546,7 +529,7 @@ describe('in the DOM', () => {
       backdrop: {},
       triggers: [{ key: 't', attrs: { delay: 0 } }],
     });
-    const element = await opened();
+    const element = await opened(popup);
     expect(element).toHaveAttribute('hidden');
     expect(element).toHaveAttribute('inert');
     expect(byTestId('backdrop')).toHaveAttribute('hidden');
@@ -584,20 +567,20 @@ describe('in the DOM', () => {
       triggers: [{ key: 't', attrs: { delay: 0, closeDelay: 0 } }],
     });
     await tabToLink();
-    const element = await opened();
+    const element = await opened(popup);
     expect(element).toHaveAttribute('data-instant', 'focus');
     expect(byTestId('viewport')).toHaveAttribute('data-instant', 'focus');
     expect(positioner()).toHaveAttribute('data-instant', 'focus');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await userEvent.hover(trigger());
-    expect(await opened()).not.toHaveAttribute('data-instant');
+    expect(await opened(popup)).not.toHaveAttribute('data-instant');
     expect(positioner()).not.toHaveAttribute('data-instant');
   });
 
   test('the popup that leaves has `data-instant="dismiss"` after Escape, and keeps `focus` of an open by the focus after a press outside', async () => {
     const { unmount } = mount(PreviewCardInTransition, { root: { defaultOpen: true } });
-    const element = await opened();
+    const element = await opened(popup);
     element.focus();
     await userEvent.keyboard('{Escape}');
     await nextTick();
@@ -609,7 +592,7 @@ describe('in the DOM', () => {
     // its end.
     await userEvent.keyboard(TAB);
     expect(document.activeElement).toBe(byId('a'));
-    const second = await opened();
+    const second = await opened(popup);
     expect(second).toHaveAttribute('data-instant', 'focus');
     await userEvent.click(byId('outside'));
     await nextTick();
@@ -629,7 +612,7 @@ describe('the portal', () => {
     expect(popup()).toBe(null);
     unset.unmount();
     const inPlace = await mountCard({ root: { defaultOpen: true }, portal: { disabled: true } });
-    await opened();
+    await opened(popup);
     expect(inPlace.root.contains(popup())).toBe(true);
   });
 });
@@ -641,12 +624,12 @@ describe('the dismissal', () => {
       root: rootEvents(log, { defaultOpen: true }),
       triggers: [{ key: 't', attrs: { href: '#preview-card-link', delay: 0 } }],
     });
-    await opened();
+    await opened(popup);
     await userEvent.click(byId('outside'));
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false outside-press', 'update false']);
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
     onTestFinished(() => history.replaceState(null, '', location.pathname + location.search));
     await userEvent.click(trigger());
     expect(location.hash).toBe('#preview-card-link');
@@ -663,12 +646,12 @@ describe('the dismissal', () => {
           triggers.push(details.trigger),
       },
     });
-    await opened();
+    await opened(popup);
     const keys: string[] = [];
     root.addEventListener('keydown', (event) => keys.push(event.key));
     trigger().focus();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(keys).toEqual([]);
     expect(triggers).toEqual([trigger()]);
   });
@@ -681,7 +664,7 @@ describe('the dismissal', () => {
         { key: 't', attrs: { onKeydown: (event: KeyboardEvent) => event.preventDefault() } },
       ],
     });
-    await opened();
+    await opened(popup);
     trigger().focus();
     await userEvent.keyboard('{Escape}');
     await wait(20);
@@ -696,7 +679,7 @@ describe('the dismissal', () => {
       nested: { root: { defaultOpen: true } },
       positioner: { side: 'right' },
     });
-    await opened();
+    await opened(popup);
     await placed();
     await waitFor(() => expect(byTestId('nested-positioner').style.opacity).toBe(''));
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -718,7 +701,7 @@ describe('the dismissal', () => {
       root: rootEvents(log, { defaultOpen: true }),
       nested: { root: { defaultOpen: true } },
     });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(byTestId('nested-popup')).toBeTruthy());
     await userEvent.click(byTestId('nested-text'));
     byTestId('nested-popup').focus();
@@ -747,7 +730,7 @@ describe('the hover', () => {
       positioner: { sideOffset: 30 },
     });
     await userEvent.hover(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     const link = trigger().getBoundingClientRect();
     const card = element.getBoundingClientRect();
@@ -761,7 +744,7 @@ describe('the hover', () => {
     expect(popup()).toBe(element);
     await moveMouse([centerOf(trigger()), { x, y: link.bottom + 5 }]);
     expect(popup()).toBe(element);
-    await closed();
+    await closed(popup);
   });
 
   test('a card that a hover opened closes when the pointer leaves it; a card that the default opened does not, also when the pointer comes from its link or leaves the page', async () => {
@@ -769,17 +752,17 @@ describe('the hover', () => {
       triggers: [{ key: 't', attrs: { delay: 0, closeDelay: 0 } }],
     });
     await userEvent.hover(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     await userEvent.hover(byTestId('text'));
     await userEvent.hover(byId('outside'));
-    await closed();
+    await closed(popup);
     unmount();
     await mountCard({
       root: { defaultOpen: true },
       triggers: [{ key: 't', attrs: { delay: 0, closeDelay: 0 } }],
     });
-    expect(await opened()).not.toBe(element);
+    expect(await opened(popup)).not.toBe(element);
     await placed();
     await userEvent.hover(byId('outside'));
     document.documentElement.dispatchEvent(
@@ -800,11 +783,11 @@ describe('the hover', () => {
       root: rootEvents(log, { defaultOpen: true }),
       triggers: [{ key: 't', attrs: { delay: 0, closeDelay: 0 } }],
     });
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.hover(trigger());
     await userEvent.hover(byId('before'));
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false trigger-hover', 'update false']);
   });
 
@@ -814,10 +797,10 @@ describe('the hover', () => {
       nested: { portal: { keepMounted: true } },
     });
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
     expect(byTestId('nested-popup')).toHaveAttribute('hidden');
     await userEvent.hover(byId('outside'));
-    await closed();
+    await closed(popup);
   });
 
   test('a nested card that closes while the pointer comes back to its parent leaves the parent open; a new hover on its link opens it again, and the pointer in it keeps both open', async () => {
@@ -826,7 +809,7 @@ describe('the hover', () => {
       nested: { trigger: { delay: 0, closeDelay: 150 }, root: {} },
       positioner: { side: 'right' },
     });
-    await opened();
+    await opened(popup);
     await placed();
     const nested = () => document.querySelector<HTMLElement>('[data-key="nested"]')!;
     await userEvent.hover(nested());
@@ -850,7 +833,7 @@ describe('the hover', () => {
       triggers: [{ key: 't', attrs: { delay: 0, closeDelay: 0, style: 'margin: 100px' } }],
       positioner: { sideOffset: 30 },
     });
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     const link = trigger().getBoundingClientRect();
     await moveMouse([
@@ -875,13 +858,13 @@ describe('the hover', () => {
         triggers: [{ key: 't', attrs: { delay: 0, closeDelay: 50 } }],
       });
       if (!root.defaultOpen) await tabToLink();
-      await opened();
+      await opened(popup);
       await placed();
       await userEvent.hover(trigger());
       const beforeClose = readAfter(trigger(), 'pointerleave', 20, popup);
       await userEvent.hover(byId('outside'));
       expect(await beforeClose).not.toBe(null);
-      await closed();
+      await closed(popup);
       expect(log.at(-2)).toBe('openChange false trigger-hover');
     },
   );
@@ -896,7 +879,7 @@ describe('the hover', () => {
     });
     await nextTick();
     await userEvent.hover(byId('a'));
-    const first = await opened();
+    const first = await opened(popup);
     await finishAnimations(first);
     await waitFor(() => expect(first).not.toHaveClass('card-enter-active'));
     trigger.delay = 10_000;
@@ -951,7 +934,7 @@ describe('the hover', () => {
           ).toEqual(['finished']),
         );
       } else {
-        await closed();
+        await closed(popup);
       }
       const beforeOpen = readAfter(byId('a'), 'pointerenter', 100, () =>
         byId('a').hasAttribute('data-popup-open'),
@@ -997,7 +980,7 @@ describe('the hover', () => {
     await userEvent.hover(trigger());
     expect(await beforeOpen).toBe(null);
     expect(byId('other')).toBe(null);
-    await opened();
+    await opened(popup);
     expect(trigger()).toHaveAttribute('data-popup-open');
   });
 
@@ -1030,7 +1013,7 @@ describe('the hover', () => {
       positioner: { side: 'right' },
     });
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.hover(byTestId('text'));
     await userEvent.hover(document.querySelector<HTMLElement>('[data-key="nested"]')!);
@@ -1039,7 +1022,7 @@ describe('the hover', () => {
     await wait(80);
     expect(popup()).not.toBe(null);
     await userEvent.hover(byId('outside'));
-    await closed();
+    await closed(popup);
     expect(document.querySelector('[data-testid="nested-popup"]')).toBe(null);
   });
 });
@@ -1054,10 +1037,10 @@ describe('the focus', () => {
     const beforeOpen = readAfter(trigger(), 'focusin', 50, popup);
     await tabToLink();
     expect(await beforeOpen).toBe(null);
-    await opened();
+    await opened(popup);
     await userEvent.keyboard(TAB);
     expect(document.activeElement).toBe(byId('outside'));
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'openChange true trigger-focus',
       'update true',
@@ -1088,13 +1071,13 @@ describe('the focus', () => {
       ],
     });
     await tabToLink();
-    await opened();
+    await opened(popup);
     await userEvent.keyboard(TAB);
     expect(document.querySelector('[data-key="b"]')).toHaveAttribute('data-popup-open');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await userEvent.keyboard('{Shift>}' + TAB + '{/Shift}');
-    await opened();
+    await opened(popup);
     expect(document.querySelector('[data-key="a"]')).toHaveAttribute('data-popup-open');
   });
 
@@ -1110,7 +1093,7 @@ describe('the focus', () => {
     await userEvent.click(byId('before'));
     trigger('a').focus();
     await userEvent.hover(trigger('b'));
-    await opened();
+    await opened(popup);
     byId('before').focus();
     await wait(50);
     expect(trigger('b')).toHaveAttribute('data-popup-open');
@@ -1143,15 +1126,15 @@ describe('the focus', () => {
   test('after Escape, a window that loses the focus and gets it back opens nothing; a card that the focus opened stays open while the window has no focus', async () => {
     const { trigger } = await mountCard({ triggers: [{ key: 't', attrs: { delay: 0 } }] });
     await tabToLink();
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await leaveWindowAndReturn(trigger());
     await wait(50);
     expect(popup()).toBe(null);
     await userEvent.keyboard(TAB);
     await userEvent.keyboard('{Shift>}' + TAB + '{/Shift}');
-    await opened();
+    await opened(popup);
     await leaveWindowAndReturn(trigger(), false);
     await wait(50);
     expect(popup()).not.toBe(null);
@@ -1171,9 +1154,9 @@ describe('the active trigger leaves', () => {
       },
       triggers,
     });
-    await opened();
+    await opened(popup);
     triggers.splice(0, 1);
-    await closed();
+    await closed(popup);
     expect(events).toEqual([[false, 'none', undefined]]);
     expect(document.querySelector('[data-key="b"]')).not.toHaveAttribute('data-popup-open');
   });
@@ -1191,7 +1174,7 @@ describe('the active trigger leaves', () => {
       triggers,
     });
     await tabToLink();
-    await opened();
+    await opened(popup);
     triggers.splice(0, 1);
     await nextTick();
     await wait(50);
@@ -1213,7 +1196,7 @@ describe('the active trigger leaves', () => {
     });
     await nextTick();
     handle.open('first');
-    const element = await opened();
+    const element = await opened(popup);
     expect(element).toHaveTextContent('first');
     removed.first = true;
     await nextTick();
@@ -1225,7 +1208,7 @@ describe('the active trigger leaves', () => {
   test('a link that a `v-if` with a new `key` replaces with the same id keeps the card open', async () => {
     const triggers = reactive([{ key: 'a', attrs: { id: 'link' } }]);
     await mountCard({ root: { defaultOpen: true }, triggers });
-    const element = await opened();
+    const element = await opened(popup);
     triggers.splice(0, 1, { key: 'b', attrs: { id: 'link' } });
     await nextTick();
     await nextTick();
@@ -1246,7 +1229,7 @@ describe('the arrow', () => {
       popup: { style: 'position: relative; width: 160px; border: 1px solid' },
       arrow: { style: 'width: 10px; height: 10px' },
     });
-    await opened();
+    await opened(popup);
     await placed();
     const arrow = byTestId('arrow');
     await waitFor(() => expect(arrow.style.left).toMatch(/px$/));
@@ -1263,7 +1246,7 @@ describe('the arrow', () => {
       positioner,
       arrows,
     });
-    await opened();
+    await opened(popup);
     await placed();
     const link = trigger().getBoundingClientRect();
     const expectCentered = () => {
@@ -1362,7 +1345,7 @@ describe('the viewport', () => {
       ],
     });
     await userEvent.hover(trigger('a'));
-    await opened();
+    await opened(popup);
     await userEvent.hover(trigger('b'));
     await waitFor(() => expect(byTestId('payload')).toHaveTextContent('second'));
     await wait(50);
@@ -1378,7 +1361,7 @@ describe('the viewport', () => {
       triggers: [{ key: 't', attrs: { payload: 'first', delay: 0 } }],
     });
     await userEvent.hover(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     await waitFor(() =>
       expect(positioner()!.style.getPropertyValue('--positioner-width')).not.toBe(''),
@@ -1426,7 +1409,7 @@ describe('the viewport', () => {
         },
         viewport: {},
       });
-      await opened();
+      await opened(popup);
       await placed();
       const card = byTestId('popup');
       const box = byTestId('positioner');
@@ -1490,7 +1473,7 @@ describe('the viewport', () => {
       ],
       positioner: { side: 'top', collisionAvoidance: { side: 'none' } },
     });
-    const card = await opened();
+    const card = await opened(popup);
     await placed();
     await waitSingleFrame();
     expect(card.style.position).toBe('');

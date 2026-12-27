@@ -5,7 +5,6 @@ import type { MenuEntry } from '../../test/fixtures/menuEntries';
 import {
   active,
   activeDescendant,
-  byTestId,
   closed,
   highlighted,
   inSubmenu,
@@ -16,8 +15,10 @@ import {
   popup,
   shown,
 } from '../../test/menuFilter';
-import { clientCenter, holdPress } from '../../test/pointer';
+import { holdPress } from '../../test/pointer';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, centerOf } from '../../test/page';
+import { waitSingleFrame } from '../../test/wait';
 
 type Props = Record<string, unknown>;
 
@@ -29,8 +30,6 @@ const submenu = (key: string, items: MenuEntry[], extra: Partial<MenuEntry> = {}
   items,
   ...extra,
 });
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-
 async function mountOpen(props: Props) {
   const result = await mountTree({
     ...props,
@@ -40,11 +39,6 @@ async function mountOpen(props: Props) {
   await waitFor(() => expect(active()).toBe(input()));
   return result;
 }
-
-const center = (element: Element) => {
-  const { clientX, clientY } = clientCenter(element);
-  return { x: clientX, y: clientY };
-};
 
 describe('the pointer and the focus of nested inputs', () => {
   test('a pointer move in the popup leaves the focus on another control of the popup', async () => {
@@ -84,7 +78,7 @@ describe('the pointer and the focus of nested inputs', () => {
     });
     await userEvent.hover(item('Move'));
     await opened('Move');
-    await frame();
+    await waitSingleFrame();
     input('Move')!.dispatchEvent(
       new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }),
     );
@@ -131,7 +125,7 @@ describe('the pointer and the focus of nested inputs', () => {
     });
     await userEvent.hover(item('Move'));
     await opened('Move');
-    await frame();
+    await waitSingleFrame();
     expect(active()).toBe(input());
     expect(input()).toHaveAttribute('data-highlighted');
     await userEvent.hover(popup('Move')!, { position: { x: 2, y: 2 } });
@@ -153,7 +147,7 @@ describe('the pointer and the focus of nested inputs', () => {
     await userEvent.hover(input('Move')!);
     await waitFor(() => expect(active()).toBe(input('Move')));
     await userEvent.hover(item('Archive'));
-    await frame();
+    await waitSingleFrame();
     expect(active()).toBe(input('Move'));
   });
 
@@ -171,7 +165,7 @@ describe('the pointer and the focus of nested inputs', () => {
     await inSubmenu('Move');
     await userEvent.hover(item('Archive'));
     await userEvent.hover(input()!);
-    await frame();
+    await waitSingleFrame();
     expect(popup('Move')).toBeVisible();
     expect(active()).toBe(input('Move'));
     item('Rename').dispatchEvent(
@@ -205,7 +199,7 @@ describe('the pointer and the focus of nested inputs', () => {
     await userEvent.hover(item('Share'));
     await waitFor(() => expect(active()).toBe(input()));
     await opened('Share');
-    await frame();
+    await waitSingleFrame();
     expect(active()).toBe(input());
     expect(focuses.length).toBe(before + 1);
     await userEvent.hover(input('Share')!);
@@ -274,7 +268,7 @@ describe('the press', () => {
     await opened();
     await waitFor(() => expect(active()).toBe(input()));
     await new Promise((resolve) => setTimeout(resolve, 200));
-    await release(center(item('Two')));
+    await release(centerOf(item('Two')));
     await waitFor(() => expect(item('Two')).toHaveAttribute('aria-checked', 'true'));
     expect(active()).toBe(input());
   });

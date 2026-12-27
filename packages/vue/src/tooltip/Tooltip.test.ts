@@ -15,19 +15,16 @@ import {
 import { touchDrag } from '../../test/pointer';
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
-import { readAfter } from '../../test/wait';
+import { readAfter, wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
 import { waitForPositioned } from '../../test/waitForPositioned';
+import { byTestId, byId, centerOf } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const popup = (name = 't') => byTestId(`popup-${name}`);
 const positioner = (name = 't') => byTestId(`positioner-${name}`);
 const trigger = (key = 't') => document.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
-const byId = (id: string) => document.getElementById(id)!;
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 async function mountTooltips(setup: Props = {}) {
   const result = mount(TooltipParts, setup);
   await nextTick();
@@ -70,11 +67,6 @@ async function opened(name = 't') {
 
 async function closed(name = 't') {
   await waitFor(() => expect(popup(name)).toBe(null));
-}
-
-function centerOf(element: Element) {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 /** Moves a pointer of `pointerType` over `target` with synthetic events, at the point. */
@@ -380,7 +372,7 @@ describe('the root', () => {
     });
     await opened('r');
     await waitFor(() => expect(trigger('out')).toHaveAttribute('data-popup-open'));
-    await sleep(40);
+    await wait(40);
     expect(popup('r')).not.toBe(null);
     expect(log).toEqual([]);
   });
@@ -403,7 +395,7 @@ describe('the root', () => {
     });
     await userEvent.hover(trigger());
     await waitFor(() => expect(log).toEqual(['true trigger-hover']));
-    await sleep(40);
+    await wait(40);
     expect(popup()).toBe(null);
     expect(trigger()).not.toHaveAttribute('data-popup-open');
   });
@@ -416,7 +408,7 @@ describe('the root', () => {
     await mountTooltips({ tooltips });
     await userEvent.hover(trigger('out'));
     tooltips.push({ name: 'r', root: { handle }, triggers: [] });
-    await sleep(120);
+    await wait(120);
     expect(popup('r')).toBe(null);
     await hoverAway();
     await userEvent.hover(trigger('out'));
@@ -435,7 +427,7 @@ describe('the root', () => {
     });
     await userEvent.hover(trigger('out'));
     await waitFor(() => expect(log).toEqual(['openChange true trigger-hover', 'update true']));
-    await sleep(40);
+    await wait(40);
     expect(popup('r')).toBe(null);
     expect(trigger('out')).not.toHaveAttribute('data-popup-open');
   });
@@ -582,7 +574,7 @@ describe('the hover', () => {
     for (const type of ['pointerenter', 'pointerleave']) {
       trigger().dispatchEvent(new PointerEvent(type, { pointerType: 'mouse' }));
     }
-    await sleep(300);
+    await wait(300);
     expect(times).toEqual({});
     trigger().addEventListener('pointerleave', (event) => (left = event.timeStamp));
     await userEvent.hover(trigger());
@@ -603,7 +595,7 @@ describe('the hover', () => {
     await userEvent.hover(trigger());
     await opened();
     movePointer(trigger(), centerOf(trigger()));
-    await sleep(60);
+    await wait(60);
     expect(popup()).not.toBe(null);
     expect(log).toEqual(['openChange true trigger-hover', 'update true']);
   });
@@ -657,7 +649,7 @@ describe('the hover', () => {
     await mountTooltips({ tooltips });
     trigger('out').dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
     tooltips[1]!.triggers = [];
-    await sleep(200);
+    await wait(200);
     expect(log).toEqual([]);
     tooltips[1]!.triggers = [
       { key: 'a', attrs: { handle, delay: 0 } },
@@ -712,7 +704,7 @@ describe('the hover', () => {
       if (disableHoverablePopup) {
         await closed();
       } else {
-        await sleep(100);
+        await wait(100);
         expect(popup()).toBe(element);
       }
       await hoverAway();
@@ -749,7 +741,7 @@ describe('the hover', () => {
           clientY: y,
         }),
       );
-      await sleep(10);
+      await wait(10);
     }
     expect(popup()).toBe(null);
   });
@@ -781,12 +773,12 @@ describe('the hover', () => {
       );
     // A timer of 20 ms that starts after the move ends before the rest of 40 ms in the triangle.
     moveTo({ x: center.x, y: box.top - 10 });
-    await sleep(20);
+    await wait(20);
     expect(trigger()).toHaveAttribute('data-popup-open');
     moveTo(centerOf(element));
     moveTo(center);
     moveTo({ x: center.x, y: box.bottom + 10 });
-    await sleep(20);
+    await wait(20);
     expect(trigger()).not.toHaveAttribute('data-popup-open');
   });
 
@@ -826,7 +818,7 @@ describe('the hover', () => {
     await userEvent.keyboard('{Escape}');
     await closed();
     await userEvent.hover(trigger(), { position: { x: 5, y: 5 } });
-    await sleep(60);
+    await wait(60);
     expect(popup()).toBe(null);
     await hoverAway();
     await userEvent.hover(trigger());
@@ -838,7 +830,7 @@ describe('the hover', () => {
       tooltips: [{ name: 't', triggers: [{ key: 't', attrs: { delay: 0 } }] }],
     });
     movePointer(trigger(), centerOf(trigger()), 'touch');
-    await sleep(60);
+    await wait(60);
     expect(popup()).toBe(null);
   });
 
@@ -860,7 +852,7 @@ describe('the hover', () => {
     await hoverAway();
     for (const key of ['a', 'b']) {
       await userEvent.hover(trigger(key));
-      await sleep(60);
+      await wait(60);
     }
     expect(log).toEqual([]);
     expect(document.querySelectorAll('[data-popup-open]')).toHaveLength(0);
@@ -886,7 +878,7 @@ describe('the hover', () => {
     await mountTooltips({ tooltips });
     trigger().dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
     tooltips[0]!.triggers = [];
-    await sleep(200);
+    await wait(200);
     expect(log).toEqual([]);
   });
 
@@ -912,7 +904,7 @@ describe('the hover', () => {
     await userEvent.pointer({ coords: { x: box.left + 20, y: box.top + 20 } });
     const element = await opened('s');
     await userEvent.pointer({ coords: { x: box.left + 60, y: box.top + 20 } });
-    await sleep(50);
+    await wait(50);
     expect(element.isConnected).toBe(true);
   });
 
@@ -938,7 +930,7 @@ describe('the hover', () => {
     });
     await waitForPositioned(shadow.querySelector<HTMLElement>('[data-testid="positioner-t"]')!);
     await userEvent.pointer({ coords: centerOf(element) });
-    await sleep(100);
+    await wait(100);
     expect(element.isConnected).toBe(true);
   });
 });
@@ -996,7 +988,7 @@ describe('the focus', () => {
       ],
     });
     await userEvent.click(trigger());
-    await sleep(60);
+    await wait(60);
     expect(popup()).toBe(null);
   });
 
@@ -1013,7 +1005,7 @@ describe('the focus', () => {
     });
     await userEvent.click(trigger());
     expect(document.activeElement).toBe(trigger());
-    await sleep(60);
+    await wait(60);
     expect(popup()).toBe(null);
     expect(log).toEqual([]);
     byId('before').focus();
@@ -1035,7 +1027,7 @@ describe('the focus', () => {
       });
       const center = centerOf(trigger());
       await touchDrag(center, center, 0);
-      await sleep(60);
+      await wait(60);
       expect(document.activeElement).toBe(trigger());
       expect(popup()).toBe(null);
     },
@@ -1047,7 +1039,7 @@ describe('the focus', () => {
     await userEvent.keyboard('{Tab}');
     const element = await opened();
     await userEvent.click(element);
-    await sleep(60);
+    await wait(60);
     expect(popup()).toBe(element);
     expect(document.activeElement).toBe(element);
   });
@@ -1089,14 +1081,14 @@ describe('the focus', () => {
     // and the trigger stays the active element. At the return, they send `focusin`. WebKit sends
     // neither (test/measurements/tooltip.test.ts).
     trigger().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-    await sleep(20);
+    await wait(20);
     expect(popup()).not.toBe(null);
     exposed.parts[0].root.close();
     await closed();
     trigger().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-    await sleep(20);
+    await wait(20);
     trigger().dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-    await sleep(20);
+    await wait(20);
     expect(popup()).toBe(null);
   });
 
@@ -1108,7 +1100,7 @@ describe('the focus', () => {
     await userEvent.keyboard('{Escape}');
     await closed();
     trigger().dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-    await sleep(20);
+    await wait(20);
     expect(popup()).toBe(null);
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}{Tab}');
     await opened();
@@ -1197,12 +1189,12 @@ describe('the press', () => {
       { once: true },
     );
     await userEvent.hover(trigger('a'));
-    await sleep(500);
+    await wait(500);
     expect(popup()).toBe(null);
     await userEvent.hover(trigger('b'));
     await opened();
     await userEvent.click(trigger('b'));
-    await sleep(40);
+    await wait(40);
     expect(popup()).not.toBe(null);
   });
 
@@ -1273,7 +1265,7 @@ describe('the press', () => {
     });
     const element = await opened();
     await userEvent.click(trigger('b'));
-    await sleep(40);
+    await wait(40);
     expect(popup()).toBe(element);
     await userEvent.click(trigger('c'));
     await closed();
@@ -1463,9 +1455,9 @@ describe('the group', () => {
     provider.timeout = 100;
     await hoverAway();
     await closed('b');
-    await sleep(300);
+    await wait(300);
     await userEvent.hover(trigger('b'));
-    await sleep(200);
+    await wait(200);
     expect(popup('b')).toBe(null);
   });
 
@@ -1486,9 +1478,9 @@ describe('the group', () => {
       await hoverAway();
       await closed('a');
       provider.timeout = to;
-      await sleep(after);
+      await wait(after);
       await userEvent.hover(trigger('b'));
-      await sleep(100);
+      await wait(100);
       expect(popup('b') !== null).toBe(active);
     },
   );
@@ -1504,7 +1496,7 @@ describe('the group', () => {
     await closed('a');
     a.open = true;
     await opened('a');
-    await sleep(400);
+    await wait(400);
     await userEvent.hover(trigger('b'));
     await opened('b');
     await closed('a');
@@ -1581,7 +1573,7 @@ describe('the group', () => {
     await nextTick();
     await userEvent.hover(trigger('c'));
     await opened('b');
-    await sleep(40);
+    await wait(40);
     expect(popup('a')).not.toBe(null);
   });
 
@@ -1627,7 +1619,7 @@ describe('the group', () => {
       await opened('shared');
       a.open = true;
       await opened('a');
-      await sleep(40);
+      await wait(40);
       expect(popup('shared')).not.toBe(null);
       b.open = true;
       await closed('shared');
@@ -1643,7 +1635,7 @@ describe('the group', () => {
     async ({ timeout, instant }) => {
       const { handle, a } = await mountTwoProviders(timeout);
       handle.open('second');
-      await sleep(60);
+      await wait(60);
       a.open = true;
       expect((await opened('a')).getAttribute('data-instant')).toBe(instant);
     },
@@ -1870,7 +1862,7 @@ describe('the pointer anchor (`trackCursorAxis`)', () => {
     const left = element.getBoundingClientRect().left;
     movePointer(element, { x: left + 5, y: element.getBoundingClientRect().top + 5 });
     movePointer(document.body, { x: box.left + 250, y: box.bottom + 200 });
-    await sleep(40);
+    await wait(40);
     expect(element.getBoundingClientRect().left).toBe(left);
     movePointer(trigger(), { x: box.left + 250, y: box.top + 20 });
     await waitFor(() => expect(Math.abs(centerOf(element).x - (box.left + 250))).toBeLessThan(1));
@@ -1931,7 +1923,7 @@ describe('a trigger in a trigger', () => {
     await hoverAway();
     await userEvent.hover(byId('inner'));
     await waitFor(() => expect(byTestId('inner-popup')).not.toBe(null));
-    await sleep(120);
+    await wait(120);
     expect(byTestId('popup')).toBe(null);
     expect(byTestId('inner-popup')).not.toBe(null);
   });
@@ -1985,7 +1977,7 @@ describe('a trigger in a trigger', () => {
     await userEvent.hover(byId('second'));
     await waitFor(() => expect(byTestId('second-popup')).not.toBe(null));
     await waitFor(() => expect(byTestId('inner-popup')).toBe(null));
-    await sleep(120);
+    await wait(120);
     expect(byTestId('popup')).toBe(null);
     unmount();
     mount(TooltipComposed, {
@@ -1997,7 +1989,7 @@ describe('a trigger in a trigger', () => {
     await nextTick();
     await userEvent.hover(byId('third'));
     await waitFor(() => expect(byTestId('third-popup')).not.toBe(null));
-    await sleep(60);
+    await wait(60);
     expect(byTestId('inner-popup')).toBe(null);
     expect(byTestId('popup')).toBe(null);
   });
@@ -2014,7 +2006,7 @@ describe('a trigger in a trigger', () => {
     const area = outerArea();
     const box = byId('trigger').getBoundingClientRect();
     await userEvent.hover(byId('trigger'), { position: { x: area.x - box.left, y: 30 } });
-    await sleep(60);
+    await wait(60);
     expect(byTestId('popup')).toBe(null);
   });
 
@@ -2034,7 +2026,7 @@ describe('a trigger in a trigger', () => {
       const outer = byId('trigger');
       if (after !== 'on to an inner trigger') movePointer(inner, centerOf(inner));
       movePointer(outer, outerArea());
-      await sleep(50);
+      await wait(50);
       if (after === 'out of the outer trigger') {
         outer.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
       } else {
@@ -2047,7 +2039,7 @@ describe('a trigger in a trigger', () => {
           }),
         );
       }
-      await sleep(120);
+      await wait(120);
       expect(byTestId('popup')).toBe(null);
       unmount();
     }
@@ -2067,7 +2059,7 @@ describe('a trigger in a trigger', () => {
     movePointer(byId('trigger'), outerArea());
     root.open = true;
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
-    await sleep(160);
+    await wait(160);
     expect(byTestId('popup')).not.toBe(null);
     expect(log).toEqual([]);
   });
@@ -2078,7 +2070,7 @@ describe('a trigger in a trigger', () => {
     await userEvent.hover(byId('inner'));
     await waitFor(() => expect(byTestId('inner-popup')).not.toBe(null));
     await userEvent.hover(byTestId('inner-popup')!);
-    await sleep(200);
+    await wait(200);
     expect(byTestId('popup')).toBe(null);
   });
 
@@ -2094,7 +2086,7 @@ describe('a trigger in a trigger', () => {
     expect(document.activeElement).toBe(byId('trigger'));
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
     await userEvent.hover(byId('inner'));
-    await sleep(60);
+    await wait(60);
     expect(byTestId('popup')).not.toBe(null);
     unmount();
     const log: string[] = [];
@@ -2106,7 +2098,7 @@ describe('a trigger in a trigger', () => {
     });
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
     await userEvent.hover(byId('inner'));
-    await sleep(60);
+    await wait(60);
     expect(byTestId('popup')).not.toBe(null);
     expect(log).toEqual([]);
   });
@@ -2116,17 +2108,17 @@ describe('a trigger in a trigger', () => {
     await nextTick();
     const outer = byId('trigger');
     movePointer(outer, outerArea(), 'touch');
-    await sleep(40);
+    await wait(40);
     expect(byTestId('popup')).toBe(null);
     const box = outer.getBoundingClientRect();
     await userEvent.hover(outer, { position: { x: outerArea().x - box.left, y: 30 } });
     await waitFor(() => expect(byTestId('popup')).not.toBe(null));
     await userEvent.hover(byTestId('popup')!);
-    await sleep(40);
+    await wait(40);
     expect(byTestId('popup')).not.toBe(null);
     await userEvent.hover(byId('inner'));
     await waitFor(() => expect(byTestId('popup')).toBe(null));
-    await sleep(60);
+    await wait(60);
     expect(byTestId('popup')).toBe(null);
   });
 
@@ -2173,7 +2165,7 @@ describe('`disabled`', () => {
     await userEvent.hover(trigger('a'));
     byId('before').focus();
     await userEvent.keyboard('{Tab}');
-    await sleep(60);
+    await wait(60);
     expect(popup()).toBe(null);
   });
 
@@ -2364,11 +2356,11 @@ describe('the portal, the positioner and the popup', () => {
     await hoverAway();
     await waitFor(() => expect(element).toHaveAttribute('hidden'));
     first.style = 'margin-left: 100px';
-    await sleep(100);
+    await wait(100);
     expect(positioner()!.getBoundingClientRect().left).toBe(place.left);
     await userEvent.hover(trigger('b'));
     await waitFor(() => expect(frames).toHaveLength(2));
-    await sleep(100);
+    await wait(100);
     const settled = positioner()!.getBoundingClientRect();
     expect(Math.abs(frames[1]!.left - settled.left)).toBeLessThan(1);
     expect(Math.abs(frames[1]!.top - settled.top)).toBeLessThan(1);
@@ -2420,7 +2412,7 @@ describe('the portal, the positioner and the popup', () => {
     onTestFinished(() => document.removeEventListener('transitionrun', listener, true));
     await mountTooltips({ tooltips: [{ name: 't', root: { defaultOpen: true } }] });
     await opened();
-    await sleep(50);
+    await wait(50);
     expect(started).toEqual([]);
   });
 
@@ -2565,7 +2557,7 @@ describe('the portal, the positioner and the popup', () => {
     await waitFor(() => expect(byTestId('viewport-t')).toHaveTextContent('b'));
     expect(byTestId('viewport-t')).toHaveAttribute('data-activation-direction', 'right ');
     // The viewport of a popover writes `trigger-change` after the animations of the move.
-    await sleep(50);
+    await wait(50);
     expect(byTestId('viewport-t')).not.toHaveAttribute('data-instant');
   });
 

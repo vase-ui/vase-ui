@@ -12,8 +12,7 @@ import {
   shown,
 } from '../../test/menuFilter';
 import { waitFor } from '../../test/waitFor';
-
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+import { waitSingleFrame } from '../../test/wait';
 
 async function leave(props: Record<string, unknown>) {
   const log: string[] = [];
@@ -29,7 +28,7 @@ async function leave(props: Record<string, unknown>) {
   await userEvent.keyboard('b');
   await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(popup()!.getAnimations()).toHaveLength(1));
-  for (let frame = 0; frame < 3; frame += 1) await nextFrame();
+  for (let frame = 0; frame < 3; frame += 1) await waitSingleFrame();
   return { log, trigger };
 }
 
@@ -68,7 +67,7 @@ describe.each([
     await nextTick();
     expect(input()).toHaveValue('');
     expect(shown()).toEqual(['Apple', 'Banana']);
-    for (let frame = 0; frame < 3; frame += 1) await nextFrame();
+    for (let frame = 0; frame < 3; frame += 1) await waitSingleFrame();
     expect(highlighted()).toBe('Apple');
     expect(log).toHaveLength(2);
   });

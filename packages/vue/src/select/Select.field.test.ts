@@ -6,10 +6,10 @@ import SelectInField from '../../test/fixtures/SelectInField.vue';
 import SelectParts from '../../test/fixtures/SelectParts.vue';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { existingByTestId as byTestId } from '../../test/page';
 
 type Attrs = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const trigger = () => byTestId('trigger');
 const shown = (element: HTMLElement | null) => !!element?.checkVisibility();
 

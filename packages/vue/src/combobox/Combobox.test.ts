@@ -20,10 +20,10 @@ import { mount, mountError, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const trigger = () => byTestId('trigger')!;
 const popup = () => byTestId('popup');
@@ -39,15 +39,6 @@ async function mountCombobox(props: Props = {}) {
   const result = mount(ComboboxParts, props);
   await nextTick();
   return result;
-}
-
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-  return popup()!;
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
 }
 
 /** Props of a root that write each event in `log`. */
@@ -79,7 +70,7 @@ describe('the parts', () => {
       input: { 'aria-label': 'Fruit input', placeholder: 'Type' },
       list: { 'aria-label': 'Fruits' },
     });
-    await opened();
+    await opened(popup);
     const element = input();
     expect(element.localName).toBe('input');
     expect(element).toHaveAttribute('role', 'combobox');
@@ -118,7 +109,7 @@ describe('the control', () => {
   test('the separator has the role `presentation` and its orientation in `data-orientation`; `as` and the attributes of the developer reach its element', async () => {
     const separator = reactive<Props>({});
     await mountCombobox({ root: { defaultOpen: true }, separator });
-    await opened();
+    await opened(popup);
     expect(byTestId('separator')).toHaveAttribute('role', 'presentation');
     expect(byTestId('separator')).toHaveAttribute('data-orientation', 'horizontal');
     expect(byTestId('separator')).not.toHaveAttribute('aria-orientation');
@@ -142,7 +133,7 @@ describe('the control', () => {
     expect(trigger()).toHaveAttribute('aria-haspopup', 'dialog');
     expect(trigger()).toHaveAttribute('aria-labelledby', byTestId('label')!.id);
     await userEvent.click(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     expect(element).toHaveAttribute('role', 'dialog');
     expect(trigger()).toHaveAttribute('aria-controls', element.id);
     await waitFor(() => expect(document.activeElement).toBe(input()));
@@ -152,7 +143,7 @@ describe('the control', () => {
   test('VUE-73: a popup that unmounts while the combobox is open leaves no aria-controls on the trigger', async () => {
     const scene = reactive({ popup: true });
     await mountCombobox({ inputInPopup: true, root: { defaultOpen: true }, scene });
-    const element = await opened();
+    const element = await opened(popup);
     await waitFor(() => expect(trigger()).toHaveAttribute('aria-controls', element.id));
     scene.popup = false;
     await waitFor(() => expect(popup()).toBe(null));
@@ -173,11 +164,11 @@ describe('open and close', () => {
     const log: string[] = [];
     await mountCombobox({ root: rootEvents(log) });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(input());
     expect(popup()).not.toBe(null);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'openChange true input-press',
       'update:open true',
@@ -194,7 +185,7 @@ describe('open and close', () => {
       await nextTick();
       byTestId(part)!.style.padding = '12px';
       await userEvent.click(byTestId(part)!, { position: { x: 4, y: 4 } });
-      await opened();
+      await opened(popup);
       expect(document.activeElement).toBe(input());
     },
   );
@@ -208,7 +199,7 @@ describe('open and close', () => {
     });
     byTestId('group')!.style.padding = '12px';
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     log.length = 0;
     for (const part of ['group', 'popup', 'list']) {
       await userEvent.click(byTestId(part)!, { position: { x: 4, y: 4 } });
@@ -225,7 +216,7 @@ describe('open and close', () => {
     await userEvent.click(input());
     expect(popup()).toBe(null);
     await userEvent.keyboard('b');
-    await opened();
+    await opened(popup);
     expect(log.slice(0, 2)).toEqual(['inputValueChange "b" input-change', 'update:inputValue "b"']);
     expect(log).toContain('openChange true input-change');
   });
@@ -235,9 +226,9 @@ describe('open and close', () => {
     await mountCombobox({ root: rootEvents(log, { openOnInputClick: false }) });
     input().focus();
     await userEvent.keyboard('b');
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Backspace}');
-    await closed();
+    await closed(popup);
     expect(log).toContain('openChange false input-clear');
   });
 
@@ -245,7 +236,7 @@ describe('open and close', () => {
     await mountCombobox({ inputInPopup: true });
     trigger().focus();
     await userEvent.keyboard(' ');
-    await opened();
+    await opened(popup);
   });
 
   test('a press on an input in the popup gives it the focus', async () => {
@@ -269,12 +260,12 @@ describe('open and close', () => {
     await mountCombobox({ root: { openOnInputClick: false } });
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Apple'));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await userEvent.keyboard('{ArrowUp}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Pear'));
   });
 
@@ -285,14 +276,14 @@ describe('open and close', () => {
     });
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Apricot'));
     await userEvent.keyboard('{ArrowUp}');
     await waitFor(() => expect(highlighted()).toBe('Apple'));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await userEvent.keyboard('{ArrowUp}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Peach'));
   });
 
@@ -315,7 +306,7 @@ describe('open and close', () => {
         await mountCombobox({ root });
         input().focus();
         await userEvent.keyboard(key);
-        await opened();
+        await opened(popup);
         await waitFor(() => expect(highlighted()).toBe(edge));
       },
     );
@@ -333,15 +324,15 @@ describe('open and close', () => {
       // A timer of the part drops the refused key. It can run after the command of the key ends.
       await wait(0);
       root.open = true;
-      await opened();
+      await opened(popup);
       await settle();
       expect(highlighted()).toBe(undefined);
       root.open = false;
-      await closed();
+      await closed(popup);
       await userEvent.keyboard('{ArrowUp}');
       applies = true;
       await userEvent.keyboard('{ArrowDown}');
-      await opened();
+      await opened(popup);
       await waitFor(() => expect(highlighted()).toBe('Apple'));
     });
   });
@@ -351,10 +342,10 @@ describe('open and close', () => {
     await mountCombobox({ trigger: true, root: rootEvents(log) });
     input().focus();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     expect(document.activeElement).toBe(input());
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(input());
     expect(log).toEqual([
       'openChange true trigger-press',
@@ -368,13 +359,13 @@ describe('open and close', () => {
     const log: string[] = [];
     await mountCombobox({ root: rootEvents(log) });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(document.getElementById('outside')!);
-    await closed();
+    await closed(popup);
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     document.getElementById('before')!.focus();
-    await closed();
+    await closed(popup);
     expect(log.filter((entry) => entry.startsWith('openChange false'))).toEqual([
       'openChange false outside-press',
       'openChange false focus-out',
@@ -404,7 +395,7 @@ describe('open and close', () => {
     const log: string[] = [];
     await mountCombobox({ root: rootEvents(log, { readonly: true }) });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('Apple'));
     await userEvent.keyboard('{Enter}');
@@ -427,7 +418,7 @@ describe('open and close', () => {
     const group = byTestId('group')!;
     group.style.padding = '20px';
     await userEvent.click(group, { position: { x: 5, y: 5 } });
-    await opened();
+    await opened(popup);
     expect(document.activeElement).toBe(input());
   });
 });
@@ -436,16 +427,16 @@ describe('text', () => {
   test('a pick fills the input outside the popup; a close puts the label of the value back', async () => {
     await mountCombobox();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Cherry'));
-    await closed();
+    await closed(popup);
     expect(input().value).toBe('Cherry');
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Backspace>3/}');
     expect(input().value).toBe('Che');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(input().value).toBe('Cherry');
   });
 
@@ -544,7 +535,7 @@ describe('filter', () => {
       root: { limit: 3 },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     expect(itemNames()).toEqual(['Apple', 'Apricot', 'Banana']);
     await userEvent.keyboard(' ap ');
     await waitFor(() => expect(itemNames()).toEqual(['Apple', 'Apricot']));
@@ -559,7 +550,7 @@ describe('filter', () => {
   test('a single combobox shows each item while its input shows the label of its value', async () => {
     await mountCombobox({ root: { defaultValue: 'Cherry' } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     expect(itemNames()).toHaveLength(FRUITS.length);
     await userEvent.keyboard('{Backspace}');
     await waitFor(() => expect(itemNames()).toEqual(['Cherry']));
@@ -568,7 +559,7 @@ describe('filter', () => {
   test('`filter` null keeps each item; `filteredItems` is the list to show', async () => {
     await mountCombobox({ root: { filter: null } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('zz');
     expect(itemNames()).toHaveLength(FRUITS.length);
     const second = await mountCombobox({ root: { filteredItems: ['Pear'] } });
@@ -583,7 +574,7 @@ describe('filter', () => {
     async ({ labels, items }) => {
       await mountCombobox({ labels, items });
       await userEvent.click(input());
-      await opened();
+      await opened(popup);
       const grape = item('Grape');
       await userEvent.keyboard('gr');
       await waitFor(() => expect(itemNames()).toEqual(['Grape']));
@@ -608,7 +599,7 @@ describe('filter', () => {
     async ({ groups }) => {
       await mountCombobox({ grouped: true, items: groups });
       await userEvent.click(input());
-      await opened();
+      await opened(popup);
       const groupOf = (name: string) => item(name).closest('[role="group"]');
       const group = groupOf('Banana');
       expect(group).not.toBe(null);
@@ -627,7 +618,7 @@ describe('filter', () => {
     ]);
     await mountCombobox({ labels: true, items });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     items.unshift({ value: 'Banana', label: 'Banana' });
     items.push({ value: 'Pear', label: 'Pear' });
     await waitFor(() => expect(itemNames()).toEqual(['Banana', 'Apple', 'Green apple', 'Pear']));
@@ -645,7 +636,7 @@ describe('highlight', () => {
       },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('Cherry'));
     expect(input()).toHaveAttribute('aria-activedescendant', item('Cherry').id);
@@ -667,7 +658,7 @@ describe('highlight', () => {
     const { exposed } = mount(ComboboxVirtual);
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     for (let step = 0; step < 7; step += 1) await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('Item 6'));
     expect(exposed.highlights.at(-1)).toBe('Item 6 6');
@@ -678,7 +669,7 @@ describe('highlight', () => {
   test('with `loopFocus` false, the highlight stays at the last item', async () => {
     await mountCombobox({ items: ['Apple', 'Banana'], root: { loopFocus: false } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('Banana'));
   });
@@ -686,14 +677,14 @@ describe('highlight', () => {
   test('the selected item has the highlight at the open', async () => {
     await mountCombobox({ root: { defaultValue: 'Lemon' } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Lemon'));
   });
 
   test('typed text removes the highlight; with `autoHighlight` the first item has it, and an emptied text keeps it', async () => {
     await mountCombobox({ root: { autoHighlight: true } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('an');
     await waitFor(() => expect(highlighted()).toBe('Banana'));
     await userEvent.clear(input());
@@ -707,7 +698,7 @@ describe('highlight', () => {
       root: { autoHighlight: true, defaultValue: 'Lemon' },
     });
     await userEvent.click(byTestId('trigger')!);
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.keyboard('a');
     await waitFor(() => expect(highlighted()).toBe('Apple'));
@@ -718,7 +709,7 @@ describe('highlight', () => {
   test('a move of the pointer highlights its item; a leave removes it', async () => {
     await mountCombobox();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.hover(item('Banana'));
     await waitFor(() => expect(highlighted()).toBe('Banana'));
     await userEvent.hover(document.getElementById('outside')!);
@@ -728,16 +719,16 @@ describe('highlight', () => {
   test('a list that opens and scrolls under a pointer at rest keeps the highlight of the keys', async () => {
     await mountCombobox({ list: { style: 'max-height: 90px; overflow: auto' } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(byTestId('positioner')!.style.opacity).toBe(''));
     const rect = list().getBoundingClientRect();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     // The pointer rests where the list shows at the next open.
     await userEvent.pointer({ coords: { x: rect.left + 20, y: rect.top + 45 } });
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Apple'));
     for (const name of ['Apricot', 'Banana', 'Cherry', 'Grape', 'Lemon', 'Mango']) {
       await userEvent.keyboard('{ArrowDown}');
@@ -751,16 +742,16 @@ describe('highlight', () => {
   test('a `pointermove` at the place where the pointer rests from before the open does not move the highlight', async () => {
     await mountCombobox();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(byTestId('positioner')!.style.opacity).toBe(''));
     const rect = item('Banana').getBoundingClientRect();
     const rest = { x: Math.round(rect.left + 20), y: Math.round(rect.top + rect.height / 2) };
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await userEvent.pointer({ coords: rest });
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Apple'));
     item('Banana').dispatchEvent(
       new PointerEvent('pointermove', {
@@ -779,7 +770,7 @@ describe('highlight', () => {
     const root = rootEvents(log, { items: ['Apple', 'Banana', 'Cherry'] });
     await mountCombobox({ root });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('Banana'));
     root.items = ['Apple', 'Cherry'];
@@ -787,7 +778,7 @@ describe('highlight', () => {
     expect(input()).not.toHaveAttribute('aria-activedescendant');
     log.length = 0;
     await userEvent.keyboard('{Enter}');
-    await closed();
+    await closed(popup);
     expect(log.filter((entry) => entry.includes('valueChange'))).toEqual([]);
   });
 
@@ -816,7 +807,7 @@ describe('highlight', () => {
       ]);
       await mountCombobox({ grouped: true, items: groups, root: { autoHighlight: true } });
       await userEvent.click(input());
-      await opened();
+      await opened(popup);
       await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
       await waitFor(() => expect(highlighted()).toBe('Banana'));
       const banana = item('Banana');
@@ -837,7 +828,7 @@ describe('highlight', () => {
       root: { onItemHighlighted: (value: unknown) => values.push(value) },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(values).toEqual(['Apple']));
     itemProps.Apple = { value: 'Apple 2' };
@@ -848,13 +839,13 @@ describe('highlight', () => {
     const { exposed } = mount(ComboboxVirtual);
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('Item 2'));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('Item 0'));
     expect(exposed.highlights.at(-1)).toBe('Item 0 0');
@@ -864,7 +855,7 @@ describe('highlight', () => {
     const { exposed } = mount(ComboboxVirtual);
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('Item 2'));
     await userEvent.keyboard('4');
@@ -880,7 +871,7 @@ describe('highlight', () => {
     mount(ComboboxVirtual);
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('zz');
     await waitFor(() => expect(itemNames()).toEqual([]));
     expect(popup()).not.toBe(null);
@@ -897,7 +888,7 @@ describe('highlight', () => {
     mount(ComboboxVirtual);
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     const listbox = document.querySelector<HTMLElement>('[role="listbox"]')!;
     listbox.style.cssText = 'max-height: 40px; overflow: auto';
     listbox.scrollTop = 20;
@@ -915,7 +906,7 @@ describe('highlight', () => {
     mount(ComboboxChips, { root });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Apple'));
     await userEvent.click(item('Cherry'));
     await userEvent.hover(document.getElementById('outside')!);
@@ -928,7 +919,7 @@ describe('highlight', () => {
   test('with `highlightItemOnHover` false, the pointer highlights nothing', async () => {
     await mountCombobox({ root: { highlightItemOnHover: false } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.hover(item('Banana'));
     await nextTick();
     expect(highlighted()).toBe(undefined);
@@ -942,7 +933,7 @@ describe('highlight', () => {
       root: rootEvents(log),
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('Apple'));
     expect(item('Apple')).toHaveAttribute('aria-disabled', 'true');
@@ -957,7 +948,7 @@ describe('grid navigation', () => {
     const { exposed } = mount(ComboboxVirtualGrid, { virtualized: true, ...props });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     return exposed;
   }
 
@@ -1035,7 +1026,7 @@ describe('grid navigation', () => {
       const { exposed, unmount } = mount(ComboboxVirtualGrid, { count: 23, virtualized, ...props });
       await nextTick();
       await userEvent.click(input());
-      await opened();
+      await opened(popup);
       await userEvent.keyboard(keys);
       await nextTick();
       expect(exposed.highlights).toEqual(expected);
@@ -1071,9 +1062,9 @@ describe('selection', () => {
     const log: string[] = [];
     await mountCombobox({ root: rootEvents(log, { defaultValue: 'Apple' }) });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Banana'));
-    await closed();
+    await closed(popup);
     expect(log.slice(2)).toEqual([
       'valueChange "Banana" item-press',
       'update:modelValue "Banana"',
@@ -1084,9 +1075,9 @@ describe('selection', () => {
     ]);
     log.length = 0;
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Banana'));
-    await closed();
+    await closed(popup);
     expect(log.filter((entry) => entry.includes('valueChange'))).toEqual([]);
   });
 
@@ -1101,11 +1092,11 @@ describe('selection', () => {
       root: rootEvents(log),
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Banana'));
     expect(popup()).not.toBe(null);
     await userEvent.click(item('Apple'));
-    await closed();
+    await closed(popup);
     expect(log.filter((entry) => entry.includes('valueChange'))).toEqual([]);
     expect(log).toContain('openChange false item-press');
   });
@@ -1128,7 +1119,7 @@ describe('selection', () => {
       },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Banana'));
     await nextTick();
     expect(popup()).not.toBe(null);
@@ -1156,9 +1147,9 @@ describe('selection', () => {
       mount(ComboboxParts, {}, form);
       await nextTick();
       await userEvent.click(input());
-      await opened();
+      await opened(popup);
       await userEvent.keyboard('{Enter}');
-      await closed();
+      await closed(popup);
       expect(submits).toBe(1);
     } finally {
       form.remove();
@@ -1173,7 +1164,7 @@ describe('selection', () => {
     mount(ComboboxChips, { root });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     expect(document.querySelector('[role="listbox"]')).toHaveAttribute(
       'aria-multiselectable',
       'true',
@@ -1188,7 +1179,7 @@ describe('selection', () => {
     await userEvent.keyboard('ch');
     await waitFor(() => expect(itemNames()).toEqual(['Cherry']));
     await userEvent.click(item('Cherry'));
-    await closed();
+    await closed(popup);
     expect(root.modelValue).toEqual(['Banana', 'Cherry']);
     expect(input().value).toBe('');
   });
@@ -1247,12 +1238,12 @@ describe('chips', () => {
     await nextTick();
     expect(byTestId('chips')).not.toHaveAttribute('role');
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Apple'));
     expect(byTestId('chips')).toHaveAttribute('role', 'toolbar');
     await userEvent.keyboard('{ArrowLeft}');
     expect(document.activeElement).toBe(byTestId('chip-Apple'));
-    await closed();
+    await closed(popup);
   });
 
   test('ChipRemove stops its click, unless a listener calls `allowPropagation()`', async () => {
@@ -1313,7 +1304,7 @@ describe('clear', () => {
   test('a press removes the highlight', async () => {
     await mountCombobox({ clear: {}, root: { defaultValue: 'Apple' } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Apple'));
     await userEvent.click(byTestId('clear')!);
     await nextTick();
@@ -1330,7 +1321,7 @@ describe('clear', () => {
 describe('the parts of the popup', () => {
   test('the positioner anchors to the group of the input and tells its side', async () => {
     await mountCombobox({ root: { defaultOpen: true } });
-    await opened();
+    await opened(popup);
     const positioner = byTestId('positioner')!;
     await waitFor(() => expect(positioner.style.opacity).toBe(''));
     const group = byTestId('group')!;
@@ -1348,7 +1339,7 @@ describe('the parts of the popup', () => {
     await mountCombobox({ inputInPopup: true, positioner: { align: 'start' } });
     trigger().style.marginLeft = '100px';
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() =>
       expect(Math.round(byTestId('positioner')!.getBoundingClientRect().left)).toBe(
         Math.round(trigger().getBoundingClientRect().left),
@@ -1380,14 +1371,14 @@ describe('the parts of the popup', () => {
 
   test('the slot of an item gets its state; a selected item has `aria-selected`', async () => {
     await mountCombobox({ root: { defaultValue: 'Banana', defaultOpen: true } });
-    await opened();
+    await opened(popup);
     expect(item('Banana')).toHaveAttribute('aria-selected', 'true');
     expect(item('Apple')).toHaveAttribute('aria-selected', 'false');
   });
 
   test('the text of Status and of Empty comes one task after the mount; Empty shows only for an empty list', async () => {
     await mountCombobox({ status: true, empty: true, root: { defaultOpen: true } });
-    await opened();
+    await opened(popup);
     expect(byTestId('status')).toHaveAttribute('role', 'status');
     expect(byTestId('status')).toHaveAttribute('aria-live', 'polite');
     expect(byTestId('empty')).toHaveAttribute('aria-atomic', 'true');
@@ -1406,14 +1397,14 @@ describe('fixes of Base UI', () => {
   test('BUG-5574: a pick with the mouse while a composition runs leaves no composed text in the input', async () => {
     await mountCombobox();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     input().dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
     input().value = 'ba';
     input().dispatchEvent(
       new InputEvent('input', { inputType: 'insertCompositionText', data: 'ba' }),
     );
     await userEvent.click(item('Cherry'));
-    await closed();
+    await closed(popup);
     expect(input().value).toBe('Cherry');
   });
 
@@ -1461,7 +1452,7 @@ describe('fixes of Base UI', () => {
     await userEvent.keyboard('{ArrowDown}');
     expect(popup()).toBe(null);
     await userEvent.keyboard('a');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(textarea).toHaveAttribute('role', 'combobox'));
     expect(textarea).toHaveAttribute('aria-expanded', 'true');
   });
@@ -1471,7 +1462,7 @@ describe('more rules', () => {
   test('an input in the popup starts with no text when the trigger shows the value', async () => {
     await mountCombobox({ inputInPopup: true, root: { defaultValue: 'Lemon' } });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     expect(input().value).toBe('');
   });
 
@@ -1483,7 +1474,7 @@ describe('more rules', () => {
   test('a press on the clear button keeps the popup open; a press on it and on an item gives the input no blur', async () => {
     await mountCombobox({ clear: {}, root: { defaultValue: 'Apple' } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     const blurs: string[] = [];
     input().addEventListener('blur', () => blurs.push('blur'));
     await userEvent.click(byTestId('clear')!);
@@ -1491,7 +1482,7 @@ describe('more rules', () => {
     expect(popup()).not.toBe(null);
     expect(document.activeElement).toBe(input());
     await userEvent.click(item('Banana'));
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(input());
     expect(blurs).toEqual([]);
   });
@@ -1516,7 +1507,7 @@ describe('more rules', () => {
   test('typed text puts the list at its top', async () => {
     await mountCombobox({ list: { style: 'max-height: 60px; overflow: auto' } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     list().scrollTop = 100;
     await userEvent.keyboard('e');
     await waitFor(() => expect(list().scrollTop).toBe(0));
@@ -1561,7 +1552,7 @@ describe('more rules', () => {
     // The room below the group holds one item, and not the full list.
     byTestId('group')!.style.cssText = 'position: fixed; bottom: 100px; left: 10px; width: 200px';
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(byTestId('positioner')).toHaveAttribute('data-side', 'top'));
     await userEvent.keyboard('peac');
     await waitFor(() => expect(itemNames()).toEqual(['Peach']));
@@ -1578,7 +1569,7 @@ describe('more rules', () => {
   test('a modal popup blocks the page and locks its scroll, and leaves the group of the input free', async () => {
     await mountCombobox({ root: { modal: true, defaultValue: 'Apple' }, clear: {} });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     const block = await waitFor(() => {
       const element = document.querySelector<HTMLElement>('body > div[role="presentation"]');
       expect(element).not.toBe(null);
@@ -1597,7 +1588,7 @@ describe('more rules', () => {
         const rect = input().getBoundingClientRect();
         const point = { x: rect.left + 5, y: rect.top + rect.height / 2 };
         await touchDrag(point, point, 0);
-        await opened();
+        await opened(popup);
       };
       const narrow = await mountCombobox({ root: { modal: true } });
       await tap();
@@ -1615,14 +1606,14 @@ describe('more rules', () => {
     'a touch that drags outside closes nothing, and a tap outside closes',
     async () => {
       await mountCombobox({ root: { defaultOpen: true } });
-      await opened();
+      await opened(popup);
       const outside = document.getElementById('outside')!.getBoundingClientRect();
       const point = { x: outside.left + 5, y: outside.top + 5 };
       await touchDrag(point, { x: point.x - 40, y: point.y - 40 }, 4);
       await nextTick();
       expect(popup()).not.toBe(null);
       await touchDrag(point, point, 0);
-      await closed();
+      await closed(popup);
     },
   );
 
@@ -1633,7 +1624,7 @@ describe('more rules', () => {
       coords: { x: start.left + 3, y: start.top + 3 },
       keys: '[MouseLeft>]',
     });
-    await opened();
+    await opened(popup);
     const field = input().getBoundingClientRect();
     await userEvent.pointer({ coords: { x: field.left + 5, y: field.top + 5 } });
     await userEvent.pointer({ keys: '[/MouseLeft]' });
@@ -1652,24 +1643,24 @@ describe('more rules', () => {
       coords: { x: start.left + 5, y: start.top + 5 },
       keys: '[MouseLeft>]',
     });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(byTestId('positioner')!.style.opacity).toBe(''));
     const target = item('Banana').getBoundingClientRect();
     await userEvent.pointer({ coords: { x: target.left + 5, y: target.top + 5 } });
     await userEvent.pointer({ keys: '[/MouseLeft]' });
-    await closed();
+    await closed(popup);
     expect(values).toEqual(['Banana']);
     const log: string[] = [];
     await userEvent.pointer({
       coords: { x: start.left + 5, y: start.top + 5 },
       keys: '[MouseLeft>]',
     });
-    await opened();
+    await opened(popup);
     const away = document.getElementById('outside')!.getBoundingClientRect();
     document.addEventListener('pointerup', () => log.push('up'), { once: true });
     await userEvent.pointer({ coords: { x: away.left + 5, y: away.top + 5 } });
     await userEvent.pointer({ keys: '[/MouseLeft]' });
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['up']);
   });
 });
@@ -1678,19 +1669,19 @@ describe('focus', () => {
   test('Tab on the input goes to the first tab stop of the popup; Tab from the last one closes the popup', async () => {
     await mountCombobox({ button: true });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(byTestId('popup-button'));
     await userEvent.keyboard('{Tab}');
-    await closed();
+    await closed(popup);
   });
 
   test('a popup with no tab stop takes no Tab: the focus leaves the input and the popup closes', async () => {
     await mountCombobox();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Tab}');
-    await closed();
+    await closed(popup);
     expect(document.activeElement).not.toBe(input());
   });
 });
@@ -1700,21 +1691,21 @@ describe('around the combobox', () => {
     mount(ComboboxAround, { around: 'popover' });
     await waitFor(() => expect(byTestId('popover')).not.toBe(null));
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Apple'));
-    await closed();
+    await closed(popup);
     expect(byTestId('popover')).not.toBe(null);
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(byTestId('popover')).not.toBe(null);
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('zz');
     await waitFor(() => expect(itemNames()).toEqual([]));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(byTestId('popover')).toBe(null));
   });
 
@@ -1724,10 +1715,10 @@ describe('around the combobox', () => {
     await userEvent.click(byTestId('dialog-trigger')!);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Apple'));
     await userEvent.keyboard('{Enter}');
-    await closed();
+    await closed(popup);
     expect(input().value).toBe('Apple');
     expect(byTestId('dialog')).not.toBe(null);
   });
@@ -1738,9 +1729,9 @@ describe('around the combobox', () => {
     await userEvent.click(byTestId('dialog-trigger')!);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(byTestId('dialog')).not.toBe(null);
   });
 
@@ -1749,12 +1740,12 @@ describe('around the combobox', () => {
     await nextTick();
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Apple'));
     expect(document.activeElement).toBe(input());
     await userEvent.keyboard('{ArrowLeft}');
     expect(document.activeElement).toBe(byTestId('first'));
-    await closed();
+    await closed(popup);
   });
 });
 

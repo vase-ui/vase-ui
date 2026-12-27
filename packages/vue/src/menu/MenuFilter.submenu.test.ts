@@ -5,7 +5,6 @@ import type { MenuEntry } from '../../test/fixtures/menuEntries';
 import {
   active,
   activeDescendant,
-  byTestId,
   closed,
   highlighted,
   inSubmenu,
@@ -16,7 +15,9 @@ import {
   popup,
   shown,
 } from '../../test/menuFilter';
+import { byTestId } from '../../test/page';
 import { waitFor } from '../../test/waitFor';
+import { waitSingleFrame } from '../../test/wait';
 
 type Props = Record<string, unknown>;
 
@@ -39,8 +40,6 @@ async function mountOpen(props: Props) {
   await waitFor(() => expect(active()).toBe(input()));
   return result;
 }
-
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 describe('the keys of a filterable submenu', () => {
   test('the key toward the start closes the submenu only with the caret at the start of its query', async () => {
@@ -108,7 +107,7 @@ describe('the keys of a filterable submenu', () => {
     outside.focus();
     root.open = false;
     await nextTick();
-    await frame();
+    await waitSingleFrame();
     expect(active()).toBe(outside);
   });
 
@@ -170,7 +169,7 @@ describe('the keys of a filterable submenu', () => {
     await userEvent.keyboard('{ArrowUp}');
     expect(activeDescendant()).toBe('Rename');
     await userEvent.keyboard('{ArrowRight}');
-    await frame();
+    await waitSingleFrame();
     expect(popup('Share')).toBe(null);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowRight}');
     await inSubmenu('Export');
@@ -191,7 +190,7 @@ describe('the keys of a filterable submenu', () => {
         cancelable: true,
       }),
     );
-    await frame();
+    await waitSingleFrame();
     expect(popup('Move')).toBe(null);
   });
 
@@ -226,7 +225,7 @@ describe('the keys of a filterable submenu', () => {
         cancelable: true,
       }),
     );
-    await frame();
+    await waitSingleFrame();
     expect(popup('Share')).toBe(null);
     await userEvent.keyboard('{ArrowRight}');
     await opened('Share');
@@ -293,7 +292,7 @@ describe('the key toward the start in an input', () => {
       const prevented = recordPrevented();
       input()!.setSelectionRange(1, 1);
       await userEvent.keyboard(key);
-      await frame();
+      await waitSingleFrame();
       expect(popup('Move')).toBeVisible();
       expect(input()!.selectionStart).toBe(0);
       await userEvent.keyboard(key);
@@ -440,7 +439,7 @@ describe('the press and the pointer', () => {
     await userEvent.keyboard('{ArrowDown}');
     await userEvent.hover(item('Move'));
     await opened('Move');
-    await frame();
+    await waitSingleFrame();
     expect(active()).toBe(input());
     await userEvent.hover(input('Move')!);
     await waitFor(() => expect(active()).toBe(input('Move')));
@@ -499,7 +498,7 @@ describe('the press and the pointer', () => {
     await userEvent.keyboard('{ArrowDown}');
     await userEvent.hover(item('Move'));
     await opened('Move');
-    await frame();
+    await waitSingleFrame();
     expect(active()).toBe(input());
     await userEvent.keyboard('{ArrowRight}');
     await waitFor(() => expect(active()).toBe(item('Documents')));
@@ -618,7 +617,7 @@ describe.each([false, true])(
       const init = { bubbles: true, cancelable: true, pointerType, width: 10, height: 10 };
       element.dispatchEvent(new PointerEvent('pointerdown', { ...init, pressure: 0.5 }));
       element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, detail: 1 }));
-      await frame();
+      await waitSingleFrame();
       element.dispatchEvent(new PointerEvent('pointerup', init));
       element.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, detail: 1 }));
       element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
@@ -630,7 +629,7 @@ describe.each([false, true])(
         await mountMore(false);
         await press(item('More'), pointerType);
         await opened('More');
-        await frame();
+        await waitSingleFrame();
         await waitFor(() => expect(active() === input('More')).toBe(pointerType === 'mouse'));
       },
     );
@@ -639,7 +638,7 @@ describe.each([false, true])(
       await mountMore();
       await press(item('More'), 'touch');
       await opened('More');
-      await frame();
+      await waitSingleFrame();
       expect(active()).not.toBe(input('More'));
     });
 
@@ -649,10 +648,10 @@ describe.each([false, true])(
         await mountMore();
         await userEvent.hover(item('More'));
         await opened('More');
-        await frame();
+        await waitSingleFrame();
         expect(active()).not.toBe(input('More'));
         await press(item('More'), pointerType);
-        await frame();
+        await waitSingleFrame();
         expect(active()).not.toBe(input('More'));
       },
     );
@@ -661,7 +660,7 @@ describe.each([false, true])(
       await mountMore();
       await userEvent.hover(item('More'));
       await opened('More');
-      await frame();
+      await waitSingleFrame();
       expect(active()).not.toBe(input('More'));
       item('More').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
       await waitFor(() => expect(active()).toBe(input('More')));
@@ -817,7 +816,7 @@ describe('a filterable submenu in a plain menu', () => {
     await opened();
     item('Move').focus();
     await userEvent.keyboard('{Home}');
-    await frame();
+    await waitSingleFrame();
     expect(popup('Move')).toBe(null);
     expect(active()).toBe(item('Rename'));
   });
@@ -832,8 +831,8 @@ describe('a filterable submenu in a plain menu', () => {
     await userEvent.keyboard('ar');
     expect(input('Move')!.value).toBe('ar');
     await userEvent.hover(item('Move'));
-    await frame();
-    await frame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(active()).toBe(input('Move'));
     await userEvent.keyboard('c');
     expect(input('Move')!.value).toBe('arc');
@@ -855,7 +854,7 @@ describe('a filterable submenu in a plain menu', () => {
         cancelable: true,
       }),
     );
-    await frame();
+    await waitSingleFrame();
     expect(popup('Move')).toBeVisible();
     expect(active()).toBe(input('Move'));
   });

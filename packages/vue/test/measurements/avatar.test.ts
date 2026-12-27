@@ -1,24 +1,13 @@
 // Measurements with native elements and plain Vue, with no code of the library. Each one states
 // what the browser or Vue does, so that a part has code only where they do not do it.
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { server } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureImage from '../fixtures/MeasureImage.vue';
-import { nextFrame, pictureThatBrowserHas, pictureThatMustLoad } from '../pictures';
+import { pictureThatBrowserHas, pictureThatMustLoad } from '../pictures';
+import { waitSingleFrame } from '../wait';
 import { mount } from '../render';
-
-let root: HTMLElement | undefined;
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
+import { html } from '../page';
 
 const read = (image: HTMLImageElement) => ({
   complete: image.complete,
@@ -112,7 +101,7 @@ test('WebKit requests src at once in an img that gets src first and lazy, srcset
   // A lazy image below the view loads no picture.
   html('').append(image, imageOf(farSrc, farCandidate, 'position: absolute; top: 100000px'));
   await event(image, 'load');
-  for (let frame = 0; frame < 10; frame += 1) await nextFrame();
+  for (let frame = 0; frame < 10; frame += 1) await waitSingleFrame();
   expect(image.currentSrc).toBe(candidate);
   expect(requested(src, candidate, farSrc, farCandidate).sort()).toEqual(
     (server.browser === 'webkit' ? [src, candidate, farSrc] : [candidate]).sort(),
@@ -151,7 +140,7 @@ test('a lazy img with the hidden attribute requests no picture, and one with vis
     `<img alt="" loading="lazy" hidden src="${hidden}"><img alt="" loading="lazy" style="visibility: hidden" src="${invisible}">`,
   ).querySelectorAll('img');
   await event(shown!, 'load');
-  for (let frame = 0; frame < 10; frame += 1) await nextFrame();
+  for (let frame = 0; frame < 10; frame += 1) await waitSingleFrame();
   expect(requested(hidden, invisible)).toEqual([invisible]);
 });
 
@@ -160,7 +149,7 @@ test('in Firefox, a lazy img with a srcset that the document has is not complete
   const image = html(
     `<img alt="" loading="lazy" style="position: absolute; top: 100000px" sizes="2px" srcset="${url} 2w">`,
   ).querySelector('img')!;
-  for (let frame = 0; frame < 10; frame += 1) await nextFrame();
+  for (let frame = 0; frame < 10; frame += 1) await waitSingleFrame();
   const complete = server.browser !== 'firefox';
   expect(read(image)).toEqual({ complete, loaded: complete });
 });

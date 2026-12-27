@@ -9,8 +9,7 @@ import MeasureFocusLoss from '../fixtures/MeasureFocusLoss.vue';
 import MeasureRegisterList from '../fixtures/MeasureRegisterList.vue';
 import MeasureSwap from '../fixtures/MeasureSwap.vue';
 import { mount, settle } from '../render';
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+import { wait, waitSingleFrame } from '../wait';
 
 const recorder = (log: string[]) => ({ add: (entry: string) => log.push(entry) });
 
@@ -78,10 +77,6 @@ function focusedInput(kind: string) {
   return { scene, log, root };
 }
 
-async function nextFrame() {
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-}
-
 describe('a focused input that Vue removes', () => {
   // The removing steps of the HTML Standard move the focus with no event.
   test.each(['v-if', 'parent', 'transition'])(
@@ -90,7 +85,8 @@ describe('a focused input that Vue removes', () => {
       const { scene, log, root } = focusedInput(kind);
       scene.shown = false;
       // A leave in `<Transition>` with no CSS removes the input after two frames.
-      for (let frame = 0; frame < 10 && root.querySelector('input'); frame++) await nextFrame();
+      for (let frame = 0; frame < 10 && root.querySelector('input'); frame++)
+        await waitSingleFrame();
       await settle();
       expect(root.querySelector('input')).toBeNull();
       expect(log).toEqual(
@@ -119,7 +115,7 @@ describe('a focused input that stays in the document', () => {
       const { scene, log, root } = focusedInput(kind);
       change(scene as never);
       await nextTick();
-      await nextFrame();
+      await waitSingleFrame();
       await settle();
       expect(log).toEqual(['blur true true', 'focusout true true']);
       expect(left(root.querySelector('input')!)).toBe(true);

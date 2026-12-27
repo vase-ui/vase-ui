@@ -30,13 +30,12 @@ import {
   shownOpacity,
 } from '../../test/animation';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, byId, centerOf } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const popup = () => byTestId('popup');
 const popups = () => [...document.querySelectorAll<HTMLElement>('[data-testid="popup"]')];
-const byId = (id: string) => document.getElementById(id)!;
 // The fixed element of a modal dialog.
 const BLOCK = 'body > div[role="presentation"]:not([data-testid])';
 const block = () => document.querySelector<HTMLElement>(BLOCK);
@@ -83,11 +82,6 @@ async function opened(id = 'popup') {
 
 async function closed(id = 'popup') {
   await waitFor(() => expect(byTestId(id)).toBe(null));
-}
-
-function centerOf(element: Element) {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 /** A real mouse press at the center of the element, on what is there. */

@@ -1,25 +1,13 @@
 // Measurements with native elements and plain Vue, with no code of the library, for DateField and
 // TimeField. Each one states what the browser or Vue does, so that a part has code only where they
 // do not do it.
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { cdp, server, userEvent } from 'vitest/browser';
 import MeasureHydratedList, { type MeasuredItem } from '../fixtures/MeasureHydratedList.vue';
 import { allowedMismatchMessages, hydrateInFrame } from '../hydrateInFrame';
 import { hydrate, renderOnServer, settle } from '../render';
 import { takeReportedMessages } from '../reportedMessages';
-
-let root: HTMLElement | undefined;
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
+import { html } from '../page';
 
 describe('a native date input', () => {
   test('Backspace empties a unit, so the input has no value', async () => {

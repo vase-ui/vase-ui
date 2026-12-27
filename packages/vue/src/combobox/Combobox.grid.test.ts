@@ -5,10 +5,10 @@ import type { ComboboxRootHighlightEventDetails } from '@vase-ui/vue/combobox';
 import ComboboxGrid from '../../test/fixtures/ComboboxGrid.vue';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const highlighted = () => document.querySelector('[data-highlighted]')?.textContent?.trim() ?? null;
 

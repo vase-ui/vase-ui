@@ -6,14 +6,14 @@ import type {
   SelectRootOpenChangeEventDetails,
 } from '@vase-ui/vue/select';
 import SelectParts from '../../test/fixtures/SelectParts.vue';
-import { clientCenter, holdPress, penDrag, touchDrag } from '../../test/pointer';
+import { holdPress, penDrag, touchDrag } from '../../test/pointer';
 import { mount, settle } from '../../test/render';
 import { wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { existingByTestId as byTestId, centerOf } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const trigger = () => byTestId('trigger');
 const popup = () => byTestId('popup');
 const item = (value: string) => byTestId(`item-${value}`);
@@ -29,11 +29,6 @@ async function mountSelect(setup: Props = {}) {
 async function opened() {
   await waitFor(() => expect(shown(popup())).toBe(true));
   await waitFor(() => expect(byTestId('positioner').style.opacity).toBe(''));
-}
-
-function centerOf(element: Element) {
-  const { clientX, clientY } = clientCenter(element);
-  return { x: clientX, y: clientY };
 }
 
 /** A press of the main button at the middle of `element`, which can be disabled. */

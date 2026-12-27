@@ -12,12 +12,11 @@ import { recordStyleProperty } from '../../test/recordStyleProperty';
 import { mount } from '../../test/render';
 import { readWhen, wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, existingByTestId as get, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 type Point = { x: number; y: number };
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const get = (id: string) => byTestId(id)!;
 const chromium = server.browser === 'chromium';
 
 function rootEvents(log: string[], props: Props = {}) {
@@ -41,9 +40,7 @@ async function mountDrawer(setup: Props = {}) {
   return result;
 }
 
-async function closed() {
-  await waitFor(() => expect(byTestId('popup')).toBe(null));
-}
+const popupElement = () => byTestId('popup');
 
 /** Gives each transition of `kind` in the fixture 100 s, so that it lasts until the case ends it. */
 function holdTransition(kind: 'enter' | 'leave') {
@@ -225,7 +222,7 @@ describe('the swipe that closes', () => {
     const log: string[] = [];
     await mountDrawer({ root: rootEvents(log) });
     await drag(textOf(), { x: 0, y: 160 });
-    await closed();
+    await closed(popupElement);
     expect(log).toEqual(['openChange false swipe']);
   });
 
@@ -272,7 +269,7 @@ describe('the swipe that closes', () => {
       [25, 2020],
       [40, 2030],
     ]);
-    await closed();
+    await closed(popupElement);
   });
 
   test('closes at a flick of a script that names a pointer that is not active', async () => {
@@ -283,7 +280,7 @@ describe('the swipe that closes', () => {
       [25, 1020],
       [40, 1030],
     ]);
-    await closed();
+    await closed(popupElement);
   });
 
   test('leaves from the place of the drag with `data-swipe-dismiss` and the strength of the release', async () => {
@@ -608,7 +605,7 @@ describe('the swipe that closes', () => {
       ],
       { upEvent: false },
     );
-    await closed();
+    await closed(popupElement);
   });
 
   test('ends with no release when another element takes the pointer', async () => {
@@ -705,7 +702,7 @@ describe('the swipe that closes', () => {
     // The CSS of the popup moves it back to its place.
     await waitFor(() => expect(get('popup').getBoundingClientRect().left).toBe(0));
     await drag(at(90), { x: -60, y: 0 });
-    await closed();
+    await closed(popupElement);
   });
 
   test('gives the progress 0 to a move back past the start, and follows each move there', async () => {
@@ -887,7 +884,7 @@ describe('snap points', () => {
     const log: string[] = [];
     await mountSheet(log);
     await drag(textOf(), { x: 0, y: 80 });
-    await closed();
+    await closed(popupElement);
     expect(log).toEqual([
       'snapPointChange null swipe',
       'openChange false swipe',
@@ -1072,7 +1069,7 @@ describe('the swipe area', () => {
     // A release after a rest has no speed.
     await wait(120);
     await release();
-    await closed();
+    await closed(popupElement);
     expect(log).toEqual(['openChange true swipe swipe-area', 'openChange false swipe swipe-area']);
   });
 
@@ -1096,7 +1093,7 @@ describe('the swipe area', () => {
       } else {
         document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       }
-      await closed();
+      await closed(popupElement);
       expect(log).toEqual([
         'openChange true swipe swipe-area',
         'openChange false outside-press swipe-area',
@@ -1123,7 +1120,7 @@ describe('the swipe area', () => {
           : new MouseEvent(type, { bubbles: true, detail: 1 }),
       );
     }
-    await closed();
+    await closed(popupElement);
     expect(log).toEqual([
       'openChange true swipe swipe-area',
       'openChange false outside-press swipe-area',
@@ -1169,7 +1166,7 @@ describe('the swipe area', () => {
     await wait(50);
     expect(byTestId('popup')).not.toBe(null);
     await userEvent.pointer({ coords: { x: 5, y: 5 }, keys: '[MouseLeft]' });
-    await closed();
+    await closed(popupElement);
   });
 
   test('goes on after the open makes the area inert', async () => {
@@ -1195,7 +1192,7 @@ describe('the swipe area', () => {
     await drag(centerOf('swipe-area'), { x: 0, y: -200 }, 10);
     expect(String(getSelection())).toBe('');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(document.activeElement).toBe(button));
   });
 
@@ -1476,7 +1473,7 @@ describe.skipIf(!chromium)('a touch (Chromium)', () => {
     await mountDrawer({ root: rootEvents(log) });
     const from = textOf();
     await touchDrag(from, { x: from.x, y: from.y + 200 }, 10);
-    await closed();
+    await closed(popupElement);
     expect(log).toEqual(['openChange false swipe']);
   });
 
@@ -1493,7 +1490,7 @@ describe.skipIf(!chromium)('a touch (Chromium)', () => {
     await wait(500);
     scroller.scrollTop = 0;
     await touchDrag(from, { x: from.x, y: from.y + 200 }, 10);
-    await closed();
+    await closed(popupElement);
   });
 
   test('scrolls nothing and moves no sheet for a finger up in a scroller at its end', async () => {
@@ -1538,7 +1535,7 @@ describe.skipIf(!chromium)('a touch (Chromium)', () => {
       },
     );
     await touchDrag(from, { x: from.x, y: from.y + 200 }, 10);
-    await closed();
+    await closed(popupElement);
   });
 
   test('gives the browser a drag across the axis', async () => {
@@ -1553,7 +1550,7 @@ describe.skipIf(!chromium)('a touch (Chromium)', () => {
     await mountDrawer();
     const top = get('popup').getBoundingClientRect().top;
     await touchDrag({ x: 100, y: top - 60 }, { x: 100, y: top + 200 }, 13);
-    await closed();
+    await closed(popupElement);
   });
 
   test('gives no move of a swipe to a `touchmove` listener in the popup', async () => {
@@ -1562,7 +1559,7 @@ describe.skipIf(!chromium)('a touch (Chromium)', () => {
     get('text').addEventListener('touchmove', () => moves.push(1));
     const from = textOf('text');
     await touchDrag(from, { x: from.x, y: from.y + 200 }, 10);
-    await closed();
+    await closed(popupElement);
     expect(moves).toEqual([]);
   });
 
@@ -1586,7 +1583,7 @@ describe.skipIf(!chromium)('a touch (Chromium)', () => {
     getSelection()!.removeAllRanges();
     from = centerOf('button');
     await touchDrag(from, { x: from.x, y: from.y + 200 }, 10);
-    await closed();
+    await closed(popupElement);
   });
 
   test('decides at 6 px, so a drag that turns to the other axis stays with the browser', async () => {

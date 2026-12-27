@@ -1,23 +1,11 @@
 // Measurements with native elements and plain Vue, with no code of the library. Each one states
 // what the browser or Vue does, so that a part has code only where they do not do it. Where the
 // browsers differ, the measurement states each one.
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { cdp, server, userEvent } from 'vitest/browser';
 import MeasureCaptureListener from '../fixtures/MeasureCaptureListener.vue';
 import { mount } from '../render';
-
-let root: HTMLElement | undefined;
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
+import { html, root } from '../page';
 
 const focused = () => (document.activeElement as HTMLElement).id || 'none';
 const find = <T extends HTMLElement = HTMLElement>(id: string) => root!.querySelector<T>(`#${id}`)!;

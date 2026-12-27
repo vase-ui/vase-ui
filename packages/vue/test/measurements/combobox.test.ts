@@ -2,7 +2,7 @@
 // library, but where a case names a part. Each one states what the browser or Vue does, so that
 // the parts have code only where they do not do it. Vue does not patch an element that leaves in a
 // `<Transition>`: see `tabs.test.ts`.
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import ComboboxParts from '../fixtures/ComboboxParts.vue';
@@ -10,30 +10,7 @@ import MeasureHighlight from '../fixtures/MeasureHighlight.vue';
 import { touchDrag } from '../pointer';
 import { mount } from '../render';
 import { waitFor } from '../waitFor';
-
-let root: HTMLElement | undefined;
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-function element<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
-
-function centerOf(target: Element) {
-  const rect = target.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-}
-
-const activeId = () => document.activeElement?.id || document.activeElement?.localName;
+import { html, byId as element, centerOf, activeId } from '../page';
 
 describe('a press in a popup while a text input has the focus', () => {
   test.each(['none', 'mousedown'])(

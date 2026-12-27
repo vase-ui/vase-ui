@@ -8,11 +8,9 @@ import DialogParts from '../../test/fixtures/DialogParts.vue';
 import { mount } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, byId } from '../../test/page';
 
 type Handle = InstanceType<typeof Dialog.Handle>;
-
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const byId = (id: string) => document.getElementById(id)!;
 
 async function opened(id: string) {
   await waitFor(() => expect(byTestId(id)).not.toBe(null));

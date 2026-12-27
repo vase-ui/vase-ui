@@ -23,14 +23,13 @@ import SliderParts from './fixtures/SliderParts.vue';
 import TabsParts from './fixtures/TabsParts.vue';
 import ToastParts from './fixtures/ToastParts.vue';
 import TooltipParts from './fixtures/TooltipParts.vue';
-import { centerOf, moveTo, panelsAndHandles, press, release } from './resizable';
+import { moveTo, panelsAndHandles, press, release } from './resizable';
 import { mount } from './render';
 import { waitFor } from './waitFor';
+import { byTestId, centerOf } from './page';
 
 // A user of the library can run tests in jsdom or in happy-dom. These cases run in a browser and take
 // away the functions that one of the two does not have.
-
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
 /** Replaces a property of `object` or of its prototype, or removes it, until the test ends. */
 function replace(object: object, name: string, property?: PropertyDescriptor) {

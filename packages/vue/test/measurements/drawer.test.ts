@@ -9,25 +9,12 @@ import MeasureSheet from '../fixtures/MeasureSheet.vue';
 import MeasureSpansInPopup from '../fixtures/MeasureSpansInPopup.vue';
 import { touchDrag } from '../pointer';
 import { mount } from '../render';
-import { wait } from '../wait';
-
-let root: HTMLElement | undefined;
+import { wait, waitSingleFrame } from '../wait';
+import { html, byId as element, centerOf } from '../page';
 
 afterEach(() => {
-  root?.remove();
-  root = undefined;
   getSelection()?.removeAllRanges();
 });
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-function element<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
 
 function record(target: EventTarget, types: string[], log: string[] = []) {
   for (const type of types) {
@@ -45,7 +32,6 @@ function record(target: EventTarget, types: string[], log: string[] = []) {
   return log;
 }
 
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 const translateY = (target: Element) =>
   Math.round(new DOMMatrixReadOnly(getComputedStyle(target).transform).m42);
 const selected = () => String(getSelection()).length;
@@ -210,8 +196,8 @@ describe('a script that writes a variable, `transition: none` and an attribute t
     scene.open = false;
     await nextTick();
     expect([translateY(leaving), leaving.hasAttribute('data-swipe-dismiss')]).toEqual([80, true]);
-    await nextFrame();
-    await nextFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(getComputedStyle(leaving).transitionDuration).toBe('0.2s');
     await wait(400);
     expect(hooks).toContain('after-leave');
@@ -238,9 +224,9 @@ describe('an element that mounts in <Transition appear>', () => {
     ]);
     sheet().style.transition = 'none';
     sheet().style.setProperty('--y', '150px');
-    await nextFrame();
-    await nextFrame();
-    await nextFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect([sheet().className, translateY(sheet()), hooks]).toEqual([
       'sheet',
       150,
@@ -266,11 +252,6 @@ function touchSheet() {
     sheet.addEventListener(type, () => log.at(-1) !== type && log.push(type));
   }
   return { sheet, log };
-}
-
-function centerOf(target: Element) {
-  const rect = target.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 describe('a real touch on a sheet', () => {

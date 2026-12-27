@@ -11,10 +11,10 @@ import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
 import { fireEvent } from '../../test/fireEvent';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const popup = () => byTestId('popup');
 const item = (name: string) => byTestId(`item-${name}`)!;
@@ -24,14 +24,6 @@ async function mountParts(props: Props = {}) {
   const result = mount(ComboboxParts, props);
   await nextTick();
   return result;
-}
-
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
 }
 
 describe('a disabled input', () => {
@@ -119,13 +111,13 @@ describe('the keys of the input', () => {
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(input().value).toBe(''));
     await userEvent.type(input(), 'a');
-    await opened();
+    await opened(popup);
     await userEvent.click(item('apple'));
-    await closed();
+    await closed(popup);
     await userEvent.type(input(), 'a');
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(input().value).toBe('apple');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(input().value).toBe(''));
@@ -149,7 +141,7 @@ describe('the keys of the input', () => {
 
   test('Control with ArrowDown keeps the popup open', async () => {
     await mountParts({ root: { defaultOpen: true } });
-    await opened();
+    await opened(popup);
     input().focus();
     await userEvent.keyboard('{Control>}{ArrowDown}{/Control}');
     await settle();
@@ -206,7 +198,7 @@ describe('the keys of the input', () => {
     });
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(item('a')).toHaveAttribute('data-highlighted'));
     await fireEvent.keyDown(input(), { key: 'ArrowDown', keyCode: 229, which: 229 });
     expect(item('a')).toHaveAttribute('data-highlighted');
@@ -223,7 +215,7 @@ describe('the keys of the input', () => {
       itemProps: { apple: { index: 0 }, banana: { index: 1 }, cherry: { index: 2 } },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.type(input(), 'c');
     await userEvent.keyboard('{ArrowDown}{Enter}');
     await waitFor(() => expect(input().value).toBe('cherry'));
@@ -250,12 +242,12 @@ describe('the composition of an IME', () => {
       items: ['apple'],
       root: { defaultOpen: true, defaultInputValue: 'x', openOnInputClick: false, filter: null },
     });
-    await opened();
+    await opened(popup);
     await fireEvent.compositionStart(input());
     input().value = '';
     await fireEvent.input(input(), { isComposing: true, inputType: 'insertCompositionText' });
     await fireEvent.compositionEnd(input());
-    await closed();
+    await closed(popup);
   });
 
   test('an emptied text at the end of a composition removes the highlight and keeps the popup open', async () => {
@@ -265,7 +257,7 @@ describe('the composition of an IME', () => {
     });
     // The pointer of an earlier case can rest where the popup opens.
     await userEvent.hover(document.getElementById('outside')!);
-    await opened();
+    await opened(popup);
     input().focus();
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(input()).toHaveAttribute('aria-activedescendant'));
@@ -287,7 +279,7 @@ describe('the props of the root', () => {
       trigger: { id: 'test-id' },
       root: { defaultOpen: true },
     });
-    await opened();
+    await opened(popup);
     expect(byTestId('trigger')).toHaveAttribute('id', 'test-id');
     expect(input()).not.toHaveAttribute('id', 'test-id');
   });
@@ -302,7 +294,7 @@ describe('the props of the root', () => {
       },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}');
     await waitFor(() => expect(highlighted()).not.toBe(null));
     expect(reasons.at(-1)).toBe('keyboard');
@@ -320,7 +312,7 @@ describe('the props of the root', () => {
       labels: false,
       root: { defaultOpen: true, itemToStringLabel: label },
     });
-    await opened();
+    await opened(popup);
     await userEvent.click(document.querySelectorAll<HTMLElement>('[role="option"]')[1]!);
     await waitFor(() => expect(input().value).toBe('Canada'));
     first.unmount();

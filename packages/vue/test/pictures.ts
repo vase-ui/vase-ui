@@ -56,8 +56,3 @@ export function recordImageObjects() {
   });
   return images;
 }
-
-/** Waits for the next frame of the browser, before its paint. */
-export function nextFrame() {
-  return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-}

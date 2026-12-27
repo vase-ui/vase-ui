@@ -14,16 +14,16 @@ import SelectInTransition from '../../test/fixtures/SelectInTransition.vue';
 import SelectParts from '../../test/fixtures/SelectParts.vue';
 import SelectPopupElement from '../../test/fixtures/SelectPopupElement.vue';
 import { isScrollLocked } from '../../test/fixtures/scrollDocument';
-import { clientCenter, firePointer, holdPress, touchDrag } from '../../test/pointer';
+import { firePointer, holdPress, touchDrag } from '../../test/pointer';
 import { mount, mountError, settle } from '../../test/render';
 import { scaleOrigin } from '../../test/scaleOrigin';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { wait, waitSingleFrame } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { existingByTestId as byTestId, centerOf } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const trigger = () => byTestId('trigger');
 const popup = () => byTestId('popup');
 const item = (value: string) => byTestId(`item-${value}`);
@@ -52,11 +52,6 @@ async function closed() {
 
 async function focused(element: () => Element | null) {
   await waitFor(() => expect(document.activeElement).toBe(element()));
-}
-
-function centerOf(element: Element) {
-  const { clientX, clientY } = clientCenter(element);
-  return { x: clientX, y: clientY };
 }
 
 /** Presses the main button of the real mouse at `from`, and releases it at `to`. */

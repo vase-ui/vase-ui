@@ -10,6 +10,7 @@ import MeasureLeavingButton from '../fixtures/MeasureLeavingButton.vue';
 import MeasureRefusedSelect from '../fixtures/MeasureRefusedSelect.vue';
 import { finishAnimations } from '../animation';
 import { mount, renderOnServer } from '../render';
+import { centerOf } from '../page';
 
 let root: HTMLElement | undefined;
 
@@ -18,11 +19,6 @@ afterEach(async () => {
   root = undefined;
   await userEvent.pointer({ coords: { x: 0, y: 0 }, keys: '[/MouseLeft]' });
 });
-
-function centerOf(element: Element) {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-}
 
 describe('a click on a button with tabindex="-1" in a table', () => {
   // Safari gives a button no focus at a click by design (MDN, <button>, "Clicking and focus"). The

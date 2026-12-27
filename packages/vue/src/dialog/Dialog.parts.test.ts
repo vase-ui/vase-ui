@@ -9,12 +9,10 @@ import VaporDialogAsyncContent from '../../test/fixtures/VaporDialogAsyncContent
 import { supports } from '../../test/probes';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, existingByTestId as get, byId } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const get = (id: string) => byTestId(id)!;
-const byId = (id: string) => document.getElementById(id)!;
 const popup = () => byTestId('popup');
 
 async function opened(id = 'popup') {

@@ -11,10 +11,10 @@ import ComboboxParts from '../../test/fixtures/ComboboxParts.vue';
 import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const popup = () => byTestId('popup');
 const list = () => byTestId('list')!;
@@ -23,14 +23,6 @@ const options = () =>
   [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent!.trim());
 const highlighted = () => document.querySelector('[data-highlighted]')?.textContent?.trim() ?? null;
 const MANY = Array.from({ length: 30 }, (_, index) => `item-${index}`);
-
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
-}
 
 describe('`filter` and `filteredItems`', () => {
   test('a custom filter shows each item again at the open after a pick', async () => {
@@ -50,9 +42,9 @@ describe('`filter` and `filteredItems`', () => {
     await userEvent.type(input(), 'tonari');
     await waitFor(() => expect(options()).toEqual(['My Neighbor Totoro']));
     await userEvent.click(item('My Neighbor Totoro'));
-    await closed();
+    await closed(popup);
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     expect(options()).toEqual(['My Neighbor Totoro', 'Spirited Away']);
   });
 
@@ -62,11 +54,11 @@ describe('`filter` and `filteredItems`', () => {
     mount(ComboboxParts, { items: undefined, root });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Apple'));
-    await closed();
+    await closed(popup);
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     expect(byTestId('item-Banana')).not.toBe(null);
   });
 
@@ -81,7 +73,7 @@ describe('`filter` and `filteredItems`', () => {
     const first = mount(ComboboxParts, { items: ['Apple', 'Zucchini'], root });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     root.filteredItems = ['Zucchini', 'Apple'];
     await userEvent.type(input(), 'a');
     await waitFor(() => expect(log.at(-1)).toBe('Zucchini 0'));
@@ -99,7 +91,7 @@ describe('`filter` and `filteredItems`', () => {
     });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Apple'));
     expect(log.at(-1)).toBe('Apple 1');
   });
@@ -110,7 +102,7 @@ describe('`filter` and `filteredItems`', () => {
     await nextTick();
     expect(input().value).toBe('Banana');
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     expect(options()).toEqual([]);
     root.filteredItems = ['Apple', 'Banana', 'Cherry'];
     await waitFor(() => expect(options()).toHaveLength(3));
@@ -127,7 +119,7 @@ describe('the scroll at a new text', () => {
     });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     list().scrollTop = 40;
     expect(list().scrollTop).toBeGreaterThan(0);
     await userEvent.type(input(), 'item-1');
@@ -144,7 +136,7 @@ describe('the scroll at a new text', () => {
       popup: { style: 'max-height: 80px; overflow: auto' },
       root: { defaultOpen: true },
     });
-    await opened();
+    await opened(popup);
     await userEvent.click(input());
     popup()!.scrollTop = 40;
     const page = document.scrollingElement!;
@@ -190,7 +182,7 @@ describe('the open state', () => {
       items: ['Apple', 'Apricot', 'Banana'],
       root: { open: true, onOpenChange: (open: boolean) => requests.push(open) },
     });
-    await opened();
+    await opened(popup);
     await userEvent.type(input(), 'ap');
     await waitFor(() => expect(options()).toEqual(['Apple', 'Apricot']));
     await userEvent.keyboard('{Escape}');
@@ -207,7 +199,7 @@ describe('the open state', () => {
       trigger: true,
       root: { defaultOpen: true, onOpenChange: (open: boolean) => requests.push(open) },
     });
-    await opened();
+    await opened(popup);
     await userEvent.type(input(), 'a');
     await settle();
     expect(requests).toEqual([]);
@@ -218,7 +210,7 @@ describe('`limit`', () => {
   test('cuts the list, across groups in their order, after the filter; -1 and a new limit', async () => {
     const root = reactive<Props>({ limit: 2, defaultOpen: true });
     mount(ComboboxParts, { root });
-    await opened();
+    await opened(popup);
     expect(options()).toEqual(['Apple', 'Apricot']);
     await userEvent.type(input(), 'an');
     await waitFor(() => expect(options()).toEqual(['Banana', 'Mango']));
@@ -238,20 +230,20 @@ describe('`limit`', () => {
       ],
       root: { limit: 3, defaultOpen: true },
     });
-    await opened();
+    await opened(popup);
     expect(options()).toEqual(['Apple', 'Banana', 'Carrot']);
     expect(byTestId('group-Nuts')).toBe(null);
   });
 
   test('cuts nothing with no `items`, and a selected item out of the limit gets no highlight', async () => {
     const first = mount(ComboboxStatic, { root: { limit: 1, defaultOpen: true } });
-    await opened();
+    await opened(popup);
     expect(options()).toEqual(['apple', 'banana', 'cherry']);
     first.unmount();
     mount(ComboboxParts, { root: { limit: 2, defaultValue: 'Cherry' } });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await settle();
     expect(highlighted()).toBe(null);
   });

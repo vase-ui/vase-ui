@@ -16,6 +16,7 @@ import { firePointer, sendTouch, stopFling, touchDrag } from '../../test/pointer
 import { mount } from '../../test/render';
 import { wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { centerOf } from '../../test/page';
 
 interface Family {
   name: string;
@@ -76,11 +77,6 @@ const families: Family[] = [
     popup: 'popup',
   },
 ];
-
-function centerOf(element: Element) {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-}
 
 test.skipIf(server.browser !== 'chromium').each(families)(
   'VUE-172: $name: a real touch outside that scrolls the page or that the browser cancels closes nothing; a tap closes',

@@ -7,10 +7,10 @@ import { isScrollLocked } from '../../test/fixtures/scrollDocument';
 import { movePointerThrough, penDrag, sendTouch, touchDrag } from '../../test/pointer';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, centerOf } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const popup = () => byTestId('popup');
 const item = (key: string) => document.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
 const active = () => document.activeElement as HTMLElement | null;
@@ -40,11 +40,6 @@ async function rightPress(x: number, y: number) {
 /** Releases the right button: at the point of the press with no point, else after a move. */
 async function rightRelease(point?: { x: number; y: number }) {
   await userEvent.pointer(point ? [{ coords: point }, '[/MouseRight]'] : '[/MouseRight]');
-}
-
-function centerOf(element: Element) {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 const LONG_PRESS = 600;

@@ -11,26 +11,17 @@ import TimePickerParts from '../../test/fixtures/TimePickerParts.vue';
 import { mount, mountError, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';
+import { existingByTestId as byTestId, opened, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
 const time = (text: string) => Temporal.PlainTime.from(text);
 
 const popup = () => document.querySelector<HTMLElement>('[data-testid="popup"]');
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const options = (id: string) => [
   ...byTestId(id).querySelectorAll<HTMLButtonElement>('[role="option"]'),
 ];
 const option = (id: string, text: string) => options(id).find((each) => each.textContent === text)!;
-
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-  return popup()!;
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
-}
 
 /** Root props that write each event of the value and of the popup in `log`. */
 function logged(log: string[], props: Props = {}) {
@@ -128,7 +119,7 @@ describe('the list', () => {
       max: time('11:00'),
     });
     await mountPicker({ root: props, list: { step: 45 } });
-    await opened();
+    await opened(popup);
     const list = byTestId('list');
     expect(list).toHaveAttribute('role', 'listbox');
     expect(list).toHaveAttribute('aria-label', 'Times');
@@ -152,9 +143,9 @@ describe('the list', () => {
       root: logged(log, { referenceDate: Temporal.PlainDateTime.from('2026-11-18T08:00') }),
     });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     await userEvent.click(option('list', '9:30 AM'));
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'openChange true trigger-press',
       'valueChange 2026-11-18T09:30:00 item-press',
@@ -167,10 +158,10 @@ describe('the list', () => {
     const log: string[] = [];
     const props = logged(log, { defaultValue: time('09:30'), defaultOpen: true });
     await mountPicker({ root: props });
-    await opened();
+    await opened(popup);
     expect(option('list', '9:30 AM')).toHaveAttribute('aria-selected', 'true');
     await userEvent.click(option('list', '9:30 AM'));
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false imperative-action']);
   });
 
@@ -181,7 +172,7 @@ describe('the list', () => {
       onValueChange: (_: unknown, details: TimePickerRootChangeEventDetails) => details.cancel(),
     });
     await mountPicker({ root: props });
-    await opened();
+    await opened(popup);
     await userEvent.click(option('list', '9:30 AM'));
     await settle();
     expect(popup()).not.toBe(null);
@@ -199,7 +190,7 @@ describe('the list', () => {
     const { root } = await mountPicker({
       root: { locale: 'en-US', defaultOpen: true, max: time('01:30') },
     });
-    await opened();
+    await opened(popup);
     const items = options('list');
     expect(items.map((item) => item.tabIndex)).toEqual([0, -1, -1, -1]);
     await waitFor(() => expect(items[0]).toHaveFocus());
@@ -218,7 +209,7 @@ describe('the list', () => {
 
   test('a key with Alt, Control or Meta does not move the focus in a list', async () => {
     await mountPicker({ root: { locale: 'en-US', defaultOpen: true } });
-    await opened();
+    await opened(popup);
     const [first] = options('list');
     await waitFor(() => expect(first).toHaveFocus());
     await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}{Control>}{End}{/Control}');
@@ -237,7 +228,7 @@ describe('the list', () => {
       parts: ['list', 'hour'],
       disabledTimes: ['02:00:00'],
     });
-    await opened();
+    await opened(popup);
     const [first, second] = options('list');
     expect(first).toBeDisabled();
     await waitFor(() => expect(second).toHaveFocus());
@@ -258,7 +249,7 @@ describe('the list', () => {
       portal: { to: target },
     });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(option('list', '10:00 PM')).toHaveFocus());
     expect(target.scrollTop).toBe(0);
   });
@@ -270,7 +261,7 @@ describe('the list', () => {
     });
     const pageScroll = document.scrollingElement!.scrollTop;
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     const selected = option('list', '8:00 PM');
     await waitFor(() => expect(selected).toHaveFocus());
     const list = byTestId('list').getBoundingClientRect();
@@ -286,7 +277,7 @@ describe('the list', () => {
       popup: { style: 'height: 80px; overflow: auto' },
     });
     await userEvent.click(trigger);
-    const element = await opened();
+    const element = await opened(popup);
     const selected = option('list', '8:00 PM');
     await waitFor(() => expect(selected).toHaveFocus());
     expect(element.scrollTop).toBeGreaterThan(0);
@@ -297,7 +288,7 @@ describe('the list', () => {
 
   test('a list outside the popup and before it in the document does not take the first focus', async () => {
     await mountPicker({ root: { locale: 'en-US', defaultOpen: true }, listBefore: true });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(options('list')[0]).toHaveFocus());
   });
 });
@@ -310,7 +301,7 @@ describe('the columns', () => {
       parts: ['hour', 'minute', 'dayPeriod'],
       column: { step: 15 },
     });
-    await opened();
+    await opened(popup);
     expect(byTestId('hour')).toHaveAttribute('role', 'listbox');
     expect(byTestId('hour')).toHaveAttribute('aria-label', 'hour');
     expect(byTestId('hour')).toHaveAttribute('data-allow-mismatch', 'attribute');
@@ -328,7 +319,7 @@ describe('the columns', () => {
       parts: ['hour'],
       column: { 'aria-label': 'Hours' },
     });
-    await opened();
+    await opened(popup);
     expect(byTestId('hour')).toHaveAttribute('aria-label', 'Hours');
   });
 
@@ -336,14 +327,14 @@ describe('the columns', () => {
     const log: string[] = [];
     const props = model(log, time('09:30'), { defaultOpen: true });
     await mountPicker({ root: props, parts: ['hour', 'minute', 'dayPeriod'] });
-    await opened();
+    await opened(popup);
     await userEvent.click(option('minute', '45'));
     await userEvent.click(option('dayPeriod', 'PM'));
     expect(popup()).not.toBe(null);
     props.closeOnSelect = true;
     await nextTick();
     await userEvent.click(option('hour', '3'));
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'valueChange 09:45:00 item-press',
       'update 09:45:00',
@@ -365,7 +356,7 @@ describe('the columns', () => {
       }),
       parts: ['hour', 'minute'],
     });
-    await opened();
+    await opened(popup);
     expect(option('hour', '8')).toBeDisabled();
     expect(option('hour', '10')).toBeEnabled();
     await userEvent.click(option('hour', '10'));
@@ -376,7 +367,7 @@ describe('the columns', () => {
     const log: string[] = [];
     const props = model(log, time('15:30'), { referenceDate: time('08:00'), defaultOpen: true });
     const { exposed } = await mountPicker({ root: props, parts: ['minute', 'clock'] });
-    await opened();
+    await opened(popup);
     exposed.field.clear();
     await nextTick();
     const face = byTestId('face').querySelector('input')!;
@@ -397,17 +388,17 @@ describe('the clock', () => {
       clock: { 'onUpdate:view': (view: string) => views.push(view) },
     });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     const face = () => byTestId('face').querySelector('input')!;
     await waitFor(() => expect(face()).toHaveFocus());
     await userEvent.keyboard('{Enter}');
     expect(popup()).not.toBe(null);
     expect(face()).toHaveAccessibleName('minute');
     await userEvent.keyboard('{Enter}');
-    await closed();
+    await closed(popup);
     expect(views).toEqual(['minute']);
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(face()).toHaveFocus());
     expect(face()).toHaveAccessibleName('hour');
     expect(log).toEqual([
@@ -420,7 +411,7 @@ describe('the clock', () => {
   test('a clock in a popup that stays mounted shows its first view again at each open', async () => {
     const props = reactive<Props>({ locale: 'en-US', open: true, defaultValue: time('09:30') });
     await mountPicker({ root: props, parts: ['clock'], portal: { keepMounted: true } });
-    await opened();
+    await opened(popup);
     const face = byTestId('face').querySelector('input')!;
     await waitFor(() => expect(face).toHaveFocus());
     await userEvent.keyboard('{Enter}');
@@ -445,7 +436,7 @@ describe('the clock', () => {
         },
       },
     });
-    await opened();
+    await opened(popup);
     const face = byTestId('face').querySelector('input')!;
     await waitFor(() => expect(face).toHaveFocus());
     await userEvent.keyboard('{Enter}');
@@ -481,11 +472,11 @@ describe('valueCommitted', () => {
     expect(log).toEqual([]);
     await leave();
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     await userEvent.click(options('hour')[16]!);
     await settle();
     await userEvent.click(option('list', '10:00'));
-    await closed();
+    await closed(popup);
     await leave();
     expect(log).toEqual([
       '15:30:00 input-blur focusout',
@@ -498,14 +489,14 @@ describe('valueCommitted', () => {
     const log: string[] = [];
     const { trigger } = await mountPicker({ root: committed(log), parts: ['clock'] });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     const face = byTestId('face').querySelector('input')!;
     await waitFor(() => expect(face).toHaveFocus());
     await userEvent.keyboard('{ArrowUp}');
     expect(log).toEqual([]);
     await userEvent.keyboard('{Enter}');
     await userEvent.keyboard('{Enter}');
-    await closed();
+    await closed(popup);
     await leave();
     expect(log).toEqual(['10:30:00 keyboard keydown']);
   });
@@ -521,7 +512,7 @@ describe('the first focus', () => {
       root: { locale: 'en-US', defaultOpen: true, defaultValue: time('01:00') },
       parts: [...parts],
     });
-    await opened();
+    await opened(popup);
     const target =
       first === 'clock'
         ? byTestId('face').querySelector('input')!
@@ -533,7 +524,7 @@ describe('the first focus', () => {
     const props = reactive<Props>({ locale: 'en-US', open: true });
     const parts = reactive(['hour']);
     mount(TimePickerParts, { root: props, parts, portal: { keepMounted: true } });
-    await opened();
+    await opened(popup);
     parts.unshift('list');
     await nextTick();
     props.open = false;
@@ -544,7 +535,7 @@ describe('the first focus', () => {
 
   test('a list with a step that is not valid warns, and uses 30 minutes', async () => {
     await mountPicker({ root: { locale: 'en-US', defaultOpen: true }, list: { step: 0 } });
-    await opened();
+    await opened(popup);
     expect(options('list')).toHaveLength(48);
     expect(takeReportedMessages().join()).toMatch('TimePicker.List `step` must be a whole number');
   });
@@ -554,7 +545,7 @@ describe('the first focus', () => {
       root: { locale: 'en-US', defaultOpen: true, hourCycle: 24, min: time('02:00') },
       parts: ['hour'],
     });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(option('hour', '02')).toHaveFocus());
     expect(option('hour', '00')).toBeDisabled();
   });
@@ -635,7 +626,7 @@ describe('VUE-112: a disabled fieldset', () => {
       fieldsetDisabled: true,
       parts: ['list', 'hour'],
     });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(trigger).toBeDisabled());
     expect(byTestId('list')).toHaveAttribute('aria-disabled', 'true');
     expect(options('list')[0]).toBeDisabled();

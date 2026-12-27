@@ -1,25 +1,13 @@
 // Measurements with native elements and plain Vue, with no code of the library. Each one states
 // what the browser or Vue does, so that a part has code only where they do not do it.
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureControlledInput from '../fixtures/MeasureControlledInput.vue';
 import MeasureInputListeners from '../fixtures/MeasureInputListeners.vue';
 import MeasureResetControls from '../fixtures/MeasureResetControls.vue';
 import { mount, settle, typeAtEnd } from '../render';
-
-let root: HTMLElement | undefined;
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
+import { html, root } from '../page';
 
 const timer = () => new Promise((resolve) => setTimeout(resolve));
 

@@ -5,12 +5,12 @@ import AvatarInTransition from '../../test/fixtures/AvatarInTransition.vue';
 import AvatarPartOutsideRoot from '../../test/fixtures/AvatarPartOutsideRoot.vue';
 import AvatarParts from '../../test/fixtures/AvatarParts.vue';
 import {
-  nextFrame,
   pictureThatBrowserHas,
   pictureThatFails,
   pictureThatMustLoad,
   recordImageObjects,
 } from '../../test/pictures';
+import { waitSingleFrame } from '../../test/wait';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { mount, mountError, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
@@ -209,7 +209,7 @@ describe('the status and its event', () => {
         await nextTick();
         expect(fallback()).toBeNull();
       }
-      await nextFrame();
+      await waitSingleFrame();
       expect(fallback()).toBeNull();
       expect(notLoadedAttributes(img()!)).toEqual([]);
       expect(events).toEqual(['loaded']);
@@ -280,7 +280,7 @@ describe('without keepMounted', () => {
       sizes: '2px',
       srcset: `${picture} 2w`,
     });
-    for (let frame = 0; frame < 10; frame += 1) await nextFrame();
+    for (let frame = 0; frame < 10; frame += 1) await waitSingleFrame();
     await settle();
     expect(img()).not.toBeNull();
     expect(events).toEqual(['loaded']);

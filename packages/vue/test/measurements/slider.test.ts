@@ -1,7 +1,7 @@
 // Measurements with native elements and plain Vue, with no code of the library. Each one states
 // what the browser or Vue does with a range input in a slider, so that `Slider` has code only where
 // they do not do it. Where the browsers differ, the measurement states each one.
-import { afterEach, describe, expect, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import { byName, chromiumNodes, propertyOf } from '../accessibilityTree';
@@ -9,28 +9,11 @@ import MeasureRangeInput from '../fixtures/MeasureRangeInput.vue';
 import { platform } from '../../src/common/platform';
 import { touchDrag } from '../pointer';
 import { mount, settle } from '../render';
-
-let root: HTMLElement | undefined;
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
+import { html, root, centerOf } from '../page';
 
 const chromium = server.browser === 'chromium';
 const firefox = server.browser === 'firefox';
 const webkit = server.browser === 'webkit';
-
-function center(element: Element) {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-}
 
 // The input of a thumb: clipped, with the place and the size of the thumb.
 const HIDDEN_INPUT =
@@ -102,8 +85,8 @@ describe('a pointerdown listener that focuses the input of a thumb', () => {
     'mouse, with the default action of "$prevent" prevented: the focus is on $focus; the pressed control matches :active in each browser',
     async ({ prevent, focus, selected }) => {
       const { element, text } = control(prevent);
-      const start = center(element);
-      const press = await mousePress({ x: start.x - 60, y: start.y }, center(text));
+      const start = centerOf(element);
+      const press = await mousePress({ x: start.x - 60, y: start.y }, centerOf(text));
       expect(pressState(element)).toEqual({ focus, selected: false, active: true });
       await press.move();
       expect(pressState(element)).toEqual({ focus, selected, active: true });
@@ -125,7 +108,7 @@ describe('a pointerdown listener that focuses the input of a thumb', () => {
       for (const type of ['pointerup', 'mousedown', 'click']) {
         element.addEventListener(type, () => events.push(type));
       }
-      const start = center(element);
+      const start = centerOf(element);
       const from = { x: start.x - 60, y: start.y };
       await touchDrag(from, from, 1);
       await settle();
@@ -154,7 +137,7 @@ describe(':focus-visible of the input after a press', () => {
         await userEvent.keyboard('{Tab}');
         root!.querySelector<HTMLElement>('#before')!.focus();
       }
-      const press = await mousePress(center(element));
+      const press = await mousePress(centerOf(element));
       expect(input.matches(':focus-visible')).toBe(true);
       await press.release();
       expect(input.matches(':focus-visible')).toBe(true);
@@ -168,7 +151,7 @@ describe(':focus-visible of the input after a press', () => {
   // default action of `mousedown`, which selects text.
   test('a script focus from a thumb that the mouse focused gives no :focus-visible', async () => {
     const { thumb, input } = control('', 'focus of the thumb');
-    const press = await mousePress(center(thumb));
+    const press = await mousePress(centerOf(thumb));
     await press.release();
     expect(document.activeElement).toBe(input);
     expect(input.matches(':focus-visible')).toBe(false);
@@ -189,7 +172,7 @@ describe(':focus-visible of the input after a press', () => {
         if (atKey === 'a blur and a focus') input.blur();
         input.focus({ preventScroll: true });
       });
-      const press = await mousePress(center(element));
+      const press = await mousePress(centerOf(element));
       expect(document.activeElement).toBe(input);
       expect(input.matches(':focus-visible')).toBe(false);
       await press.release();
@@ -224,7 +207,7 @@ describe('a touch drag in a page that scrolls on the axis of the drag', () => {
           if (log.at(-1) !== type) log.push(type);
         });
       }
-      const from = center(target);
+      const from = centerOf(target);
       const to = horizontal ? { x: from.x - 80, y: from.y } : { x: from.x, y: from.y - 80 };
       await touchDrag(from, to, 8);
       await settle();

@@ -6,11 +6,9 @@ import { finishAnimations } from '../../test/animation';
 import { mount } from '../../test/render';
 import { readWhen, waitSingleFrame } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, existingByTestId as get } from '../../test/page';
 
 type Props = Record<string, unknown>;
-
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const get = (id: string) => byTestId(id)!;
 
 async function mountDrawer(setup: Props) {
   const result = mount(DrawerParts, setup);

@@ -2,7 +2,7 @@
 // library unless the case names a part. Each one states what the browser or Vue does, so that a
 // dialog has code only where they do not do it. Where the browsers differ, the measurement states
 // each one. `popup.test.ts` holds the measurements of the popup layer.
-import { afterEach, describe, expect, inject, test } from 'vitest';
+import { describe, expect, inject, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureAttributeAfterMount from '../fixtures/MeasureAttributeAfterMount.vue';
@@ -17,30 +17,12 @@ import { supports } from '../probes';
 import { hydrate, mount, renderOnServer } from '../render';
 import { takeReportedMessages } from '../reportedMessages';
 import { replacementTest } from '../suspense';
-import { wait } from '../wait';
+import { wait, waitSingleFrame } from '../wait';
 import { waitFor } from '../waitFor';
-
-let root: HTMLElement | undefined;
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-function element<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
+import { html, byId as element, activeId, centerOf } from '../page';
 
 /** The fixtures of the setup are Vapor components. */
 const vaporFixtures = () => inject('app').startsWith('vapor');
-
-const activeId = () => document.activeElement?.id || document.activeElement?.localName;
 
 function record(types: string[]) {
   const log: string[] = [];
@@ -53,15 +35,6 @@ function record(types: string[]) {
     );
   }
   return log;
-}
-
-async function nextFrame() {
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-}
-
-function centerOf(target: Element) {
-  const rect = target.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 const BUTTON = 'position: fixed; left: 100px; top: 100px; width: 100px; height: 40px';
@@ -132,8 +105,8 @@ describe('the focused element gets `inert`', () => {
     );
     element('trigger').focus();
     element('page').inert = true;
-    await nextFrame();
-    await nextFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(activeId()).toBe('body');
     expect(log).toEqual(['blur', 'focusout null']);
     await userEvent.keyboard('{Tab}');
@@ -147,8 +120,8 @@ describe('the focused element gets `inert`', () => {
     input.addEventListener('focus', () => (focuses += 1));
     input.focus();
     element('page').inert = true;
-    await nextFrame();
-    await nextFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(activeId()).toBe('body');
     await userEvent.keyboard('ab');
     expect(input.value).toBe(server.browser === 'webkit' ? 'ab' : '');
@@ -230,8 +203,8 @@ describe('a drag of a scrollbar that takes room, with preventDefault() at moused
       <div id="scroller" style="position: fixed; left: 0; top: 0; width: 200px; height: 200px; overflow: auto"><div style="height: 2000px"></div></div>`);
     const scroller = element('scroller');
     // WebKit gives the scrollbar its style in a later frame.
-    await nextFrame();
-    await nextFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     const width = scroller.offsetWidth - scroller.clientWidth;
     skip(width === 0, 'The scrollbar of this browser takes no room.');
     const log: string[] = [];
@@ -249,7 +222,7 @@ describe('a drag of a scrollbar that takes room, with preventDefault() at moused
       '[/MouseLeft]',
     ]) {
       await userEvent.pointer(step);
-      await nextFrame();
+      await waitSingleFrame();
     }
     expect(log).toEqual(['mousedown true']);
     expect(scroller.scrollTop).toBeGreaterThan(0);
