@@ -92,22 +92,15 @@ async function fill(input: HTMLInputElement, text: string) {
 }
 
 describe('the parts', () => {
-  test.each([
-    'Field',
-    'Trigger',
-    'Positioner',
-    'Popup',
-    'List',
-    'Item',
-    'Column',
-    'ColumnItem',
-    'Clock',
-  ])('TimePicker.%s outside TimePicker.Root throws an error that names both', (part) => {
-    expect(String(mountError(PickerPartAlone, { family: 'TimePicker', part }))).toMatch(
-      `<TimePicker.${part}> must be inside <TimePicker.Root>`,
-    );
-    takeReportedMessages();
-  });
+  test.each(['Field', 'Trigger', 'List', 'Item', 'Column', 'ColumnItem', 'Clock'])(
+    'TimePicker.%s outside TimePicker.Root throws an error that names both',
+    (part) => {
+      expect(String(mountError(PickerPartAlone, { family: 'TimePicker', part }))).toMatch(
+        `<TimePicker.${part}> must be inside <TimePicker.Root>`,
+      );
+      takeReportedMessages();
+    },
+  );
 
   test('the slots of the trigger have the time in the locale, with the seconds and the zone', async () => {
     const props = reactive<Props>({ locale: 'en-US', modelValue: time('15:04') });

@@ -78,6 +78,7 @@ export const errorMessages = {
   73: '<Tooltip.Trigger> must be inside <Tooltip.Root>, or it must have a `handle`. Without a root the trigger has no tooltip to open. Put the trigger inside <Tooltip.Root>, or pass a `handle`.',
   74: '<Tooltip.{0}> must be inside <Tooltip.Positioner>. Put the part inside <Tooltip.Positioner>.',
   75: '<Tooltip.{0}> must be inside <Tooltip.Portal>. Put the part inside <Tooltip.Portal>.',
+  76: '<DatePicker.{0}>, <DateRangePicker.{0}> or <TimePicker.{0}> must be inside <DatePicker.Root>, <DateRangePicker.Root> or <TimePicker.Root>. Without a root the part has no value and no popup. Put the part inside its root.',
 } as const;
 
 type Code = keyof typeof errorMessages;

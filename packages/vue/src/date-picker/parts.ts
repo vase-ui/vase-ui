@@ -1,7 +1,7 @@
+import PickerPopup from '../common/picker/PickerPopup.vue';
+import PickerPositioner from '../common/picker/PickerPositioner.vue';
 import DatePickerCalendar from './DatePickerCalendar.vue';
 import DatePickerField from './DatePickerField.vue';
-import DatePickerPopup from './DatePickerPopup.vue';
-import DatePickerPositioner from './DatePickerPositioner.vue';
 import DatePickerRoot from './DatePickerRoot.vue';
 import DatePickerTimeField from './DatePickerTimeField.vue';
 import DatePickerTrigger from './DatePickerTrigger.vue';
@@ -92,7 +92,7 @@ export namespace Trigger {
  * @cssVariable `--available-height` The height that the popup has before it goes out of its collision boundary.
  * @cssVariable `--transform-origin` The point that the popup grows from, for the `transform-origin` of the popup. It is on the edge of the anchor, at the aligned edge of the popup or at the center of the anchor.
  */
-export const Positioner: typeof DatePickerPositioner = DatePickerPositioner;
+export const Positioner: typeof PickerPositioner = PickerPositioner;
 export namespace Positioner {
   export type Props = DatePickerPositionerProps;
   export type State = DatePickerPositionerState;
@@ -107,7 +107,7 @@ export namespace Positioner {
  * @selector `[data-instant]` The popup changes with no animation: `click` after a key opened it, `dismiss` after Escape closed it, or `focus` after the focus left it.
  * @selector `[hidden]` The popup is closed, and `keepMounted` of `Popover.Portal` keeps it in the DOM.
  */
-export const Popup: typeof DatePickerPopup = DatePickerPopup;
+export const Popup: typeof PickerPopup = PickerPopup;
 export namespace Popup {
   export type Props = DatePickerPopupProps;
   export type State = DatePickerPopupState;

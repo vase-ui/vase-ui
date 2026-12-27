@@ -58,6 +58,7 @@ const { picker, field, readClock } = usePicker<Range, DateValue>(props, {
       ? today
       : today.toPlainDateTime()),
   closes: () => true,
+  anchor: () => control.anchor,
 });
 const range = computed(() => picker.value ?? EMPTY);
 const control = useRangeControl(field, () => range.value, {

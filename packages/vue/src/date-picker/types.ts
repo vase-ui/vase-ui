@@ -15,16 +15,19 @@ import type { DateValue } from '../common/date-time/temporal';
 import type { OwnedKeys } from '../common/picker/field';
 import type { DateFieldRootProps, DateFieldRootState } from '../date-field/types';
 import type {
-  PopoverPopupProps,
-  PopoverPopupState,
-  PopoverPositionerProps,
-  PopoverPositionerState,
   PopoverRootChangeEventDetails,
   PopoverRootChangeEventReason,
   PopoverTriggerProps,
   PopoverTriggerState,
 } from '../popover/types';
 import type { TimeFieldRootProps, TimeFieldRootState } from '../time-field/types';
+
+export type {
+  PickerPopupProps as DatePickerPopupProps,
+  PickerPopupState as DatePickerPopupState,
+  PickerPositionerProps as DatePickerPositionerProps,
+  PickerPositionerState as DatePickerPositionerState,
+} from '../common/picker/types';
 
 /** The kinds of value that the picker takes and gives back. */
 export type DatePickerRootValue = DateValue | Temporal.PlainYearMonth;
@@ -240,35 +243,6 @@ export interface DatePickerTriggerProps extends /* @vue-ignore */ Omit<
 }
 
 export interface DatePickerTriggerState extends PopoverTriggerState {}
-
-export interface DatePickerPositionerProps extends /* @vue-ignore */ Omit<
-  PopoverPositionerProps,
-  OwnedKeys<PopoverPositionerProps, 'anchor' | 'align'>
-> {
-  /** The anchor of the popup. The default is the first field of the picker, else the trigger. */
-  anchor?: PopoverPositionerProps['anchor'] | undefined;
-  /**
-   * The alignment of the popup on the side of the anchor.
-   * @default 'start'
-   */
-  align?: PopoverPositionerProps['align'] | undefined;
-}
-
-export interface DatePickerPositionerState extends PopoverPositionerState {}
-
-export interface DatePickerPopupProps extends /* @vue-ignore */ Omit<
-  PopoverPopupProps,
-  OwnedKeys<PopoverPopupProps, 'initialFocus'>
-> {
-  /**
-   * The element that gets the focus at the open. The default is the day or the month of the tab
-   * stop of the calendar, else the default of `Popover.Popup`. `true`, `null` and a function that
-   * gives one of them ask for that default. `false` moves no focus.
-   */
-  initialFocus?: PopoverPopupProps['initialFocus'] | undefined;
-}
-
-export interface DatePickerPopupState extends PopoverPopupState {}
 
 type CalendarOwned = OwnedKeys<
   CalendarRootProps<DatePickerRootValue>,

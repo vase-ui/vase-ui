@@ -1,7 +1,19 @@
-import { computed, inject, nextTick, onMounted, shallowReactive, shallowRef, watch } from 'vue';
+import {
+  computed,
+  inject,
+  nextTick,
+  onMounted,
+  provide,
+  shallowReactive,
+  shallowRef,
+  watch,
+  type InjectionKey,
+} from 'vue';
 import { fieldKey } from '../../field/control';
 import { useInDisabledFieldset } from '../../fieldset/part';
+import type { PopoverPositionerProps } from '../../popover/types';
 import type { ChangeEventDetails, GenericEventDetails } from '../changeEventDetails';
+import { createError } from '../createError';
 import { isKind } from '../date-time/temporal';
 import { byDocumentOrder } from '../element';
 import { useModel } from '../model';
@@ -22,6 +34,8 @@ export interface PickerForPart<Value, Template = Value> {
   readonly closeOnSelect: boolean;
   readonly firstField: HTMLElement | undefined;
   readonly firstTrigger: HTMLElement | undefined;
+  /** The default anchor of the popup. With `undefined`, the popup is at the trigger. */
+  readonly anchor: PopoverPositionerProps['anchor'];
   /**
    * A change of the user. The root emits `valueChange` with `details`, and then takes the value.
    * Returns `false` when a listener cancels the change.
@@ -47,6 +61,19 @@ export interface PickerForPart<Value, Template = Value> {
   addPart(element: HTMLElement, popover?: PickerPopover): () => void;
 }
 
+const pickerKey: InjectionKey<PickerForPart<unknown, unknown>> = Symbol(
+  process.env.NODE_ENV !== 'production' ? 'picker' : undefined,
+);
+
+/** The nearest picker, for a part that the pickers share. With no root, it throws an error. */
+export function injectPicker(part: string): PickerForPart<unknown, unknown> {
+  const picker = inject(pickerKey, null);
+  if (!picker) {
+    throw createError(76, part);
+  }
+  return picker;
+}
+
 export interface PickerProps<Value> {
   modelValue?: Value | null | undefined;
   defaultValue?: Value | null | undefined;
@@ -63,7 +90,7 @@ const FIXED_DAY = '1970-01-01';
 
 /**
  * The value, the template, today and the state of a picker. The root of each family calls it in
- * `setup`, and adds the props that its parts share.
+ * `setup`, and adds what only its own parts read.
  */
 export function usePicker<Value, Template = Value>(
   props: PickerProps<Value>,
@@ -78,6 +105,8 @@ export function usePicker<Value, Template = Value>(
     fallback(today: Temporal.PlainDate): Template;
     /** `closeOnSelect` when the prop is absent. */
     closes(template: Template): boolean;
+    /** The default anchor of the popup. With no function, it is the first field. */
+    anchor?: () => PopoverPositionerProps['anchor'];
   },
 ) {
   const field = inject(fieldKey, null);
@@ -188,6 +217,9 @@ export function usePicker<Value, Template = Value>(
     get firstTrigger() {
       return firstTrigger.value;
     },
+    get anchor() {
+      return options.anchor ? options.anchor() : firstField.value;
+    },
     commit,
     set,
     reset(event: Event) {
@@ -207,6 +239,7 @@ export function usePicker<Value, Template = Value>(
     addTrigger: (element: HTMLElement) => add(triggers, element),
     addPart,
   } satisfies PickerForPart<Value, Template>;
+  provide(pickerKey, picker);
 
   return {
     picker,

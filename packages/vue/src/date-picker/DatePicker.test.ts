@@ -201,7 +201,7 @@ describe('the parts', () => {
     expect([...new FormData(form).keys()]).toEqual(['when']);
   });
 
-  test.each(['Field', 'Trigger', 'Positioner', 'Popup', 'Calendar', 'TimeField'])(
+  test.each(['Field', 'Trigger', 'Calendar', 'TimeField'])(
     'DatePicker.%s outside DatePicker.Root throws an error that names both',
     (part) => {
       expect(String(mountError(PickerPartAlone, { family: 'DatePicker', part }))).toMatch(
