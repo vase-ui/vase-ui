@@ -1,19 +1,16 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, useAttrs, useId } from 'vue';
+import { computed, mergeProps, useAttrs } from 'vue';
 import { useAfterRender } from '../common/afterRender';
 import { createChangeEventDetails } from '../common/changeEventDetails';
-import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useFormReset } from '../common/formEvents';
 import { useModel } from '../common/model';
 import {
   controlAttributes,
-  fieldKey,
+  fieldStateOf,
   joinDescribedBy,
-  useControlId,
-  useFieldControl,
+  useNativeControl,
 } from '../field/control';
-import { useInDisabledFieldset } from '../fieldset/part';
 import type { InputEmits, InputProps, InputState } from './types';
 
 type TextElement = HTMLInputElement | HTMLTextAreaElement;
@@ -22,16 +19,18 @@ defineOptions({ inheritAttrs: false });
 
 const props = defineProps<InputProps>();
 const emit = defineEmits<InputEmits>();
-const slots = defineSlots<{
+defineSlots<{
   element?(scope: ElementSlotProps<InputState>): unknown;
 }>();
 
 const attrs = useAttrs();
-const field = inject(fieldKey, null);
-// The label and the messages of the field can come after the input.
-useDeferredServerRender();
-const generatedId = useId();
 const { element, setElement } = useElement<TextElement>();
+const { field, elementId, isDisabled } = useNativeControl(element, {
+  id: () => props.id,
+  name: () => props.name,
+  disabled: () => props.disabled,
+  readOnly: () => props.readonly,
+});
 const afterRender = useAfterRender();
 
 const { value, setOwn, resetValue } = useModel(
@@ -39,19 +38,9 @@ const { value, setOwn, resetValue } = useModel(
   String(props.modelValue ?? props.defaultValue ?? ''),
 );
 
-const elementId = useControlId(
-  field,
-  () => props.id,
-  () => generatedId,
-);
-const inDisabledFieldset = useInDisabledFieldset(element);
-const isDisabled = computed(() => !!field?.disabled || props.disabled || inDisabledFieldset.value);
 const state = computed<InputState>(() => ({
   disabled: isDisabled.value,
-  touched: field?.state.touched ?? false,
-  dirty: field?.state.dirty ?? false,
-  valid: field?.state.valid ?? null,
-  filled: field?.state.filled ?? false,
+  ...fieldStateOf(field),
 }));
 
 const ownProps = computed(() => ({
@@ -73,14 +62,6 @@ useFormReset(element, () => {
   // The reset empties a `<textarea>` (test/measurements/input.test.ts).
   showValue();
   field?.onReset();
-});
-
-useFieldControl(field, element, {
-  // The `element` slot can give the element another `id`.
-  id: () => (slots.element && element.value?.id) || elementId.value,
-  name: () => props.name,
-  disabled: () => props.disabled || inDisabledFieldset.value,
-  readOnly: () => props.readonly,
 });
 
 defineExpose({ element });

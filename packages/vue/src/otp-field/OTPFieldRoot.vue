@@ -20,7 +20,13 @@ import { submitAtEnter } from '../common/implicitSubmission';
 import { useModel } from '../common/model';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
 import { warn } from '../common/warn';
-import { fieldKey, fieldStateAttributes, joinDescribedBy, useControlId } from '../field/control';
+import {
+  fieldKey,
+  fieldStateAttributes,
+  fieldStateOf,
+  joinDescribedBy,
+  useControlId,
+} from '../field/control';
 import { fieldsetKey, useInDisabledFieldset } from '../fieldset/part';
 import { inputmodeOf, patternOf, removeAt, toCode, writeAt } from './code';
 import { otpFieldKey } from './root';
@@ -97,9 +103,7 @@ const elementId = useControlId(
 const isDisabled = computed(() => props.disabled || !!field?.disabled || inDisabledFieldset.value);
 const locked = () => isDisabled.value || props.readonly;
 const state = computed<OTPFieldRootState>(() => ({
-  touched: field?.state.touched ?? false,
-  dirty: field?.state.dirty ?? false,
-  valid: field?.state.valid ?? null,
+  ...fieldStateOf(field),
   filled: code.value !== '',
   complete: characters.value.length === props.length,
   disabled: isDisabled.value,

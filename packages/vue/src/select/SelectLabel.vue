@@ -2,7 +2,7 @@
 import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
-import { fieldStateAttributes } from '../field/control';
+import { fieldStateAttributes, fieldStateOf } from '../field/control';
 import { injectSelectRoot } from './root';
 import type { SelectLabelProps, SelectLabelState } from './types';
 
@@ -22,10 +22,7 @@ onScopeDispose(context.addLabel(label));
 
 const state = computed<SelectLabelState>(() => ({
   disabled: context.disabled,
-  touched: context.field?.state.touched ?? false,
-  dirty: context.field?.state.dirty ?? false,
-  valid: context.field?.state.valid ?? null,
-  filled: context.field?.state.filled ?? false,
+  ...fieldStateOf(context.field),
 }));
 
 function elementProps() {

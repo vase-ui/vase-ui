@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, useAttrs, useId, watch } from 'vue';
+import { computed, inject, mergeProps, useAttrs, watch } from 'vue';
 import { checkboxGroupKey } from '../checkbox-group/checkbox';
 import { useChecked, type CheckedOwner } from '../common/checked';
-import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { fieldKey, joinDescribedBy, useControlId, useFieldControl } from '../field/control';
-import { useInDisabledFieldset } from '../fieldset/part';
+import { fieldStateOf, joinDescribedBy, useNativeControl } from '../field/control';
 import type { CheckboxEmits, CheckboxProps, CheckboxState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -15,18 +13,20 @@ const props = withDefaults(defineProps<CheckboxProps>(), {
   modelValue: undefined,
 });
 const emit = defineEmits<CheckboxEmits>();
-const slots = defineSlots<{
+defineSlots<{
   element?(scope: ElementSlotProps<CheckboxState>): unknown;
 }>();
 
 const attrs = useAttrs();
-const field = inject(fieldKey, null);
 const group = inject(checkboxGroupKey, null);
-// The label and the messages of the field can come after the checkbox.
-useDeferredServerRender();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLInputElement>();
-const inDisabledFieldset = useInDisabledFieldset(element);
+const native = useNativeControl(element, {
+  id: () => props.id,
+  name: () => props.name,
+  disabled: () => props.disabled,
+  readOnly: () => props.readonly,
+});
+const { field, elementId, shownId } = native;
 
 // The group holds the state of its parent checkbox and of a checkbox with a `value`.
 const isParent = computed(() => !!group?.hasAllValues && props.parent);
@@ -75,24 +75,15 @@ const { checked, attributes } = useChecked({
   // A click clears the `indeterminate` of the element.
   show: (el) => (el.indeterminate = isIndeterminate.value),
 });
-const isDisabled = computed(
-  () => !!field?.disabled || !!group?.disabled || props.disabled || inDisabledFieldset.value,
-);
-const elementId = useControlId(
-  field,
-  () => props.id,
-  () => generatedId,
-);
+// A field between the group and the checkbox does not count the disabled state of the group.
+const isDisabled = computed(() => native.isDisabled.value || !!group?.disabled);
 const state = computed<CheckboxState>(() => ({
   checked: checked.value,
   indeterminate: isIndeterminate.value,
   disabled: isDisabled.value,
   readonly: props.readonly,
   required: props.required,
-  touched: field?.state.touched ?? false,
-  dirty: field?.state.dirty ?? false,
-  valid: field?.state.valid ?? null,
-  filled: field?.state.filled ?? false,
+  ...fieldStateOf(field),
 }));
 
 const ownProps = computed(() => ({
@@ -110,14 +101,6 @@ const ownProps = computed(() => ({
   ...attributes.value,
 }));
 
-useFieldControl(field, element, {
-  // The `element` slot can give the element another `id`.
-  id: () => (slots.element && element.value?.id) || elementId.value,
-  name: () => props.name,
-  disabled: () => props.disabled || inDisabledFieldset.value,
-  readOnly: () => props.readonly,
-});
-
 watch(
   [element, () => (isParent.value ? undefined : props.value)],
   ([el, value], _, onCleanup) => {
@@ -126,7 +109,7 @@ watch(
       group.addCheckbox({
         value,
         get id() {
-          return (slots.element && el.id) || elementId.value;
+          return shownId();
         },
         element: el,
         get disabled() {

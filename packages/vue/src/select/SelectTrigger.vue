@@ -3,7 +3,7 @@ import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
-import { controlAttributes, joinDescribedBy, useControlId } from '../field/control';
+import { controlAttributes, fieldStateOf, joinDescribedBy, useControlId } from '../field/control';
 import { isInPopup } from '../popup/layer';
 import { usePopupTrigger } from '../popup/trigger';
 import { injectSelectRoot } from './root';
@@ -53,10 +53,7 @@ const state = computed<SelectTriggerState>(() => ({
   placeholder: !context.hasValue,
   value: context.value,
   popupSide: root.open ? context.side.value : null,
-  touched: field?.state.touched ?? false,
-  dirty: field?.state.dirty ?? false,
-  valid: field?.state.valid ?? null,
-  filled: field?.state.filled ?? false,
+  ...fieldStateOf(field),
 }));
 
 function onPointerdown(event: PointerEvent) {

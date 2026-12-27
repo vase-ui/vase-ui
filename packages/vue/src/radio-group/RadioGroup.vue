@@ -19,7 +19,7 @@ import {
   type ElementSlotProps,
 } from '../common/element';
 import { useModel } from '../common/model';
-import { fieldStateAttributes, joinDescribedBy } from '../field/control';
+import { fieldStateAttributes, fieldStateOf, joinDescribedBy } from '../field/control';
 import { useFieldGroup } from '../field/group';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { radioGroupKey, type GroupRadio } from './radio';
@@ -96,10 +96,7 @@ const state = computed<RadioGroupState>(() => ({
   disabled: isDisabled.value,
   readonly: props.readonly,
   required: props.required,
-  touched: field?.state.touched ?? false,
-  dirty: field?.state.dirty ?? false,
-  valid: field?.state.valid ?? null,
-  filled: field?.state.filled ?? false,
+  ...fieldStateOf(field),
 }));
 
 field?.watchValue(() => [value.value, value.value != null]);

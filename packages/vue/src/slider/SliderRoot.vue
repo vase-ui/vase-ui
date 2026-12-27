@@ -20,7 +20,7 @@ import { getNumberFormat } from '../common/formatNumber';
 import { firstId } from '../common/id';
 import { useModel } from '../common/model';
 import { warn } from '../common/warn';
-import { fieldKey } from '../field/control';
+import { fieldKey, fieldStateOf } from '../field/control';
 import { fieldsetKey, useInDisabledFieldset } from '../fieldset/part';
 import { useLocale } from '../locale-provider/part';
 import { sliderKey, stateAttributes, type SliderThumbEntry } from './root';
@@ -114,10 +114,7 @@ const state = computed<SliderRootState>(() => {
     max: props.max,
     step: props.step,
     minStepsBetweenValues: props.minStepsBetweenValues,
-    touched: field?.state.touched ?? false,
-    dirty: field?.state.dirty ?? false,
-    valid: field?.state.valid ?? null,
-    filled: field?.state.filled ?? false,
+    ...fieldStateOf(field),
   };
 });
 

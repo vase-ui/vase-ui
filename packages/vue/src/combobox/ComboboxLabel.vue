@@ -2,7 +2,7 @@
 import { computed, inject, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
-import { fieldKey, fieldStateAttributes } from '../field/control';
+import { fieldKey, fieldStateAttributes, fieldStateOf } from '../field/control';
 import { injectComboboxRoot } from './root';
 import type { ComboboxLabelProps, ComboboxLabelState } from './types';
 
@@ -23,10 +23,7 @@ onScopeDispose(context.setLabel(label));
 
 const state = computed<ComboboxLabelState>(() => ({
   disabled: context.disabled,
-  touched: field?.state.touched ?? false,
-  dirty: field?.state.dirty ?? false,
-  valid: field?.state.valid ?? null,
-  filled: field?.state.filled ?? false,
+  ...fieldStateOf(field),
 }));
 
 // A press on the label moves the focus to the control. A `<label>` would open a popup at a press

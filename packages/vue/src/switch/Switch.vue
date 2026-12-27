@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, useAttrs, useId } from 'vue';
+import { computed, mergeProps, useAttrs } from 'vue';
 import { useChecked } from '../common/checked';
-import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { fieldKey, joinDescribedBy, useControlId, useFieldControl } from '../field/control';
-import { useInDisabledFieldset } from '../fieldset/part';
+import { fieldStateOf, joinDescribedBy, useNativeControl } from '../field/control';
 import type { SwitchEmits, SwitchProps, SwitchState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -15,18 +13,18 @@ const props = withDefaults(defineProps<SwitchProps>(), {
   focusableWhenDisabled: false,
 });
 const emit = defineEmits<SwitchEmits>();
-const slots = defineSlots<{
+defineSlots<{
   element?(scope: ElementSlotProps<SwitchState>): unknown;
 }>();
 
 const attrs = useAttrs();
-const field = inject(fieldKey, null);
-// The label and the messages of the field can come after the switch.
-useDeferredServerRender();
-const generatedId = useId();
 const { element, setElement } = useElement<HTMLInputElement>();
-const inDisabledFieldset = useInDisabledFieldset(element);
-const isDisabled = computed(() => !!field?.disabled || props.disabled || inDisabledFieldset.value);
+const { field, elementId, inDisabledFieldset, isDisabled } = useNativeControl(element, {
+  id: () => props.id,
+  name: () => props.name,
+  disabled: () => props.disabled,
+  readOnly: () => props.readonly,
+});
 // A disabled `<fieldset>` takes each input in it out of the tab order. A `Fieldset.Root` with
 // another element does the same.
 const keepsFocus = computed(
@@ -44,29 +42,13 @@ const { checked, attributes } = useChecked({
   emitChange: (next, details) => emit('checkedChange', next, details),
   emitModel: (next) => emit('update:modelValue', next),
 });
-const elementId = useControlId(
-  field,
-  () => props.id,
-  () => generatedId,
-);
 const state = computed<SwitchState>(() => ({
   checked: checked.value,
   disabled: isDisabled.value,
   readonly: props.readonly,
   required: props.required,
-  touched: field?.state.touched ?? false,
-  dirty: field?.state.dirty ?? false,
-  valid: field?.state.valid ?? null,
-  filled: field?.state.filled ?? false,
+  ...fieldStateOf(field),
 }));
-
-useFieldControl(field, element, {
-  // The `element` slot can give the element another `id`.
-  id: () => (slots.element && element.value?.id) || elementId.value,
-  name: () => props.name,
-  disabled: () => props.disabled || inDisabledFieldset.value,
-  readOnly: () => props.readonly,
-});
 
 defineExpose({ element });
 

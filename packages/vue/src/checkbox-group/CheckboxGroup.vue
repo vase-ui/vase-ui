@@ -5,7 +5,7 @@ import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useModel } from '../common/model';
 import { sameValue } from '../common/values';
-import { fieldStateAttributes, joinDescribedBy } from '../field/control';
+import { fieldStateAttributes, fieldStateOf, joinDescribedBy } from '../field/control';
 import { useFieldGroup } from '../field/group';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { checkboxGroupKey, type GroupCheckbox } from './checkbox';
@@ -69,10 +69,7 @@ const isDisabled = computed<boolean>(
 );
 const state = computed<CheckboxGroupState>(() => ({
   disabled: isDisabled.value,
-  touched: field?.state.touched ?? false,
-  dirty: field?.state.dirty ?? false,
-  valid: field?.state.valid ?? null,
-  filled: field?.state.filled ?? false,
+  ...fieldStateOf(field),
 }));
 const checkedChildren = (values: readonly string[]) =>
   values.filter((v) => childValues.value.includes(v));
