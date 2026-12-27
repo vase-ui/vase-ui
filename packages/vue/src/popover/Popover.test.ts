@@ -4744,6 +4744,21 @@ describe('the viewport', () => {
     );
   });
 
+  test('a popup with an endless animation loses its fixed size after a move to another trigger', async () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = `.endless { animation: endless 1s infinite }
+      @keyframes endless { to { opacity: 0.5 } }`;
+    onTestFinished(() => style.remove());
+    mount(PopoverViewportParts, { popup: { class: 'endless' } });
+    await nextTick();
+    await userEvent.click(byId('one'));
+    const element = await opened();
+    await placed();
+    await userEvent.click(byId('two'));
+    await waitFor(() => expect(element.querySelector('[data-content="Two"]')).not.toBe(null));
+    await waitFor(() => expect(element.style.getPropertyValue('--popup-width')).toBe(''));
+  });
+
   test('a parent that closes and opens the root after a move gives the new popup no `data-instant`', async () => {
     const root = reactive<Props>({
       open: false,

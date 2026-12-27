@@ -29,7 +29,7 @@ const hover = usePopupHover(popup, {
   trigger: element,
   enabled: () => true,
   // An open menu, or a menu that leaves, goes to another trigger at once.
-  delay: () => (root.popup.open || root.leaving ? 0 : root.delay),
+  delay: () => (root.popup.open || root.popup.leaving ? 0 : root.delay),
   closeDelay: () => root.closeDelay,
   closes: () => !root.inline,
 });

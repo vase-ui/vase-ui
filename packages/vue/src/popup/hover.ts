@@ -1,7 +1,6 @@
 import { shallowRef, watch, type Ref, type ShallowRef } from 'vue';
 import { addEventListener } from '../common/addEventListener';
 import { isElement } from '../common/element';
-import { getAnimations } from '../common/getAnimations';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerDocument, ownerWindow } from '../common/owner';
 import { activeElement } from '../common/shadowDom';
@@ -482,15 +481,10 @@ export function useOpenOnFocus(
 
 /**
  * A hover opens the popup with no delay while the popup is open for another trigger, and while it
- * leaves after a hover close. A kept popup leaves while an animation of its element runs. An
- * animation that ended and fills forwards does not run (test/measurements/preview-card.test.ts).
+ * leaves after a hover close.
  */
 function opensAtOnce(root: PopupRoot) {
-  if (root.open) return true;
-  if (root.reason !== 'trigger-hover') return false;
-  return (
-    root.leaving || getAnimations(root.popup).some((animation) => animation.playState === 'running')
-  );
+  return root.open || (root.leaving && root.reason === 'trigger-hover');
 }
 
 // The point is in a triangle from the last point on the trigger to an edge of the popup that faces

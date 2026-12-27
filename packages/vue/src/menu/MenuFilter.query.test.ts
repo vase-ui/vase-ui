@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick } from 'vue';
 import type { MenuFilterProviderChangeEventDetails } from '@vase-ui/vue/menu';
@@ -96,4 +96,22 @@ test('a closed kept menu with `autoHighlight` set to `always` highlights no item
   await nextTick();
   expect(highlighted()).toBe(null);
   expect(highlights).toEqual(['Apple', 'Banana', undefined]);
+});
+
+test('a kept menu with an endless animation empties its query at the close', async () => {
+  const style = document.head.appendChild(document.createElement('style'));
+  style.textContent = `.endless { animation: endless 1s infinite }
+    .endless[hidden] { display: block }
+    @keyframes endless { to { opacity: 0.5 } }`;
+  onTestFinished(() => style.remove());
+  const { trigger } = await mountTree({
+    portal: { keepMounted: true },
+    popup: { class: 'endless' },
+    entries: [{ key: 'Apple' }, { key: 'Banana' }],
+  });
+  await openWithKey(trigger);
+  await userEvent.keyboard('b');
+  await waitFor(() => expect(shown()).toEqual(['Banana']));
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(input()).toHaveValue(''));
 });

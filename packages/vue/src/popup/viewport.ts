@@ -8,7 +8,7 @@ import {
   type ShallowRef,
 } from 'vue';
 import { checkVisibility } from '../common/checkVisibility';
-import { getAnimations } from '../common/getAnimations';
+import { whenAnimationsEnd } from '../common/getAnimations';
 import { observeResize } from '../common/observeResize';
 import { whenTriggersMount, type PopupRoot } from './root';
 
@@ -185,8 +185,7 @@ export function usePopupSizes(element: () => HTMLElement | null) {
     positioner.value = next;
     popup.value = next;
     await nextTick();
-    // A cancelled animation rejects its promise.
-    await Promise.allSettled(getAnimations(current).map((animation) => animation.finished));
+    await whenAnimationsEnd(current);
     if (own !== step) return false;
     popup.value = undefined;
     transitioning.value = false;

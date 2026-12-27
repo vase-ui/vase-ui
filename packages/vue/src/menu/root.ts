@@ -542,7 +542,8 @@ export function useMenuRoot<Payload>(
       return openChild.value;
     },
     get childLeaving() {
-      return !!lastChild.value?.root.leaving;
+      const child = lastChild.value?.root;
+      return !!child?.leaving && !child.keepMounted;
     },
     filter,
     get anchor() {
