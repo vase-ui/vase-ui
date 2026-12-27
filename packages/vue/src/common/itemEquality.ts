@@ -31,7 +31,7 @@ export function isSelectedValueDirty(
     );
   }
 
-  return currentValue !== initialValue;
+  return !compareItemEquality(currentValue, initialValue, comparer);
 }
 
 export function selectedValueIncludes<Item, Value>(

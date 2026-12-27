@@ -30,30 +30,21 @@ const state = computed<ComboboxChipState>(() => ({
   readonly: context.readonly,
 }));
 provide(chipKey, {
-  get element() {
-    return element.value;
-  },
   get disabled() {
     return disabled.value;
   },
+  remove,
 });
 
 /** Removes the value of the chip. */
-function remove(event: Event) {
+function remove(event: Event, details = createComboboxDetails('none', event)) {
   const el = element.value;
   const values = context.value;
   if (!el || !Array.isArray(values) || context.readonly || disabled.value) return;
   const index = chips.indexOf(el);
   if (index === -1) return;
-  const removed = values[index];
-  if (
-    !context.setValue(
-      values.filter((_, at) => at !== index),
-      createComboboxDetails('none', event),
-    )
-  )
-    return;
-  context.unhighlight(removed, event);
+  const rest = values.filter((_, at) => at !== index);
+  if (context.setValue(rest, details)) context.unhighlight(values[index], event);
 }
 
 function onKeydown(event: KeyboardEvent) {

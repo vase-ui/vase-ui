@@ -14,7 +14,6 @@ import {
 } from 'vue';
 import { createError } from '../common/createError';
 import { EMPTY_ARRAY } from '../common/empty';
-import { inDocumentOrder } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { useModel } from '../common/model';
 import { ownerDocument, ownerWindow } from '../common/owner';
@@ -116,13 +115,6 @@ export interface MountedItem {
   disabled: boolean;
   /** The text that the item renders. */
   text: string;
-}
-
-/** What a mounted item gives to its root. */
-interface ItemEntry {
-  value(): unknown;
-  index(): number | undefined;
-  disabled(): boolean;
 }
 
 /** What `Combobox.Root` and `Autocomplete.Root` give to their parts. The properties are reactive. */
@@ -242,7 +234,6 @@ export interface ComboboxRootContext {
   setTrigger(element: HTMLElement | null): () => void;
   setList(list: { readonly element: HTMLElement | null; readonly id: string }): () => void;
   setLabel(label: { readonly id: string | undefined }): () => void;
-  addItem(element: HTMLElement, item: ItemEntry): () => void;
   /** Adds an element that is inside the layer: a group, a clear button, the chips. */
   addInside(element: () => Element | null): () => void;
   addInputGroup(element: () => Element | null): () => void;
@@ -464,7 +455,6 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     (source.mode === 'none' ? ((controlInput.value as HTMLInputElement | null) ?? null) : null);
   const inDisabledFieldset = useInDisabledFieldset(formElement);
   const disabled = computed(() => props.disabled || !!field?.disabled || inDisabledFieldset.value);
-  const itemEntries = new Map<Element, ItemEntry>();
   const listElement = computed(() => lists.at(-1)?.element ?? null);
 
   const anchor = computed<Element | null>(() => {
@@ -538,15 +528,12 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
   // The input shows the text of the highlighted item: an inline completion.
   const completes = shallowRef(false);
   const completion = computed(() =>
-    completes.value && list.highlighted ? labelOf(valueOf(list.highlighted)) : null,
+    completes.value && list.highlighted ? labelOf(list.highlighted.value) : null,
   );
 
   function indexOf(item: ListItem) {
-    const entry = itemEntries.get(item.element);
-    const given = entry?.index();
-    if (given !== undefined) return given;
-    if (props.virtualized)
-      return findItemIndex(filteredValues.value, entry?.value(), isEqual.value);
+    if (item.index !== undefined) return item.index;
+    if (props.virtualized) return findItemIndex(filteredValues.value, item.value, isEqual.value);
     return list.indexOf(item);
   }
 
@@ -570,6 +557,11 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     hover: () => props.highlightItemOnHover,
     keepOnLeave: () => source.keepHighlight,
     rows: () => props.grid,
+    onAdd(item) {
+      // The item of the value that a key reached in a virtual window gets the highlight.
+      if (!props.virtualized || lastHighlight.index === -1 || !list.itemAt(item.element)) return;
+      if (indexOf(item) === lastHighlight.index) list.highlight(item, 'none');
+    },
     onHighlight(item, reason, event) {
       // An inline completion shows the text of an item that a key highlights. A read-only root
       // keeps its text.
@@ -577,7 +569,7 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
         reason === 'keyboard' &&
         !props.readonly &&
         (source.completion === 'both' || source.completion === 'inline');
-      if (item) emitHighlight(valueOf(item), highlightedIndex.value, reason, event);
+      if (item) emitHighlight(item.value, highlightedIndex.value, reason, event);
       else if (!props.virtualized || reason !== 'none') emitHighlight(undefined, -1, reason, event);
       clearedByPointer = !item && reason === 'pointer';
       // An event of the user ends the highlight of `autoHighlight`, and the wait for an item.
@@ -596,16 +588,12 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
   // An item that changes its value, or its place in the list, gives a new highlight event. A new
   // highlight already gave its event in `onHighlight`, with this value and index.
   watch(
-    [() => list.highlighted && valueOf(list.highlighted), highlightedIndex],
+    [() => list.highlighted?.value, highlightedIndex],
     ([itemValue, index]) => {
       if (list.highlighted) emitHighlight(itemValue, index, 'none', undefined);
     },
     { flush: 'post' },
   );
-
-  function valueOf(item: ListItem) {
-    return itemEntries.get(item.element)?.value();
-  }
 
   function itemOfIndex(index: number) {
     return list.find((item) => indexOf(item) === index) ?? null;
@@ -615,9 +603,9 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     const pick = lastPick;
     const picked =
       pick && isSelected(pick.value)
-        ? list.find((item) => compareItemEquality(valueOf(item), pick.value, isEqual.value))
+        ? list.find((item) => compareItemEquality(item.value, pick.value, isEqual.value))
         : undefined;
-    const selected = picked ?? list.find((item) => isSelected(valueOf(item)));
+    const selected = picked ?? list.find((item) => isSelected(item.value));
     if (selected) list.highlight(selected, 'none');
     else if (props.virtualized && hasValue.value && source.mode !== 'none') {
       const index = filteredValues.value.findIndex((each) => isSelected(each));
@@ -802,7 +790,7 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
         if (!expanded.value) return;
         const item = selected
           ? undefined
-          : list.find((each) => compareItemEquality(valueOf(each), itemValue, isEqual.value));
+          : list.find((each) => compareItemEquality(each.value, itemValue, isEqual.value));
         if (item) list.highlight(item, 'none');
         else if (!highlightSelected()) list.highlight(null, 'none');
       });
@@ -865,7 +853,7 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
   // New objects can mount new items for equal values, so the value keeps the highlight.
   watch(filteredValues, (values) => {
     if (!list.highlighted || followsFirst.value || highlightLater.value) return;
-    const highlightedValue = valueOf(list.highlighted);
+    const highlightedValue = list.highlighted.value;
     const isHighlighted = (each: unknown) =>
       compareItemEquality(each, highlightedValue, isEqual.value);
     if (values.some(isHighlighted)) highlightLater.value = isHighlighted;
@@ -876,13 +864,13 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     (next, previous) => {
       if (next === null || !expanded.value || isAway()) return;
       if (compareItemEquality(next, previous, isEqual.value)) return;
-      if (!list.find((item) => isSelected(valueOf(item)))) highlightLater.value = isSelected;
+      if (!list.find((item) => isSelected(item.value))) highlightLater.value = isSelected;
     },
   );
   watch(
     () => {
       const matches = expanded.value && highlightLater.value;
-      return matches ? list.find((item) => matches(valueOf(item))) : undefined;
+      return matches ? list.find((item) => matches(item.value)) : undefined;
     },
     (item) => {
       if (!item) return;
@@ -1033,15 +1021,9 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
   }
 
   function readMountedItems() {
-    return inDocumentOrder(
-      [...itemEntries].filter(([element]) => element.isConnected),
-      ([element]) => element,
-      listElement.value,
-    ).map(([element, entry]) => ({
-      value: entry.value(),
-      disabled: entry.disabled(),
-      text: element.textContent?.trim() ?? '',
-    }));
+    return list
+      .items({ hidden: true })
+      .map((item) => ({ value: item.value, disabled: item.disabled, text: list.text(item) }));
   }
   // The items of the last close, for the typeahead of a closed trigger after its popup unmounted
   // them, as in Base UI.
@@ -1189,7 +1171,7 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     clickHighlighted,
     unhighlight(itemValue, event) {
       const item = list.highlighted;
-      if (!item || !compareItemEquality(valueOf(item), itemValue, isEqual.value)) return;
+      if (!item || !compareItemEquality(item.value, itemValue, isEqual.value)) return;
       list.highlight(null, event.type.startsWith('key') ? 'keyboard' : 'pointer', event);
     },
     openByKey,
@@ -1216,17 +1198,6 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     setList: (entry) => add(lists, entry),
     // A template can mount the new label before it unmounts the old one.
     setLabel: (label) => add(labels, label),
-    addItem(element, item) {
-      itemEntries.set(element, item);
-      // The item of the value that a key reached in a virtual window gets the highlight.
-      if (props.virtualized && lastHighlight.index !== -1) {
-        const listItem = list.itemAt(element);
-        if (listItem && indexOf(listItem) === lastHighlight.index) list.highlight(listItem, 'none');
-      }
-      return () => {
-        if (itemEntries.get(element) === item) itemEntries.delete(element);
-      };
-    },
     addInside: (element) => add(insideGetters, element),
     addInputGroup: (element) => add(groupGetters, element),
     addEmpty() {
@@ -1379,7 +1350,7 @@ export const chipsKey: InjectionKey<ChipsContext> = Symbol(
 
 /** What a `Chip` gives to its `ChipRemove`. */
 export interface ChipContext {
-  readonly element: HTMLElement | null;
+  remove(event: Event, details: ComboboxRootChangeEventDetails): void;
   readonly disabled: boolean;
 }
 

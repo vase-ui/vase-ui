@@ -15,7 +15,7 @@ defineSlots<{
 }>();
 
 const context = injectComboboxRoot('ChipRemove');
-const chips = injectChipsOf('ChipRemove');
+injectChipsOf('ChipRemove');
 const chip = inject(chipKey, null) ?? missingChip();
 
 function missingChip(): never {
@@ -33,21 +33,9 @@ const state = computed<ComboboxChipRemoveState>(() => ({ disabled: button.disabl
 
 // Removes the value of the chip, and gives the focus to the input.
 function onClick(event: MouseEvent) {
-  const el = chip.element;
-  const values = context.value;
-  if (!el || !Array.isArray(values) || context.readonly) return;
-  const index = chips.indexOf(el);
-  if (index === -1) return;
+  if (context.readonly) return;
   const details = createComboboxDetails('chip-remove-press', event);
-  const removed = values[index];
-  if (
-    context.setValue(
-      values.filter((_, at) => at !== index),
-      details,
-    )
-  ) {
-    context.unhighlight(removed, event);
-  }
+  chip.remove(event, details);
   context.input?.focus();
   if (!details.isPropagationAllowed) event.stopPropagation();
 }

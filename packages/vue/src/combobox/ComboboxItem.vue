@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, useAttrs, useId, watch } from 'vue';
+import { computed, inject, mergeProps, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { useListItem } from '../list/list';
@@ -30,21 +30,9 @@ const isDisabled = computed(() => context.disabled || props.disabled);
 const selected = computed(() => context.isSelected(props.value));
 const { highlighted, attributes } = useListItem(context.list, element, {
   disabled: () => isDisabled.value,
+  value: () => props.value,
+  index: () => props.index,
 });
-watch(
-  element,
-  (el, _, onCleanup) => {
-    if (!el) return;
-    onCleanup(
-      context.addItem(el, {
-        value: () => props.value,
-        index: () => props.index,
-        disabled: () => isDisabled.value,
-      }),
-    );
-  },
-  { flush: 'post' },
-);
 
 const state = computed<ComboboxItemState>(() => ({
   disabled: isDisabled.value,

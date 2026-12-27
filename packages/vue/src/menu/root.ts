@@ -19,7 +19,7 @@ import { popupFamily } from '../popup/family';
 import { usePopupFocus } from '../popup/focus';
 import { isInPopup, type Layer } from '../popup/layer';
 import { useModalLayer } from '../popup/modal';
-import type { VirtualElement } from '../popup/placement';
+import { useFullWidth, type VirtualElement } from '../popup/placement';
 import { usePopupPress } from '../popup/press';
 import { PopupHandle, pressPopupInstant, usePopupRoot, type PopupRoot } from '../popup/root';
 import type { ViewportSizes } from '../popup/viewport';
@@ -150,9 +150,6 @@ function submenuTriggersOf(menu: MenuContext | null) {
     .filter((element) => submenus.has(element));
 }
 
-// A popup that covers the view leaves no room for a swipe outside, so a touch open locks the page.
-const FULL_WIDTH_TOLERANCE = 20;
-
 interface MenuRootOptions {
   open?: boolean | undefined;
   defaultOpen: boolean;
@@ -256,15 +253,7 @@ export function useMenuRoot<Payload>(
   );
   const filter = provider ? useMenuFilter(provider) : null;
 
-  const fullWidth = shallowRef(false);
-  watch(placed, (isPlaced) => {
-    const element = positioner.value;
-    fullWidth.value =
-      isPlaced &&
-      !!element &&
-      element.offsetWidth >=
-        element.ownerDocument.documentElement.clientWidth - FULL_WIDTH_TOLERANCE;
-  });
+  const fullWidth = useFullWidth(positioner, placed);
 
   const hoverOpen = computed(() => root.reason === 'trigger-hover' && root.instant !== 'group');
   const layer = useModalLayer(root, () => {
@@ -433,18 +422,9 @@ export function useMenuRoot<Payload>(
       : { end: 'ArrowRight', start: 'ArrowLeft' };
   };
 
-  // An arrow key on the trigger of the open menu, or on an element of the popup that is no item
-  // (such as a link of the developer), goes to the first or the last item, as at the open.
-  function keyStart(event: KeyboardEvent) {
-    const target = event.target as Element;
-    const container = listElement.value ?? root.popup;
-    if (list.virtual || target === container || target === root.popup) return undefined;
-    return list.itemAround(target, { hidden: true }) ? undefined : null;
-  }
-
   function onKeydown(event: KeyboardEvent): boolean {
     if (disabled.value) return false;
-    if (typeahead.onKeydown(event) || list.onKeydown(event, keyStart(event))) return true;
+    if (typeahead.onKeydown(event) || list.onKeydown(event)) return true;
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return false;
     const keys = cross();
     const submenu = submenuOf(list.highlighted?.element);
