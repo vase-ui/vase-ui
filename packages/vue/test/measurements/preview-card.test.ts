@@ -10,31 +10,13 @@
 //   setting) moves it to a link of the page. A script cannot start the focus in the UI of the
 //   browser.
 import { computePosition, inline, type Middleware } from '@floating-ui/vue';
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureKeyedLink from '../fixtures/MeasureKeyedLink.vue';
 import MeasureRemovedLink from '../fixtures/MeasureRemovedLink.vue';
 import { mount } from '../render';
-
-let root: HTMLElement | undefined;
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-function element<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
-
-const activeId = () => document.activeElement?.id || document.activeElement?.localName;
+import { html, byId as element, activeId } from '../page';
 
 /** A link in a box 140 px wide. Each line of the link is 18 px high, in a line box of 24 px. */
 const wrapped = (id: string, content: string) =>

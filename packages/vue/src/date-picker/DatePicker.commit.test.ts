@@ -5,6 +5,7 @@ import type { DatePickerRootCommitEventDetails } from '@vase-ui/vue/date-picker'
 import DatePickerParts from '../../test/fixtures/DatePickerParts.vue';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
@@ -58,10 +59,6 @@ async function focusOn(date: string) {
   await waitFor(() => expect(dayButton(date)).toHaveFocus());
 }
 
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
-}
-
 const commits = (log: string[]) => log.filter((line) => line.startsWith('commit'));
 
 describe('the focus', () => {
@@ -72,7 +69,7 @@ describe('the focus', () => {
     await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
     await focusOn('2026-11-15');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await type('day', '{ArrowUp}');
     trigger.focus();
     await settle();
@@ -92,7 +89,7 @@ describe('the focus', () => {
     trigger.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, detail: 1 }));
     trigger.focus();
     trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-    await closed();
+    await closed(popup);
     await settle();
     expect(commits(log)).toEqual([]);
     await leave();
@@ -116,7 +113,7 @@ describe('the focus', () => {
     await focusOn('2026-11-15');
     await press('mousedown');
     await press('mouseup', 'click');
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(trigger).toHaveFocus());
     await press('mousedown');
     expect(commits(log)).toEqual([]);
@@ -133,7 +130,7 @@ describe('the focus', () => {
     document.body.style.minHeight = '100vh';
     await userEvent.click(document.body, { position: { x: 300, y: 2 } });
     document.body.style.minHeight = '';
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(trigger).toHaveFocus());
     await settle();
     expect(commits(log)).toEqual([]);
@@ -148,7 +145,7 @@ describe('the focus', () => {
     await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
     await focusOn('2026-11-15');
     await userEvent.keyboard('{Tab}');
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(commits(log)).toEqual(['commit 2026-11-15 input-blur focusout']));
   });
 
@@ -194,12 +191,12 @@ describe('a pick, a key and Clear', () => {
     await userEvent.click(trigger);
     await focusOn('2026-11-14');
     await userEvent.click(dayButton('2026-11-20'));
-    await closed();
+    await closed(popup);
     await type('day', '{ArrowUp}');
     await userEvent.click(trigger);
     await focusOn('2026-11-21');
     await userEvent.click(dayButton('2026-11-21'));
-    await closed();
+    await closed(popup);
     await leave();
     expect(log).toEqual([
       'update 2026-11-20',
@@ -222,7 +219,7 @@ describe('a pick, a key and Clear', () => {
     await waitFor(() => expect(popup()).not.toBe(null));
     const months = [...popup()!.querySelectorAll('button')];
     await userEvent.click(months.find((button) => button.textContent.startsWith('Mar'))!);
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['update 2026-03', 'commit 2026-03 month-press click']);
   });
 
@@ -293,7 +290,7 @@ describe('no commit', () => {
     await userEvent.click(trigger);
     await focusOn('2026-11-14');
     await userEvent.click(dayButton('2026-11-20'));
-    await closed();
+    await closed(popup);
     await leave();
     expect(log).toEqual([]);
   });

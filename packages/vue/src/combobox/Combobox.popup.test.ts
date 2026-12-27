@@ -16,24 +16,16 @@ import { fireEvent } from '../../test/fireEvent';
 import { mount, settle } from '../../test/render';
 import { waitSingleFrame } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const trigger = () => byTestId('trigger')!;
 const popup = () => byTestId('popup');
 const item = (name: string) => byTestId(`item-${name}`)!;
 const textInput = () => document.querySelector<HTMLInputElement>('input[aria-hidden="true"]')!;
 const highlighted = () => document.querySelector('[data-highlighted]')?.textContent?.trim() ?? null;
-
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
-}
 
 describe('the open state', () => {
   test('`close()` of a template ref closes with the reason `imperative-action`, and a cancel keeps the popup open', async () => {
@@ -48,14 +40,14 @@ describe('the open state', () => {
         },
       },
     });
-    await opened();
+    await opened(popup);
     exposed.root.close();
     await settle();
     expect(reasons).toEqual(['imperative-action']);
     expect(popup()).not.toBe(null);
     cancel = false;
     exposed.root.close();
-    await closed();
+    await closed(popup);
     expect(input()).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -78,7 +70,7 @@ describe('the open state', () => {
 
   test('a pick in a popup that the parent holds open keeps it open', async () => {
     mount(ComboboxParts, { trigger: true, root: { open: true } });
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Apple'));
     await settle();
     expect(popup()).not.toBe(null);
@@ -86,28 +78,28 @@ describe('the open state', () => {
 
   test('Escape closes after a typed text that the user emptied', async () => {
     mount(ComboboxParts, { root: { defaultOpen: true } });
-    await opened();
+    await opened(popup);
     await userEvent.type(input(), 'a');
     await userEvent.clear(input());
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
   });
 
   test('a press on the text of an element around the input closes the popup', async () => {
     mount(ComboboxParts, { trigger: true, label: true });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await userEvent.click(byTestId('label')!, { position: { x: 1, y: 1 } });
-    await closed();
+    await closed(popup);
   });
 
   test('`items` that become undefined keep the popup open with no item', async () => {
     const { unmount } = mount(ComboboxParts, { items: [], root: { defaultOpen: true } });
-    await opened();
+    await opened(popup);
     unmount();
     mount(ComboboxParts, { items: undefined, root: { defaultOpen: true } });
-    await opened();
+    await opened(popup);
     expect(input()).toHaveAttribute('aria-expanded', 'true');
   });
 
@@ -123,11 +115,11 @@ describe('the open state', () => {
     });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Cherry'));
-    await closed();
+    await closed(popup);
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     expect(item('Cherry')).toHaveAttribute('aria-selected', 'true');
   });
 });
@@ -148,7 +140,7 @@ describe('`data-instant`', () => {
     await nextTick();
     open.from().focus();
     await userEvent.keyboard(open.key);
-    await opened();
+    await opened(popup);
     expect(popup()).toHaveAttribute('data-instant', 'click');
     expect(byTestId('positioner')).toHaveAttribute('data-instant', 'click');
   });
@@ -230,12 +222,12 @@ describe('a modal popup', () => {
     mount(ComboboxParts, { inputInPopup: true, button: true, root: { modal: true } });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(byTestId('popup-button'));
     await userEvent.keyboard('{Tab}');
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(document.getElementById('outside'));
   });
 
@@ -245,7 +237,7 @@ describe('a modal popup', () => {
       mount(ComboboxParts, { trigger: true, label: true, root: { modal } });
       await nextTick();
       await userEvent.click(input());
-      await opened();
+      await opened(popup);
       const page = [
         document.getElementById('before')!,
         byTestId('label')!,
@@ -295,7 +287,7 @@ describe('the hidden text input', () => {
     expect(document.activeElement).toBe(input());
     first.unmount();
     mount(ComboboxParts, { inputInPopup: true, root: { name: 'fruit', defaultOpen: true } });
-    await opened();
+    await opened(popup);
     await fireEvent.focus(textInput());
     expect(document.activeElement).toBe(trigger());
   });
@@ -330,7 +322,7 @@ describe('an Autocomplete in a field', () => {
     });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.click(document.getElementById('outside')!);
     await waitFor(() => expect(values).toContain('query'));
@@ -343,7 +335,7 @@ describe('the highlight of `autoHighlight` always', () => {
       items: ['apple', 'banana'],
       root: { autoHighlight: 'always', defaultOpen: true },
     });
-    await opened();
+    await opened(popup);
     await userEvent.type(input(), 'z');
     await waitFor(() => expect(document.querySelectorAll('[role="option"]')).toHaveLength(0));
     await userEvent.clear(input());
@@ -357,7 +349,7 @@ describe('the list of the popup', () => {
     mount(ComboboxParts, {
       root: { defaultOpen: true, onValueChange: (value: unknown) => changes.push(value) },
     });
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Apple'), { button: 'right' });
     await settle();
     expect(changes).toEqual([]);
@@ -369,10 +361,10 @@ describe('the list of the popup', () => {
     mount(ComboboxParts, { root: { onValueChange: (value: unknown) => changes.push(value) } });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}');
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(document.getElementById('before'));
     expect(changes).toEqual([]);
   });
@@ -384,7 +376,7 @@ describe('the list of the popup', () => {
       itemProps: { Apple: { disabled: true }, Banana: { disabled: true } },
       root: { defaultOpen: true, onValueChange: (value: unknown) => changes.push(value) },
     });
-    await opened();
+    await opened(popup);
     input().focus();
     await userEvent.keyboard('{ArrowDown}{Enter}');
     await settle();
@@ -402,7 +394,7 @@ describe('a popup in a <Transition>', () => {
       backdrop: { class: 'slow' },
       log,
     });
-    await opened();
+    await opened(popup);
     const first = popup()!;
     const backdrop = byTestId('backdrop')!;
     await Promise.all([finishAnimations(first), finishAnimations(backdrop)]);
@@ -432,7 +424,7 @@ describe('a popup in a <Transition>', () => {
     });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     const first = popup()!;
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await finishAnimations(first);
@@ -466,7 +458,7 @@ describe('a popup in a <Transition>', () => {
       });
       await nextTick();
       await userEvent.click(trigger());
-      await opened();
+      await opened(popup);
       const first = popup()!;
       await waitFor(() => expect(document.activeElement).toBe(input()));
       root.open = false;
@@ -487,7 +479,7 @@ describe('a popup in a <Transition>', () => {
       popup: { class: 'slow' },
       log: { add: (entry: string) => log.push(entry) },
     });
-    await opened();
+    await opened(popup);
     const element = popup()!;
     await finishAnimations(element);
     await waitFor(() => expect(log).toContain('after-enter'));
@@ -518,7 +510,7 @@ describe('a popup in a <Transition>', () => {
       },
       log: { add: (entry: string) => log.push(entry) },
     });
-    await opened();
+    await opened(popup);
     const element = popup()!;
     await waitFor(() => expect(log).toEqual(['before-enter', 'enter', 'after-enter']));
     root.open = false;
@@ -545,7 +537,7 @@ describe('a popup in a <Transition>', () => {
     });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     const first = popup()!;
     await finishAnimations(first);
     await waitFor(() => expect(log.has('after-enter')).toBe(true));
@@ -570,7 +562,7 @@ describe('a popup in a <Transition>', () => {
     });
     await nextTick();
     await userEvent.type(input(), 'zzz');
-    await opened();
+    await opened(popup);
     const first = popup()!;
     await finishAnimations(first);
     await waitFor(() => expect(log.has('after-enter')).toBe(true));
@@ -621,7 +613,7 @@ describe('a popup in a <Transition>', () => {
     mount(ComboboxInTransition, { popup: { class: 'slow' } });
     await nextTick();
     await userEvent.type(input(), 'zzz');
-    await opened();
+    await opened(popup);
     const element = popup()!;
     await finishAnimations(element);
     await waitFor(() => expect(input()).toHaveAttribute('data-list-empty', ''));
@@ -632,7 +624,7 @@ describe('a popup in a <Transition>', () => {
     expect(element).toHaveAttribute('data-empty', '');
     expect(element).toHaveTextContent('No match.');
     await finishAnimations(element);
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(input()).not.toHaveAttribute('data-list-empty'));
   });
 });

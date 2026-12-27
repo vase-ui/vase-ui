@@ -7,10 +7,10 @@ import { isScrollLocked } from '../../test/fixtures/scrollDocument';
 import { movePointerThrough, touchDrag } from '../../test/pointer';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, centerOf } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const popupOf = (key: string) => byTestId(`${key}-popup`);
 const element = (key: string) => document.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
 const active = () => document.activeElement as HTMLElement | null;
@@ -32,11 +32,6 @@ function logged(log: string[]) {
   const roots: Record<string, Props> = {};
   for (const key of ['file', 'edit', 'view']) roots[key] = reactive({ onOpenChange });
   return { root: reactive<Props>({ onOpenChange }), roots };
-}
-
-function centerOf(target: Element) {
-  const rect = target.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 describe.for([

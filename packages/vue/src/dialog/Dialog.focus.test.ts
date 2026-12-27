@@ -13,20 +13,11 @@ import PopupFocusReturn from '../../test/fixtures/PopupFocusReturn.vue';
 import { mount } from '../../test/render';
 import { waitSingleFrame } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, existingByTestId as get, opened, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const get = (id: string) => byTestId(id)!;
-
-async function opened() {
-  await waitFor(() => expect(byTestId('popup')).not.toBe(null));
-  return get('popup');
-}
-
-async function closed() {
-  await waitFor(() => expect(byTestId('popup')).toBe(null));
-}
+const popupElement = () => byTestId('popup');
 
 /** Mounts `DialogFocusTargets` with the reactive props of its popup. */
 async function mountTargets(
@@ -60,7 +51,7 @@ describe.each([
   test('`initialFocus` goes to the first tab stop by default', async () => {
     const { trigger } = await mountTargets(modal);
     await userEvent.click(trigger);
-    await opened();
+    await opened(popupElement);
     await waitFor(() => expect(get('inside-1')).toHaveFocus());
   });
 
@@ -87,10 +78,10 @@ describe.each([
         },
       });
       await userEvent.click(trigger);
-      await opened();
+      await opened(popupElement);
       await waitFor(() => expect(get(focused)).toHaveFocus());
       await userEvent.click(get('close'));
-      await closed();
+      await closed(popupElement);
       await waitFor(() => expect(trigger).toHaveFocus());
       expect(calls).toEqual(['mouse']);
     },
@@ -100,7 +91,7 @@ describe.each([
     const { trigger } = await mountTargets(modal, { initialFocus: false });
     trigger.focus();
     await userEvent.keyboard('{Enter}');
-    await opened();
+    await opened(popupElement);
     await waitSingleFrame();
     expect(trigger).toHaveFocus();
   });
@@ -116,19 +107,19 @@ describe.each([
         },
       });
       await userEvent.click(trigger);
-      const popup = await opened();
+      const popup = await opened(popupElement);
       await waitSingleFrame();
       // WebKit on macOS gives a button no focus at a press, so the case reads that the popup has none.
       expect(popup.contains(document.activeElement)).toBe(false);
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popupElement);
       trigger.focus();
       await userEvent.keyboard('{Enter}');
       await waitFor(() => expect(get('inside-2')).toHaveFocus());
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popupElement);
       tapOpen(trigger);
-      await opened();
+      await opened(popupElement);
       expect(calls).toEqual(['mouse', 'keyboard', 'touch']);
     },
   );
@@ -136,15 +127,15 @@ describe.each([
   test('`finalFocus` goes to the trigger by default, and to an element', async () => {
     const { trigger, popupProps } = await mountTargets(modal);
     await userEvent.click(trigger);
-    await opened();
+    await opened(popupElement);
     await userEvent.click(get('close'));
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(trigger).toHaveFocus());
     popupProps.finalFocus = get('outside-target');
     await userEvent.click(trigger);
-    await opened();
+    await opened(popupElement);
     await userEvent.click(get('close'));
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(get('outside-target')).toHaveFocus());
   });
 
@@ -163,9 +154,9 @@ describe.each([
         },
       });
       await userEvent.click(trigger);
-      await opened();
+      await opened(popupElement);
       await userEvent.click(get('close'));
-      await closed();
+      await closed(popupElement);
       await waitFor(() => expect(get(focused)).toHaveFocus());
       expect(calls).toHaveLength(1);
     },
@@ -174,9 +165,9 @@ describe.each([
   test('`finalFocus` false moves no focus, so the focus of the removed close button goes to <body>', async () => {
     const { trigger } = await mountTargets(modal, { finalFocus: false });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popupElement);
     await userEvent.click(get('close'));
-    await closed();
+    await closed(popupElement);
     await waitSingleFrame();
     expect(trigger).not.toHaveFocus();
     expect(document.activeElement).toBe(document.body);
@@ -191,14 +182,14 @@ describe.each([
       },
     });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popupElement);
     await userEvent.click(get('close'));
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(trigger).toHaveFocus());
     await userEvent.click(trigger);
-    await opened();
+    await opened(popupElement);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(get('outside-target')).toHaveFocus());
     expect(calls).toEqual(['mouse', 'keyboard']);
   });
@@ -208,10 +199,10 @@ describe.each([
       root: { modal, defaultOpen: true },
       popup: { finalFocus: () => (exposed.popup ? document.getElementById('after') : false) },
     });
-    await opened();
+    await opened(popupElement);
     await waitFor(() => expect(byTestId('field')).toHaveFocus());
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(document.getElementById('after')).toHaveFocus());
   });
 
@@ -220,14 +211,14 @@ describe.each([
     const root = reactive<Props>({ modal, open: true });
     root['onUpdate:open'] = (open: boolean) => (root.open = open);
     mount(DialogParts, { root, popup: { finalFocus: (type: string) => void calls.push(type) } });
-    await opened();
+    await opened(popupElement);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popupElement);
     root.open = true;
-    await opened();
+    await opened(popupElement);
     await waitSingleFrame();
     root.open = false;
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(calls).toEqual(['keyboard', '']));
   });
 
@@ -244,10 +235,10 @@ describe.each([
       ] as const) {
         popupProps.finalFocus = finalFocus;
         await userEvent.click(trigger);
-        await opened();
+        await opened(popupElement);
         await waitSingleFrame();
         await userEvent.click(get('close'));
-        await closed();
+        await closed(popupElement);
         await waitFor(() => expect(get(focused)).toHaveFocus());
       }
     },
@@ -274,7 +265,7 @@ describe.each([
       popupProps.initialFocus = initialFocus();
       trigger.focus();
       await userEvent.keyboard('{Enter}');
-      await opened();
+      await opened(popupElement);
       await waitSingleFrame();
       expect(trigger.closest('[inert]')).not.toBe(null);
       expect(document.activeElement).toBe(document.body);
@@ -284,7 +275,7 @@ describe.each([
       await userEvent.keyboard('{Tab}');
       await waitFor(() => expect(get('inside-1')).toHaveFocus());
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popupElement);
       await waitFor(() => expect(trigger).toHaveFocus());
     },
   );
@@ -294,7 +285,7 @@ describe.each([
     const outside = get('outside-target') as HTMLInputElement;
     outside.focus();
     trigger.click();
-    await opened();
+    await opened(popupElement);
     await waitSingleFrame();
     expect(document.activeElement).toBe(document.body);
     await userEvent.keyboard('ab');
@@ -306,7 +297,7 @@ describe('the focus of a dialog', () => {
   test('a touch open focuses the popup and not its first field', async () => {
     const trigger = (await mountTargets(false)).trigger;
     tapOpen(trigger);
-    const popup = await opened();
+    const popup = await opened(popupElement);
     await waitFor(() => expect(popup).toHaveFocus());
     expect(get('inside-1')).not.toHaveFocus();
   });
@@ -327,7 +318,7 @@ describe('the focus of a dialog', () => {
     trigger.click();
     // This callback runs after the update of the open, and before the first focus.
     void nextTick(() => exposed.root.close());
-    await closed();
+    await closed(popupElement);
     await waitSingleFrame();
     expect(trigger).toHaveFocus();
   });
@@ -338,7 +329,7 @@ describe('the focus of a dialog', () => {
     await userEvent.click(get('opener'));
     await waitFor(() => expect(byTestId('decide')).toHaveFocus());
     await userEvent.click(get('decide'));
-    await closed();
+    await closed(popupElement);
     expect(get('target')).toHaveTextContent('Target 1');
     expect(get('target')).toHaveFocus();
   });
@@ -356,7 +347,7 @@ describe('the focus of a dialog', () => {
     });
     await waitFor(() => expect(byTestId('field')).toHaveFocus());
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popupElement);
     expect(document.getElementById('after')).toHaveFocus();
   });
 
@@ -373,7 +364,7 @@ describe('the focus of a dialog', () => {
     );
     root.open = false;
     popup.finalFocus = document.getElementById('after');
-    await closed();
+    await closed(popupElement);
     expect(document.getElementById('after')).toHaveFocus();
   });
 
@@ -400,9 +391,9 @@ describe('the focus of a dialog', () => {
     });
     await nextTick();
     await userEvent.click(document.querySelector<HTMLElement>('[data-key="t"]')!);
-    await opened();
+    await opened(popupElement);
     await userEvent.click(get('close'));
-    await closed();
+    await closed(popupElement);
     await waitSingleFrame();
     expect(document.activeElement).toBe(document.getElementById('outside'));
   });
@@ -480,10 +471,10 @@ describe('the focus of a dialog', () => {
     await nextTick();
     const trigger = document.querySelector<HTMLElement>('[data-key="t"]')!;
     await userEvent.click(trigger);
-    await opened();
+    await opened(popupElement);
     await waitFor(() => expect(trigger).toBeDisabled());
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
@@ -498,14 +489,14 @@ describe('the focus of a dialog', () => {
 
   test('goes to the popup when the focused button unmounts at its `pointerdown`, and an outside press still closes', async () => {
     mount(DialogRemovedChild);
-    await opened();
+    await opened(popupElement);
     await waitFor(() => expect(get('remove')).toHaveFocus());
     get('remove').dispatchEvent(
       new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0 }),
     );
     await waitFor(() => expect(get('popup')).toHaveFocus());
     await userEvent.pointer({ coords: { x: 5, y: 5 }, keys: '[MouseLeft]' });
-    await closed();
+    await closed(popupElement);
   });
 
   test.each([
@@ -564,7 +555,7 @@ describe('the focus of a dialog that a menu item opened, with a popover in it', 
     async (keepMounted) => {
       await openPopover(keepMounted);
       await userEvent.keyboard('{Enter}');
-      await closed();
+      await closed(popupElement);
       await waitFor(() => expect(get('source-trigger')).toHaveFocus());
     },
   );
@@ -574,7 +565,7 @@ describe('the focus of a dialog that a menu item opened, with a popover in it', 
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(get('popover-trigger')).toHaveFocus());
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(get('source-trigger')).toHaveFocus());
   });
 });
@@ -617,7 +608,7 @@ describe('the focus of a dialog that unmounts while it is open', () => {
     await openShown();
     expect(get('opener').closest('[inert]')).not.toBe(null);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(get('opener')).toHaveFocus());
     expect(get('opener').closest('[inert]')).toBe(null);
   });
@@ -631,14 +622,14 @@ describe('the focus of a dialog that unmounts while it is open', () => {
     popup.finalFocus = finalFocus();
     await nextTick();
     scene.shown = false;
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(get('other')).toHaveFocus());
   });
 
   test('goes nowhere with `finalFocus` false', async () => {
     const { scene } = await openShown({ popup: { finalFocus: false } });
     scene.shown = false;
-    await closed();
+    await closed(popupElement);
     await waitSingleFrame();
     expect(document.body).toHaveFocus();
   });
@@ -647,7 +638,7 @@ describe('the focus of a dialog that unmounts while it is open', () => {
     const { scene } = await openShown({ modal: false });
     get('other').focus();
     scene.shown = false;
-    await closed();
+    await closed(popupElement);
     await waitSingleFrame();
     expect(get('other')).toHaveFocus();
   });
@@ -655,7 +646,7 @@ describe('the focus of a dialog that unmounts while it is open', () => {
   test('stays on a field that takes it at its mount in the same update', async () => {
     const { scene } = await openShown();
     Object.assign(scene, { shown: false, next: 'field' });
-    await closed();
+    await closed(popupElement);
     await waitSingleFrame();
     expect(get('next')).toHaveFocus();
   });
@@ -675,7 +666,7 @@ describe('the focus of a dialog that unmounts while it is open', () => {
     async ({ finalFocus, target }) => {
       const { scene } = await openShownChild({ popup: { finalFocus } });
       scene.shown = false;
-      await closed();
+      await closed(popupElement);
       await waitFor(() => expect(get(target)).toHaveFocus());
       expect(byTestId('child-popup')).toBe(null);
     },
@@ -691,7 +682,7 @@ describe('the focus of a dialog that unmounts while it is open', () => {
       const popup = { finalFocus: () => get('other') };
       const { scene } = await openShownChild({ popup, leave, inPlace });
       scene.open = false;
-      await closed();
+      await closed(popupElement);
       await waitFor(() => expect(get('other')).toHaveFocus());
     },
   );
@@ -706,7 +697,7 @@ describe('the focus of a dialog that unmounts while it is open', () => {
       scene.popup = false;
       await nextTick();
       expect(get('popup')).toHaveAttribute('inert');
-      await closed();
+      await closed(popupElement);
       expect(get('opener')).toHaveFocus();
     },
   );
@@ -718,14 +709,14 @@ describe('the focus of a dialog that unmounts while it is open', () => {
     await waitFor(() => expect(get('child-popup')).not.toBe(replaced));
     await waitFor(() => expect(get('child-button')).toHaveFocus());
     scene.shown = false;
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(get('opener')).toHaveFocus());
   });
 
   test('goes back when only the portal unmounts, and into the popup when the portal mounts again', async () => {
     const { scene } = await openShown();
     scene.portal = false;
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(get('opener')).toHaveFocus());
     scene.portal = true;
     await waitFor(() => expect(byTestId('child-opener')).toHaveFocus());
@@ -766,7 +757,7 @@ describe('the focus ring of a dialog', () => {
       },
     });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popupElement);
     await waitFor(() => expect(get('popup').lastElementChild).toHaveFocus());
     expect(ringed(get('popup').lastElementChild!)).toBe(true);
   });
@@ -786,7 +777,7 @@ describe('the focus ring of a dialog', () => {
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(trigger);
     await userEvent.click(trigger);
-    await opened();
+    await opened(popupElement);
     await waitFor(() => expect(get('popup').lastElementChild).toHaveFocus());
     expect(ringed(get('popup').lastElementChild!)).toBe(false);
   });
@@ -797,7 +788,7 @@ describe('the focus ring of a dialog', () => {
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(trigger);
     tapOpen(trigger);
-    const popup = await opened();
+    const popup = await opened(popupElement);
     await waitFor(() => expect(popup).toHaveFocus());
     expect(ringed(popup)).toBe(false);
   });
@@ -815,7 +806,7 @@ describe('the focus ring of a dialog', () => {
     // WebKit gives a pressed button no focus.
     opener.focus();
     await userEvent.keyboard('{Enter}');
-    await opened();
+    await opened(popupElement);
     await waitFor(() => expect(get('button')).toHaveFocus());
     expect(ringed(get('button'))).toBe(true);
   });
@@ -830,7 +821,7 @@ describe('an Escape of a text composition', () => {
     mount(DialogParts, {
       root: { defaultOpen: true, onOpenChange: (open: boolean) => log.push(String(open)) },
     });
-    await opened();
+    await opened(popupElement);
     await waitFor(() => expect(get('field')).toHaveFocus());
     get('field').dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init }),
@@ -842,10 +833,10 @@ describe('an Escape of a text composition', () => {
 
   test('a composition that ends with no `compositionend` lets the next Escape close', async () => {
     mount(DialogParts, { root: { defaultOpen: true } });
-    await opened();
+    await opened(popupElement);
     await waitFor(() => expect(get('field')).toHaveFocus());
     get('field').dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popupElement);
   });
 });

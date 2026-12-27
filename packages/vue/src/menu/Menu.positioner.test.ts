@@ -6,10 +6,10 @@ import MenubarParts from '../../test/fixtures/MenubarParts.vue';
 import MenuParts from '../../test/fixtures/MenuParts.vue';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const item = (key: string) => document.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
 const at = (x: number, y: number) => ({
   getBoundingClientRect: () => DOMRect.fromRect({ x, y, width: 0, height: 0 }),

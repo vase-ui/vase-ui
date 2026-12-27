@@ -9,8 +9,7 @@ import { screen } from '../../test/queries';
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';
-
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+import { byTestId } from '../../test/page';
 
 // The element of each part with no `as`. Select.Portal renders no element.
 const TAGS = {

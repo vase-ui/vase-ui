@@ -8,8 +8,7 @@ import PopupOpenedByCode from '../../test/fixtures/PopupOpenedByCode.vue';
 import { mount } from '../../test/render';
 import { waitSingleFrame } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
-
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+import { byTestId } from '../../test/page';
 
 describe('the focus after a popup that code opened closes', () => {
   test.each(['select', 'menu'] as const)(

@@ -1,25 +1,13 @@
 // Measurements with native elements and plain Vue, with no code of the library. Each one states
 // what the browser or Vue does, so that `NumberField` has code only where they do not do it.
 import type { CDPSession } from '@vitest/browser-playwright';
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { cdp, server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureNumberInputs from '../fixtures/MeasureNumberInputs.vue';
 import { dragAndDrop, holdPress } from '../pointer';
 import { mount, settle } from '../render';
-
-let root: HTMLElement | undefined;
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
+import { html } from '../page';
 
 const timer = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 // `visuallyHiddenInput` of `common/visuallyHidden.ts`.

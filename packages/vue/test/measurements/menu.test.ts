@@ -1,27 +1,12 @@
 // Measurements for Menu, ContextMenu, Menubar and the list, with native elements and no code of the
 // library. Each one states what the browser does, so that the parts have code only where it does
 // not do the right thing. Where the browsers differ, the measurement states each one.
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { touchDrag } from '../pointer';
 import { waitFor } from '../waitFor';
-
-let root: HTMLElement | undefined;
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-function element<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
+import { html, root, byId as element, centerOf } from '../page';
+import { waitSingleFrame, wait } from '../wait';
 
 const nameOf = (target: EventTarget | null) =>
   (target as Element | null)?.id || (target as Element | null)?.localName || 'null';
@@ -43,14 +28,6 @@ function record(
     },
   };
 }
-
-function centerOf(target: Element) {
-  const rect = target.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-}
-
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('a press of the right button', () => {
   test('sends `contextmenu` at the press, with `buttons` 2, on macOS and Linux', async () => {
@@ -261,7 +238,7 @@ describe('the scroll of a list', () => {
     element('list').scrollTop = 0;
     element('i5').focus({ preventScroll: true });
     element('i5').scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    await nextFrame();
+    await waitSingleFrame();
     expect(element('list').scrollTop).toBe(30);
   });
 });
@@ -280,8 +257,8 @@ describe('a focused element that leaves', () => {
         (event) => `focusout ${nameOf((event as FocusEvent).relatedTarget)}`,
       );
       element(target).hidden = true;
-      await nextFrame();
-      await nextFrame();
+      await waitSingleFrame();
+      await waitSingleFrame();
       stop();
       expect(log).toEqual(['focusout null']);
       expect(document.activeElement).toBe(document.body);
@@ -294,7 +271,7 @@ describe('a focused element that leaves', () => {
     element('item').focus();
     const { log, stop } = record(['focusout']);
     element('item').remove();
-    await nextFrame();
+    await waitSingleFrame();
     stop();
     expect(log).toEqual(server.browser === 'chromium' ? ['focusout item'] : []);
     expect(document.activeElement).toBe(document.body);

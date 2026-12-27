@@ -9,11 +9,11 @@ import { duringLeave } from '../../test/animation';
 import { clientCenter } from '../../test/pointer';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 type Details = ComboboxRootChangeEventDetails;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const trigger = () => byTestId('trigger')!;
 const popup = () => byTestId('popup');
@@ -32,14 +32,6 @@ function textLog(log: string[], props: Props = {}, cancel?: (details: Details) =
       if (cancel?.(details)) details.cancel();
     },
   };
-}
-
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
 }
 
 async function reopened() {
@@ -131,7 +123,7 @@ describe('the text of a single combobox', () => {
     root.onValueChange = (next: string | null) =>
       (root.modelValue = next === 'Banana' ? 'Cherry' : next);
     mount(ComboboxParts, { items: ['Apple', 'Banana', 'Cherry'], root });
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Banana'));
     await waitFor(() => expect(input().value).toBe('Cherry'));
   });
@@ -141,9 +133,9 @@ describe('the text of a single combobox', () => {
     mount(ComboboxParts, { items: ['apple', 'banana'], root: textLog(log) });
     await nextTick();
     await userEvent.type(input(), 'app');
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(input().value).toBe('');
     expect(log.at(-1)).toMatch(/^"" input-clear/);
   });
@@ -154,10 +146,10 @@ describe('the input in the popup', () => {
     mount(ComboboxParts, { inputInPopup: true });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(document.activeElement).toBe(trigger()));
   });
 
@@ -165,15 +157,15 @@ describe('the input in the popup', () => {
     mount(ComboboxParts, { inputInPopup: true, items: ['Apple', 'Banana', 'Cherry'] });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'ban');
     await userEvent.keyboard('{ArrowDown}{Enter}');
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(document.activeElement).toBe(trigger()));
     expect(trigger()).toHaveTextContent('Banana');
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     expect(input().value).toBe('');
     expect(item('Banana')).toHaveAttribute('aria-selected', 'true');
     await waitFor(() => expect(item('Banana')).toHaveAttribute('data-highlighted'));
@@ -188,16 +180,16 @@ describe('the input in the popup', () => {
     });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'ban');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(document.activeElement).toBe(trigger()));
     expect(trigger()).toHaveTextContent('Apple');
     expect(changes).toEqual([]);
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     expect(input().value).toBe('');
     expect(item('Apple')).toHaveAttribute('aria-selected', 'true');
     expect(byTestId('item-Banana')).not.toBe(null);
@@ -215,7 +207,7 @@ describe('the input in the popup', () => {
     });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'ap');
     await userEvent.click(item('Apple'));
@@ -237,7 +229,7 @@ describe('the text of a multiple combobox after a pick', () => {
     });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'app');
     await userEvent.click(item('apple'));
@@ -262,7 +254,7 @@ describe('the text of a multiple combobox after a pick', () => {
       await nextTick();
       if (inputInPopup) {
         await userEvent.click(trigger());
-        await opened();
+        await opened(popup);
         await waitFor(() => expect(document.activeElement).toBe(input()));
       }
       await userEvent.type(input(), 'app');
@@ -282,16 +274,16 @@ describe('the text of a multiple combobox after a pick', () => {
     });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'app');
     await userEvent.click(item('apple'));
     expect(input().value).toBe('app');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(log.at(-1)).toMatch(/^"" input-clear [\w-]+$/);
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     expect(input().value).toBe('');
   });
 
@@ -309,7 +301,7 @@ describe('the text of a multiple combobox after a pick', () => {
     mount(ComboboxParts, { items: ['apple', 'banana'], root });
     await nextTick();
     await userEvent.type(input(), 'app');
-    await opened();
+    await opened(popup);
     await userEvent.click(item('apple'));
     expect(input().value).toBe('app');
     expect(popup()).not.toBe(null);
@@ -317,13 +309,13 @@ describe('the text of a multiple combobox after a pick', () => {
     await userEvent.clear(input());
     await userEvent.type(input(), 'ban');
     await userEvent.click(item('banana'));
-    await closed();
+    await closed(popup);
     expect(input().value).toBe('');
     expect(log.at(-1)).toMatch(/^"" input-clear \S+ item$/);
     await userEvent.type(input(), 'ch');
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(log.at(-1)).toMatch(/^"" input-clear \S+$/);
   });
 
@@ -336,17 +328,17 @@ describe('the text of a multiple combobox after a pick', () => {
     });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'app');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     const start = clientCenter(trigger());
     await userEvent.pointer({
       coords: { x: start.clientX, y: start.clientY },
       keys: '[MouseLeft>]',
     });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(byTestId('positioner')?.style.opacity ?? '').toBe(''));
     const target = clientCenter(item('apple'));
     await userEvent.pointer({ coords: { x: target.clientX, y: target.clientY } });
@@ -365,7 +357,7 @@ describe('the text of a multiple combobox after a pick', () => {
     });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'app');
     await userEvent.click(item('apple'));
@@ -395,7 +387,7 @@ describe('a value that the parent keeps after the user emptied the input', () =>
     expect(input().value).toBe('Apple');
     expect(document.activeElement).toBe(input());
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     expect(options()).toEqual(['apple', 'banana']);
   });
 
@@ -467,7 +459,7 @@ describe('a value that the parent keeps after the user emptied the input', () =>
     await settle();
     expect(input().value).toBe('');
     await userEvent.keyboard('b');
-    await opened();
+    await opened(popup);
     expect(input().value).toBe('b');
     root.items = ['apple', 'banana', 'blueberry'];
     await settle();
@@ -489,15 +481,15 @@ describe('a label with spaces at its ends', () => {
       await nextTick();
       expect(input().value).toBe(apple);
       await userEvent.click(input());
-      await opened();
+      await opened(popup);
       expect(options()).toEqual(['apple', 'banana', 'cherry']);
       input().select();
       await userEvent.keyboard('ban');
       await waitFor(() => expect(options()).toEqual(['banana']));
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popup);
       await userEvent.click(input());
-      await opened();
+      await opened(popup);
       expect(options()).toEqual(['apple', 'banana', 'cherry']);
     },
   );
@@ -520,7 +512,7 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'ap');
     await waitFor(() => expect(options()).toEqual(['apple', 'apricot']));
@@ -546,7 +538,7 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
       mount(ComboboxInTransition, { disabled });
       await nextTick();
       await userEvent.click(input());
-      await opened();
+      await opened(popup);
       await whilePopupLeaves(close, () => {
         input().dispatchEvent(
           new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
@@ -556,7 +548,7 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
       await waitFor(() => expect(item(first)).toHaveAttribute('data-highlighted'));
       expect(input()).toHaveAttribute('aria-activedescendant', item(first).id);
       await userEvent.keyboard('{Enter}');
-      await closed();
+      await closed(popup);
       expect(input().value).toBe(first);
     },
   );
@@ -569,7 +561,7 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     const first = popup()!;
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'banana');
@@ -594,7 +586,7 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
       mount(ComboboxInTransition, { root: textLog(log, { multiple }) });
       await nextTick();
       await userEvent.type(input(), 'app');
-      await opened();
+      await opened(popup);
       await waitFor(() => expect(options()).toEqual(['apple']));
       await whilePopupLeaves(escape, () => {
         expect(input().value).toBe('');
@@ -605,7 +597,7 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
       await waitFor(() => expect(options()).toEqual(['apple', 'apricot', 'banana']));
       log.length = 0;
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popup);
       expect(log).toEqual([]);
     },
   );
@@ -617,7 +609,7 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     await nextTick();
     expect(input().value).toBe('apple');
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await emptyInput();
     expect(input().value).toBe('');
     await whilePopupLeaves(escape, () => {
@@ -640,7 +632,7 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     mount(ComboboxInTransition, { root });
     await nextTick();
     await userEvent.type(input(), 'app');
-    await opened();
+    await opened(popup);
     await whilePopupLeaves(escape, () => {
       root.open = true;
     });
@@ -649,7 +641,7 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     await waitFor(() => expect(options()).toEqual(['apple', 'apricot', 'banana']));
     log.length = 0;
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(log).toEqual([]);
   });
 
@@ -663,7 +655,7 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     mount(ComboboxInTransition, { inputInPopup: true, root });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'ap');
     await waitFor(() => expect(options()).toEqual(['apple', 'apricot']));
@@ -685,7 +677,7 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     mount(ComboboxInTransition, { inputInPopup: true, root });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'ap');
     await whilePopupLeaves(escape, () => {
@@ -703,7 +695,7 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     mount(ComboboxInTransition, {});
     await nextTick();
     await userEvent.type(input(), 'ap');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(options()).toEqual(['apple', 'apricot']));
     await whilePopupLeaves(pickApple, () => {
       expect(input().value).toBe('apple');
@@ -718,23 +710,23 @@ describe('VUE-220: a popup that leaves in a <Transition>', () => {
     mount(ComboboxInTransition, { root: { defaultValue: 'apple' } });
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('x{Backspace}');
     await waitFor(() => expect(options()).toEqual(['apple']));
     await whilePopupLeaves(escape, () => {
       expect(input().value).toBe('apple');
       expect(options()).toEqual(['apple']);
     });
-    await closed();
+    await closed(popup);
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(options()).toEqual(['apple', 'apricot', 'banana']));
   });
 
   test('a close that the parent does not apply keeps the text and the filter', async () => {
     const log: string[] = [];
     mount(ComboboxInTransition, { root: textLog(log, { multiple: true, open: true }) });
-    await opened();
+    await opened(popup);
     await userEvent.type(input(), 'ap');
     await waitFor(() => expect(options()).toEqual(['apple', 'apricot']));
     await userEvent.keyboard('{Escape}');

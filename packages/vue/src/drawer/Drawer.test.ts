@@ -16,6 +16,7 @@ import {
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, existingByTestId as get, byId } from '../../test/page';
 
 const platform = vi.hoisted(() => ({ android: false }));
 
@@ -36,9 +37,6 @@ vi.mock('../common/platform', async () => {
 });
 
 type Props = Record<string, unknown>;
-
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const get = (id: string) => byTestId(id)!;
 
 /** Props of a root that write each event in `log`. */
 function rootEvents(log: string[], props: Props = {}) {
@@ -518,8 +516,6 @@ describe('Drawer', () => {
   });
 
   describe('the leave and reopen', () => {
-    const byId = (id: string) => document.getElementById(id)!;
-
     test('an open while the drawer leaves keeps the popup and the backdrop, which go back from where they are', async () => {
       const log: string[] = [];
       mount(DrawerInTransition, {

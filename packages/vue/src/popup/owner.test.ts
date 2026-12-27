@@ -6,10 +6,9 @@ import PopoverParts from '../../test/fixtures/PopoverParts.vue';
 import PopupOwners from '../../test/fixtures/PopupOwners.vue';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { existingByTestId as byTestId } from '../../test/page';
 
 const owners = () => [...document.querySelectorAll<HTMLElement>('[aria-owns]')];
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-
 async function mountPopover(props: Record<string, unknown>) {
   const { root } = mount(PopoverParts, props);
   await nextTick();

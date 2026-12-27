@@ -5,10 +5,10 @@ import ComboboxInForm from '../../test/fixtures/ComboboxInForm.vue';
 import ComboboxTextarea from '../../test/fixtures/ComboboxTextarea.vue';
 import { mount, settle, submitsPrevented } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { existingByTestId as byTestId } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const form = () => byTestId('form') as HTMLFormElement;
 const entries = () => [...new FormData(form()).entries()];
 const textInput = () => form().querySelector<HTMLInputElement>('input[aria-hidden="true"]')!;

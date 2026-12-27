@@ -9,10 +9,8 @@ import NavigationMenuParts from '../fixtures/NavigationMenuParts.vue';
 import { mount } from '../render';
 import { takeReportedMessages } from '../reportedMessages';
 import { waitFor } from '../waitFor';
-
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const get = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+import { existingByTestId as get } from '../page';
+import { waitSingleFrame, wait } from '../wait';
 
 let root: HTMLElement | undefined;
 
@@ -47,8 +45,8 @@ describe('a <Transition> of the developer around a part with a <Teleport> root',
     scene.shown = 'a';
     await nextTick();
     const enterStart = parts(root);
-    await frame();
-    await frame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     const enterNext = parts(root);
     scene.shown = null;
     await nextTick();
@@ -234,8 +232,8 @@ describe('the parts', () => {
     await nextTick();
     await waitFor(() => expect(get('content-two')).not.toBe(null));
     expect(get('content-two').className).toContain('slide-enter-active');
-    await frame();
-    await frame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(get('content-two').className).toContain('slide-enter-to');
   });
 
@@ -294,7 +292,7 @@ describe('the parts', () => {
       await waitFor(() => expect(get('positioner')).not.toHaveAttribute('hidden'));
       await waitFor(() => expect(get('positioner').style.opacity).toBe(''));
       for (let index = 0; index < 3; index += 1) {
-        await frame();
+        await waitSingleFrame();
         expect(get('positioner').getAnimations()).toEqual([]);
       }
     },
@@ -310,7 +308,7 @@ describe('the parts', () => {
     style.textContent =
       '.demo-positioner { width: 200px; height: 100px } .demo-positioner::before { content: ""; position: absolute; inset: -10px }';
     try {
-      await frame();
+      await waitSingleFrame();
       const positioner = get('positioner');
       expect(positioner).toHaveAttribute('hidden');
       const rect = positioner.getBoundingClientRect();

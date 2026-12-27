@@ -27,6 +27,8 @@ import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 import { linesOf } from '../preview-card/line';
 import { hide, type PlacementProps } from './placement';
+import { existingByTestId as byTestId } from '../../test/page';
+import { waitSingleFrame } from '../../test/wait';
 
 const floatingRect: Rect = { x: 0, y: 0, width: 5, height: 5 };
 
@@ -36,10 +38,8 @@ const availableHeightStyle = 'max-height: var(--available-height); overflow: aut
 
 const collisionPadding = 5;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 const frames = async (count: number) => {
-  for (let frame = 0; frame < count; frame += 1) await nextFrame();
+  for (let frame = 0; frame < count; frame += 1) await waitSingleFrame();
 };
 const collectErrors = () => {
   const errors: string[] = [];
@@ -201,11 +201,11 @@ describe('the first place of an open', () => {
   it('shows a kept popup at its trigger in the first frame of an open after a close at another trigger', async () => {
     const handle = Popover.createHandle();
     mount(PopupFirstPlace, { family: 'Popover', handle, keepMounted: true });
-    await nextFrame();
+    await waitSingleFrame();
     handle.open('trigger');
-    await nextFrame();
+    await waitSingleFrame();
     handle.close();
-    await nextFrame();
+    await waitSingleFrame();
     handle.open('second');
     const firstFrame = await new Promise((resolve) =>
       requestAnimationFrame(() => {
@@ -225,7 +225,7 @@ describe('the first place of an open', () => {
     mount(PopupFirstPlace, { family: 'Popover', handle });
     await nextTick();
     handle.open('trigger');
-    await nextFrame();
+    await waitSingleFrame();
     handle.open('second');
     const firstFrame = await new Promise((resolve) =>
       requestAnimationFrame(() => {
@@ -526,7 +526,7 @@ describe('a resize notice', () => {
       root.style.cssText = 'position: fixed; top: 100px; left: 20px';
       await nextTick();
       await waitFor(() => expect(document.querySelector(popupSelector)).toBeVisible());
-      await nextFrame();
+      await waitSingleFrame();
       // The anchor moves one pixel in each frame, as the content of a Dialog moves while it opens.
       // The test sets the time of a paused animation, so the moves do not depend on the speed of
       // the machine.
@@ -538,7 +538,7 @@ describe('a resize notice', () => {
       onTestFinished(() => move.cancel());
       for (let pixel = 1; pixel <= 20; pixel += 1) {
         move.currentTime = pixel * 1000;
-        await nextFrame();
+        await waitSingleFrame();
       }
       const positioner = document.querySelector<HTMLElement>(popupSelector)!.parentElement!;
       const below = () => document.querySelector(anchorSelector)!.getBoundingClientRect().bottom;
@@ -618,7 +618,7 @@ describe('a resize notice', () => {
     lags.length = 0;
     for (let width = 151; width <= 170; width += 1) {
       anchor.style.width = `${width}px`;
-      await nextFrame();
+      await waitSingleFrame();
     }
     await frames(2);
     // The first notice has no entry of the positioner, so the next frame writes its size
@@ -1020,7 +1020,7 @@ describe('the offset parent of an open popup', () => {
     bar.hidden = false;
     for (let width = 5; width <= 50; width += 5) {
       bar.style.width = `${width}px`;
-      await nextFrame();
+      await waitSingleFrame();
     }
     await frames(2);
     expect(painted).toEqual(Array.from({ length: 10 }, () => [collisionPadding, collisionPadding]));
@@ -1219,7 +1219,7 @@ describe('the places of an open popup', () => {
     // The event of the scroll gives one place, and the move of the anchor in the window gives one.
     for (let step = 1; step <= 30; step += 1) {
       window.scrollTo(0, step * 3.7);
-      await nextFrame();
+      await waitSingleFrame();
     }
     await frames(3);
     expect(count()).toBeGreaterThan(0);
@@ -1384,7 +1384,7 @@ describe('a list that the cap holds at the room on its side', () => {
       // The rows come in the frames of a search that gets more results.
       for (let index = 1; index < wanted; index += 1) {
         rows.push(row(index));
-        await nextFrame();
+        await waitSingleFrame();
       }
       await waitFor(() => expect(positioner()).toHaveAttribute('data-side', opposite));
       await waitFor(() => expect(gap(opposite)).toBeCloseTo(0, 0));
@@ -1403,7 +1403,7 @@ describe('a list that the cap holds at the room on its side', () => {
       await waitFor(() =>
         expect(positioner().getBoundingClientRect().height).toBeCloseTo(room(opposite), 0),
       );
-      for (let frame = 0; frame < 5; frame += 1) await nextFrame();
+      for (let frame = 0; frame < 5; frame += 1) await waitSingleFrame();
       expect(positioner()).toHaveAttribute('data-side', opposite);
       expect(scroller().scrollHeight).toBeGreaterThan(scroller().clientHeight);
       expectInside();
@@ -1415,7 +1415,7 @@ describe('a list that the cap holds at the room on its side', () => {
         expect(positioner().getBoundingClientRect().height).toBeCloseTo(fixedHeight + rowHeight, 0),
       );
       if (keepsSide) {
-        for (let frame = 0; frame < 5; frame += 1) await nextFrame();
+        for (let frame = 0; frame < 5; frame += 1) await waitSingleFrame();
         expect(positioner()).toHaveAttribute('data-side', opposite);
       } else {
         await waitFor(() => expect(positioner()).toHaveAttribute('data-side', side));
@@ -1441,7 +1441,7 @@ describe('a list that the cap holds at the room on its side', () => {
       await waitFor(() => expect(gap('top')).toBeCloseTo(0, 0));
       expectInside();
 
-      for (let frame = 0; frame < 5; frame += 1) await nextFrame();
+      for (let frame = 0; frame < 5; frame += 1) await waitSingleFrame();
       expect(positioner()).toHaveAttribute('data-side', 'top');
       expect(gap('top')).toBeCloseTo(0, 0);
     },
@@ -1459,7 +1459,7 @@ describe('a list that the cap holds at the room on its side', () => {
       await waitFor(() =>
         expect(positioner().getBoundingClientRect().height).toBeCloseTo(fixedHeight + rowHeight, 0),
       );
-      for (let frame = 0; frame < 5; frame += 1) await nextFrame();
+      for (let frame = 0; frame < 5; frame += 1) await waitSingleFrame();
       expect(positioner()).toHaveAttribute('data-side', 'top');
 
       // The trigger of the menu stands after an input, so `start` has no room where inputs are wide.
@@ -1473,7 +1473,7 @@ describe('a list that the cap holds at the room on its side', () => {
 
   async function expectSideToHold(side: 'top' | 'right') {
     expectInside();
-    for (let frame = 0; frame < 5; frame += 1) await nextFrame();
+    for (let frame = 0; frame < 5; frame += 1) await waitSingleFrame();
     expect(positioner()).toHaveAttribute('data-side', side);
   }
 
@@ -1626,7 +1626,7 @@ describe('a popup that `shift()` holds at the edge of the boundary', () => {
       popup: { style: 'width: 300px; height: 60px' },
     });
     await waitFor(() => expect(byTestId('popup')).toBeVisible());
-    for (let frame = 0; frame < 10; frame += 1) await nextFrame();
+    for (let frame = 0; frame < 10; frame += 1) await waitSingleFrame();
     const placed = byTestId('popup').parentElement!;
     const result = {
       calls,

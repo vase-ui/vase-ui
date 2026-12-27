@@ -2,7 +2,7 @@
 // states what the browser or Vue does, so that the family has code only where they do not do it.
 // Where the browsers differ, the measurement states each one. Playwright sends a touch only in
 // Chromium, so the touch rows run there only.
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { defineComponent, h, nextTick, reactive, render, renderSlot, TransitionGroup } from 'vue';
 import { nextEvent } from '../animation';
@@ -12,32 +12,14 @@ import { touchDrag } from '../pointer';
 import { mount } from '../render';
 import { takeReportedMessages } from '../reportedMessages';
 import { waitFor } from '../waitFor';
+import { html, root, byId as element, activeId } from '../page';
+import { wait } from '../wait';
 
 const engine = server.browser;
-let root: HTMLElement | undefined;
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-function element<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
-
 const FADE =
   '.t-enter-active, .t-leave-active { transition: opacity 300ms } .t-enter-from, .t-leave-to { opacity: 0 }';
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const frames = () =>
   new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-const activeId = () => document.activeElement?.id || document.activeElement?.localName;
-
 test('innerText joins adjacent inline boxes and includes aria-hidden text', () => {
   const label = html(
     '<span style="display:inline-block">Payment</span><span style="display:inline-flex">failed</span>' +

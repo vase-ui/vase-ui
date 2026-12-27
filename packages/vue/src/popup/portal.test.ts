@@ -8,8 +8,7 @@ import { finishAnimations } from '../../test/animation';
 import { mount } from '../../test/render';
 import { waitSingleFrame } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
-
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+import { byTestId } from '../../test/page';
 
 const FAMILIES = [
   { family: 'dialog', parts: ['backdrop', 'popup'], popupTag: 'div' },

@@ -10,27 +10,17 @@ import DialogParts from '../../test/fixtures/DialogParts.vue';
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, byId, opened, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const popup = () => byTestId('popup');
-const byId = (id: string) => document.getElementById(id)!;
 const inert = (element: Element) => element.closest('[inert]') !== null;
 
 async function mountAlertDialog(setup: Props = {}) {
   const { root } = mount(DialogParts, { alert: true, ...setup });
   await nextTick();
   return { trigger: (key = 't') => root.querySelector<HTMLElement>(`[data-key="${key}"]`)! };
-}
-
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-  return popup()!;
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
 }
 
 describe('Alert Dialog', () => {
@@ -43,7 +33,7 @@ describe('Alert Dialog', () => {
       close: { 'data-testid': 'close' },
     });
     await userEvent.click(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     expect(element).toHaveAttribute('role', 'alertdialog');
     expect(element).toHaveAttribute('aria-modal', 'true');
     expect(element).toHaveAttribute('aria-labelledby', element.querySelector('h2')!.id);
@@ -55,7 +45,7 @@ describe('Alert Dialog', () => {
     expect(inert(trigger())).toBe(true);
     await waitFor(() => expect(byTestId('field')).toHaveFocus());
     await userEvent.click(byTestId('close')!);
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(trigger()).toHaveFocus());
   });
 
@@ -73,7 +63,7 @@ describe('Alert Dialog', () => {
       root,
       backdrop: { style: 'position: fixed; left: 0; top: 0; width: 50px; height: 50px' },
     });
-    await opened();
+    await opened(popup);
     await userEvent.click(byTestId('backdrop')!, { force: true });
     await userEvent.click(byId('outside'), { force: true });
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -82,7 +72,7 @@ describe('Alert Dialog', () => {
     expect(popup()).not.toBe(null);
     parent.refuse = false;
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(reasons).toEqual(['escape-key', 'escape-key']);
   });
 
@@ -105,13 +95,13 @@ describe('Alert Dialog', () => {
     const { root } = mount(DialogHandles, { handle, alert: true });
     await nextTick();
     await userEvent.click(root.querySelector<HTMLElement>('#second')!);
-    await opened();
+    await opened(popup);
     expect(byTestId('payload')).toHaveTextContent('second');
     expect(popup()).toHaveAttribute('role', 'alertdialog');
     handle.close();
-    await closed();
+    await closed(popup);
     handle.openWithPayload('given');
-    await opened();
+    await opened(popup);
     expect(byTestId('payload')).toHaveTextContent('given');
     expect(handle.isOpen).toBe(true);
   });
@@ -122,12 +112,12 @@ describe('Alert Dialog', () => {
       root: { handle, defaultOpen: true, defaultTriggerId: 'inside' },
       triggers: [{ key: 't', attrs: { id: 'inside' } }],
     });
-    let element = await opened();
+    let element = await opened(popup);
     await waitFor(() => expect(trigger()).toHaveAttribute('aria-expanded', 'true'));
     expect(trigger()).toHaveAttribute('aria-controls', element.id);
     expect(handle.isOpen).toBe(true);
     handle.close();
-    await closed();
+    await closed(popup);
     const scene = reactive({
       triggerHandle: AlertDialog.createHandle(),
       rootHandle: undefined as unknown,
@@ -157,7 +147,7 @@ describe('Alert Dialog', () => {
     };
     const { trigger } = await mountAlertDialog({ root, close: { 'data-testid': 'close' } });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     expect(handle.isOpen).toBe(true);
     await userEvent.click(byTestId('close')!);
     await nextTick();

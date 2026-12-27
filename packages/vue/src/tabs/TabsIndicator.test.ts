@@ -7,6 +7,7 @@ import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 import { getCssDimensions } from './getCssDimensions';
 import { script } from './prehydrationScript.min';
+import { waitSingleFrame } from '../../test/wait';
 
 type LayoutTab = { value: unknown; style?: string; anchor?: boolean };
 
@@ -81,10 +82,6 @@ async function waitForIndicatorOverActiveTab(indicator: HTMLElement, tab: HTMLEl
   expect(indicator).not.toHaveAttribute('hidden');
 }
 
-async function nextFrame() {
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-}
-
 describe('<Tabs.Indicator />', () => {
   test('the indicator enters at once when a tab becomes active during its leave', async () => {
     const root = reactive<{ modelValue: string | null }>({ modelValue: 'a' });
@@ -132,7 +129,7 @@ describe('<Tabs.Indicator />', () => {
         root: { modelValue: 1 },
         tabs: [{ value: 1, style: `${side}: 0; padding: 0; border: 0` }],
       });
-      await nextFrame();
+      await waitSingleFrame();
       expect(indicator()).toHaveAttribute('hidden');
       expect(variable(indicator(), 'left')).toBe('');
     },
@@ -202,8 +199,8 @@ describe('<Tabs.Indicator />', () => {
       });
       expect(variable(indicator(), 'right')).toBe('200px');
       // The first notification of the observers comes after two frames.
-      await nextFrame();
-      await nextFrame();
+      await waitSingleFrame();
+      await waitSingleFrame();
       list.style.width = '400px';
       await waitFor(() => expect(variable(indicator(), 'right')).toBe('300px'));
     });
@@ -328,8 +325,8 @@ describe('<Tabs.Indicator />', () => {
       expect(anchor.tagName).toBe('A');
       // The swap itself gives resize entries. The case waits for them, so that only the observer
       // of the new element can give the next measure.
-      await nextFrame();
-      await nextFrame();
+      await waitSingleFrame();
+      await waitSingleFrame();
       anchor.style.width = '160px';
       await waitFor(() => expectSize(variable(indicator(), 'left'), 160));
     });
@@ -369,8 +366,8 @@ describe('<Tabs.Indicator />', () => {
       const { indicator } = await mountLayout({ root: { modelValue: 'b' }, tabs });
       expect(variable(indicator(), 'left')).toBe('50px');
       // The first notification of the observers comes after two frames.
-      await nextFrame();
-      await nextFrame();
+      await waitSingleFrame();
+      await waitSingleFrame();
       tabs.reverse();
       await waitFor(() => expect(variable(indicator(), 'left')).toBe('0px'));
     });
@@ -384,8 +381,8 @@ describe('<Tabs.Indicator />', () => {
       });
       expect(variable(indicator(), 'left')).toBe('50px');
       // The first notification of the observers comes after two frames.
-      await nextFrame();
-      await nextFrame();
+      await waitSingleFrame();
+      await waitSingleFrame();
       // The list and the tabs keep their sizes, so no observer calls back.
       list.style.flexDirection = 'column';
       root.orientation = 'vertical';
@@ -402,8 +399,8 @@ describe('<Tabs.Indicator />', () => {
         slotted: true,
         renders: recorder(renders),
       });
-      await nextFrame();
-      await nextFrame();
+      await waitSingleFrame();
+      await waitSingleFrame();
       const before = renders.length;
       screen.getAllByRole('tab')[0]!.style.width = '180px';
       await waitFor(() => expectVariablesOfActiveTab(indicator(), list, activeTab()));
@@ -420,8 +417,8 @@ describe('<Tabs.Indicator />', () => {
         root: { modelValue: 1 },
         tabs: fixedTabs('width: 60px; height: 30px; flex: none', 2),
       });
-      await nextFrame();
-      await nextFrame();
+      await waitSingleFrame();
+      await waitSingleFrame();
       const errors: string[] = [];
       const onError = (event: ErrorEvent) => errors.push(event.message);
       window.addEventListener('error', onError);
@@ -429,7 +426,7 @@ describe('<Tabs.Indicator />', () => {
 
       activeTab().style.width = '100px';
       await waitFor(() => expect(variable(indicator(), 'width')).toBe('100px'));
-      await nextFrame();
+      await waitSingleFrame();
       expect(errors).toEqual([]);
     });
   });

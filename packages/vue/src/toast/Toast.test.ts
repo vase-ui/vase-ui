@@ -31,15 +31,14 @@ import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { vnodeLabelCases } from '../../test/vnodeLabelCases';
 import { waitFor } from '../../test/waitFor';
+import { byId, centerOf } from '../../test/page';
+import { wait } from '../../test/wait';
 
 type Manager = UseToastManagerReturnValue<{ note?: string }>;
 type Props = Record<string, unknown>;
 
 const viewport = () => document.querySelector<HTMLElement>('[data-testid="viewport"]')!;
 const toastRoot = (id: string) => document.querySelector<HTMLElement>(`[data-id="${id}"]`);
-const byId = (id: string) => document.getElementById(id)!;
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 async function mountToasts(props: Props = {}) {
   const { exposed, unmount } = mount(ToastParts, props);
   await nextTick();
@@ -4490,16 +4489,12 @@ describe('a toast above a popup', () => {
     '$name: a real tap on the action, on the body and on Close of a toast above it closes only the toast',
     async (popupCase) => {
       const { manager, actions, root, action, close } = await mountOver(popupCase);
-      const center = (part: HTMLElement) => {
-        const { clientX, clientY } = clientCenter(part);
-        return { x: clientX, y: clientY };
-      };
       const bodyRect = root.getBoundingClientRect();
       const bodyPoint = { x: bodyRect.left + 4, y: bodyRect.top + 4 };
-      await touchDrag(center(action), center(action), 0);
+      await touchDrag(centerOf(action), centerOf(action), 0);
       await waitFor(() => expect(actions).toEqual(['undo']));
       await touchDrag(bodyPoint, bodyPoint, 0);
-      await touchDrag(center(close), center(close), 0);
+      await touchDrag(centerOf(close), centerOf(close), 0);
       await waitFor(() => expect(manager.toasts.value).toEqual([]));
       await wait(50);
       expect(popup()).not.toBe(null);

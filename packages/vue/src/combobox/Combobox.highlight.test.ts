@@ -11,10 +11,10 @@ import ComboboxTeleport from '../../test/fixtures/ComboboxTeleport.vue';
 import { fireEvent } from '../../test/fireEvent';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const trigger = () => byTestId('trigger')!;
 const popup = () => byTestId('popup');
@@ -44,21 +44,13 @@ function spyScroll() {
   return spy;
 }
 
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
-}
-
 test('a pointer that moves from an item to an element in the next item gives no event of no item', async () => {
   const log: string[] = [];
   mount(ComboboxParts, {
     items: ['apple', 'banana'],
     root: logHighlights(log, { defaultOpen: true }),
   });
-  await opened();
+  await opened(popup);
   const icon = item('banana').appendChild(document.createElement('span'));
   icon.textContent = '✓';
   await userEvent.hover(item('apple'));
@@ -214,7 +206,7 @@ describe('the highlight of a single combobox', () => {
     });
     await nextTick();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     const list = byTestId('list')!;
     await userEvent.type(input(), '9');
@@ -238,7 +230,7 @@ describe('the highlight of a single combobox', () => {
       items,
       root: logHighlights(log, { defaultValue: 'banana', defaultOpen: true, autoHighlight: true }),
     });
-    await opened();
+    await opened(popup);
     await userEvent.type(input(), 'a');
     await waitFor(() => expect(highlighted()).not.toBe(null));
     items.splice(1, 1);
@@ -258,7 +250,7 @@ describe('the highlight of a single combobox', () => {
         inputInPopup,
         root: { defaultValue: 'banana', inputValue: 'b', defaultOpen: true },
       });
-      await opened();
+      await opened(popup);
       await userEvent.hover(item('blueberry'));
       await userEvent.unhover(item('blueberry'));
       await expectHighlight(null);
@@ -276,14 +268,14 @@ describe('the highlight of a single combobox', () => {
       root['onUpdate:modelValue'] = (value: unknown) => (root.modelValue = value);
       const { unmount } = mount(ComboboxStatic, { root });
       await userEvent.click(input());
-      await opened();
+      await opened(popup);
       await expectHighlight('banana');
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popup);
       root.modelValue = next;
       await nextTick();
       await userEvent.click(input());
-      await opened();
+      await opened(popup);
       await settle();
       await expectHighlight(null);
       unmount();
@@ -298,7 +290,7 @@ describe('the highlight of a single combobox', () => {
     });
     await waitFor(() => expect(item('banana')).toHaveAttribute('aria-selected', 'true'));
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await expectHighlight('banana');
   });
 
@@ -307,16 +299,16 @@ describe('the highlight of a single combobox', () => {
     const root = reactive<Props>(logHighlights(log, { modelValue: 'banana' }));
     mount(ComboboxStatic, { root });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await expectHighlight('banana');
     root.modelValue = 'cherry';
     await nextTick();
     expect(popup()).not.toBe(null);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     log.length = 0;
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await expectHighlight('cherry');
     expect(log.some((entry) => entry.startsWith('banana'))).toBe(false);
   });
@@ -332,14 +324,14 @@ describe('the highlight of a single combobox', () => {
     });
     mount(ComboboxStatic, { items: [apple, banana, cherry], root });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await expectHighlight('banana');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     root.modelValue = { id: 2, label: 'banana' };
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await expectHighlight('banana');
   });
 
@@ -469,7 +461,7 @@ describe('the highlight of a multiple combobox', () => {
       root: logHighlights(log, { multiple: true, defaultValue: ['banana', 'apple'] }),
     });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     expect(input().value).toBe('');
     expect(item('apple')).toHaveAttribute('aria-selected', 'true');
     expect(item('banana')).toHaveAttribute('aria-selected', 'true');
@@ -482,7 +474,7 @@ describe('the highlight of a multiple combobox', () => {
       root: { multiple: true, defaultValue: ['banana', 'apple', 'cherry'] },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await expectHighlight('apple');
     first.unmount();
     mount(ComboboxParts, {
@@ -494,7 +486,7 @@ describe('the highlight of a multiple combobox', () => {
       root: { multiple: true, defaultValue: ['plum', 'spinach'] },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await expectHighlight('spinach');
   });
 
@@ -506,7 +498,7 @@ describe('the highlight of a multiple combobox', () => {
     });
     trigger().focus();
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     await expectHighlight('banana');
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.keyboard('{ArrowDown}');
@@ -522,7 +514,7 @@ describe('the highlight of a multiple combobox', () => {
       root: { multiple: true, modelValue: ['apple'] },
     });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'banana');
     await waitFor(() => expect(byTestId('item-apple')).toBe(null));
@@ -539,7 +531,7 @@ describe('the highlight of a multiple combobox', () => {
       root: { multiple: true, defaultValue: ['apple', 'banana'] },
     });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'cherry');
     await waitFor(() => expect(byTestId('item-apple')).toBe(null));
@@ -561,7 +553,7 @@ describe('the highlight of a multiple combobox', () => {
       root: logHighlights(log, { multiple: true, defaultValue: ['apple'] }),
     });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'cherry');
     await userEvent.click(item('cherry'));
@@ -579,7 +571,7 @@ describe('the highlight of a multiple combobox', () => {
       root: { multiple: true, defaultValue: ['apple', 'banana'] },
     });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'banana');
     await userEvent.click(item('banana'));
@@ -592,7 +584,7 @@ describe('the highlight of a multiple combobox', () => {
       root: { multiple: true, defaultValue: ['banana'] },
     });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'banana');
     await userEvent.click(item('banana'));
@@ -609,7 +601,7 @@ describe('the highlight of a multiple combobox', () => {
       root: logHighlights(log, { multiple: true, defaultValue: ['apple', 'banana'] }),
     });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'banana');
     await waitFor(() => expect(byTestId('item-apple')).toBe(null));
@@ -636,13 +628,13 @@ describe('the highlight of a multiple combobox', () => {
       root: { multiple: true, defaultValue: ['apple', 'banana'] },
     });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'cherry');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     expect(input().value).toBe('');
     await expectHighlight('apple');
   });
@@ -656,7 +648,7 @@ describe('the highlight of a multiple combobox', () => {
       root: { multiple: true, defaultValue: ['item 80'] },
     });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.type(input(), 'item 0');
     await waitFor(() => expect(byTestId('item-item 80')).toBe(null));
@@ -670,21 +662,21 @@ describe('the highlight of a multiple combobox', () => {
     const root = reactive<Props>({ multiple: true, modelValue: ['apple', 'banana'] });
     mount(ComboboxStatic, { root });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await expectHighlight('apple');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     root.modelValue = ['cherry'];
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await expectHighlight('cherry');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     root.modelValue = [];
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await settle();
     await expectHighlight(null);
   });
@@ -696,14 +688,14 @@ describe('the highlight of a multiple combobox', () => {
       root: { multiple: true, defaultValue: ['apple', 'cherry'] },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await expectHighlight('apple');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     items.splice(0, 1);
     await nextTick();
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await expectHighlight('cherry');
   });
 });
@@ -713,7 +705,7 @@ describe('the index of a highlight', () => {
     const items = reactive(['a', 'b']);
     mount(ComboboxStatic, { items, root: { virtualized: true, items: ['a', 'b', 'c', 'd'] } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
     await expectHighlight(null);
     const walk = vi.spyOn(byTestId('list')!, 'getElementsByTagName');
@@ -764,7 +756,7 @@ describe('the index of a highlight', () => {
       root: logHighlights(log),
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
     await expectHighlight('carrot');
     expect(log.at(-1)).toBe('carrot 2 keyboard');
@@ -774,7 +766,7 @@ describe('the index of a highlight', () => {
     const log: string[] = [];
     mount(ComboboxParts, { root: logHighlights(log) });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('an');
     await waitFor(() => expect(byTestId('item-Apple')).toBe(null));
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
@@ -787,7 +779,7 @@ describe('the index of a highlight', () => {
     const items = reactive(['apple', 'banana', 'cherry', 'date']);
     mount(ComboboxParts, { items, root: logHighlights(log) });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
     await expectHighlight('banana');
     const apple = item('apple');
@@ -805,7 +797,7 @@ describe('the index of a highlight', () => {
     const items = reactive(['apple', 'banana', 'cherry']);
     mount(ComboboxParts, { items, root: logHighlights(log) });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
     await expectHighlight('cherry');
     items.splice(0, 1);

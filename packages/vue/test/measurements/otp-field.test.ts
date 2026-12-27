@@ -1,25 +1,13 @@
 // Measurements with native elements and plain Vue, with no code of the library. Each one states
 // what the browser or Vue does, so that a part has code only where they do not do it. Where the
 // browsers differ, the measurement states each one.
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureCountAfterChange from '../fixtures/MeasureCountAfterChange.vue';
 import MeasureSetupOrder from '../fixtures/MeasureSetupOrder.vue';
 import { hydrate, mount, renderOnServer } from '../render';
-
-let root: HTMLElement | undefined;
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
+import { html } from '../page';
 
 const hidden =
   'position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap';

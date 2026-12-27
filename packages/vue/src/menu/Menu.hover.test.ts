@@ -9,10 +9,10 @@ import { movePointerThrough } from '../../test/pointer';
 import { mount } from '../../test/render';
 import { readAfter, readWhen, wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { byTestId } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const item = (key: string) => document.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
 const trigger = () => byTestId('trigger')!;
 // A modal menu covers the page with a block, so the pointer goes to a point outside the popup.

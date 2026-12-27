@@ -7,10 +7,10 @@ import ComboboxParts from '../../test/fixtures/ComboboxParts.vue';
 import { fireEvent } from '../../test/fireEvent';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const popup = () => byTestId('popup');
 const chip = (value: string) => byTestId(`chip-${value}`)!;
@@ -43,16 +43,12 @@ function focusInputStart() {
   input().setSelectionRange(0, 0);
 }
 
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-}
-
 describe('a chip', () => {
   test('a press on a chip gives the focus to the input and opens the popup', async () => {
     await mountChips({ root: { defaultValue: ['apple'] } });
     await userEvent.click(chip('apple'));
     expect(active()).toBe(input());
-    await opened();
+    await opened(popup);
   });
 
   test.each(['group', 'chips'])(
@@ -65,7 +61,7 @@ describe('a chip', () => {
       icon.textContent = '⌕';
       await userEvent.click(icon);
       expect(active()).toBe(input());
-      await opened();
+      await opened(popup);
     },
   );
 
@@ -116,7 +112,7 @@ describe('a chip', () => {
     for (const key of ['{ArrowDown}', '{ArrowUp}']) {
       chip('apple').focus();
       await userEvent.keyboard(key);
-      await opened();
+      await opened(popup);
       expect(active(), key).toBe(input());
       await userEvent.keyboard('{Escape}');
       await waitFor(() => expect(popup()).toBe(null));
@@ -192,7 +188,7 @@ describe('the chips', () => {
     await mountChips({ root: { readonly: true, defaultValue: ['apple'] } });
     await fireEvent.mouseDown(byTestId('chips')!);
     expect(active()).toBe(input());
-    await opened();
+    await opened(popup);
   });
 
   test('after the popup opens from a chip, ArrowLeft at the start of the input goes to the chip again', async () => {
@@ -201,7 +197,7 @@ describe('the chips', () => {
     await userEvent.keyboard('{ArrowLeft}');
     expect(active()).toBe(chip('apple'));
     await userEvent.keyboard('{ArrowDown}');
-    await opened();
+    await opened(popup);
     focusInputStart();
     await userEvent.keyboard('{ArrowLeft}');
     expect(active()).toBe(chip('apple'));
@@ -246,7 +242,7 @@ describe('the input group around the chips', () => {
     await mountChips({ layout: 'group', root: { readonly: true, defaultValue: ['apple'] } });
     await fireEvent.mouseDown(byTestId('group')!);
     expect(active()).toBe(input());
-    await opened();
+    await opened(popup);
   });
 });
 
@@ -363,7 +359,7 @@ describe('a remove button', () => {
   test('a press keeps the popup open and the focus on the input', async () => {
     await mountChips({ remove: {}, root: { defaultValue: ['apple'] } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(byTestId('remove-apple')!);
     await settle();
     expect(popup()).not.toBe(null);
@@ -373,7 +369,7 @@ describe('a remove button', () => {
   test('a press on a chip outside the popup keeps the popup open and the focus on the input in the popup', async () => {
     await mountChips({ layout: 'popup', remove: {}, root: { defaultValue: ['apple'] } });
     await userEvent.click(byTestId('trigger')!);
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(input()));
     await userEvent.click(byTestId('remove-apple')!);
     expect(byTestId('remove-apple')).toBe(null);
@@ -406,7 +402,7 @@ describe('a remove button', () => {
       remove: {},
       root: { defaultOpen: true, defaultValue: ['apple', 'banana'] },
     });
-    await opened();
+    await opened(popup);
     await userEvent.hover(item('apple'));
     await waitFor(() => expect(item('apple')).toHaveAttribute('data-highlighted'));
     await fireEvent.click(byTestId('remove-banana')!);
@@ -420,7 +416,7 @@ describe('a remove button', () => {
       items: ['banana'],
       root: { defaultOpen: true, defaultValue: ['apple', 'banana'] },
     });
-    await opened();
+    await opened(popup);
     await userEvent.hover(item('banana'));
     await waitFor(() => expect(item('banana')).toHaveAttribute('data-highlighted'));
     await fireEvent.click(byTestId('remove-apple')!);
@@ -434,7 +430,7 @@ describe('a remove button', () => {
       remove: {},
       root: highlights(reasons, { defaultOpen: true, defaultValue: ['apple'] }),
     });
-    await opened();
+    await opened(popup);
     await fireEvent.pointerMove(item('apple'), { pointerType: 'mouse' });
     await waitFor(() => expect(item('apple')).toHaveAttribute('data-highlighted'));
     await fireEvent.click(byTestId('remove-apple')!);
@@ -450,7 +446,7 @@ describe('a remove button', () => {
       layout: 'before',
       root: highlights(reasons, { open: true, defaultValue: ['apple', 'banana'] }),
     });
-    await opened();
+    await opened(popup);
     await fireEvent.pointerMove(item('apple'), { pointerType: 'mouse' });
     await waitFor(() => expect(item('apple')).toHaveAttribute('data-highlighted'));
     chip('apple').focus();
@@ -484,7 +480,7 @@ describe('the clear button', () => {
     mount(ComboboxParts, { inputInPopup: true, clear: {}, root: { defaultValue: 'Apple' } });
     await nextTick();
     await userEvent.click(byTestId('trigger')!);
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(active()).toBe(input()));
     await userEvent.click(byTestId('clear')!);
     expect(popup()).toHaveAttribute('role', 'dialog');
@@ -501,7 +497,7 @@ describe('the clear button', () => {
     });
     await nextTick();
     await userEvent.click(byTestId('trigger')!);
-    await opened();
+    await opened(popup);
     // CSS selects a clear button with nothing to clear with `[hidden]`, so the button has no
     // `data-visible`.
     const clear = byTestId('clear')!;

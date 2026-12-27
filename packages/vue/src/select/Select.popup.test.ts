@@ -7,15 +7,15 @@ import SelectInPopover from '../../test/fixtures/SelectInPopover.vue';
 import SelectParts from '../../test/fixtures/SelectParts.vue';
 import SelectRenders from '../../test/fixtures/SelectRenders.vue';
 import { isScrollLocked } from '../../test/fixtures/scrollDocument';
-import { clientCenter, touchDrag } from '../../test/pointer';
+import { touchDrag } from '../../test/pointer';
 import { mount } from '../../test/render';
 import { wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
 import { scrollEdges } from './alignment';
+import { existingByTestId as byTestId, centerOf } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const trigger = () => byTestId('trigger');
 const popup = () => byTestId('popup');
 const positioner = () => byTestId('positioner');
@@ -43,11 +43,6 @@ async function opened() {
 
 async function closed() {
   await waitFor(() => expect(shown(popup())).toBe(false));
-}
-
-function centerOf(element: Element) {
-  const { clientX, clientY } = clientCenter(element);
-  return { x: clientX, y: clientY };
 }
 
 async function pressAndRelease(from: { x: number; y: number }, to: { x: number; y: number }) {

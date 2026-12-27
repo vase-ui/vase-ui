@@ -1,25 +1,16 @@
 // Measurements with native elements and plain Vue, with no code of the library. Each one states
 // what the browser or Vue does, so that a part has code only where they do not do it.
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { server } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import { chromiumNodes } from '../accessibilityTree';
 import MeasureFieldsetToggle from '../fixtures/MeasureFieldsetToggle.vue';
 import { mount, settle } from '../render';
-
-let root: HTMLElement;
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-afterEach(() => root?.remove());
+import { html } from '../page';
 
 describe('a disabled fieldset', () => {
   test(':disabled matches a fieldset that a disabled fieldset holds, but not one in its first legend', () => {
-    html(`
+    const root = html(`
       <fieldset disabled><div><fieldset id="nested"><input id="in-nested"></fieldset></div></fieldset>
       <fieldset disabled><legend><fieldset id="in-legend"></fieldset></legend></fieldset>
       <fieldset disabled><legend>A</legend><legend><fieldset id="in-second-legend"></fieldset></legend></fieldset>`);
@@ -31,7 +22,7 @@ describe('a disabled fieldset', () => {
   });
 
   test('takes its controls out of constraint validation and out of the FormData', () => {
-    html(
+    const root = html(
       `<form><fieldset disabled><input name="a" required></fieldset><input name="b" value="b"></form>`,
     );
     const form = root.querySelector('form')!;
@@ -63,7 +54,8 @@ describe('a legend', () => {
 
   test('a <legend> is not a flex item of its fieldset: no gap follows it, and in Chromium and Firefox it is as wide as its text; a <div> is', () => {
     const measure = (tag: string) => {
-      html(`${css}<fieldset class="Fieldset"><${tag} class="Legend">Billing details</${tag}>
+      const root =
+        html(`${css}<fieldset class="Fieldset"><${tag} class="Legend">Billing details</${tag}>
         <div class="Field"><label>Company <input></label></div></fieldset>`);
       const legend = root.querySelector('.Legend')!.getBoundingClientRect();
       const field = root.querySelector('.Field')!.getBoundingClientRect();

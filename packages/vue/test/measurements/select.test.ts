@@ -1,45 +1,22 @@
 // Measurements for Select and its list: with native elements and plain Vue, and through the parts
 // ("the parts"). Each one states what the browser or Vue does, so that the parts have code only
 // where they do not do it.
-import { afterEach, describe, expect, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureSelectTransition from '../fixtures/MeasureSelectTransition.vue';
 import SelectParts from '../fixtures/SelectParts.vue';
 import { mount } from '../render';
 import { waitFor } from '../waitFor';
-
-let root: HTMLElement | undefined;
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-function element<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
-
-function centerOf(target: Element) {
-  const rect = target.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-}
-
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+import { html, root, byId as element, centerOf } from '../page';
+import { waitSingleFrame, wait } from '../wait';
 
 test('a focused combobox button loses focus with disabled and keeps it with aria-disabled', async () => {
   html('<button id="trigger" role="combobox">Fruit</button>');
   const trigger = element<HTMLButtonElement>('trigger');
   trigger.focus();
   trigger.setAttribute('aria-disabled', 'true');
-  await nextFrame();
+  await waitSingleFrame();
   expect(trigger).toHaveFocus();
   trigger.removeAttribute('aria-disabled');
   trigger.disabled = true;
@@ -102,7 +79,7 @@ describe('v-show on the root element of a component in a <Transition> of the dev
     expect(getComputedStyle(popup).display).toBe('flex');
     scene.open = false;
     await nextTick();
-    await nextFrame();
+    await waitSingleFrame();
     expect(getComputedStyle(popup).display).toBe('flex');
     await waitFor(() => expect(log.slice(2)).toEqual(['before-leave', 'after-leave']));
     expect(getComputedStyle(popup).display).toBe('none');
@@ -125,7 +102,7 @@ describe('v-show on the root element of a component in a <Transition> of the dev
     expect(popup).toBeVisible();
     scene.open = false;
     await nextTick();
-    await nextFrame();
+    await waitSingleFrame();
     expect(getComputedStyle(popup).display).toBe('none');
     await waitFor(() => expect(log).toEqual(['before-leave', 'after-leave']));
   });
@@ -390,7 +367,7 @@ describe('the list', () => {
     element('list').scrollTop = 0;
     element('i3').focus({ preventScroll: true });
     element('i3').scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    await nextFrame();
+    await waitSingleFrame();
     expect(element('list').scrollTop).toBe(30);
   });
 
@@ -466,7 +443,7 @@ describe('the parts', () => {
     const width = document.documentElement.scrollWidth;
     trigger.focus();
     await userEvent.keyboard('{ArrowDown}');
-    await nextFrame();
+    await waitSingleFrame();
     const placed = positioner().getBoundingClientRect();
     expect(Math.abs(placed.left - trigger.getBoundingClientRect().left)).toBeLessThan(40);
     expect(document.documentElement.scrollWidth).toBe(width);

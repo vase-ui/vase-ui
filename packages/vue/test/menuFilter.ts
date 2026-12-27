@@ -2,11 +2,10 @@ import { expect } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick } from 'vue';
 import MenuFilterTree from './fixtures/MenuFilterTree.vue';
+import { byTestId } from './page';
 import { mount } from './render';
 import { waitFor } from './waitFor';
 
-export const byTestId = (id: string) =>
-  document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 export const popup = (key?: string) => byTestId(key ? `${key}-popup` : 'popup');
 export const input = (key?: string) =>
   byTestId(key ? `${key}-input` : 'input') as HTMLInputElement | null;

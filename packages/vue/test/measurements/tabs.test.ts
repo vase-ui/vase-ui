@@ -2,32 +2,16 @@
 // what the browser or Vue does, so that a part has code only where they do not do it. Where the
 // browsers differ, the measurement states each one. The blur of a focused element that Vue removes
 // is in `field.test.ts`.
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureLeaveAttribute from '../fixtures/MeasureLeaveAttribute.vue';
 import { mount } from '../render';
-import { wait } from '../wait';
-
-let root: HTMLElement | undefined;
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
+import { wait, waitSingleFrame } from '../wait';
+import { html, root } from '../page';
 
 function element<T extends HTMLElement = HTMLElement>(id: string) {
   return root!.querySelector<T>(`#${id}`)!;
-}
-
-async function nextFrame() {
-  await new Promise((resolve) => requestAnimationFrame(resolve));
 }
 
 describe('an element that leaves in a <Transition>', () => {
@@ -148,13 +132,13 @@ describe('a ResizeObserver', () => {
     const observer = new ResizeObserver((entries) => calls.push(entries.length));
     observer.observe(element('a'));
     observer.observe(element('b'));
-    await nextFrame();
-    await nextFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(calls).toEqual([2]);
     // A keyed `v-for` moves an element with `insertBefore`.
     element('list').insertBefore(element('b'), element('a'));
-    await nextFrame();
-    await nextFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     observer.disconnect();
     expect(calls).toEqual([2]);
     expect(element('a').getBoundingClientRect().left).toBeGreaterThan(
@@ -212,7 +196,7 @@ describe('the scroll of a focus in a list that scrolls', () => {
       move(element(`tab-${index}`));
       // WebKit scrolls after `focus()` in a later task, which can run after the first animation frame.
       await wait(0);
-      await nextFrame();
+      await waitSingleFrame();
       return Math.round(vertical ? listElement.scrollTop : listElement.scrollLeft);
     };
   }

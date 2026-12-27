@@ -8,10 +8,10 @@ import SelectOne from '../../test/fixtures/SelectOne.vue';
 import ValueLabel from '../../test/fixtures/ValueLabel.vue';
 import { mount } from '../../test/render';
 import { vnodeLabelCases } from '../../test/vnodeLabelCases';
+import { existingByTestId as byTestId } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const valueText = () => byTestId('value').textContent!.trim();
 
 async function mountValue(props: Props = {}) {

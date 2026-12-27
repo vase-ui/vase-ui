@@ -2,7 +2,7 @@
 // the library. Each one states what the browser or Vue does, so that the layer has code only where
 // they do not do it. Where the browsers differ, the measurement states each one. Vue does not patch
 // an element that leaves in a `<Transition>`: see `tabs.test.ts`.
-import { afterEach, describe, expect, inject, onTestFinished, test, vi } from 'vitest';
+import { describe, expect, inject, onTestFinished, test, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureFirstFrame from '../fixtures/MeasureFirstFrame.vue';
@@ -22,25 +22,8 @@ import { takeReportedMessages } from '../reportedMessages';
 import { mount } from '../render';
 import { waitFor } from '../waitFor';
 import { tabbables } from '../../src/common/tabbable';
-
-let root: HTMLElement | undefined;
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-function element<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
-
-const activeId = () => document.activeElement?.id || document.activeElement?.localName;
+import { html, root, byId as element, activeId, centerOf } from '../page';
+import { waitSingleFrame } from '../wait';
 
 function record(target: EventTarget, types: string[]) {
   const log: string[] = [];
@@ -53,15 +36,6 @@ function record(target: EventTarget, types: string[]) {
     );
   }
   return log;
-}
-
-async function nextFrame() {
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-}
-
-function centerOf(target: Element) {
-  const rect = target.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 describe('Tab after a key listener moved the focus', () => {
@@ -287,7 +261,7 @@ describe('the scroll of the page', () => {
     const { win, html: page } = await createScrollDocument();
     page.style.overflow = 'hidden';
     await userEvent.wheel(win.frameElement!, { delta: { y: 300 } });
-    await nextFrame();
+    await waitSingleFrame();
     expect(win.scrollY).toBe(0);
   });
 
@@ -473,7 +447,7 @@ describe('a press', () => {
     const away = { x: innerWidth + 50, y: innerHeight / 2 };
     await userEvent.pointer({ coords: away });
     await release(away);
-    await nextFrame();
+    await waitSingleFrame();
     // Firefox gives one or two such moves.
     expect([...new Set(log)]).toEqual([server.browser === 'firefox' ? 'pointermove' : 'pointerup']);
   });
@@ -547,8 +521,8 @@ describe('the first frame after an open', () => {
     const first = await new Promise<DOMRect>((resolve) =>
       requestAnimationFrame(() => resolve(floating.getBoundingClientRect())),
     );
-    await nextFrame();
-    await nextFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(first.toJSON()).toEqual(floating.getBoundingClientRect().toJSON());
     expect(first.top).toBeGreaterThan(100);
   });
@@ -686,7 +660,7 @@ async function opacityFrames(target: Element, stop: () => boolean) {
   const frames: { opacity: number; visible: boolean; time: number }[] = [];
   const end = performance.now() + 2000;
   while (!stop() && performance.now() < end) {
-    await nextFrame();
+    await waitSingleFrame();
     frames.push({
       opacity: Number(getComputedStyle(target).opacity),
       visible: target.checkVisibility(),
@@ -764,7 +738,7 @@ describe('a show during the leave of an element with `v-show` in a <Transition>'
     expect(unexplainedFall).toBeLessThan(0.02);
     // Vue removes the classes of the enter at `after-enter`, also when its timer ends the enter
     // before the last frame of the transition.
-    await nextFrame();
+    await waitSingleFrame();
     expect(getComputedStyle(element).opacity).toBe('1');
   });
 
@@ -886,11 +860,11 @@ describe('an unplaced positioner before its first place', () => {
     const hiddenFocus = activeId();
     element('fixed-input').focus();
     const fixedFocus = activeId();
-    await nextFrame();
+    await waitSingleFrame();
     const afterFixed = scrollY;
     element('absolute-input').focus();
     const absoluteFocus = activeId();
-    await nextFrame();
+    await waitSingleFrame();
     const afterAbsolute = scrollY;
     expect({
       hiddenFocus,
@@ -953,7 +927,7 @@ describe('a swap of the leave class for the enter class during a CSS animation',
     const [same] = element('same').getAnimations();
     element('same').className = 'enter';
     element('two').className = 'enter';
-    await nextFrame();
+    await waitSingleFrame();
     expect(before).toEqual({ same: 0.8, two: 0.8 });
     expect(element('same').getAnimations()).toEqual([same]);
     expect(same!.currentTime).toBe(200);
@@ -1316,7 +1290,7 @@ describe('a ResizeObserver callback that changes the size of its target', () => 
    * same place of a frame.
    */
   async function heighten(reaction: Reaction) {
-    await nextFrame();
+    await waitSingleFrame();
     const box = html('<div style="height: 20px"></div>').firstElementChild as HTMLElement;
     const errors: string[] = [];
     const onError = (event: ErrorEvent) => {
@@ -1341,7 +1315,7 @@ describe('a ResizeObserver callback that changes the size of its target', () => 
     observer.observe(box);
     const heights = [box.offsetHeight];
     for (let frame = 0; frame < 3; frame += 1) {
-      await nextFrame();
+      await waitSingleFrame();
       heights.push(box.offsetHeight);
     }
     observer.disconnect();
@@ -1378,17 +1352,17 @@ describe('an element that a ResizeObserver observes again', () => {
     let notices = 0;
     const observer = new ResizeObserver(() => (notices += 1));
     observer.observe(box);
-    await nextFrame();
-    await nextFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(notices).toBe(1);
     observer.observe(box);
-    await nextFrame();
-    await nextFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(notices).toBe(1);
     observer.unobserve(box);
     observer.observe(box);
-    await nextFrame();
-    await nextFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(notices).toBe(2);
     observer.disconnect();
     root!.remove();
@@ -1422,12 +1396,12 @@ describe('a ResizeObserver callback that resizes an element that another observe
     });
     observer.observe(element('deep'));
     if (withHolder) observer.observe(element('holder'));
-    await nextFrame();
-    await nextFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     changed = true;
     element('deep').style.width = '30px';
     if (withHolder) element('holder').style.width = '50%';
-    for (let frame = 0; frame < 3; frame += 1) await nextFrame();
+    for (let frame = 0; frame < 3; frame += 1) await waitSingleFrame();
     observer.disconnect();
     watcher.disconnect();
     window.removeEventListener('error', onError);

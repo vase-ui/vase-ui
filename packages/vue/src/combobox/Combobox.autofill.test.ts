@@ -6,8 +6,8 @@ import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
 import { fireEvent } from '../../test/fireEvent';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened } from '../../test/page';
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const popup = () => byTestId('popup');
 const item = (name: string) => byTestId(`item-${name}`)!;
@@ -22,10 +22,6 @@ async function autofill(text: string) {
   await nextTick();
 }
 
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-}
-
 const COUNTRIES = [
   { code: 'US', name: 'United States' },
   { code: 'CA', name: 'Canada' },
@@ -37,7 +33,7 @@ describe('an autofill of the hidden text input', () => {
       items: ['a', 'b', 'c'],
       root: { name: 'test', defaultOpen: true },
     });
-    await opened();
+    await opened(popup);
     await autofill('b');
     await settle();
     expect(popup()).not.toBe(null);
@@ -46,7 +42,7 @@ describe('an autofill of the hidden text input', () => {
     await autofill('b');
     expect(input().value).toBe('b');
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     expect(options()).toEqual(['a', 'b', 'c']);
   });
 
@@ -131,7 +127,7 @@ describe('an autofill of the hidden text input', () => {
     await autofill('CA');
     expect(document.querySelector('[role="listbox"]')).toBe(null);
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     expect(item('CA')).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -235,7 +231,7 @@ describe('an `input` event of the visible input', () => {
     expect(input().value).toBe('B');
     expect(popup()).toBe(null);
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     expect(options()).toEqual(['a', 'b', 'c']);
   });
 
@@ -244,6 +240,6 @@ describe('an `input` event of the visible input', () => {
     await nextTick();
     input().value = 'Apple';
     await fireEvent.input(input(), { inputType: 'insertFromPaste' });
-    await opened();
+    await opened(popup);
   });
 });

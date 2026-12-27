@@ -9,6 +9,7 @@ import TogglesInFieldset from '../../test/fixtures/TogglesInFieldset.vue';
 import { mount, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';
+import { byId } from '../../test/page';
 
 type Item = { key: string; value?: string; attrs?: Record<string, unknown> };
 
@@ -520,7 +521,6 @@ describe('the tab stop', () => {
     ['later', false],
   ])('is a toggle that mounts %s and takes the focus in a mount hook', async (_, b) => {
     const scene = reactive({ b });
-    const byId = (id: string) => document.getElementById(id)!;
     mount(ToggleGroupFocusedAtMount, { scene, focus: () => byId('b').focus() });
     await nextTick();
     scene.b = true;

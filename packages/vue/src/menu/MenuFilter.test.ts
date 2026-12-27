@@ -5,10 +5,10 @@ import type { MenuFilterProviderChangeEventDetails } from '@vase-ui/vue/menu';
 import MenuFilterParts from '../../test/fixtures/MenuFilterParts.vue';
 import { mount, submitsPrevented } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const popup = () => byTestId('popup');
 const input = () => byTestId('input') as HTMLInputElement;
 const item = (key: string) => document.querySelector<HTMLElement>(`[data-key="${key}"]`)!;

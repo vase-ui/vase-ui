@@ -9,7 +9,6 @@ import type { MenuEntry } from '../../test/fixtures/menuEntries';
 import {
   active,
   activeDescendant,
-  byTestId,
   closed,
   highlighted,
   inSubmenu,
@@ -20,9 +19,11 @@ import {
   openWithKey,
   popup,
 } from '../../test/menuFilter';
+import { byTestId } from '../../test/page';
 import { createAppOf, hydrate, mount, mountError, renderOnServer } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';
+import { waitSingleFrame } from '../../test/wait';
 
 type Props = Record<string, unknown>;
 
@@ -34,7 +35,6 @@ const submenu = (key: string, items: MenuEntry[], extra: Partial<MenuEntry> = {}
   items,
   ...extra,
 });
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 const hiddenFromAssistiveTechnology = (element: Element) =>
   element.closest('[aria-hidden="true"], [inert]') !== null;
 
@@ -91,7 +91,7 @@ async function press(element: Element, pointerType: string) {
   element.dispatchEvent(
     new MouseEvent('mousedown', { bubbles: true, cancelable: true, detail: 1 }),
   );
-  await frame();
+  await waitSingleFrame();
   element.dispatchEvent(new PointerEvent('pointerup', init));
   element.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, detail: 1 }));
   element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
@@ -311,8 +311,8 @@ describe('the trigger of a hover-opened filterable menu', () => {
     await opened();
     await waitFor(() => expect(highlighted()).toBe('Move'));
     await userEvent.keyboard('{ArrowRight}');
-    await frame();
-    await frame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(popup('Move')).toBe(null);
     expect(active()).toBe(trigger);
   });
@@ -343,7 +343,7 @@ describe('items that come and go', () => {
     log.length = 0;
     list.unshift({ key: 'Archive' });
     await nextTick();
-    await frame();
+    await waitSingleFrame();
     expect(log).toEqual([]);
     expect(activeDescendant()).toBe('Delete');
   });
@@ -359,7 +359,7 @@ describe('items that come and go', () => {
     log.length = 0;
     list.push({ key: 'Zebra' });
     await nextTick();
-    await frame();
+    await waitSingleFrame();
     expect(item('Zebra')).not.toBeVisible();
     expect(activeDescendant()).toBe('Report B');
     expect(log).toEqual([]);
@@ -629,13 +629,13 @@ describe('a press of a screen reader', () => {
     });
     await press(trigger, 'touch');
     await opened();
-    await frame();
+    await waitSingleFrame();
     const rename = item('Rename');
     rename.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
     rename.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }));
     rename.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     rename.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
-    await frame();
+    await waitSingleFrame();
     expect(active()).not.toBe(input());
     expect(focuses).toEqual([]);
   });
@@ -650,9 +650,9 @@ describe('a press of a screen reader', () => {
       });
       await press(trigger, 'touch');
       await opened();
-      await frame();
+      await waitSingleFrame();
       item('Rename').dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType }));
-      await frame();
+      await waitSingleFrame();
       expect(active()).not.toBe(input());
       expect(focuses).toEqual([]);
     },

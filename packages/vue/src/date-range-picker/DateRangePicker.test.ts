@@ -12,6 +12,7 @@ import { mockToday } from '../../test/mockBrowserToday';
 import { mount, mountError, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';
+import { opened, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
@@ -31,15 +32,6 @@ const centerOf = (date: string) => {
 afterEach(async () => {
   await userEvent.pointer({ coords: { x: 0, y: 0 }, keys: '[/MouseLeft]' });
 });
-
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-  return popup()!;
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
-}
 
 const text = (value: readonly unknown[]) => value.map(String).join(' ');
 
@@ -148,13 +140,13 @@ describe('the selection', () => {
     const log: string[] = [];
     const { trigger, inputs } = await mountPicker({ root: logged(log) });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(dayButton('2026-11-18')).toHaveFocus());
     await userEvent.click(dayButton('2026-11-20'));
     await settle();
     expect(popup()).not.toBe(null);
     await userEvent.click(dayButton('2026-11-24'));
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'openChange true trigger-press',
       'valueChange 2026-11-20 null day-press',
@@ -172,7 +164,7 @@ describe('the selection', () => {
     const props = model(log, range('2026-11-10', '2026-11-12'), { open: true });
     props['onUpdate:open'] = (open: boolean) => (props.open = open);
     await mountPicker({ root: props });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(dayButton('2026-11-10')).toHaveFocus());
     await userEvent.pointer([
       { coords: centerOf('2026-11-10'), keys: '[MouseLeft>]' },
@@ -180,7 +172,7 @@ describe('the selection', () => {
       { coords: centerOf('2026-11-12') },
       { keys: '[/MouseLeft]' },
     ]);
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false imperative-action']);
   });
 
@@ -199,7 +191,7 @@ describe('the selection', () => {
         },
       }),
     });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(dayButton('2026-11-18')).toHaveFocus());
     await userEvent.pointer([
       { coords: centerOf('2026-11-10'), keys: '[MouseLeft>]' },
@@ -216,7 +208,7 @@ describe('the selection', () => {
     mockToday('2026-11-18');
     const log: string[] = [];
     await mountPicker({ root: logged(log, { defaultOpen: true, closeOnSelect: false }) });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(dayButton('2026-11-18')).toHaveFocus());
     await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
     await userEvent.click(dayButton('2026-11-25'));
@@ -232,7 +224,7 @@ describe('the selection', () => {
     const { inputs } = await mountPicker({
       root: logged(log, { granularity: 'minute', defaultOpen: true }),
     });
-    await opened();
+    await opened(popup);
     await userEvent.click(dayButton('2026-11-20'));
     expect(log[0]).toBe('valueChange 2026-11-20T00:00:00 null day-press');
     expect(inputs()[1]).toHaveAttribute('min', '2026-11-20T00:00');
@@ -245,7 +237,7 @@ describe('today', () => {
     const { trigger } = await mountPicker({ root: { locale: 'en-US' } });
     spy.mockReturnValue(day('2026-12-02'));
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(dayButton('2026-12-02')).toHaveFocus());
     spy.mockRestore();
   });
@@ -256,7 +248,7 @@ describe('today', () => {
       root: { locale: 'en-US', defaultOpen: true },
       calendar: { today: day('2026-11-25') },
     });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(dayButton('2026-11-25')).toHaveFocus());
   });
 });
@@ -267,13 +259,13 @@ describe('the Escape key', () => {
     const log: string[] = [];
     const { trigger } = await mountPicker({ root: model(log, range('2026-11-02', '2026-11-04')) });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     await userEvent.click(dayButton('2026-11-20'));
     log.length = 0;
     // The focus is on a button of the page, not on a day.
     popup()!.querySelector<HTMLButtonElement>('button')!.focus();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'valueChange 2026-11-02 2026-11-04 keyboard',
       'update 2026-11-02 2026-11-04',
@@ -293,7 +285,7 @@ describe('the Escape key', () => {
       },
     });
     await mountPicker({ root: props });
-    await opened();
+    await opened(popup);
     await userEvent.click(dayButton('2026-11-20'));
     await userEvent.keyboard('{Escape}');
     await settle();
@@ -309,14 +301,14 @@ describe('the Escape key', () => {
     mockToday('2026-11-18');
     const log: string[] = [];
     await mountPicker({ root: logged(log, { defaultOpen: true }) });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(dayButton('2026-11-18')).toHaveFocus());
     await userEvent.pointer([
       { coords: centerOf('2026-11-10'), keys: '[MouseLeft>]' },
       { coords: centerOf('2026-11-12') },
     ]);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await userEvent.pointer({ keys: '[/MouseLeft]' });
     expect(log).toEqual(['openChange false escape-key']);
   });
@@ -349,7 +341,7 @@ describe('the fields', () => {
       'update 2026-11-18 2026-11-21',
     ]);
     await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
-    await opened();
+    await opened(popup);
   });
 
   test('clear() of a field empties that end with update only', async () => {
@@ -401,7 +393,7 @@ describe('the fields', () => {
   test('the positioner holds the box around the two fields, also when the trigger opens the popup', async () => {
     const { start, end, trigger } = await mountPicker({ root: { locale: 'en-US' } });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     // The fields stand one above the other, and the trigger below them.
     await waitFor(() =>
       expect(positioner()!.getBoundingClientRect().top).toBeCloseTo(
@@ -421,7 +413,7 @@ describe('the fields', () => {
   test('the positioner of a picker with one field is at that field', async () => {
     const { start, trigger } = await mountPicker({ root: { locale: 'en-US' }, noEnd: true });
     await userEvent.click(trigger);
-    await opened();
+    await opened(popup);
     await waitFor(() =>
       expect(positioner()!.getBoundingClientRect().top).toBeCloseTo(
         start.getBoundingClientRect().bottom,
@@ -552,7 +544,7 @@ describe('VUE-112: a disabled fieldset', () => {
       fieldsetDisabled: true,
       noFields,
     });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(trigger).toBeDisabled());
     expect(dayButton('2026-11-20')).toBeDisabled();
     expect(log).toEqual([]);

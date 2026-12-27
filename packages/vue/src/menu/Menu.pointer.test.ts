@@ -11,13 +11,13 @@ import { mountTree } from '../../test/menuFilter';
 import { clientCenter, firePointer, holdPress, touchDrag } from '../../test/pointer';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, centerOf } from '../../test/page';
+import { wait } from '../../test/wait';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const popup = () => byTestId('popup');
 const item = (key: string) => document.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const BLOCK = 'body > div[role="presentation"]:not([data-testid])';
 
 async function mountMenu(setup: Props = {}) {
@@ -25,11 +25,6 @@ async function mountMenu(setup: Props = {}) {
   await nextTick();
   const trigger = result.root.querySelector<HTMLElement>('[data-testid="trigger"]')!;
   return { ...result, trigger };
-}
-
-function centerOf(element: Element) {
-  const { clientX, clientY } = clientCenter(element);
-  return { x: clientX, y: clientY };
 }
 
 describe('the hover', () => {

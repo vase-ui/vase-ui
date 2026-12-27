@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { effectScope } from 'vue';
 import {
   along,
@@ -14,23 +14,7 @@ import {
   useSwipeTracker,
   type SwipeRelease,
 } from './swipe';
-
-let container: HTMLElement | undefined;
-
-afterEach(() => {
-  container?.remove();
-  container = undefined;
-});
-
-function html(markup: string) {
-  container = document.body.appendChild(document.createElement('div'));
-  container.innerHTML = markup;
-  return container;
-}
-
-function byId(id: string) {
-  return document.getElementById(id)!;
-}
+import { html, byId } from '../../test/page';
 
 /** The event path of a press on the element, to the last element with that id. */
 function pathOf(target: Element, last: Element) {

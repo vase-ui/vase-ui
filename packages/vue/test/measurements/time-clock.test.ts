@@ -1,26 +1,9 @@
 // Measurements with native elements, with no code of the library, for TimeClock. Each one states
 // what the browser does, so that a part has code only where it does not do it.
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { holdPress } from '../pointer';
-
-let root: HTMLElement | undefined;
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
-
-const center = (element: Element) => {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-};
+import { html, centerOf } from '../page';
 
 describe('pointer capture', () => {
   // So a face that goes away during a press ends the press itself.
@@ -48,7 +31,7 @@ describe('a range input', () => {
       '<div style="position:relative;width:200px;height:200px"><input type="range" style="position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0"></div>',
     );
     const range = container.querySelector('input')!;
-    await userEvent.pointer({ coords: center(range), keys: '[MouseLeft]' });
+    await userEvent.pointer({ coords: centerOf(range), keys: '[MouseLeft]' });
     expect(document.activeElement === range).toBe(
       server.browser !== 'webkit' || server.platform !== 'darwin',
     );

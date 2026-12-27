@@ -7,10 +7,10 @@ import ComboboxStatic from '../../test/fixtures/ComboboxStatic.vue';
 import { clientCenter } from '../../test/pointer';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const trigger = () => byTestId('trigger')!;
 const popup = () => byTestId('popup');
@@ -19,10 +19,6 @@ async function mountCombobox(props: Props = {}) {
   const result = mount(ComboboxParts, props);
   await nextTick();
   return result;
-}
-
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
 }
 
 /** A press of the main button at the middle of `element`, which can be disabled. */
@@ -129,7 +125,7 @@ describe('the state attributes', () => {
     await mountCombobox({ trigger: true });
     input().focus();
     await userEvent.keyboard('an');
-    await opened();
+    await opened(popup);
     expect(input()).not.toHaveAttribute('data-list-empty');
     await userEvent.keyboard('zzz');
     await waitFor(() => expect(input()).toHaveAttribute('data-list-empty', ''));
@@ -139,7 +135,7 @@ describe('the state attributes', () => {
   test('with no `items` prop, the list is empty only while no item is mounted', async () => {
     const items = reactive(['Apple']);
     mount(ComboboxStatic, { items, root: { defaultOpen: true } });
-    await opened();
+    await opened(popup);
     await nextTick();
     expect(input()).not.toHaveAttribute('data-list-empty');
     items.pop();
@@ -153,12 +149,12 @@ describe('the state attributes', () => {
   test('the list of a read-only root has `aria-readonly`; the input has `readonly`, `aria-required` and keeps its text', async () => {
     const root = reactive<Props>({ required: true });
     const { unmount } = await mountCombobox({ root: { ...root, defaultOpen: true } });
-    await opened();
+    await opened(popup);
     expect(byTestId('list')).not.toHaveAttribute('aria-readonly');
     expect(input()).toHaveAttribute('aria-required', 'true');
     unmount();
     await mountCombobox({ root: { readonly: true, defaultOpen: true, defaultValue: 'Apple' } });
-    await opened();
+    await opened(popup);
     expect(byTestId('list')).toHaveAttribute('aria-readonly', 'true');
     // The native `readonly` gives the read-only state: CSS has `:read-only`.
     expect(input()).toHaveAttribute('readonly');

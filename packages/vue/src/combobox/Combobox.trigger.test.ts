@@ -9,10 +9,10 @@ import { fireEvent } from '../../test/fireEvent';
 import { clientCenter, holdPress, pressWithScreenReader, startFastPress } from '../../test/pointer';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const trigger = () => byTestId('trigger')!;
 const popup = () => byTestId('popup');
@@ -33,10 +33,6 @@ async function mountStatic(props: Props = {}) {
 async function opened() {
   await waitFor(() => expect(popup()).not.toBe(null));
   await waitFor(() => expect(byTestId('positioner')!.style.opacity).toBe(''));
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
 }
 
 describe('a trigger beside the input', () => {
@@ -295,7 +291,7 @@ describe('the trigger that is the control', () => {
     await opened();
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup);
     await settle();
     expect(document.activeElement?.id).toBe('before');
   });
@@ -377,14 +373,14 @@ describe('the drag from the trigger', () => {
     await opened();
     await fireEvent.pointerDown(item('Apple'), { pointerType: 'touch', isPrimary: true });
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await userEvent.pointer({ coords: { x: clientX, y: clientY }, keys: '[MouseLeft>]' });
     await opened();
     const target = clientCenter(item('Apple'));
     await userEvent.pointer({ coords: { x: target.clientX, y: target.clientY } });
     await waitFor(() => expect(item('Apple')).toHaveAttribute('data-highlighted'));
     await userEvent.pointer({ keys: '[/MouseLeft]' });
-    await closed();
+    await closed(popup);
     expect(changes).toEqual(['Apple']);
   });
 
@@ -413,7 +409,7 @@ describe('the drag from the trigger', () => {
       await opened();
       const target = clientCenter(item('Banana'));
       await press.release({ x: target.clientX, y: target.clientY });
-      await closed();
+      await closed(popup);
       expect(changes).toEqual(['Banana']);
     },
   );
@@ -458,7 +454,7 @@ describe('the drag from the trigger', () => {
       await opened();
       press.move(item('Apple'));
       press.release(item('Banana'));
-      await closed();
+      await closed(popup);
       expect(changes).toEqual(['Banana']);
     },
   );
@@ -492,7 +488,7 @@ describe('the typeahead of a closed trigger', () => {
     await userEvent.click(trigger());
     await opened();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(document.activeElement).toBe(trigger()));
     await userEvent.keyboard('b');
     await waitFor(() => expect(trigger()).toHaveTextContent('Banana'));

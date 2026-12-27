@@ -9,11 +9,11 @@ import PickerInPicker from '../../../test/fixtures/PickerInPicker.vue';
 import TimePickerParts from '../../../test/fixtures/TimePickerParts.vue';
 import { mount, settle } from '../../../test/render';
 import { waitFor } from '../../../test/waitFor';
+import { byTestId } from '../../../test/page';
 
 type Props = Record<string, unknown>;
 
 const day = (text: string) => Temporal.PlainDate.from(text);
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const trigger = () => byTestId('trigger')!;
 const segments = () => document.querySelectorAll<HTMLElement>('[role="spinbutton"]');
 

@@ -7,18 +7,9 @@ import { byName, chromiumNodes, propertyOf } from '../accessibilityTree';
 import { nextEvent } from '../animation';
 import MeasureMergedClick from '../fixtures/MeasureMergedClick.vue';
 import { mount } from '../render';
-
-let root: HTMLElement | undefined;
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
+import { html, root } from '../page';
 
 afterEach(() => {
-  root?.remove();
-  root = undefined;
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   window.scrollTo(0, 0);
 });

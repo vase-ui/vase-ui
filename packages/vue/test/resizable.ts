@@ -2,6 +2,7 @@ import { onTestFinished } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick } from 'vue';
 import type { ResizablePanelState } from '@vase-ui/vue/resizable';
+import { centerOf } from './page';
 
 /** What the content of a panel reads in its first render. */
 export interface ContentLog {
@@ -58,11 +59,6 @@ export function grows(root: ParentNode, ...keys: string[]) {
 
 export function widthOf(element: Element) {
   return element.getBoundingClientRect().width;
-}
-
-export function centerOf(element: Element) {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 /** Presses the element at its center with the main button of the mouse, and holds it. */

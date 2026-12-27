@@ -5,6 +5,7 @@ import { Combobox, type ComboboxRootHighlightEventDetails } from '@vase-ui/vue/c
 import ComboboxCollection from '../../test/fixtures/ComboboxCollection.vue';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
@@ -20,7 +21,6 @@ const USERS: User[] = [
   { id: 3, name: 'Cal', team: 'red' },
 ];
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const trigger = () => byTestId('trigger')!;
 const popup = () => byTestId('popup');
@@ -42,14 +42,6 @@ async function mountCollection(props: Props) {
   return result;
 }
 
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
-}
-
 describe('a pick of a collection', () => {
   test('gives the derived value with the keys and with the pointer, also with `multiple`; the form data has the derived values', async () => {
     const values: unknown[] = [];
@@ -58,9 +50,9 @@ describe('a pick of a collection', () => {
       root: { name: 'user', 'onUpdate:modelValue': (value: unknown) => values.push(value) },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
-    await closed();
+    await closed(popup);
     expect(values).toEqual([2]);
     expect(input().value).toBe('Bob');
     expect(named('user')).toEqual(['2']);
@@ -76,7 +68,7 @@ describe('a pick of a collection', () => {
       },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item(1));
     await userEvent.click(item(3));
     await userEvent.click(item(1));
@@ -87,7 +79,7 @@ describe('a pick of a collection', () => {
   test('the selected derived value has the highlight at the open', async () => {
     await mountCollection({ items: users(USERS), root: { defaultValue: 2 } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Bob'));
   });
 
@@ -102,7 +94,7 @@ describe('a pick of a collection', () => {
       },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
     expect(log.at(-1)).toEqual([2, 1]);
   });
@@ -188,7 +180,7 @@ describe('the label of a derived value', () => {
       items: items.value,
       root: reactive<Props>({ items, defaultOpen: true }),
     });
-    await opened();
+    await opened(popup);
     expect(itemNames()).toEqual([]);
     data.value = USERS;
     await waitFor(() => expect(itemNames()).toEqual(['Ann', 'Bob', 'Cal']));
@@ -270,7 +262,7 @@ describe('an external window of `filteredItems`', () => {
     await nextTick();
     expect(trigger()).toHaveTextContent('2');
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await userEvent.click(item(3));
     expect(values).toEqual([3]);
   });
@@ -290,7 +282,7 @@ describe('an external window of `filteredItems`', () => {
       root: { filteredItems: [USERS[2], USERS[0]], defaultValue: 1 },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Ann'));
     expect(itemNames()).toEqual(['Cal', 'Ann']);
   });
@@ -309,7 +301,7 @@ describe('the data of a collection', () => {
       }),
       root: { defaultOpen: true },
     });
-    await opened();
+    await opened(popup);
     expect(itemNames()).toEqual(['Nobody', 'Ann']);
     await settle();
   });
@@ -319,7 +311,7 @@ describe('the data of a collection', () => {
     const items = computed(() => users(data.value));
     await mountCollection({ items: items.value, root: reactive<Props>({ items }) });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
     await waitFor(() => expect(highlighted()).toBe('Bob'));
     const bob = item(2);

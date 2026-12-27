@@ -26,13 +26,12 @@ import {
 } from '../../test/animation';
 import { readWhen, waitSingleFrame } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { existingByTestId as byTestId, byId, opened, closed, centerOf } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
 const popup = () => document.querySelector<HTMLElement>('[data-testid="popup"]');
 const positioner = () => document.querySelector<HTMLElement>('[data-testid="positioner"]');
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-const byId = (id: string) => document.getElementById(id)!;
 /**
  * Appends an element to `<body>` at the bottom left of the view, away from the popup, which opens
  * under its trigger at the top. The element goes away at the end of the case.
@@ -64,15 +63,6 @@ function rootEvents(log: string[], props: Props = {}) {
   });
 }
 
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-  return popup()!;
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
-}
-
 async function placed() {
   await waitFor(() => expect(positioner()?.style.opacity).toBe(''));
 }
@@ -97,11 +87,6 @@ async function moveMouse(points: { x: number; y: number }[]) {
   }
 }
 
-function centerOf(element: Element) {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-}
-
 describe('the parts', () => {
   test('render their native elements with their roles in <body>; a template ref has element; the attributes of the developer win', async () => {
     const { trigger, exposed } = await mountPopover({
@@ -114,7 +99,7 @@ describe('the parts', () => {
       description: {},
       close: { type: 'reset' },
     });
-    const element = await opened();
+    const element = await opened(popup);
     expect(trigger().localName).toBe('button');
     expect(trigger()).toHaveAttribute('type', 'submit');
     expect(element.localName).toBe('div');
@@ -141,7 +126,7 @@ describe('the parts', () => {
       triggers: [{ key: 't', attrs: { as: 'span' } }],
       popup: { as: 'section' },
     });
-    const element = await opened();
+    const element = await opened(popup);
     expect(trigger().localName).toBe('span');
     expect(trigger()).toHaveAttribute('role', 'button');
     expect(trigger()).not.toHaveAttribute('type');
@@ -154,9 +139,9 @@ describe('the root', () => {
     const log: string[] = [];
     const { trigger } = await mountPopover({ root: rootEvents(log) });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'openChange true trigger-press',
       'update true',
@@ -168,9 +153,9 @@ describe('the root', () => {
   test('a press on the trigger closes the popover, and the element of `finalFocus` gets the focus', async () => {
     const { trigger } = await mountPopover({ popup: { finalFocus: () => byId('before') } });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(byId('before'));
   });
 
@@ -182,14 +167,14 @@ describe('the root', () => {
       if (details.reason === 'escape-key') details.cancel();
     };
     const { trigger } = await mountPopover({ root });
-    await opened();
+    await opened(popup);
     await userEvent.click(popup()!.querySelector('button')!);
     await userEvent.keyboard('{Escape}');
     await userEvent.click(trigger());
     await nextTick();
     expect(popup()).not.toBe(null);
     root.open = false;
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'openChange false escape-key',
       'openChange false trigger-press',
@@ -206,18 +191,18 @@ describe('the root', () => {
           triggers.push(details.trigger),
       },
     });
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(triggers).toEqual([trigger()]);
   });
 
   test('the close() of a template ref asks for a close with `imperative-action`', async () => {
     const log: string[] = [];
     const { exposed } = await mountPopover({ root: rootEvents(log, { defaultOpen: true }) });
-    await opened();
+    await opened(popup);
     exposed.root.close();
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false imperative-action', 'update false']);
   });
 
@@ -231,7 +216,7 @@ describe('the root', () => {
       ],
     });
     await userEvent.click(trigger('a'));
-    expect((await opened()).querySelector('[data-testid="payload"]')).toHaveTextContent('A');
+    expect((await opened(popup)).querySelector('[data-testid="payload"]')).toHaveTextContent('A');
     await userEvent.click(trigger('b'));
     await waitFor(() => expect(byTestId('payload')).toHaveTextContent('B'));
     expect(trigger('a')).toHaveAttribute('aria-expanded', 'false');
@@ -248,7 +233,7 @@ describe('the root', () => {
       ],
     });
     await userEvent.click(trigger('a'));
-    await opened();
+    await opened(popup);
     const writes: MutationRecord[] = [];
     const observer = new MutationObserver((records) => writes.push(...records));
     observer.observe(trigger('c'), { attributes: true, childList: true, subtree: true });
@@ -261,7 +246,7 @@ describe('the root', () => {
   test('an open root whose other trigger unmounts is open for the trigger that stays', async () => {
     const triggers = reactive([{ key: 'a' }, { key: 'b' }]);
     const { trigger } = await mountPopover({ root: { defaultOpen: true }, triggers });
-    await opened();
+    await opened(popup);
     expect(trigger('b')).toHaveAttribute('aria-expanded', 'false');
     triggers.splice(0, 1);
     await waitFor(() => expect(trigger('b')).toHaveAttribute('aria-expanded', 'true'));
@@ -297,7 +282,7 @@ describe('the root', () => {
       ],
       popup: { id: 'TestId' },
     });
-    const element = await opened();
+    const element = await opened(popup);
     expect(element).toHaveAttribute('id', 'TestId');
     expect(trigger('b')).toHaveAttribute('aria-controls', 'TestId');
     expect(byTestId('payload')).toHaveTextContent('B');
@@ -317,7 +302,7 @@ describe('the root', () => {
       triggers: list,
     });
     await userEvent.click(trigger('a'));
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     const place = positioner();
     await userEvent.click(trigger('b'));
@@ -327,7 +312,7 @@ describe('the root', () => {
     list.splice(1, 1);
     await nextTick();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(triggers).toEqual([undefined]);
   });
 
@@ -342,7 +327,7 @@ describe('the root', () => {
       ],
       portal: { keepMounted: true },
     });
-    const element = await opened();
+    const element = await opened(popup);
     root.triggerId = 'b';
     await waitFor(() => expect(trigger('b')).toHaveAttribute('aria-expanded', 'true'));
     await placed();
@@ -356,7 +341,7 @@ describe('the root', () => {
     const root = reactive<Props>({ open: true });
     const first = await mountPopover({ root });
     root.open = false;
-    await closed();
+    await closed(popup);
     expect(first.trigger()).toHaveAttribute('aria-expanded', 'false');
     first.unmount();
     const refusing = reactive<Props>({
@@ -368,7 +353,7 @@ describe('the root', () => {
     });
     const { trigger } = await mountPopover({ root: refusing });
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup);
     expect(trigger()).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -398,17 +383,17 @@ describe('the root', () => {
       close: { 'data-testid': 'close' },
     });
     await userEvent.click(trigger('b'));
-    await opened();
+    await opened(popup);
     await userEvent.click(byTestId('close'));
-    await closed();
+    await closed(popup);
     await userEvent.click(trigger('b'));
-    await opened();
+    await opened(popup);
     await userEvent.click(byId('outside'));
-    await closed();
+    await closed(popup);
     await userEvent.click(trigger('b'));
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(triggers).toEqual(['close-press b', 'outside-press b', 'escape-key b']);
   });
 
@@ -429,7 +414,7 @@ describe('the root', () => {
       close: { 'data-testid': 'close' },
     });
     await userEvent.click(trigger('b'));
-    await opened();
+    await opened(popup);
     await userEvent.click(byTestId('close'));
     await nextTick();
     expect(popup()).not.toBe(null);
@@ -447,7 +432,7 @@ describe('the root', () => {
       triggers: [{ key: 'a', attrs: { id: 'a' } }],
       close: { 'data-testid': 'close' },
     });
-    await opened();
+    await opened(popup);
     root.triggerId = 'missing';
     await nextTick();
     await userEvent.click(byTestId('close'));
@@ -459,10 +444,10 @@ describe('the root', () => {
       triggers: [],
       close: { 'data-testid': 'close' },
     });
-    await opened();
+    await opened(popup);
     // A popup with no anchor has no place, and it stays hidden.
     byTestId('close').click();
-    await closed();
+    await closed(popup);
     expect(triggers).toEqual([undefined]);
   });
 
@@ -479,20 +464,20 @@ describe('the root', () => {
       ],
     });
     await userEvent.click(trigger('a'));
-    await opened();
+    await opened(popup);
     await userEvent.click(trigger('a'));
-    await closed();
+    await closed(popup);
     root.open = true;
-    await opened();
+    await opened(popup);
     expect(trigger('a')).toHaveAttribute('aria-expanded', 'true');
     await userEvent.click(trigger('a'));
-    await closed();
+    await closed(popup);
     (document.activeElement as HTMLElement).blur();
     root.open = true;
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(trigger('a'));
   });
 });
@@ -503,13 +488,13 @@ describe('the handle', () => {
     mount(PopoverHandles, { handle });
     await nextTick();
     await userEvent.click(byId('first'));
-    expect(await opened()).toHaveTextContent('first');
+    expect(await opened(popup)).toHaveTextContent('first');
     expect(handle.isOpen).toBe(true);
     handle.open('second');
     await waitFor(() => expect(popup()).toHaveTextContent('second'));
     expect(byId('second')).toHaveAttribute('aria-expanded', 'true');
     handle.close();
-    await closed();
+    await closed(popup);
     expect(handle.isOpen).toBe(false);
   });
 
@@ -523,7 +508,7 @@ describe('the handle', () => {
       mount(PopoverHandles, { handle, popup: { finalFocus } });
       await nextTick();
       await userEvent.click(byId('first'));
-      const element = await opened();
+      const element = await opened(popup);
       await waitFor(() => expect(element).toHaveFocus());
       handle.close();
       // The return waits for the close update.
@@ -571,7 +556,7 @@ describe('the handle', () => {
     mount(PopoverHandles, { handle });
     await nextTick();
     handle.open('second');
-    expect(await opened()).toHaveTextContent('second');
+    expect(await opened(popup)).toHaveTextContent('second');
     expect(handle.isOpen).toBe(true);
   });
 
@@ -579,16 +564,16 @@ describe('the handle', () => {
     mount(PopoverHandles, { handle: Popover.createHandle() });
     await nextTick();
     await userEvent.click(byId('second'));
-    await opened();
+    await opened(popup);
     await userEvent.click(byId('second'));
-    await closed();
+    await closed(popup);
     expect(byId('second')).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('open(id) in the `onMounted` of a child of the root opens the popover', async () => {
     const handle = Popover.createHandle();
     mount(PopoverHandles, { handle, atMount: () => handle.open('inside') });
-    expect(await opened()).toBeTruthy();
+    expect(await opened(popup)).toBeTruthy();
     expect(handle.isOpen).toBe(true);
     expect(byId('inside')).toHaveAttribute('aria-expanded', 'true');
   });
@@ -609,17 +594,17 @@ describe('the handle', () => {
       close: { 'data-testid': 'close' },
     });
     await userEvent.click(trigger('a'));
-    await opened();
+    await opened(popup);
     await userEvent.click(byTestId('close'));
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(trigger('a'));
     trigger('a').blur();
     root.triggerId = 'b';
     root.open = true;
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.click(byTestId('close'));
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(trigger('b'));
   });
 });
@@ -641,7 +626,7 @@ describe('in the DOM', () => {
         },
       },
     });
-    const element = await opened();
+    const element = await opened(popup);
     const backdrop = byTestId('backdrop');
     await waitFor(() => expect(log).toEqual(['after-enter']));
     const atLeave = readWhen(
@@ -672,7 +657,7 @@ describe('in the DOM', () => {
       backdrop: { class: 'slow' },
       log,
     });
-    const first = await opened();
+    const first = await opened(popup);
     const backdrop = byTestId('backdrop');
     await Promise.all([finishAnimations(first), finishAnimations(backdrop)]);
     await waitFor(() => expect(log.has('after-enter')).toBe(true));
@@ -701,7 +686,7 @@ describe('in the DOM', () => {
     await nextTick();
     const triggers = ['trigger', 'second-trigger'].map(byTestId);
     await userEvent.click(triggers[0]!);
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     await finishAnimations(element);
     await waitFor(() => expect(element).not.toHaveClass('pop-enter-active'));
@@ -740,7 +725,7 @@ describe('in the DOM', () => {
     });
     await nextTick();
     await userEvent.click(byTestId('trigger'));
-    const element = await opened();
+    const element = await opened(popup);
     await finishAnimations(element);
     await waitFor(() => expect(element).not.toHaveClass('pop-enter-active'));
     await userEvent.keyboard('{Escape}');
@@ -755,7 +740,7 @@ describe('in the DOM', () => {
     await nextTick();
     const trigger = byTestId('trigger');
     await userEvent.click(trigger);
-    const element = await opened();
+    const element = await opened(popup);
     const inside = element.querySelector('button')!;
     await waitFor(() => expect(inside).toHaveFocus());
     await finishAnimations(element);
@@ -770,7 +755,7 @@ describe('in the DOM', () => {
 
   test('with `keepMounted`, the closed popup and backdrop stay with `hidden` and `inert`', async () => {
     const { trigger } = await mountPopover({ portal: { keepMounted: true }, backdrop: {} });
-    const element = await opened();
+    const element = await opened(popup);
     expect(element).toHaveAttribute('hidden');
     expect(element).toHaveAttribute('inert');
     expect(byTestId('backdrop')).toHaveAttribute('hidden');
@@ -781,14 +766,14 @@ describe('in the DOM', () => {
 
   test('the popup that leaves has the `data-instant` of its close: `dismiss` after Escape, `focus` after a Tab that left it', async () => {
     const { unmount } = mount(PopoverInTransition, { root: { defaultOpen: true } });
-    const element = await opened();
+    const element = await opened(popup);
     await userEvent.keyboard('{Escape}');
     await nextTick();
     expect(element).toHaveAttribute('data-instant', 'dismiss');
     expect(positioner()).toHaveAttribute('data-instant', 'dismiss');
     unmount();
     mount(PopoverInTransition, { root: { defaultOpen: true } });
-    const second = await opened();
+    const second = await opened(popup);
     expect(positioner()).not.toHaveAttribute('data-instant');
     await placed();
     second.querySelector('button')!.focus();
@@ -801,14 +786,14 @@ describe('in the DOM', () => {
     const root = reactive<Props>({ open: true });
     root['onUpdate:open'] = (open: boolean) => setTimeout(() => (root.open = open), 20);
     mount(PopoverInTransition, { root });
-    const element = await opened();
+    const element = await opened(popup);
     const atLeave = readWhen(
       () => element.classList.contains('pop-leave-active'),
       () => element.getAttribute('data-instant'),
     );
     await userEvent.keyboard('{Escape}');
     expect(await atLeave).toBe('dismiss');
-    await closed();
+    await closed(popup);
     const atOpen = readWhen(
       () => !!popup(),
       () => popup()!.getAttribute('data-instant'),
@@ -823,7 +808,7 @@ describe('in the DOM', () => {
     mount(PopoverInTransition, { root });
     byTestId('trigger').focus();
     await userEvent.keyboard('{Enter}');
-    const element = await opened();
+    const element = await opened(popup);
     expect(element).toHaveAttribute('data-instant', 'click');
     const atLeave = readWhen(
       () => element.classList.contains('pop-leave-active'),
@@ -836,7 +821,7 @@ describe('in the DOM', () => {
   test('a kept popup that closes and opens again stays when `keepMounted` turns off', async () => {
     const portal = reactive({ keepMounted: true });
     const { trigger } = await mountPopover({ root: { defaultOpen: true }, portal });
-    const element = await opened();
+    const element = await opened(popup);
     await userEvent.click(trigger());
     await waitFor(() => expect(element).toHaveAttribute('hidden'));
     await userEvent.click(trigger());
@@ -857,7 +842,7 @@ describe('the portal', () => {
         portal: { to: container },
         nested: { root: { defaultOpen: true } },
       });
-      await opened();
+      await opened(popup);
       await waitFor(() =>
         expect(container.querySelector('[data-testid="nested-popup"]')).not.toBe(null),
       );
@@ -869,7 +854,9 @@ describe('the portal', () => {
     expect(popup()).toBe(null);
     unset.unmount();
     const inPlace = await mountPopover({ root: { defaultOpen: true }, portal: { disabled: true } });
-    expect((await opened()).closest('[data-v-app]')).toBe(inPlace.root.closest('[data-v-app]'));
+    expect((await opened(popup)).closest('[data-v-app]')).toBe(
+      inPlace.root.closest('[data-v-app]'),
+    );
     expect(inPlace.root.contains(popup())).toBe(true);
   });
 
@@ -895,7 +882,7 @@ describe('the portal', () => {
       root: { defaultOpen: true },
       portal: { guards: 'external', 'portal-owner-role': 'menu' },
     });
-    await opened();
+    await opened(popup);
     // Vue warns in development: the root of the portal is a `<Teleport>`, which takes no attribute.
     expect(takeReportedMessages().join()).toMatch(
       /Extraneous non-props attributes \(guards, portal-owner-role\)/,
@@ -917,7 +904,7 @@ describe('the dismissal', () => {
       details.cancel();
     };
     await mountPopover({ root, nested: { root: { defaultOpen: true } } });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(byTestId('nested-popup')).toBeTruthy());
     byTestId('nested-button').focus();
     await userEvent.keyboard('{Escape}');
@@ -938,11 +925,11 @@ describe('the dismissal', () => {
         },
       },
     });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(byTestId('nested-popup')).toBeTruthy());
     byTestId('nested-button').focus();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
   });
 
   test('an Escape that closes the popover has its default prevented; an Escape that cancel() keeps has not', async () => {
@@ -951,7 +938,7 @@ describe('the dismissal', () => {
       onOpenChange: (_: boolean, details: PopoverRootChangeEventDetails) => details.cancel(),
     });
     await mountPopover({ root });
-    const button = (await opened()).querySelector('button')!;
+    const button = (await opened(popup)).querySelector('button')!;
     const escape = () => {
       const event = new KeyboardEvent('keydown', {
         key: 'Escape',
@@ -965,7 +952,7 @@ describe('the dismissal', () => {
     root.onOpenChange = undefined;
     await nextTick();
     expect(escape()).toBe(true);
-    await closed();
+    await closed(popup);
   });
 
   test('a click outside closes the popover also when the target stops its propagation', async () => {
@@ -974,10 +961,10 @@ describe('the dismissal', () => {
     other.addEventListener('click', (event) => event.stopPropagation());
     other.addEventListener('pointerdown', (event) => event.stopPropagation());
     await mountPopover({ root: { defaultOpen: true } });
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.click(other);
-    await closed();
+    await closed(popup);
   });
 
   test.each([
@@ -991,10 +978,10 @@ describe('the dismissal', () => {
     });
     if (name === 'a pointer that leaves') await userEvent.hover(trigger());
     else await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     expect(byTestId('nested-popup')).toHaveAttribute('hidden');
     await close();
-    await closed();
+    await closed(popup);
   });
 
   test('of two popovers that are not nested, a press in the later one keeps the earlier open, and a press in the earlier one closes the later; Escape closes the later one first', async () => {
@@ -1032,14 +1019,14 @@ describe('the dismissal', () => {
   test('a close of a child popover by a key, then a Tab that leaves both popups, closes the parent with `focus-out`', async () => {
     const log: string[] = [];
     await mountPopover({ root: rootEvents(log, { defaultOpen: true }), nested: {} });
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.click(document.querySelector<HTMLElement>('[data-key="nested"]')!);
     await waitFor(() => expect(byTestId('nested-popup')).toBeTruthy());
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(document.querySelector('[data-testid="nested-popup"]')).toBe(null));
     await userEvent.keyboard('{Tab}');
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false focus-out', 'update false']);
   });
 
@@ -1050,7 +1037,7 @@ describe('the dismissal', () => {
         onKeydown: (event: KeyboardEvent) => event.key === 'Escape' && event.preventDefault(),
       },
     });
-    const element = await opened();
+    const element = await opened(popup);
     element.querySelector('button')!.focus();
     await userEvent.keyboard('{Escape}');
     await nextTick();
@@ -1059,7 +1046,7 @@ describe('the dismissal', () => {
 
   test('an Escape of a text composition closes nothing, also the Escape that WebKit sends after `compositionend`', async () => {
     await mountPopover({ root: { defaultOpen: true } });
-    const button = (await opened()).querySelector('button')!;
+    const button = (await opened(popup)).querySelector('button')!;
     const escape = (init: KeyboardEventInit) =>
       button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, ...init }));
     escape({ isComposing: true });
@@ -1076,12 +1063,12 @@ describe('the dismissal', () => {
   test('an Escape after a composition that ended with no `compositionend` closes the popover', async () => {
     const log: string[] = [];
     await mountPopover({ root: rootEvents(log, { defaultOpen: true }) });
-    const element = await opened();
+    const element = await opened(popup);
     element.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
     await new Promise((resolve) => setTimeout(resolve, 10));
     element.querySelector('button')!.focus();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false escape-key', 'update false']);
   });
 
@@ -1093,13 +1080,13 @@ describe('the dismissal', () => {
     });
     const { root: app } = await mountPopover({ root, portal: { disabled: true } });
     app.addEventListener('keydown', (event) => keys.push(event.key));
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     element.querySelector('button')!.focus();
     await userEvent.keyboard('{Escape}');
     root.onOpenChange = undefined;
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(keys).toEqual([]);
   });
 
@@ -1108,9 +1095,9 @@ describe('the dismissal', () => {
     try {
       dialog.showModal();
       mount(PopoverParts, { root: { defaultOpen: true }, portal: { to: dialog } }, dialog);
-      (await opened()).querySelector('button')!.focus();
+      (await opened(popup)).querySelector('button')!.focus();
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popup);
       expect(dialog.open).toBe(true);
     } finally {
       dialog.remove();
@@ -1132,18 +1119,18 @@ describe('the dismissal', () => {
         },
       },
     });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(byTestId('nested-popup')).toBeTruthy());
     byTestId('nested-button').focus();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['child', 'openChange false escape-key', 'update false']);
   });
 
   test('a press outside closes; a drag from the popup to the outside, and from the outside into the popup, closes nothing', async () => {
     const log: string[] = [];
     await mountPopover({ root: rootEvents(log, { defaultOpen: true }) });
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     const outside = byId('outside');
     await userEvent.pointer([
@@ -1160,7 +1147,7 @@ describe('the dismissal', () => {
     ]);
     expect(popup()).not.toBe(null);
     await userEvent.click(outside);
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false outside-press', 'update false']);
   });
 
@@ -1168,17 +1155,17 @@ describe('the dismissal', () => {
     const { trigger } = await mountPopover();
     await userEvent.pointer([{ coords: centerOf(byId('outside')) }, '[MouseLeft>]']);
     trigger().click();
-    await opened();
+    await opened(popup);
     await userEvent.pointer('[/MouseLeft]');
     await nextTick();
     expect(popup()).not.toBe(null);
     byId('outside').click();
-    await closed();
+    await closed(popup);
   });
 
   test('a press on an element that a script added to <body> after the open closes nothing', async () => {
     await mountPopover({ root: { defaultOpen: true } });
-    await opened();
+    await opened(popup);
     const added = appendOutside('button');
     added.textContent = 'Added';
     try {
@@ -1195,23 +1182,23 @@ describe('the dismissal', () => {
       root: rootEvents(log, { defaultOpen: true }),
       nested: { root: { defaultOpen: true, onOpenChange: () => log.push('child') } },
     });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(byTestId('nested-popup')).toBeTruthy());
     await userEvent.click(byTestId('nested-button'));
     expect(log).toEqual([]);
     await userEvent.click(byId('outside'));
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['child', 'openChange false outside-press', 'update false']);
   });
 
   test('the focus that moves from the trigger to an outside element closes the popup with `focus-out` and stays there', async () => {
     const log: string[] = [];
     const { trigger } = await mountPopover({ root: rootEvents(log, { defaultOpen: true }) });
-    await opened();
+    await opened(popup);
     await placed();
     trigger().focus();
     byId('after').focus();
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false focus-out', 'update false']);
     expect(document.activeElement).toBe(byId('after'));
   });
@@ -1222,9 +1209,9 @@ describe('the dismissal', () => {
     try {
       const log: string[] = [];
       await mountPopover({ root: rootEvents(log, { defaultOpen: true }) });
-      await opened();
+      await opened(popup);
       await userEvent.click(other);
-      await closed();
+      await closed(popup);
       expect(log).toEqual(['openChange false outside-press', 'update false']);
     } finally {
       other.remove();
@@ -1334,7 +1321,7 @@ describe('the dismissal', () => {
       skip(ltr.offsetWidth === ltr.clientWidth, 'The scrollbars of this browser take no room.');
       const { trigger } = await mountPopover({ root: { modal: 'trap-focus' }, close: {} });
       await userEvent.click(trigger());
-      await opened();
+      await opened(popup);
       const press = async (x: number, y: number) => {
         await userEvent.pointer([{ coords: { x, y } }, '[MouseLeft>]', '[/MouseLeft]']);
         await nextTick();
@@ -1359,7 +1346,7 @@ describe('the dismissal', () => {
     try {
       const log: string[] = [];
       await mountPopover({ root: rootEvents(log, { defaultOpen: true }) });
-      const element = await opened();
+      const element = await opened(popup);
       const extra = element.appendChild(document.createElement('button'));
       extra.focus();
       extra.remove();
@@ -1367,7 +1354,7 @@ describe('the dismissal', () => {
       expect(popup()).toBe(element);
       element.querySelector('button')!.focus();
       await userEvent.click(frame);
-      await closed();
+      await closed(popup);
       expect(log).toEqual(['openChange false focus-out', 'update false']);
     } finally {
       frame.remove();
@@ -1380,7 +1367,7 @@ describe('the dismissal', () => {
     });
     byId('before').focus();
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
     byId('after').focus();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(popup()).not.toBe(null);
@@ -1392,7 +1379,7 @@ describe('the dismissal', () => {
     try {
       const { trigger } = await mountPopover({ root: { modal: 'trap-focus' }, close: {} });
       await userEvent.click(trigger());
-      await opened();
+      await opened(popup);
       await userEvent.click(other, { button: 'right' });
       await nextTick();
       expect(popup()).not.toBe(null);
@@ -1446,12 +1433,12 @@ describe('the dismissal', () => {
         await nextTick();
         expect(popup()).not.toBe(null);
         await touchDrag(point, point, 0);
-        await closed();
+        await closed(popup);
         current.unmount();
         await mountPopover(setup());
         await placed();
         await touchDrag(point, { x: point.x + 8, y: point.y }, 2);
-        await closed();
+        await closed(popup);
         expect(events).toEqual(['outside-press pointerup', 'outside-press pointerup']);
       } finally {
         other.remove();
@@ -1487,7 +1474,7 @@ describe('the dismissal', () => {
     expect(events).toEqual([]);
     await firePointer.down(other, { ...touch, timeStamp: 5000 });
     await firePointer.up(other, { ...touch, timeStamp: 5999 });
-    await closed();
+    await closed(popup);
     expect(events).toEqual(['outside-press pointerup']);
   });
 
@@ -1497,7 +1484,7 @@ describe('the dismissal', () => {
       root: rootEvents(log, { defaultOpen: true }),
       backdrop: { style: 'position: fixed; inset: 0' },
     });
-    await opened();
+    await opened(popup);
     await placed();
     const point = { x: innerWidth / 2, y: innerHeight - 60 };
     expect(document.elementFromPoint(point.x, point.y)).toBe(byTestId('backdrop'));
@@ -1506,20 +1493,20 @@ describe('the dismissal', () => {
     expect(popup()).not.toBe(null);
     expect(log).toEqual([]);
     await userEvent.pointer('[/MouseLeft]');
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false outside-press', 'update false']);
     first.unmount();
     log.length = 0;
     const modal = await mountPopover({ root: rootEvents(log, { modal: true }) });
     await userEvent.click(modal.trigger());
-    await opened();
+    await opened(popup);
     await placed();
     expect(document.elementFromPoint(point.x, point.y)).toBe(document.querySelector(BLOCK));
     await userEvent.pointer([{ coords: point }, '[MouseLeft>]']);
     await nextTick();
     expect(popup()).not.toBe(null);
     await userEvent.pointer('[/MouseLeft]');
-    await closed();
+    await closed(popup);
     expect(log.at(-2)).toBe('openChange false outside-press');
   });
 
@@ -1569,7 +1556,7 @@ describe('the dismissal', () => {
   test('VUE-221: a press on an outside element that takes the focus closes a popover that is not modal at the release, with `outside-press`', async () => {
     const log: string[] = [];
     await mountPopover({ root: rootEvents(log, { defaultOpen: true }) });
-    await opened();
+    await opened(popup);
     await placed();
     byTestId('first').focus();
     try {
@@ -1580,7 +1567,7 @@ describe('the dismissal', () => {
     } finally {
       await userEvent.pointer('[/MouseLeft]');
     }
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(byId('after'));
     expect(log).toEqual(['openChange false outside-press', 'update false']);
   });
@@ -1589,13 +1576,13 @@ describe('the dismissal', () => {
     const log: string[] = [];
     const root = rootEvents(log, { defaultOpen: true });
     const { trigger } = await mountPopover({ root });
-    await opened();
+    await opened(popup);
     await placed();
     const stop = (event: Event) => event.stopPropagation();
     document.addEventListener('click', stop, true);
     onTestFinished(() => document.removeEventListener('click', stop, true));
     await userEvent.click(byId('outside'));
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false outside-press', 'update false']);
     root.onOpenChange = (open: boolean, details: PopoverRootChangeEventDetails) => {
       log.push(`openChange ${open} ${details.reason}`);
@@ -1603,7 +1590,7 @@ describe('the dismissal', () => {
     };
     document.removeEventListener('click', stop, true);
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await placed();
     document.addEventListener('click', stop, true);
     log.length = 0;
@@ -1620,7 +1607,7 @@ describe('the dismissal', () => {
         root: { defaultOpen: true },
         nested: { root: { defaultOpen: true }, popup: { style: 'height: 60px; overflow: auto' } },
       });
-      await opened();
+      await opened(popup);
       await placed();
       await waitFor(() => expect(byTestId('nested-positioner').style.opacity).toBe(''));
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -1638,7 +1625,7 @@ describe('the dismissal', () => {
       root: rootEvents(log, { defaultOpen: true }),
       nested: { root: { defaultOpen: true, onOpenChange: () => log.push('child') } },
     });
-    await opened();
+    await opened(popup);
     await placed();
     await waitFor(() => expect(byTestId('nested-positioner').style.opacity).toBe(''));
     // The parent popup can take its place again after the child opens, so the press waits for the
@@ -1664,7 +1651,7 @@ describe('the dismissal', () => {
     const other = appendOutside('div');
     other.textContent = 'Other';
     await mountPopover({ root: { defaultOpen: true, modal: 'trap-focus' }, close: {} });
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     const first = byTestId('first');
     await waitFor(() => expect(document.activeElement).toBe(first));
@@ -1672,13 +1659,13 @@ describe('the dismissal', () => {
     await userEvent.pointer([{ coords: centerOf(first) }, '[MouseLeft>]', '[/MouseLeft]']);
     expect(popup()).toBe(element);
     await userEvent.click(other);
-    await closed();
+    await closed(popup);
   });
 
   test('a popover that a key opened after a touch in its popup closes at a click with no press outside', async () => {
     const { trigger } = await mountPopover();
     await userEvent.click(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     element.dispatchEvent(
       new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', button: 0 }),
     );
@@ -1686,13 +1673,13 @@ describe('the dismissal', () => {
       new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', button: 0 }),
     );
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     trigger().focus();
     await userEvent.keyboard('{Enter}');
-    await opened();
+    await opened(popup);
     await placed();
     byId('outside').click();
-    await closed();
+    await closed(popup);
   });
 
   test('a popover that a hover opened stays open while the pointer is in its child popup', async () => {
@@ -1701,7 +1688,7 @@ describe('the dismissal', () => {
       nested: {},
     });
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
     await userEvent.click(document.querySelector<HTMLElement>('[data-key="nested"]')!);
     await waitFor(() => expect(byTestId('nested-popup')).toBeTruthy());
     byTestId('nested-button').dispatchEvent(
@@ -1717,19 +1704,19 @@ describe('modal', () => {
     const log: string[] = [];
     const { trigger } = await mountPopover({ root: rootEvents(log, { modal: true }) });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await placed();
     const block = document.querySelector<HTMLElement>(BLOCK)!;
     expect(block.style.position).toBe('fixed');
     await waitFor(() => expect(block.style.clipPath).toContain('polygon'));
     await waitFor(() => expect(isScrollLocked()).toBe(true));
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(isScrollLocked()).toBe(false));
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await userEvent.click(byId('outside'), { force: true });
-    await closed();
+    await closed(popup);
     expect(log.filter((entry) => entry.startsWith('openChange false'))).toEqual([
       'openChange false trigger-press',
       'openChange false outside-press',
@@ -1742,7 +1729,7 @@ describe('modal', () => {
       close: { 'data-testid': 'close' },
     });
     await userEvent.click(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     await waitFor(() => expect(byId('before')).toHaveAttribute('inert'));
     expect(byId('outside')).toHaveAttribute('inert');
     expect(element).toHaveAttribute('aria-modal', 'true');
@@ -1753,7 +1740,7 @@ describe('modal', () => {
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     expect(document.activeElement).toBe(byTestId('close'));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(byId('before')).not.toHaveAttribute('inert');
   });
 
@@ -1769,7 +1756,7 @@ describe('modal', () => {
         close: {},
         popup: { initialFocus: element },
       });
-      await opened();
+      await opened(popup);
       await placed();
       await waitFor(() => expect(byId('before')).toHaveAttribute('inert'));
       await waitSingleFrame();
@@ -1780,11 +1767,11 @@ describe('modal', () => {
   test("`'trap-focus'` with a Close hides the rest of the page with aria-hidden; the page stays in use, and an outside press closes", async () => {
     const { trigger } = await mountPopover({ root: { modal: 'trap-focus' }, close: {} });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(byId('outside')).toHaveAttribute('aria-hidden', 'true'));
     expect(isScrollLocked()).toBe(false);
     await userEvent.click(byId('outside'));
-    await closed();
+    await closed(popup);
     expect(byId('outside')).not.toHaveAttribute('aria-hidden');
   });
 
@@ -1809,7 +1796,7 @@ describe('modal', () => {
         value: document.documentElement.clientWidth + 12,
       });
       await mountPopover({ root: { defaultOpen: true }, nested: { root: { modal: true } } });
-      await opened();
+      await opened(popup);
       await placed();
       const place = popup()!.getBoundingClientRect().toJSON();
       // The lock takes the scroll range away, and the scroll event places the popup again.
@@ -1827,11 +1814,11 @@ describe('modal', () => {
   test('a modal popover that closes under an open Dialog leaves the page locked', async () => {
     const root = reactive<Props>({ open: true, modal: true });
     await mountPopover({ root });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(isScrollLocked()).toBe(true));
     mount(OpenModalDialog);
     root.open = false;
-    await closed();
+    await closed(popup);
     await nextTick();
     expect(isScrollLocked()).toBe(true);
   });
@@ -1839,20 +1826,20 @@ describe('modal', () => {
   test('`true` with no Close leaves the rest of the page in use; Tab from the last tab stop goes to the element after the trigger and closes the popover', async () => {
     const { trigger } = await mountPopover({ root: { modal: true } });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await placed();
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(byId('before')).not.toHaveAttribute('inert');
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     await userEvent.keyboard('{Tab}{Tab}');
     expect(document.activeElement).toBe(byId('after'));
-    await closed();
+    await closed(popup);
   });
 
   test('a popover that is not modal renders no fixed element and locks no scroll', async () => {
     const { trigger } = await mountPopover({ root: { modal: false } });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await placed();
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(document.querySelector(BLOCK)).toBe(null);
@@ -1877,7 +1864,7 @@ describe('modal', () => {
         nested: { root: { defaultOpen: true } },
       });
       await userEvent.click(trigger());
-      await opened();
+      await opened(popup);
       await waitFor(() => expect(byTestId('nested-popup')).toBeTruthy());
       await waitFor(() => expect(byId('outside')).toHaveAttribute('aria-hidden', 'true'));
       expect(live.closest('[aria-hidden]')).toBe(null);
@@ -1887,7 +1874,7 @@ describe('modal', () => {
       expect(byTestId('nested-popup').closest('[aria-hidden]')).toBe(null);
       await userEvent.keyboard('{Escape}');
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popup);
       expect(hidden).toHaveAttribute('aria-hidden', 'true');
     } finally {
       wrapper.remove();
@@ -1902,10 +1889,10 @@ describe('modal', () => {
     try {
       const { trigger } = await mountPopover({ root: { modal: 'trap-focus' }, close: {} });
       await userEvent.click(trigger());
-      await opened();
+      await opened(popup);
       try {
         await userEvent.pointer([{ coords: centerOf(other) }, '[MouseLeft>]']);
-        await closed();
+        await closed(popup);
       } finally {
         await userEvent.pointer('[/MouseLeft]');
       }
@@ -1919,7 +1906,7 @@ describe('modal', () => {
     async () => {
       const first = await mountPopover({ root: { modal: true } });
       await touchDrag(centerOf(first.trigger()), centerOf(first.trigger()), 0);
-      await opened();
+      await opened(popup);
       await placed();
       await new Promise((resolve) => setTimeout(resolve, 20));
       expect(isScrollLocked()).toBe(false);
@@ -1929,7 +1916,7 @@ describe('modal', () => {
         positioner: { style: 'width: 100vw' },
       });
       await touchDrag(centerOf(wide.trigger()), centerOf(wide.trigger()), 0);
-      await opened();
+      await opened(popup);
       await waitFor(() => expect(isScrollLocked()).toBe(true));
     },
   );
@@ -1963,7 +1950,7 @@ describe('modal', () => {
         clientY: y,
       }),
     );
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(isScrollLocked()).toBe(true));
     const bottom = Math.round(trigger().getBoundingClientRect().bottom);
     await waitFor(() => expect(Math.round(positioner()!.getBoundingClientRect().top)).toBe(bottom));
@@ -1982,13 +1969,13 @@ describe('modal', () => {
         root: keepOpen,
         backdrop: { style: 'position: fixed; inset: 0' },
       });
-      await opened();
+      await opened(popup);
       await placed();
       await userEvent.dblClick(byTestId('backdrop'), { position: centerOf(words) });
       expect(getSelection()!.toString()).toBe('');
       first.unmount();
       await mountPopover({ root: keepOpen });
-      await opened();
+      await opened(popup);
       await placed();
       const block = document.querySelector<HTMLElement>(BLOCK)!;
       await userEvent.dblClick(block, { position: centerOf(words) });
@@ -2004,16 +1991,16 @@ describe('the focus', () => {
   test('goes to the first tab stop at a press open, to the popup when it has none, and back to the trigger at the close', async () => {
     const { trigger } = await mountPopover();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(trigger());
     const style = document.head.appendChild(document.createElement('style'));
     style.textContent = '[data-testid="popup"] button { display: none }';
     onTestFinished(() => style.remove());
     await userEvent.click(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(element));
   });
 
@@ -2032,10 +2019,10 @@ describe('the focus', () => {
       },
     });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(byTestId('second')));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(byId('after'));
     expect(calls).toEqual(['initial mouse', 'final keyboard']);
   });
@@ -2056,9 +2043,9 @@ describe('the focus', () => {
       scene,
     });
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
     scene.popup = false;
-    await closed();
+    await closed(popup);
     await waitSingleFrame();
     expect(document.body).toHaveFocus();
   });
@@ -2067,14 +2054,14 @@ describe('the focus', () => {
     const log: string[] = [];
     const { trigger } = await mountPopover({ root: rootEvents(log) });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     expect(document.activeElement).toBe(trigger());
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(byTestId('first'));
     await userEvent.keyboard('{Tab}{Tab}');
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(byId('after'));
     expect(log).toContain('openChange false focus-out');
   });
@@ -2141,17 +2128,17 @@ describe('the focus', () => {
         },
       });
       await userEvent.click(trigger());
-      await opened();
+      await opened(popup);
       await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popup);
       expect(document.activeElement).toBe(trigger());
       expect(calls).toEqual(['initial', 'final']);
       unmount();
     }
     const popupProps = reactive<Props>({});
     const { trigger } = await mountPopover({ popup: popupProps, portal: { keepMounted: true } });
-    const element = await opened();
+    const element = await opened(popup);
     popupProps.initialFocus = byTestId('second');
     popupProps.finalFocus = byId('after');
     await userEvent.click(trigger());
@@ -2172,7 +2159,7 @@ describe('the focus', () => {
     });
     trigger().focus();
     await userEvent.keyboard('{Enter}');
-    await opened();
+    await opened(popup);
     await placed();
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(document.activeElement).toBe(trigger());
@@ -2190,7 +2177,7 @@ describe('the focus', () => {
     });
     await userEvent.click(byId('before'));
     trigger().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-    await opened();
+    await opened(popup);
     await placed();
     await waitFor(() => expect(types).toEqual(['mouse']));
   });
@@ -2198,15 +2185,15 @@ describe('the focus', () => {
   test('the trigger shows its focus ring after a close with a key, and not after a close with a press', async () => {
     const { trigger } = await mountPopover({ close: { 'data-testid': 'close' } });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(trigger().matches(':focus-visible')).toBe(true);
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await userEvent.click(byTestId('close'));
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(trigger());
     expect(trigger().matches(':focus-visible')).toBe(false);
   });
@@ -2217,7 +2204,7 @@ describe('the focus', () => {
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(trigger());
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     expect(byTestId('first').matches(':focus-visible')).toBe(false);
   });
@@ -2227,10 +2214,10 @@ describe('the focus', () => {
     other.textContent = 'Other';
     const { trigger } = await mountPopover();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     await userEvent.click(other);
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(trigger());
   });
 
@@ -2240,11 +2227,11 @@ describe('the focus', () => {
     try {
       const { trigger } = await mountPopover();
       await userEvent.click(trigger());
-      await opened();
+      await opened(popup);
       await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
       window.scrollTo({ top: 1000, behavior: 'instant' });
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popup);
       expect(window.scrollY).toBe(1000);
     } finally {
       spacer.remove();
@@ -2257,7 +2244,7 @@ describe('the focus', () => {
     async () => {
       const { trigger } = await mountPopover();
       await touchDrag(centerOf(trigger()), centerOf(trigger()), 0);
-      const element = await opened();
+      const element = await opened(popup);
       await waitFor(() => expect(document.activeElement).toBe(element));
     },
   );
@@ -2265,17 +2252,17 @@ describe('the focus', () => {
   test('an element with `autofocus` takes the focus at the open', async () => {
     const { trigger } = await mountPopover({ autofocus: true });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(byTestId('second')));
   });
 
   test('a press on an outside input closes the popover, and the input keeps the focus', async () => {
     const { trigger } = await mountPopover();
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     await userEvent.click(byId('after'));
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(byId('after'));
   });
 
@@ -2285,7 +2272,7 @@ describe('the focus', () => {
       root: rootEvents(log),
       portal: { keepMounted: true },
     });
-    const element = await opened();
+    const element = await opened(popup);
     trigger().focus();
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     expect(document.activeElement).toBe(byId('before'));
@@ -2301,7 +2288,7 @@ describe('the focus', () => {
 
   test('Tab from the element before the portal goes to the first tab stop of the popup', async () => {
     await mountPopover({ root: { defaultOpen: true }, popup: { initialFocus: false } });
-    await opened();
+    await opened(popup);
     await placed();
     byId('outside').focus();
     await userEvent.keyboard('{Tab}');
@@ -2313,7 +2300,7 @@ describe('the focus', () => {
       portal: { keepMounted: true },
       close: { 'data-testid': 'close' },
     });
-    const element = await opened();
+    const element = await opened(popup);
     await userEvent.click(trigger());
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     await userEvent.click(byTestId('close'));
@@ -2335,10 +2322,10 @@ describe('the focus', () => {
       close: { 'data-testid': 'close' },
     });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await new Promise((resolve) => setTimeout(resolve, 400));
     await userEvent.click(byTestId('close'));
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(trigger());
   });
 
@@ -2349,7 +2336,7 @@ describe('the focus', () => {
     });
     const { trigger } = await mountPopover({ nested: { root: nested } });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     const opener = byTestId('second');
     opener.addEventListener('click', () => (nested.open = true));
     // WebKit gives a pressed button no focus, so a key presses it.
@@ -2361,7 +2348,7 @@ describe('the focus', () => {
     expect(document.activeElement).toBe(opener);
     expect(popup()).not.toBe(null);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(trigger());
   });
 
@@ -2372,15 +2359,15 @@ describe('the focus', () => {
     });
     const { trigger } = await mountPopover({ root });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     byId('after').focus();
     root.open = true;
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(byId('after'));
   });
 
@@ -2391,12 +2378,12 @@ describe('the focus', () => {
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     byTestId('second').focus();
     await userEvent.keyboard('{Tab}');
-    await closed();
+    await closed(popup);
     byId('before').focus();
     root.open = true;
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     root.open = false;
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(byId('before'));
   });
 
@@ -2407,15 +2394,15 @@ describe('the focus', () => {
     );
     onTestFinished(() => container.remove());
     const first = await mountPopover({ root: { defaultOpen: true }, portal: { to: container } });
-    await opened();
+    await opened(popup);
     await placed();
     byTestId('second').focus();
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(byId('after'));
-    await closed();
+    await closed(popup);
     first.unmount();
     const second = await mountPopover({ root: { defaultOpen: true }, portal: { to: container } });
-    await opened();
+    await opened(popup);
     await placed();
     byTestId('first').focus();
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
@@ -2440,7 +2427,7 @@ describe('the focus', () => {
     mount(PopoverInTransition, { log: { add: (entry: string) => log.push(entry) } }, host);
     const trigger = document.querySelector<HTMLElement>('[data-testid="trigger"]')!;
     await userEvent.click(trigger);
-    const element = await opened();
+    const element = await opened(popup);
     await waitFor(() => expect(log).toEqual(['after-enter']));
     await waitFor(() => expect(document.activeElement).toBe(element.querySelector('button')));
     await userEvent.keyboard('{Escape}');
@@ -2454,10 +2441,10 @@ describe('the focus', () => {
   test('Tab from the last tab stop of a popup in place goes to the element after the trigger', async () => {
     const { trigger } = await mountPopover({ portal: { disabled: true } });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     await userEvent.keyboard('{Tab}{Tab}');
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(byId('after'));
   });
 });
@@ -2474,12 +2461,12 @@ describe('the trigger', () => {
     const span = await mountPopover({ triggers: [{ key: 't', attrs: { as: 'span' } }] });
     span.trigger().focus();
     await userEvent.keyboard('{Enter}');
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     span.trigger().focus();
     await userEvent.keyboard(' ');
-    await opened();
+    await opened(popup);
   });
 
   test('a disabled trigger that is not a button has `aria-disabled` and no tab stop, and a press and a hover open nothing', async () => {
@@ -2502,12 +2489,12 @@ describe('the trigger', () => {
     for (const key of ['{Enter}', ' ']) {
       trigger().focus();
       await userEvent.keyboard(key);
-      await opened();
+      await opened(popup);
       await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
       await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
       expect(document.activeElement).toBe(trigger());
       await userEvent.keyboard(key);
-      await closed();
+      await closed(popup);
     }
   });
 
@@ -2515,7 +2502,7 @@ describe('the trigger', () => {
     const { trigger } = await mountPopover();
     expect(trigger()).not.toHaveAttribute('aria-controls');
     await userEvent.click(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     expect(trigger()).toHaveAttribute('data-pressed');
     expect(trigger()).toHaveAttribute('aria-controls', element.id);
   });
@@ -2523,10 +2510,10 @@ describe('the trigger', () => {
   test('VUE-73: a popup that unmounts while the popover is open leaves no aria-controls and no sentinel', async () => {
     const scene = reactive({ popup: true });
     const { trigger } = await mountPopover({ root: { defaultOpen: true }, scene });
-    const element = await opened();
+    const element = await opened(popup);
     await waitFor(() => expect(trigger()).toHaveAttribute('aria-controls', element.id));
     scene.popup = false;
-    await closed();
+    await closed(popup);
     await nextTick();
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
     expect(trigger()).not.toHaveAttribute('aria-controls');
@@ -2544,7 +2531,7 @@ describe('the hover', () => {
       popup: { style: 'width: 400px; height: 100px' },
     });
     await userEvent.hover(trigger('a'));
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     const start = centerOf(trigger('a'));
     const box = element.getBoundingClientRect();
@@ -2577,7 +2564,7 @@ describe('the hover', () => {
       positioner: { sideOffset: 40 },
     });
     await userEvent.hover(trigger('a'));
-    await opened();
+    await opened(popup);
     await placed();
     const { x } = centerOf(trigger('a'));
     const moved = moveMouse([{ x, y: trigger('a').getBoundingClientRect().bottom + 20 }]);
@@ -2595,13 +2582,13 @@ describe('the hover', () => {
       triggers: [{ key: 't', attrs: { openOnHover: true, delay: 50 } }],
     });
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
     await placed();
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(trigger()).not.toHaveAttribute('data-pressed');
     expect(document.activeElement).toBe(document.body);
     await userEvent.hover(byId('outside'));
-    await closed();
+    await closed(popup);
     expect(log).toEqual([
       'openChange true trigger-hover',
       'update true',
@@ -2620,7 +2607,7 @@ describe('the hover', () => {
         positioner: { side, sideOffset: 20, collisionAvoidance: { side: 'none' } },
       });
       await userEvent.hover(trigger());
-      const element = await opened();
+      const element = await opened(popup);
       await placed();
       const box = trigger().getBoundingClientRect();
       const center = centerOf(trigger());
@@ -2641,7 +2628,7 @@ describe('the hover', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(popup()).toBe(element);
       await moveMouse([center, edge, away]);
-      await closed();
+      await closed(popup);
     },
   );
 
@@ -2655,12 +2642,12 @@ describe('the hover', () => {
       triggers: [{ key: 't', attrs: { openOnHover: true, delay: 0 } }],
     });
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
     await new Promise((resolve) => setTimeout(resolve, 550));
     root.open = false;
-    await closed();
+    await closed(popup);
     root.open = true;
-    await opened();
+    await opened(popup);
     await userEvent.click(trigger());
     await nextTick();
     expect(popup()).not.toBe(null);
@@ -2696,7 +2683,7 @@ describe('the hover', () => {
         triggers: [{ key: 't', attrs: { openOnHover: true, delay: 50 } }],
       });
       await touchDrag(centerOf(trigger()), centerOf(trigger()), 0, 600);
-      await opened();
+      await opened(popup);
       expect(log).toEqual(['openChange true trigger-press', 'update true']);
     },
   );
@@ -2718,7 +2705,7 @@ describe('the hover', () => {
       close: {},
     });
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
     await placed();
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(positioner()!.previousElementSibling).toBe(byTestId('backdrop'));
@@ -2735,7 +2722,7 @@ describe('the hover', () => {
       ],
     });
     await userEvent.hover(trigger('a'));
-    await opened();
+    await opened(popup);
     await userEvent.hover(trigger('b'));
     await waitFor(() => expect(trigger('b')).toHaveAttribute('aria-expanded', 'true'));
     await moveMouse([centerOf(trigger('b'))]);
@@ -2752,14 +2739,14 @@ describe('the hover', () => {
       ],
     });
     await userEvent.click(trigger('a'));
-    await opened();
+    await opened(popup);
     await userEvent.hover(byId('outside'));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(popup()).not.toBe(null);
     await userEvent.hover(trigger('b'));
     await waitFor(() => expect(trigger('b')).toHaveAttribute('aria-expanded', 'true'));
     await userEvent.hover(byId('outside'));
-    await closed();
+    await closed(popup);
   });
 
   test('a hover on the trigger while the popup leaves after a hover close opens the popover at once; the same popup goes back', async () => {
@@ -2768,7 +2755,7 @@ describe('the hover', () => {
     mount(PopoverInTransition, { root: rootEvents(log), trigger });
     const element = document.querySelector<HTMLElement>('[data-testid="trigger"]')!;
     await userEvent.hover(element);
-    const first = await opened();
+    const first = await opened(popup);
     trigger.delay = 10_000;
     // The hover comes in the task where the leave starts. A close in the enter reverses its
     // transition, so the leave can end in some milliseconds, before a command ends.
@@ -2793,7 +2780,7 @@ describe('the hover', () => {
         { key: 'b', attrs: { openOnHover: true, delay: 0 } },
       ],
     });
-    await opened();
+    await opened(popup);
     await userEvent.hover(appendOutside('button'));
     for (const key of ['a', 'b']) {
       await userEvent.hover(trigger(key));
@@ -2823,7 +2810,7 @@ describe('the hover', () => {
       send('pointermove', center.x + index);
     }
     expect(popup()).toBe(null);
-    await opened();
+    await opened(popup);
   });
 
   test('only the pointer that opened the popover by hover closes it when it leaves the page', async () => {
@@ -2838,12 +2825,12 @@ describe('the hover', () => {
       );
 
     await userEvent.hover(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     leave(pointerId + 1);
     await userEvent.hover(element);
     expect(popup()).toBe(element);
     leave(pointerId);
-    await closed();
+    await closed(popup);
   });
 
   test('a hover close comes `closeDelay` after the pointer left, also while the pointer moves', async () => {
@@ -2851,7 +2838,7 @@ describe('the hover', () => {
       triggers: [{ key: 't', attrs: { openOnHover: true, delay: 0, closeDelay: 60 } }],
     });
     await userEvent.hover(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     const outside = centerOf(byId('outside'));
     const moves = Array.from({ length: 12 }, (_, index) => ({
@@ -2867,14 +2854,14 @@ describe('the hover', () => {
       triggers: [{ key: 't', attrs: { openOnHover: true, delay: 0 } }],
     });
     await userEvent.hover(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     await new Promise((resolve) => setTimeout(resolve, 550));
     await userEvent.hover(element);
     await userEvent.hover(trigger());
     await new Promise((resolve) => setTimeout(resolve, 20));
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup);
   });
 
   test('a popover with `openOnHover` that a press opened stays open after the pointer leaves its trigger', async () => {
@@ -2882,7 +2869,7 @@ describe('the hover', () => {
       triggers: [{ key: 't', attrs: { openOnHover: true, delay: 300, closeDelay: 0 } }],
     });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await placed();
     await moveMouse([centerOf(trigger()), centerOf(byId('outside'))]);
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -2895,11 +2882,11 @@ describe('the hover', () => {
       root: rootEvents(log, { defaultOpen: true }),
       triggers: [{ key: 't', attrs: { openOnHover: true, delay: 0, closeDelay: 0 } }],
     });
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.hover(trigger());
     await userEvent.hover(byId('outside'));
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false trigger-hover', 'update false']);
   });
 
@@ -2908,7 +2895,7 @@ describe('the hover', () => {
       root: { defaultOpen: true },
       trigger: { openOnHover: true, delay: 5000, closeDelay: 0 },
     });
-    await opened();
+    await opened(popup);
     await placed();
     const trigger = document.querySelector<HTMLElement>('[aria-haspopup="dialog"]')!;
     await userEvent.hover(trigger);
@@ -2937,10 +2924,10 @@ describe('the hover', () => {
       ],
     });
     await userEvent.click(trigger('a'));
-    await opened();
+    await opened(popup);
     trigger('b').dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await new Promise((resolve) => setTimeout(resolve, 150));
     expect(popup()).toBe(null);
   });
@@ -2950,7 +2937,7 @@ describe('the hover', () => {
       triggers: [{ key: 't', attrs: { openOnHover: true, delay: 0, closeDelay: 0 } }],
     });
     await userEvent.hover(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     byTestId('first').setAttribute('aria-haspopup', 'menu');
     await userEvent.click(byTestId('first'));
@@ -2958,12 +2945,12 @@ describe('the hover', () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(popup()).toBe(element);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.hover(byId('outside'));
-    await closed();
+    await closed(popup);
   });
 
   test('of the presses in a popup that a hover opened, only a press on an element with `aria-haspopup` keeps the popup open, also on an item with no tab stop', async () => {
@@ -2978,7 +2965,7 @@ describe('the hover', () => {
       ['second', {}, false],
     ] as const) {
       await userEvent.hover(trigger());
-      const element = await opened();
+      const element = await opened(popup);
       await placed();
       for (const [name, value] of Object.entries(attributes)) {
         byTestId(pressed).setAttribute(name, value);
@@ -2986,13 +2973,13 @@ describe('the hover', () => {
       await userEvent.click(byTestId(pressed));
       await userEvent.hover(byId('outside'));
       if (!keeps) {
-        await closed();
+        await closed(popup);
         continue;
       }
       await new Promise((resolve) => setTimeout(resolve, 100));
       expect(popup()).toBe(element);
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popup);
     }
   });
 
@@ -3004,7 +2991,7 @@ describe('the hover', () => {
     for (const setup of [first, null]) {
       const current =
         setup ?? (await mountPopover({ root: { defaultOpen: true }, triggers: hoverTrigger }));
-      const element = await opened();
+      const element = await opened(popup);
       await placed();
       await moveMouse([centerOf(element), centerOf(byId('outside'))]);
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -3018,12 +3005,12 @@ describe('the hover', () => {
       triggers: [{ key: 't', attrs: { openOnHover: true, delay: 0, closeDelay: 400 } }],
     });
     await userEvent.hover(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     await userEvent.hover(byId('outside'));
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(popup()).toBe(element);
-    await closed();
+    await closed(popup);
   });
 
   test('a hover open and a hover close leave the focus on the element that has it', async () => {
@@ -3032,10 +3019,10 @@ describe('the hover', () => {
     });
     byId('after').focus();
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.hover(byId('outside'));
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(byId('after'));
   });
 
@@ -3070,7 +3057,7 @@ describe('the hover', () => {
     });
     await userEvent.hover(trigger('a'));
     await userEvent.click(trigger('a'));
-    await opened();
+    await opened(popup);
     await userEvent.hover(trigger('b'));
     await waitFor(() => expect(trigger('b')).toHaveAttribute('aria-expanded', 'true'));
     log.length = 0;
@@ -3090,13 +3077,13 @@ describe('the hover', () => {
     );
     await userEvent.hover(trigger());
     await pressed;
-    await opened();
+    await opened(popup);
     await placed();
     await userEvent.click(byTestId('close'));
-    await closed();
+    await closed(popup);
     await userEvent.hover(byId('outside'));
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
   });
 
   test('a hover open after a close by Escape has no `data-instant`', async () => {
@@ -3105,7 +3092,7 @@ describe('the hover', () => {
       portal: { keepMounted: true },
     });
     await userEvent.click(trigger());
-    const element = await opened();
+    const element = await opened(popup);
     await waitFor(() => expect(element).not.toHaveAttribute('hidden'));
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(element).toHaveAttribute('hidden'));
@@ -3124,13 +3111,13 @@ describe('the hover', () => {
       triggers: [{ key: 't', attrs: { openOnHover: true, delay: 0, closeDelay: 0 } }],
     });
     await userEvent.hover(trigger());
-    await opened();
+    await opened(popup);
     await userEvent.hover(byId('outside'));
-    await closed();
+    await closed(popup);
     root.open = true;
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     await userEvent.click(trigger());
-    await closed();
+    await closed(popup);
   });
 
   test('Tab and Shift+Tab from the trigger of a popover that a hover opened follow the order of the page, and the popover stays open; a trigger with `tabindex="-1"` has no tab stop', async () => {
@@ -3139,7 +3126,7 @@ describe('the hover', () => {
     ];
     const first = await mountPopover({ triggers: hoverTrigger() });
     await userEvent.hover(first.trigger());
-    await opened();
+    await opened(popup);
     first.trigger().focus();
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(byId('after'));
@@ -3151,7 +3138,7 @@ describe('the hover', () => {
     first.unmount();
     const second = await mountPopover({ triggers: hoverTrigger({ tabindex: -1 }) });
     await userEvent.hover(second.trigger());
-    await opened();
+    await opened(popup);
     byId('before').focus();
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(byId('after'));
@@ -3169,15 +3156,15 @@ describe('the hover', () => {
         popup: { initialFocus: false },
       });
       await touchDrag(centerOf(trigger('a')), centerOf(trigger('a')), 0);
-      await opened();
+      await opened(popup);
       await userEvent.hover(trigger('b'));
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(trigger('a')).toHaveAttribute('aria-expanded', 'true');
       expect(trigger('b')).toHaveAttribute('aria-expanded', 'false');
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popup);
       await userEvent.click(trigger('a'));
-      await opened();
+      await opened(popup);
       await userEvent.hover(trigger('b'));
       await waitFor(() => expect(trigger('b')).toHaveAttribute('aria-expanded', 'true'));
     },
@@ -3193,7 +3180,7 @@ describe('the placement', () => {
         triggers: [{ key: 't', attrs: { style: 'margin: 0 150px' } }],
         positioner: { side, align: 'start', dir: 'rtl' },
       });
-      await opened();
+      await opened(popup);
       await placed();
       const element = positioner()!;
       expect(element).toHaveAttribute('data-side', side);
@@ -3210,7 +3197,7 @@ describe('the placement', () => {
   test('the popup stays at its place after its trigger leaves the DOM', async () => {
     const triggers = reactive([{ key: 't' }]);
     await mountPopover({ root: { defaultOpen: true }, triggers });
-    await opened();
+    await opened(popup);
     await placed();
     const place = positioner()!.getBoundingClientRect().toJSON();
     triggers.splice(0, 1);
@@ -3225,7 +3212,7 @@ describe('the placement', () => {
     const triggers = reactive([{ key: 'a', attrs: { id: 'same', style: 'margin: 100px' } }]);
     const { trigger } = await mountPopover({ triggers });
     await userEvent.click(trigger('a'));
-    await opened();
+    await opened(popup);
     await placed();
     triggers.splice(0, 1);
     await nextTick();
@@ -3240,7 +3227,7 @@ describe('the placement', () => {
     const offset = reactive({ sideOffset: 0 });
     const { trigger } = await mountPopover({ triggers, positioner: offset });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await placed();
     const { left, top } = positioner()!.getBoundingClientRect();
     triggers.splice(0, 1);
@@ -3259,9 +3246,9 @@ describe('the placement', () => {
     triggers.splice(0, 1);
     await nextTick();
     root.open = false;
-    await closed();
+    await closed(popup);
     root.open = true;
-    await opened();
+    await opened(popup);
     await waitSingleFrame();
     await waitSingleFrame();
     expect(positioner()!.style.opacity).toBe('0');
@@ -3272,7 +3259,7 @@ describe('the placement', () => {
     async (keepMounted) => {
       const triggers = reactive([{ key: 't', attrs: { style: 'transform: none' } }]);
       await mountPopover({ root: { defaultOpen: true }, triggers, portal: { keepMounted } });
-      await opened();
+      await opened(popup);
       await placed();
       const top = positioner()!.getBoundingClientRect().top;
       triggers[0]!.attrs.style = 'transform: translateY(100px)';
@@ -3293,7 +3280,7 @@ describe('the placement', () => {
           triggers.push(`${details.reason} ${details.trigger?.id}`),
       },
     });
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     const place = positioner()!.getBoundingClientRect().toJSON();
     await userEvent.click(element.querySelector('button')!);
@@ -3309,7 +3296,7 @@ describe('the placement', () => {
       root: { defaultOpen: true },
       log: { add: (entry: string) => log.push(entry) },
     });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(log).toEqual(['after-enter']));
     const place = positioner()!.getBoundingClientRect().toJSON();
     // The move and the check start in the task where the leave starts: the leave of 100 ms can end
@@ -3346,7 +3333,7 @@ describe('the placement', () => {
         ...atCorner,
         positioner: { ...positionerProps, ...(dir && { dir }) },
       });
-      await opened();
+      await opened(popup);
       await placed();
       return positioner()!;
     }
@@ -3399,7 +3386,7 @@ describe('the placement', () => {
             },
           },
         });
-        await opened();
+        await opened(popup);
         await placed();
         await waitFor(() => expect(positioner()).toHaveAttribute(`data-${key}`, expected));
         expect(value).toBe(expected);
@@ -3419,7 +3406,7 @@ describe('the placement', () => {
         },
         popup: { style: 'width: 200px; height: 1000px; max-height: var(--available-height)' },
       });
-      await opened();
+      await opened(popup);
       await placed();
       await waitFor(() => expect(positioner()).toHaveAttribute('data-side', 'top'));
       await waitFor(() => expect(Math.round(positioner()!.getBoundingClientRect().top)).toBe(12));
@@ -3443,7 +3430,7 @@ describe('the placement', () => {
         positioner: { anchor },
         popup: { style: 'width: 20px; height: 20px; overflow: hidden' },
       });
-      await opened();
+      await opened(popup);
       await placed();
       const left = positioner()!.getBoundingClientRect().left;
       anchor.style.width = '150px';
@@ -3459,7 +3446,7 @@ describe('the placement', () => {
         positioner: { anchor, align: 'start' },
         popup: { style: 'width: 100px' },
       });
-      await opened();
+      await opened(popup);
       await placed();
       const place = positioner()!.getBoundingClientRect();
       expect([Math.round(place.left), Math.round(place.top)]).toEqual([300, 220]);
@@ -3475,7 +3462,7 @@ describe('the placement', () => {
         },
         popup: { style: 'height: 200px' },
       });
-      await opened();
+      await opened(popup);
       await placed();
       expect(positioner()).toHaveAttribute('data-side', 'bottom');
     });
@@ -3513,7 +3500,7 @@ describe('the placement', () => {
         positioner: positionerProps,
         popup: popupProps,
       });
-      await opened();
+      await opened(popup);
       await placed();
       const bottom = () => Math.round(positioner()!.getBoundingClientRect().bottom);
       // Each change runs in a task of its own, as a change of an app does. A change in the step of
@@ -3543,7 +3530,7 @@ describe('the placement', () => {
         popup: { style: 'width: 100px; height: 50px' },
         arrow: { style: 'width: 10px; height: 10px' },
       });
-      await opened();
+      await opened(popup);
       await placed();
       const left = () => Math.round(positioner()!.getBoundingClientRect().left);
       const arrowLeft = () => Math.round(byTestId('arrow').getBoundingClientRect().left) - left();
@@ -3559,7 +3546,7 @@ describe('the placement', () => {
     test('`--anchor-width` covers the device pixels of an anchor at a fractional place', async () => {
       placeAnchor('left: 10.3px; top: 200px; width: 100.4px; height: 20px');
       await mountPopover({ root: { defaultOpen: true }, positioner: { anchor } });
-      await opened();
+      await opened(popup);
       await placed();
       const rect = anchor.getBoundingClientRect();
       const ratio = devicePixelRatio;
@@ -3580,7 +3567,7 @@ describe('the placement', () => {
         popup: sized,
         arrow,
       });
-      await opened();
+      await opened(popup);
       await placed();
       await waitFor(() => expect(byTestId('arrow').style.left).toMatch(/px$/));
       expect(Math.round(positioner()!.getBoundingClientRect().left)).toBe(290);
@@ -3593,7 +3580,7 @@ describe('the placement', () => {
         popup: sized,
         arrow,
       });
-      await opened();
+      await opened(popup);
       await placed();
       await waitFor(() => expect(byTestId('arrow')).toHaveAttribute('data-uncentered'));
       second.unmount();
@@ -3603,7 +3590,7 @@ describe('the placement', () => {
         positioner: { anchor, arrowPadding: 1000 },
         arrow,
       });
-      await opened();
+      await opened(popup);
       await placed();
       await waitFor(() => expect(byTestId('arrow').style.left).toMatch(/px$/));
       const popupBox = popup()!.getBoundingClientRect();
@@ -3615,7 +3602,7 @@ describe('the placement', () => {
       placeAnchor('left: 300px; top: 200px; width: 50px; height: 20px');
       const later = reactive({ arrow: false });
       await mountPopover({ root: { defaultOpen: true }, positioner: { anchor }, later });
-      await opened();
+      await opened(popup);
       await placed();
       later.arrow = true;
       await waitFor(() => {
@@ -3651,7 +3638,7 @@ describe('the placement', () => {
           popup: { style: `width: 120px; height: 80px; ${popupStyle}` },
           arrow: { style: 'width: 10px; height: 10px' },
         });
-        await opened();
+        await opened(popup);
         await placed();
         const arrow = byTestId('arrow');
         await waitFor(() => expect(arrow.style.left || arrow.style.top).toMatch(/px$/));
@@ -3674,7 +3661,7 @@ describe('the placement', () => {
         popup: { style: 'width: 120px; position: relative; margin: 6px' },
         arrow: { style: 'width: 10px; height: 10px' },
       });
-      await opened();
+      await opened(popup);
       await placed();
       const arrow = byTestId('arrow');
       await waitFor(() => expect(arrow.style.left).toMatch(/px$/));
@@ -3689,7 +3676,7 @@ describe('the placement', () => {
         popup: { class: 'scales', style: 'width: 120px; border: 4px solid' },
         arrow: { style: 'width: 10px; height: 10px' },
       });
-      await opened();
+      await opened(popup);
       // While the popup has a transform, the popup is the containing block of the arrow.
       await waitFor(() => expect(getComputedStyle(popup()!).transform).toBe('none'));
       const arrow = byTestId('arrow');
@@ -3706,7 +3693,7 @@ describe('the placement', () => {
           popup: { style: 'width: 120px; position: relative; border: 4px solid' },
           arrow: { style: 'width: 10px; height: 10px' },
         });
-        await opened();
+        await opened(popup);
         await placed();
         const arrow = byTestId('arrow');
         await waitFor(() => expect(arrow).toHaveAttribute('data-uncentered'));
@@ -3749,7 +3736,7 @@ describe('the placement', () => {
           title: title ? { style: title } : undefined,
           arrow: arrow ? { style: 'width: 10px; height: 10px' } : undefined,
         });
-        await opened();
+        await opened(popup);
         await placed();
         const vertical = side !== 'right';
         await waitFor(() =>
@@ -3778,7 +3765,7 @@ describe('the placement', () => {
           },
           arrow: arrow ? { style: 'width: 10px; height: 10px' } : undefined,
         });
-        await opened();
+        await opened(popup);
         await placed();
         const center = centerOf(anchor).x;
         if (arrow) {
@@ -3801,7 +3788,7 @@ describe('the placement', () => {
         popup: { style: 'width: 120px; position: relative; border: 4px solid; zoom: 2' },
         arrow: { style: 'width: 10px; height: 10px' },
       });
-      await opened();
+      await opened(popup);
       await placed();
       const arrow = byTestId('arrow');
       await waitFor(() => expect(arrow).toHaveAttribute('data-uncentered'));
@@ -3823,7 +3810,7 @@ describe('the placement', () => {
         popup: { style: 'width: 160px' },
         arrow: { style: 'width: 10px; height: 10px' },
       });
-      await opened();
+      await opened(popup);
       await placed();
       const overlap = anchor.getBoundingClientRect().right - popup()!.getBoundingClientRect().left;
       expect(Math.abs(overlap - 1.5 * (10 / 2 + (5 + 5) / 2))).toBeLessThanOrEqual(0.5);
@@ -3849,7 +3836,7 @@ describe('the placement', () => {
           positioner: { anchor, sideOffset: 8, positionMethod },
           popup: { style: 'width: 120px' },
         });
-        await opened();
+        await opened(popup);
         await placed();
         const box = anchor.getBoundingClientRect();
         const place = popup()!.getBoundingClientRect();
@@ -3866,7 +3853,7 @@ describe('the placement', () => {
         positioner: { anchor, align: 'start' },
         popup: wide,
       });
-      await opened();
+      await opened(popup);
       await placed();
       expect(positioner()).toHaveAttribute('data-align', 'end');
       first.unmount();
@@ -3875,7 +3862,7 @@ describe('the placement', () => {
         positioner: { anchor, align: 'start', collisionAvoidance: { side: 'shift' } },
         popup: wide,
       });
-      await opened();
+      await opened(popup);
       await placed();
       expect(positioner()).toHaveAttribute('data-align', 'start');
       expect(positioner()!.style.getPropertyValue('--transform-origin')).not.toMatch(/^0%/);
@@ -3888,7 +3875,7 @@ describe('the placement', () => {
         positioner: { anchor, sideOffset: 4, collisionAvoidance: { side: 'shift' } },
         popup: { style: 'height: 200px; margin: 16px' },
       });
-      await opened();
+      await opened(popup);
       await placed();
       const origin = scaleOrigin(popup()!);
       const center = centerOf(anchor);
@@ -3899,12 +3886,12 @@ describe('the placement', () => {
     test('a popup stays at an anchor that left the view; with `sticky`, it shifts into the view', async () => {
       placeAnchor('left: -150px; top: 200px; width: 100px; height: 20px');
       const first = await mountPopover({ root: { defaultOpen: true }, positioner: { anchor } });
-      await opened();
+      await opened(popup);
       await placed();
       expect(Math.round(positioner()!.getBoundingClientRect().left)).toBe(-50);
       first.unmount();
       await mountPopover({ root: { defaultOpen: true }, positioner: { anchor, sticky: true } });
-      await opened();
+      await opened(popup);
       await placed();
       expect(Math.round(positioner()!.getBoundingClientRect().left)).toBe(5);
     });
@@ -3916,7 +3903,7 @@ describe('the placement', () => {
         positioner: { anchor },
         popup: { style: `height: ${innerHeight + 50}px; width: 100px` },
       });
-      await opened();
+      await opened(popup);
       await placed();
       expect(positioner()).toHaveAttribute('data-side', 'right');
     });
@@ -3931,7 +3918,7 @@ describe('the placement', () => {
           root: { defaultOpen: true },
           positioner: { anchor, positionMethod: 'fixed', align: 'start' },
         });
-        await opened();
+        await opened(popup);
         await placed();
         window.scrollTo({ top: 50, behavior: 'instant' });
         await waitFor(() =>
@@ -3948,7 +3935,7 @@ describe('the placement', () => {
             disableAnchorTracking: true,
           },
         });
-        await opened();
+        await opened(popup);
         await placed();
         window.scrollTo({ top: 50, behavior: 'instant' });
         await new Promise((resolve) => setTimeout(resolve, 50));
@@ -3975,7 +3962,7 @@ describe('the side of an open popup', () => {
     mount(PopoverFilter, { triggers: [one], filter, ...setup });
     await nextTick();
     byId('one').click();
-    await opened();
+    await opened(popup);
     await placed();
     return filter;
   }
@@ -4156,7 +4143,7 @@ describe('the side of an open popup', () => {
     });
     await nextTick();
     byId('one').click();
-    await opened();
+    await opened(popup);
     await placed();
     reads.count = 0;
     dispatchEvent(new Event('resize'));
@@ -4230,7 +4217,7 @@ describe('the side of an open popup', () => {
     expect(await sidesAfter(() => byId('one').click())).toEqual(['top start']);
     expect(popup()!.getAnimations()).toHaveLength(1);
     await finishAnimations(popup()!);
-    await closed();
+    await closed(popup);
   });
 });
 
@@ -4241,7 +4228,7 @@ describe('more behaviors of the parts', () => {
       title: { id: 'name' },
       description: { id: 'about' },
     });
-    const element = await opened();
+    const element = await opened(popup);
     expect(element).toHaveAttribute('aria-labelledby', 'name');
     expect(element).toHaveAttribute('aria-describedby', 'about');
     unmount();
@@ -4250,13 +4237,13 @@ describe('more behaviors of the parts', () => {
       title: { id: 'name' },
       popup: { 'aria-labelledby': 'own' },
     });
-    expect(await opened()).toHaveAttribute('aria-labelledby', 'own');
+    expect(await opened(popup)).toHaveAttribute('aria-labelledby', 'own');
   });
 
   test('the popup is named by a title that replaces another one', async () => {
     const title = reactive({ key: 'a', id: 'title-a' });
     await mountPopover({ root: { defaultOpen: true }, title });
-    const element = await opened();
+    const element = await opened(popup);
     expect(element).toHaveAttribute('aria-labelledby', 'title-a');
     Object.assign(title, { key: 'b', id: 'title-b' });
     await nextTick();
@@ -4269,7 +4256,7 @@ describe('more behaviors of the parts', () => {
     const log: string[] = [];
     const close = reactive<Props>({ disabled: true });
     await mountPopover({ root: rootEvents(log, { defaultOpen: true }), close });
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     const button = element.querySelector<HTMLElement>('button:last-of-type')!;
     expect(button).toHaveTextContent('Close');
@@ -4278,14 +4265,14 @@ describe('more behaviors of the parts', () => {
     close.disabled = false;
     await nextTick();
     await userEvent.click(button);
-    await closed();
+    await closed(popup);
     expect(log).toEqual(['openChange false close-press', 'update false']);
   });
 
   test('the hole of the fixed element follows a move of the trigger', async () => {
     const { trigger } = await mountPopover({ root: { modal: true } });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await placed();
     const block = document.querySelector<HTMLElement>(BLOCK)!;
     const corner = () => {
@@ -4303,7 +4290,7 @@ describe('more behaviors of the parts', () => {
       root: rootEvents(log, { defaultOpen: true }),
       nested: { root: { defaultOpen: true, modal: true, onOpenChange: () => log.push('child') } },
     });
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(byTestId('nested-popup')).toBeTruthy());
     await placed();
     const block = [...document.querySelectorAll<HTMLElement>(BLOCK)].at(-1)!;
@@ -4327,12 +4314,12 @@ describe('more behaviors of the parts', () => {
     const { trigger } = await mountPopover({ triggers });
     byId('before').focus();
     trigger().click();
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
     triggers.splice(0, 1);
     await nextTick();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(byId('before'));
   });
 
@@ -4346,12 +4333,12 @@ describe('more behaviors of the parts', () => {
       const { trigger } = await mountPopover({ root: { onOpenChange }, triggers });
       byId('before').focus();
       await userEvent.click(trigger());
-      await opened();
+      await opened(popup);
       await waitFor(() => expect(document.activeElement).toBe(byTestId('first')));
       leaves();
       await nextTick();
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popup);
       expect(document.activeElement).toBe(byId('before'));
     },
   );
@@ -4359,14 +4346,14 @@ describe('more behaviors of the parts', () => {
   test('`finalFocus` of `false` moves no focus at the close; `initialFocus` of `false` moves no focus at the open', async () => {
     const { trigger } = await mountPopover({ popup: { initialFocus: false, finalFocus: false } });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await placed();
     await new Promise((resolve) => requestAnimationFrame(resolve));
     // WebKit gives a pressed button no focus.
     expect(popup()!.contains(document.activeElement)).toBe(false);
     popup()!.querySelector('button')!.focus();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     expect(document.activeElement).toBe(document.body);
   });
 
@@ -4395,9 +4382,9 @@ describe('more behaviors of the parts', () => {
       ],
     });
     await userEvent.hover(trigger('a'));
-    await opened();
+    await opened(popup);
     await userEvent.hover(trigger('b'));
-    await closed();
+    await closed(popup);
     expect(log.at(-2)).toBe('openChange false trigger-hover');
   });
 
@@ -4424,10 +4411,10 @@ describe('more behaviors of the parts', () => {
         triggers: [{ key: 't', attrs: { openOnHover: true, delay: 0 } }],
       });
       await userEvent.hover(trigger());
-      await opened();
+      await opened(popup);
       await new Promise((resolve) => setTimeout(resolve, 550));
       await userEvent.click(trigger());
-      await closed();
+      await closed(popup);
     },
   );
 
@@ -4435,12 +4422,12 @@ describe('more behaviors of the parts', () => {
     const { trigger } = await mountPopover();
     trigger().focus();
     await userEvent.keyboard('{Enter}');
-    const element = await opened();
+    const element = await opened(popup);
     expect(element).toHaveAttribute('data-instant', 'click');
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popup);
     await userEvent.click(trigger());
-    expect(await opened()).not.toHaveAttribute('data-instant');
+    expect(await opened(popup)).not.toHaveAttribute('data-instant');
   });
 
   // The trigger is 72 × 36 px, and the popup 52 × 24 px.
@@ -4541,7 +4528,7 @@ describe('more behaviors of the parts', () => {
       positioner: positionerProps,
       popup: { style: { width: popupWidth, height: popupHeight, overflow: 'hidden' } },
     });
-    await opened();
+    await opened(popup);
     await placed();
     const anchor = trigger().getBoundingClientRect();
     const box = positioner()!.getBoundingClientRect();
@@ -4561,7 +4548,7 @@ describe('more behaviors of the parts', () => {
       popup: { style: { width: '52px', height: '24px', overflow: 'hidden' } },
       arrow: { style: { width: '10px', height: '10px' } },
     });
-    await opened();
+    await opened(popup);
     await placed();
     await waitFor(() =>
       expect(positioner()!.style.getPropertyValue('--transform-origin')).toBe('36px 0px'),
@@ -4573,7 +4560,7 @@ describe('more behaviors of the parts', () => {
       root: { defaultOpen: true },
       positioner: { align: 'start', sideOffset: 4 },
     });
-    await opened();
+    await opened(popup);
     await placed();
     expect(positioner()!.style.getPropertyValue('--transform-origin')).toBe('0% -4px');
   });
@@ -4585,7 +4572,7 @@ describe('the viewport', () => {
     mount(PopoverViewportParts, { log: { add: (entry: string) => log.push(entry) } });
     await nextTick();
     await userEvent.click(byId('one'));
-    const element = await opened();
+    const element = await opened(popup);
     await userEvent.click(byId('two'));
     await waitFor(() =>
       expect(byTestId('viewport')).toHaveAttribute('data-activation-direction', 'right '),
@@ -4600,7 +4587,7 @@ describe('the viewport', () => {
     mount(PopoverViewportParts, {});
     await nextTick();
     await userEvent.click(byId('one'));
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     await waitFor(() => expect(element.getAnimations()).toEqual([]));
     const old = `${element.offsetHeight}px`;
@@ -4662,7 +4649,7 @@ describe('the viewport', () => {
     });
     await nextTick();
     await userEvent.click(byId('one'));
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     await waitFor(() =>
       expect(positioner()!.style.getPropertyValue('--positioner-width')).not.toBe(''),
@@ -4683,7 +4670,7 @@ describe('the viewport', () => {
       });
       await nextTick();
       await userEvent.click(byId('two'));
-      await opened();
+      await opened(popup);
       await placed();
       const trigger = byId('two').getBoundingClientRect();
       const place = positioner()!.getBoundingClientRect();
@@ -4728,7 +4715,7 @@ describe('the viewport', () => {
     mount(PopoverViewportParts, {});
     await nextTick();
     await userEvent.click(byId('one'));
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     byId('two').click();
     byId('one').click();
@@ -4752,7 +4739,7 @@ describe('the viewport', () => {
     mount(PopoverViewportParts, { popup: { class: 'endless' } });
     await nextTick();
     await userEvent.click(byId('one'));
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     await userEvent.click(byId('two'));
     await waitFor(() => expect(element.querySelector('[data-content="Two"]')).not.toBe(null));
@@ -4767,13 +4754,13 @@ describe('the viewport', () => {
     mount(PopoverViewportParts, { root });
     await nextTick();
     await userEvent.click(byId('one'));
-    await opened();
+    await opened(popup);
     await userEvent.click(byId('two'));
     await waitFor(() => expect(popup()).toHaveAttribute('data-instant', 'trigger-change'));
     root.open = false;
-    await closed();
+    await closed(popup);
     root.open = true;
-    expect(await opened()).not.toHaveAttribute('data-instant');
+    expect(await opened(popup)).not.toHaveAttribute('data-instant');
   });
 
   test('on side="top", late content growth expands upward on frame 0 with no trigger overlap and no resize loop error', async () => {
@@ -4792,7 +4779,7 @@ describe('the viewport', () => {
     });
     await nextTick();
     await userEvent.click(byId('one'));
-    const element = await opened();
+    const element = await opened(popup);
     await placed();
     await waitFor(() =>
       expect(positioner()!.style.getPropertyValue('--positioner-height')).toBe(
@@ -4852,7 +4839,7 @@ describe('in a toolbar', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(document.activeElement).toBe(button('Open'));
     await userEvent.keyboard('{Enter}');
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(button('Inside')));
     await userEvent.keyboard('{ArrowRight}');
     await nextTick();
@@ -4863,7 +4850,7 @@ describe('in a toolbar', () => {
     mount(PopoverInToolbar, { content: 'input' });
     await nextTick();
     await userEvent.click(button('Open'));
-    await opened();
+    await opened(popup);
     const input = document.querySelector<HTMLInputElement>('[data-testid="popup"] input')!;
     await waitFor(() => expect(document.activeElement).toBe(input));
     input.setSelectionRange(0, 0);
@@ -4874,7 +4861,7 @@ describe('in a toolbar', () => {
 
   test('keeps the focus in a popup that a portal puts in the toolbar', async () => {
     mount(PopoverInToolbar, { defaultOpen: true, portalInToolbar: true });
-    const element = await opened();
+    const element = await opened(popup);
     expect(document.querySelector('[role="toolbar"]')!.contains(element)).toBe(true);
     button('Inside').focus();
     await userEvent.keyboard('{ArrowRight}');

@@ -9,7 +9,6 @@ import { penDrag, touchDrag } from '../../test/pointer';
 import { mount, settle } from '../../test/render';
 import {
   byKey,
-  centerOf,
   drag,
   grows,
   moveTo,
@@ -19,6 +18,7 @@ import {
   widthOf,
   type LayoutSpec,
 } from '../../test/resizable';
+import { centerOf } from '../../test/page';
 import { waitFor } from '../../test/waitFor';
 
 async function mountLayout(spec: LayoutSpec, container?: ParentNode) {

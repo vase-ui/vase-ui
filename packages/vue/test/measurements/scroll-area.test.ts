@@ -1,33 +1,16 @@
 // Measurements with native elements, with no code of the library. Each one states what the browser
 // does, so that a part of Scroll Area has code only where the browser does not do it.
-import { afterEach, describe, expect, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureHiddenControls from '../fixtures/MeasureHiddenControls.vue';
 import { nextEvent } from '../animation';
 import { mount } from '../render';
 import { takeReportedMessages } from '../reportedMessages';
-
-let root: HTMLElement | undefined;
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
+import { html, root, centerOf } from '../page';
 
 function find(id: string) {
   return root!.querySelector<HTMLElement>(`#${id}`)!;
-}
-
-function centre(element: Element) {
-  const box = element.getBoundingClientRect();
-  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }
 
 /** Presses the main button of the real pointer at `point`. The case releases it when it ends. */
@@ -75,7 +58,7 @@ describe('pointer capture of a thumb during a press', () => {
         document.addEventListener(type, record, true);
         onTestFinished(() => document.removeEventListener(type, record, true));
       }
-      const start = centre(thumb);
+      const start = centerOf(thumb);
       const release = await press(start);
       await userEvent.pointer({ coords: { x: start.x, y: start.y + 10 } });
       events.length = 0;
@@ -224,7 +207,7 @@ describe('hover during a drag with pointer capture', () => {
     html(TRACK);
     captureAtPress();
     find('bar').addEventListener('mousedown', (event) => event.preventDefault());
-    const start = centre(find('thumb'));
+    const start = centerOf(find('thumb'));
     const release = await press(start);
     const outside = { x: start.x + 200, y: start.y + 300 };
     await userEvent.pointer({ coords: { x: start.x, y: start.y + 5 } });

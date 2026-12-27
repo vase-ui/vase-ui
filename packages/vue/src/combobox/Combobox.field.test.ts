@@ -4,10 +4,10 @@ import { nextTick, reactive } from 'vue';
 import ComboboxInField from '../../test/fixtures/ComboboxInField.vue';
 import { submitsPrevented, mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, opened, closed } from '../../test/page';
 
 type Props = Record<string, unknown>;
 
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const input = () => byTestId('input') as HTMLInputElement;
 const trigger = () => byTestId('trigger')!;
 const popup = () => byTestId('popup');
@@ -21,14 +21,6 @@ async function mountField(props: Props = {}) {
   const result = mount(ComboboxInField, props);
   await nextTick();
   return result;
-}
-
-async function opened() {
-  await waitFor(() => expect(popup()).not.toBe(null));
-}
-
-async function closed() {
-  await waitFor(() => expect(popup()).toBe(null));
 }
 
 describe('a combobox in a form', () => {
@@ -47,9 +39,9 @@ describe('a combobox in a form', () => {
   test('Enter on a highlighted item picks it and submits no form', async () => {
     await mountField({ field: { name: 'fruit' } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.keyboard('{ArrowDown}{Enter}');
-    await closed();
+    await closed(popup);
     expect(input().value).toBe('Apple');
     expect(submitsPrevented).toEqual([]);
   });
@@ -77,7 +69,7 @@ describe('a combobox in a field', () => {
       field: { name: 'fruit', invalid: true },
       root: { defaultOpen: true },
     });
-    await opened();
+    await opened(popup);
     expect(trigger()).toHaveAttribute('aria-invalid', 'true');
     expect(input()).not.toHaveAttribute('aria-invalid');
     expect(input()).not.toHaveAttribute('aria-describedby');
@@ -105,7 +97,7 @@ describe('the state of the field', () => {
   test('`data-dirty` goes when a multiple value returns to its first value, and when an equal object comes back', async () => {
     await mountField({ root: { multiple: true, defaultValue: ['Apple'] } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Banana'));
     await waitFor(() => expect(byTestId('field')).toHaveAttribute('data-dirty'));
     await userEvent.click(item('Banana'));
@@ -126,7 +118,7 @@ describe('the state of the field', () => {
       },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Apple'));
     await waitFor(() => expect(byTestId('field')).toHaveAttribute('data-dirty'));
     await userEvent.click(item('Apple'));
@@ -134,7 +126,7 @@ describe('the state of the field', () => {
     first.unmount();
     await mountField({ root: { multiple: true, defaultValue: ['Apple', 'Banana'] } });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Apple'));
     await userEvent.click(item('Apple'));
     await waitFor(() => expect(byTestId('field')).toHaveAttribute('data-dirty'));
@@ -152,14 +144,14 @@ describe('the state of the field', () => {
       },
     });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Banana'));
-    await closed();
+    await closed(popup);
     expect(byTestId('field')).toHaveAttribute('data-dirty');
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Apple'));
-    await closed();
+    await closed(popup);
     expect(byTestId('field')).not.toHaveAttribute('data-dirty');
   });
 
@@ -170,7 +162,7 @@ describe('the state of the field', () => {
     await mountField({});
     expect(byTestId('field')).not.toHaveAttribute('data-filled');
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Apple'));
     await waitFor(() => expect(byTestId('field')).toHaveAttribute('data-filled'));
   });
@@ -197,9 +189,9 @@ describe('the validation', () => {
         root: { itemToStringValue: (value: { id: number }) => String(value.id) },
       });
       await userEvent.click(input());
-      await opened();
+      await opened(popup);
       await userEvent.click(item('Banana'));
-      await closed();
+      await closed(popup);
       if (mode === 'change') expect(values.at(-1)).toEqual(items[1]);
       if (mode === 'blur') {
         expect(values).toEqual([]);
@@ -230,10 +222,10 @@ describe('the validation', () => {
       root: { defaultValue: 'Apple' },
     });
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     await userEvent.click(byTestId('outside')!);
-    await closed();
+    await closed(popup);
     await waitFor(() => expect(values).toContain('Apple'));
   });
 });
@@ -256,7 +248,7 @@ describe('`isItemEqualToValue`', () => {
     });
     await mountField({ items, root });
     await userEvent.click(input());
-    await opened();
+    await opened(popup);
     expect(item('Apple')).toHaveAttribute('aria-selected', 'true');
     expect(calls.some(([first]) => first === items[0])).toBe(true);
     await userEvent.click(item('Apple'));
@@ -279,7 +271,7 @@ describe('`isItemEqualToValue`', () => {
     });
     await userEvent.click(input());
     loaded.push(...items);
-    await opened();
+    await opened(popup);
     await userEvent.clear(input());
     await settle();
     expect(calls.flat().some((each) => each == null)).toBe(false);
@@ -296,11 +288,11 @@ describe('`isItemEqualToValue`', () => {
     await mountField({ inputInPopup: true, items: loaded, root });
     await userEvent.click(trigger());
     loaded.push(...items);
-    await opened();
+    await opened(popup);
     await userEvent.click(item('Banana'));
-    await closed();
+    await closed(popup);
     await userEvent.click(trigger());
-    await opened();
+    await opened(popup);
     expect(document.querySelectorAll('[role="option"]')).toHaveLength(2);
     expect(item('Banana')).toHaveAttribute('aria-selected', 'true');
   });

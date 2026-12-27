@@ -7,6 +7,7 @@ import ScrollAreaInSlots from '../../test/fixtures/ScrollAreaInSlots.vue';
 import ScrollAreaParts from '../../test/fixtures/ScrollAreaParts.vue';
 import { mount, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { centerOf } from '../../test/page';
 
 interface Point {
   x: number;
@@ -28,11 +29,6 @@ async function mountArea(props: Record<string, unknown> = {}) {
 function at(element: Element, x: number, y: number): Point {
   const box = element.getBoundingClientRect();
   return { x: box.left + x, y: box.top + y };
-}
-
-function centre(element: Element): Point {
-  const box = element.getBoundingClientRect();
-  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }
 
 /** The id of the mouse: Chromium and WebKit give `1`, and Firefox can give `0`. */
@@ -74,7 +70,7 @@ describe('drag of the thumb', () => {
   test('a drag of the vertical thumb scrolls the viewport, and the release ends the press at once', async () => {
     const { get, viewport, area } = await mountArea();
     const thumb = get('thumb-y')!;
-    const start = centre(thumb);
+    const start = centerOf(thumb);
     const release = await hold(start);
     expect(thumb.hasPointerCapture(mouse)).toBe(true);
     expect(snap(viewport)).toEqual(['none', 'important']);
@@ -100,7 +96,7 @@ describe('drag of the thumb', () => {
     'a drag of the horizontal thumb scrolls from the inline start (%s)',
     async (dir) => {
       const { get, viewport } = await mountArea({ root: { dir } });
-      const start = centre(get('thumb-x')!);
+      const start = centerOf(get('thumb-x')!);
       await hold(start);
       await moveTo({ x: start.x + (dir === 'ltr' ? 40 : -40), y: start.y });
       expect(viewport.scrollLeft).toBe(dir === 'ltr' ? 200 : -200);
@@ -114,7 +110,7 @@ describe('drag of the thumb', () => {
     'a touch drag of the thumb scrolls the viewport, and its end ends the press',
     async () => {
       const { get, viewport, area } = await mountArea();
-      const start = centre(get('thumb-y')!);
+      const start = centerOf(get('thumb-y')!);
       await touchDrag(start, { x: start.x, y: start.y + 40 });
       expect(viewport.scrollTop).toBe(200);
       expect(area).not.toHaveAttribute('data-scrolling');
@@ -125,7 +121,7 @@ describe('drag of the thumb', () => {
   test('a lost capture ends the press', async () => {
     const { get, viewport } = await mountArea();
     const thumb = get('thumb-y')!;
-    const start = centre(thumb);
+    const start = centerOf(thumb);
     await hold(start);
     await moveTo({ x: start.x, y: start.y + 10 });
     expect(viewport.scrollTop).toBe(50);
@@ -141,7 +137,7 @@ describe('drag of the thumb', () => {
     const thumb = get('thumb-y')!;
     await fireEvent.pointerDown(thumb, { pointerId: mouse, button: 1 });
     expect(snap(viewport)).toEqual(['', '']);
-    const start = centre(thumb);
+    const start = centerOf(thumb);
     await hold(start);
     // The second pointer is not active, so a capture for it would throw.
     await fireEvent.pointerDown(thumb, { pointerId: mouse + 1, button: 0 });
@@ -177,7 +173,7 @@ describe('drag of the thumb', () => {
     await settle();
     scene.viewport = false;
     await settle();
-    release = await hold(centre(mounted.root.querySelector('.thumb-y')!));
+    release = await hold(centerOf(mounted.root.querySelector('.thumb-y')!));
     await release();
   });
 
@@ -192,7 +188,7 @@ describe('drag of the thumb', () => {
     const viewport = root.querySelector<HTMLElement>('.viewport')!;
     let release = await hold(at(root.querySelector('aside')!, 5, 150));
     await release();
-    const start = centre(root.querySelector('.thumb-y')!);
+    const start = centerOf(root.querySelector('.thumb-y')!);
     release = await hold(start);
     await moveTo({ x: start.x, y: start.y + 20 });
     await release({ x: start.x, y: start.y + 20 });
@@ -202,7 +198,7 @@ describe('drag of the thumb', () => {
   test('a drag goes on when the thumb of the other axis unmounts', async () => {
     const scene = reactive({ horizontal: true });
     const { get, viewport } = await mountArea({ scene });
-    const start = centre(get('thumb-y')!);
+    const start = centerOf(get('thumb-y')!);
     await hold(start);
     scene.horizontal = false;
     await nextTick();
@@ -213,7 +209,7 @@ describe('drag of the thumb', () => {
   test('the press ends when the thumb or the viewport unmounts during the press', async () => {
     const scene = reactive({ viewport: true, thumb: true });
     const { get, viewport } = await mountArea({ scene });
-    const release = await hold(centre(get('thumb-y')!));
+    const release = await hold(centerOf(get('thumb-y')!));
     scene.thumb = false;
     await nextTick();
     expect(snap(viewport)).toEqual(['', '']);
@@ -223,7 +219,7 @@ describe('drag of the thumb', () => {
     scene.thumb = true;
     await settle();
     const thumb = get('thumb-y')!;
-    await hold(centre(thumb));
+    await hold(centerOf(thumb));
     expect(thumb.hasPointerCapture(mouse)).toBe(true);
     scene.viewport = false;
     await nextTick();
@@ -299,7 +295,7 @@ describe('press on the track', () => {
   test('a press on an element in the thumb does not move the thumb', async () => {
     const { get, viewport } = await mountArea();
     await reportScroll(viewport, 400);
-    await hold(centre(get('grip')!));
+    await hold(centerOf(get('grip')!));
     expect(viewport.scrollTop).toBe(400);
   });
 
@@ -327,7 +323,7 @@ describe('press on the track', () => {
     });
     await reportScroll(viewport, 400);
     const thumb = get('thumb-y')!;
-    const start = centre(thumb);
+    const start = centerOf(thumb);
     const release = await hold(start);
     await moveTo({ x: start.x, y: start.y + 5 });
     // A move that scrolls nothing does not make the axis scrolling.
@@ -428,7 +424,7 @@ describe('scroll snap during a press', () => {
       const { get, viewport } = await mountArea({ viewport: viewportAttrs });
       const inline = viewport.style.getPropertyValue('scroll-snap-type');
       for (const end of ['release', 'lost capture']) {
-        const start = centre(get('thumb-y')!);
+        const start = centerOf(get('thumb-y')!);
         const release = await hold(start);
         expect(getComputedStyle(viewport).scrollSnapType).toBe('none');
         // A render of the viewport during the press keeps scroll snap off.
@@ -481,7 +477,7 @@ describe('a listener of the developer that unmounts the scroll area', () => {
     );
     await settle();
     const thumb = mounted.root.querySelector<HTMLElement>('.thumb-y')!;
-    const start = centre(thumb);
+    const start = centerOf(thumb);
     const release = await hold(start);
     await moveTo({ x: start.x, y: start.y + 10 });
     await release({ x: start.x, y: start.y + 10 });

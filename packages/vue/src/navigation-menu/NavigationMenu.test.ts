@@ -21,17 +21,11 @@ import { movePointerThrough, touchDrag } from '../../test/pointer';
 import { routerLinkTest } from '../../test/probes';
 import { mount, mountError } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
-import { readAfter, readWhen } from '../../test/wait';
+import { readAfter, readWhen, wait, waitSingleFrame } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
+import { byTestId, existingByTestId as get, byId, opened, closed, centerOf } from '../../test/page';
 
 type Props = Record<string, unknown>;
-
-const byTestId = (id: string, root: ParentNode = document) =>
-  root.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const get = (id: string, root: ParentNode = document) => byTestId(id, root)!;
-const byId = (id: string) => document.getElementById(id)!;
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 async function mountMenu(setup: Props = {}) {
   const result = mount(NavigationMenuParts, setup);
@@ -56,22 +50,10 @@ async function shows(item: string) {
   return get(`content-${item}`);
 }
 
-async function opened() {
-  await waitFor(() => expect(byTestId('popup')).not.toBe(null));
-  return get('popup');
-}
-
-async function closed() {
-  await waitFor(() => expect(byTestId('popup')).toBe(null));
-}
+const popupElement = () => byTestId('popup');
 
 async function placed() {
   await waitFor(() => expect(get('positioner').style.opacity).toBe(''));
-}
-
-function centerOf(element: Element) {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 /** Tab, with Option in WebKit, where Tab reaches a link only by a setting of the system. */
@@ -82,7 +64,7 @@ async function tab(shift = false) {
 
 afterEach(async () => {
   // A popup of the case can still leave.
-  await frame();
+  await waitSingleFrame();
 });
 
 describe('the parts', () => {
@@ -94,7 +76,7 @@ describe('the parts', () => {
       backdrop: {},
       arrow: {},
     });
-    const popup = await opened();
+    const popup = await opened(popupElement);
     expect(get('root').localName).toBe('nav');
     expect(get('list').localName).toBe('ul');
     expect(get('trigger-one').parentElement!.localName).toBe('li');
@@ -149,7 +131,7 @@ describe('the value', () => {
     await shows('two');
     await waitFor(() => expect(byTestId('content-one')).toBe(null));
     get('trigger-two').click();
-    await closed();
+    await closed(popupElement);
     expect(log).toEqual([
       'valueChange one trigger-press',
       'update one',
@@ -191,7 +173,7 @@ describe('the value', () => {
     mount(NavigationMenuParts, { root: rootEvents(log, { defaultValue: value }) });
     // The fixture names its items `one` and `two`, so the value has no item: the menu is open
     // with no content, and the trigger of `one` moves it.
-    await opened();
+    await opened(popupElement);
     get('trigger-one').click();
     await shows('one');
     expect(log).toEqual(['valueChange one trigger-press', 'update one']);
@@ -209,7 +191,7 @@ describe('the value', () => {
     expect(byTestId('content-two')).toBe(null);
     expect(log).toEqual(['valueChange two trigger-press', 'update two']);
     root.modelValue = null;
-    await closed();
+    await closed(popupElement);
     log.length = 0;
     exposed.root.close();
     expect(log).toEqual([]);
@@ -220,7 +202,7 @@ describe('the value', () => {
     const { exposed } = await mountMenu({ root: rootEvents(log, { defaultValue: 'one' }) });
     await shows('one');
     exposed.root.close();
-    await closed();
+    await closed(popupElement);
     expect(log).toEqual(['valueChange null imperative-action', 'update null']);
   });
 
@@ -251,7 +233,7 @@ describe('a popup root', () => {
     await shows('one');
     get('link-one-a').focus();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popupElement);
     expect(document.activeElement).toBe(get('trigger-one'));
     expect(get('trigger-one').matches(':focus-visible')).toBe(true);
     expect(log.at(-2)).toBe('valueChange null escape-key');
@@ -268,7 +250,7 @@ describe('a popup root', () => {
     await placed();
     get('link-one-a').focus();
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popupElement);
     expect(byTestId('positioner')).toBe(null);
     expect(document.activeElement).toBe(get('trigger-one'));
   });
@@ -281,7 +263,7 @@ describe('a popup root', () => {
     try {
       get('trigger-one').focus();
       await userEvent.keyboard('{Escape}');
-      await closed();
+      await closed(popupElement);
     } finally {
       document.body.removeEventListener('keydown', stop);
     }
@@ -300,7 +282,7 @@ describe('a popup root', () => {
     await wait(20);
     expect(byTestId('popup')).not.toBe(null);
     await userEvent.click(byId('outside'));
-    await closed();
+    await closed(popupElement);
     // WebKit gives a pressed button no focus.
     expect(document.activeElement).not.toBe(get('trigger-one'));
     expect(log.at(-2)).toBe('valueChange null outside-press');
@@ -330,7 +312,7 @@ describe('a popup root', () => {
     await shows('one');
     get('trigger-one').focus();
     byId('after').focus();
-    await closed();
+    await closed(popupElement);
     expect(document.activeElement).toBe(byId('after'));
     expect(log.at(-2)).toBe('valueChange null focus-out');
   });
@@ -347,12 +329,12 @@ describe('a popup root', () => {
   test('a press on a place of the popup with no control, then Escape, puts the focus on the trigger', async () => {
     await mountMenu({ popup: { style: 'padding: 20px' } });
     await userEvent.click(get('trigger-one'));
-    const popup = await opened();
+    const popup = await opened(popupElement);
     await placed();
     await userEvent.click(popup, { position: { x: 5, y: 5 } });
     expect(document.activeElement).toBe(popup);
     await userEvent.keyboard('{Escape}');
-    await closed();
+    await closed(popupElement);
     expect(document.activeElement).toBe(get('trigger-one'));
   });
 
@@ -366,7 +348,7 @@ describe('a popup root', () => {
     get('trigger-sub-a').click();
     await shows('sub-a');
     await userEvent.click(get('link-sub-a'));
-    await closed();
+    await closed(popupElement);
     expect(log.slice(-2)).toEqual(['valueChange null link-press', 'update null']);
   });
 });
@@ -435,7 +417,7 @@ describe('the hover', () => {
     // The browser rounds the times of its clock, so a measured time can be up to 2 ms below the
     // delay.
     expect((await closedAt) - leftAt).toBeGreaterThanOrEqual(58);
-    await closed();
+    await closed(popupElement);
     expect(document.activeElement).toBe(document.body);
     expect(log).toEqual([
       'valueChange one trigger-hover',
@@ -455,7 +437,7 @@ describe('the hover', () => {
     await shows('two');
     get('link-two-a').focus();
     root.modelValue = null;
-    await closed();
+    await closed(popupElement);
     expect(document.activeElement).toBe(get('trigger-two'));
   });
 
@@ -485,7 +467,7 @@ describe('the hover', () => {
     await userEvent.hover(get('trigger-two'));
     await shows('two');
     await userEvent.hover(get('link-blog'));
-    await closed();
+    await closed(popupElement);
   });
 
   test('a disabled trigger keeps the focus with aria-disabled, and opens nothing by hover, press or key', async () => {
@@ -575,7 +557,7 @@ describe('the hover', () => {
       expect(log[0]).toBe('valueChange one trigger-press');
       const outside = centerOf(byId('outside'));
       await touchDrag(outside, outside, 0);
-      await closed();
+      await closed(popupElement);
       await userEvent.hover(get('trigger-two'));
       await shows('two');
     },
@@ -589,7 +571,7 @@ describe('the names of the content', () => {
       positioner: { side: 'top', collisionAvoidance: { side: 'none' } },
     });
     get('trigger-one').click();
-    await opened();
+    await opened(popupElement);
     expect(get('trigger-one')).toHaveAttribute('aria-expanded', 'true');
     expect(get('trigger-one')).not.toHaveAttribute('aria-controls');
     expect(get('popup').style.position).toBe('');
@@ -664,7 +646,7 @@ describe('the keys', () => {
       expect(get('content-two')).toHaveAttribute('data-activation-direction', 'down'),
     );
     get('trigger-two').click();
-    await closed();
+    await closed(popupElement);
     get('trigger-two').focus();
     get('root').setAttribute('dir', 'rtl');
     await userEvent.keyboard('{ArrowUp}');
@@ -795,7 +777,7 @@ describe('the Tab order', () => {
     expect(document.activeElement).toBe(get('link-blog'));
     await tab();
     expect(document.activeElement).toBe(byId('after'));
-    await closed();
+    await closed(popupElement);
     expect(log.at(-2)).toBe('valueChange null focus-out');
   });
 
@@ -810,7 +792,7 @@ describe('the Tab order', () => {
     expect(byTestId('popup')).not.toBe(null);
     get('trigger-one').focus();
     byId('after').focus();
-    await closed();
+    await closed(popupElement);
     expect(log.at(-2)).toBe('valueChange null focus-out');
   });
 
@@ -844,7 +826,7 @@ describe('the Tab order', () => {
   test('VUE-132: with no viewport, Tab on the active trigger goes to the next tab stop', async () => {
     await mountMenu({ noViewport: true });
     await userEvent.click(get('trigger-one'));
-    await opened();
+    await opened(popupElement);
     get('trigger-one').focus();
     await tab();
     expect(document.activeElement).toBe(get('trigger-two'));
@@ -887,7 +869,7 @@ describe('the content', () => {
     await waitFor(() => expect(content).toHaveAttribute('hidden'));
     expect(get('viewport').contains(content)).toBe(true);
     await userEvent.click(byId('outside'));
-    await closed();
+    await closed(popupElement);
     await waitFor(() => expect(content.parentElement!.localName).toBe('li'));
     expect(content).toHaveAttribute('hidden');
   });
@@ -896,7 +878,7 @@ describe('the content', () => {
     let count = 0;
     const mounts = { add: () => (count += 1) };
     await mountMenu({ contents: { one: { keepMounted: true } }, mounts });
-    await frame();
+    await waitSingleFrame();
     get('trigger-one').click();
     await shows('one');
     expect(count).toBe(1);
@@ -907,7 +889,7 @@ describe('the content', () => {
       portal: { keepMounted: true },
       contents: { one: { keepMounted: true } },
     });
-    const popup = await opened();
+    const popup = await opened(popupElement);
     expect(popup).toHaveAttribute('hidden');
     await waitFor(() => expect(get('viewport').contains(get('content-one'))).toBe(true));
     expect(get('content-one')).toHaveAttribute('hidden');
@@ -1083,11 +1065,11 @@ describe('the size', () => {
     await nextTick();
     get('trigger-two').click();
     await waitFor(() => expect(get('popup')).toHaveAttribute('hidden'));
-    await frame();
+    await waitSingleFrame();
     get('trigger-two').click();
     await shows('two');
     await placed();
-    await frame();
+    await waitSingleFrame();
     expect(get('popup').style.getPropertyValue('--popup-width')).toBe('');
     expect(get('popup').offsetWidth).toBe(get('content-two').offsetWidth);
   });
@@ -1123,8 +1105,8 @@ describe('the size', () => {
       popup: { class: 'sized', style: 'border: 1px solid' },
     });
     await shows('one');
-    await frame();
-    await frame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(get('positioner').style.getPropertyValue('--positioner-width')).toBe('202px');
     expect(get('popup').offsetWidth).toBe(202);
   });
@@ -1227,7 +1209,7 @@ describe('the placement', () => {
       get('trigger-two').click();
       const edges: number[] = [];
       for (let index = 0; index < 8; index += 1) {
-        await frame();
+        await waitSingleFrame();
         edges.push(edge());
       }
       await waitFor(() => expect(get('popup').style.getPropertyValue('--popup-height')).toBe(''));
@@ -1318,7 +1300,7 @@ describe('nested roots', () => {
     await userEvent.hover(get('trigger-sub-a'));
     await shows('sub-a');
     await userEvent.click(byId('outside'));
-    await closed();
+    await closed(popupElement);
   });
 
   test('a link with closeOnClick closes each level, each with its own valueChange', async () => {
@@ -1330,7 +1312,7 @@ describe('nested roots', () => {
     });
     await shows('sub-a');
     await userEvent.click(get('link-sub-a'));
-    await closed();
+    await closed(popupElement);
     expect(inner).toEqual(['valueChange null link-press', 'update null']);
     expect(outer).toEqual(['valueChange null link-press', 'update null']);
   });
@@ -1421,7 +1403,7 @@ describe('a popup in a <Transition>', () => {
       backdrop: { class: 'slow' },
       log,
     });
-    const first = await opened();
+    const first = await opened(popupElement);
     const backdrop = get('backdrop');
     await Promise.all([finishAnimations(first), finishAnimations(backdrop)]);
     await waitFor(() => expect(log.has('after-enter')).toBe(true));
@@ -1450,7 +1432,7 @@ describe('a popup in a <Transition>', () => {
     });
     await shows('one');
     await placed();
-    const first = await opened();
+    const first = await opened(popupElement);
     await finishAnimations(first);
     await waitFor(() => expect(log.has('after-enter')).toBe(true));
     const popups = mostMatches('[data-testid="popup"]');
@@ -1494,7 +1476,7 @@ describe('a popup in a <Transition>', () => {
     });
     await shows('one');
     await placed();
-    const first = await opened();
+    const first = await opened(popupElement);
     await finishAnimations(first);
     await waitFor(() => expect(log.has('after-enter')).toBe(true));
     const widths: string[] = [];
@@ -1536,7 +1518,7 @@ describe('a popup in a <Transition>', () => {
     await nextTick();
     await userEvent.hover(get('trigger-one'));
     await shows('one');
-    const first = await opened();
+    const first = await opened(popupElement);
     await finishAnimations(first);
     await waitFor(() => expect(log.has('after-enter')).toBe(true));
     await userEvent.hover(get('link-blog'));
@@ -1601,7 +1583,7 @@ describe('a popup in a <Transition>', () => {
     await nextTick();
     await userEvent.click(get('trigger-one'));
     await shows('one');
-    const first = await opened();
+    const first = await opened(popupElement);
     await finishAnimations(first);
     await waitFor(() => expect(log.has('after-enter')).toBe(true));
     await userEvent.click(byId('outside'));
@@ -1617,7 +1599,7 @@ describe('a popup in a <Transition>', () => {
     const root = reactive<Props>({ modelValue: 'one' });
     mount(NavigationMenuInTransition, { root, popup: { class: 'slow' } });
     const content = await shows('one');
-    const element = await opened();
+    const element = await opened(popupElement);
     await finishAnimations(element);
     root.modelValue = null;
     await waitFor(() => expect(element).toHaveClass('nav-leave-leave-active'));
@@ -1635,15 +1617,15 @@ describe('a popup in a <Transition>', () => {
     mount(NavigationMenuInTransition, { root, popup: { class: 'slow' } });
     await shows('one');
     await placed();
-    const first = await opened();
+    const first = await opened(popupElement);
     await finishAnimations(first);
     get('link-one-a').focus();
     expect(document.activeElement).toBe(get('link-one-a'));
     root.modelValue = null;
     root.modelValue = 'one';
     await nextTick();
-    await frame();
-    await frame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(get('popup')).toBe(first);
     expect(document.activeElement).toBe(get('link-one-a'));
   });
@@ -1654,7 +1636,7 @@ describe('a popup in a <Transition>', () => {
     await userEvent.click(get('trigger-one'));
     await shows('one');
     await placed();
-    const first = await opened();
+    const first = await opened(popupElement);
     await finishAnimations(first);
     get('link-one-a').focus();
     await userEvent.keyboard('{Escape}');
@@ -1676,7 +1658,7 @@ describe('a popup in a <Transition>', () => {
       log: { add: (entry: string) => log.push(entry) },
     });
     const content = await shows('one');
-    const element = await opened();
+    const element = await opened(popupElement);
     await finishAnimations(element);
     await waitFor(() => expect(log).toContain('after-enter'));
     root.modelValue = null;
@@ -1708,7 +1690,7 @@ describe('a popup in a <Transition>', () => {
       },
       log: { add: (entry: string) => log.push(entry) },
     });
-    const element = await opened();
+    const element = await opened(popupElement);
     await waitFor(() => expect(log).toEqual(['before-enter', 'enter', 'after-enter']));
     root.modelValue = null;
     await waitFor(() => expect(log).toContain('leave'));
@@ -1734,7 +1716,7 @@ describe('a popup in a <Transition>', () => {
       popup: { class: 'slow' },
     });
     const content = await shows('one');
-    const element = await opened();
+    const element = await opened(popupElement);
     await finishAnimations(element);
     root.modelValue = null;
     await waitFor(() => expect(element).toHaveClass('nav-leave-leave-active'));

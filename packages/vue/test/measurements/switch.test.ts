@@ -2,23 +2,12 @@
 // browser does with `role="switch"` on a native checkbox, so that `Switch` has code only where
 // the browser does not do it. The measurements of a native checkbox in `checkbox.test.ts` hold
 // for the same element: the write-back after a refused change, a reset, and read-only.
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { byName, chromiumNodes, propertyOf } from '../accessibilityTree';
 import { waitFor } from '../waitFor';
-
-let root: HTMLElement | undefined;
-
-function html(markup: string) {
-  root = document.body.appendChild(document.createElement('div'));
-  root.innerHTML = markup;
-  return root;
-}
-
-afterEach(() => {
-  root?.remove();
-  root = undefined;
-});
+import { html, root } from '../page';
+import { waitSingleFrame } from '../wait';
 
 describe('a native checkbox with role="switch"', () => {
   // Playwright reads the accessibility tree of Chromium only. Its role queries compute a role
@@ -80,7 +69,6 @@ describe('a native checkbox with role="switch"', () => {
       <input type="checkbox" role="switch" id="aria">`);
     const native = root!.querySelector<HTMLInputElement>('#native')!;
     const aria = root!.querySelector<HTMLInputElement>('#aria')!;
-    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
     native.focus();
     native.disabled = true;
     // The browser moves the focus in a later task than the change, and a busy page can render
@@ -88,8 +76,8 @@ describe('a native checkbox with role="switch"', () => {
     await waitFor(() => expect(document.activeElement).toBe(document.body));
     aria.focus();
     aria.setAttribute('aria-disabled', 'true');
-    await nextFrame();
-    await nextFrame();
+    await waitSingleFrame();
+    await waitSingleFrame();
     expect(document.activeElement).toBe(aria);
   });
 

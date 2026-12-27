@@ -5,15 +5,14 @@ import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
 import ToastParts from '../../test/fixtures/ToastParts.vue';
 import { mount } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
+import { byId } from '../../test/page';
+import { wait } from '../../test/wait';
 
 type Manager = UseToastManagerReturnValue;
 type Props = Record<string, unknown>;
 
 const toastRoot = (id: string) => document.querySelector<HTMLElement>(`[data-id="${id}"]`);
 const closeOf = (id: string) => toastRoot(id)!.querySelector<HTMLElement>('button:last-of-type')!;
-const byId = (id: string) => document.getElementById(id)!;
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 /** Adds a `<style>` element to the document for the case. */
 function style(css: string) {
   const element = document.head.appendChild(document.createElement('style'));
