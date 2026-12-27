@@ -1,4 +1,8 @@
-/** The samples of a metric of a library: one for each round, in the order of the rounds. */
+/**
+ * The samples of a metric of a library, in the order of the rounds. A round in which a page load of
+ * the visit runs out for the first time gives no library a sample, so a metric can have fewer
+ * samples than `rounds`. Sample `i` of each library of a metric comes from the same round.
+ */
 export type TimeCell = number[] | { failed: string } | null;
 
 /** One setup of a timing job. A job times one engine and one or more setups. */
