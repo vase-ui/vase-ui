@@ -1403,6 +1403,33 @@ describe('the group', () => {
     },
   );
 
+  test('a kept tooltip that leaves gets `data-instant="delay"` when a sibling opens', async () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = `.tip-kept[hidden] { display: block; animation: tip-out 100s }`;
+    onTestFinished(() => style.remove());
+    await mountTooltips({
+      provider: { delay: 0, timeout: 10_000 },
+      tooltips: [
+        {
+          name: 'a',
+          portal: { keepMounted: true },
+          popup: { class: 'tip-kept' },
+          triggers: [{ key: 'a', attrs: { delay: 0 } }],
+        },
+        { name: 'b', triggers: [{ key: 'b', attrs: { delay: 0 } }] },
+      ],
+    });
+    const first = popup('a')!;
+    await userEvent.hover(trigger('a'));
+    await waitFor(() => expect(first).not.toHaveAttribute('hidden'));
+    await hoverAway();
+    await waitFor(() => expect(first).toHaveAttribute('hidden'));
+    expect(first).not.toHaveAttribute('data-instant');
+    await userEvent.hover(trigger('b'));
+    await opened('b');
+    expect(first).toHaveAttribute('data-instant', 'delay');
+  });
+
   test('a tooltip that opened at once in an active group leaves with no `data-instant` after a hover close', async () => {
     await mountTooltips({
       provider: { delay: 0, timeout: 10_000 },

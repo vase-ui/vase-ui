@@ -68,7 +68,6 @@ const hover = usePopupHover(() => root, {
   enabled: () => props.openOnHover && !item.disabled.value,
   delay: () => props.delay,
   closeDelay: () => props.closeDelay,
-  inside: (target) => submenu.inside(target),
   // A menu that opens under a pointer that rests opens no submenu.
   // A pointer that moves in the triangle to the open submenu of a sibling opens nothing.
   startOnMove: (event) =>

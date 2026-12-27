@@ -4,7 +4,7 @@ import { nextTick } from 'vue';
 import DrawerParts from '../../test/fixtures/DrawerParts.vue';
 import { finishAnimations } from '../../test/animation';
 import { mount } from '../../test/render';
-import { readWhen } from '../../test/wait';
+import { readWhen, waitSingleFrame } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
 
 type Props = Record<string, unknown>;
@@ -66,6 +66,33 @@ describe('a nested drawer', () => {
     await userEvent.keyboard('{Escape}');
     expect(await atLeave).toEqual({ nestedDrawers: '0', nestedDrawerOpen: false, height: '300px' });
     await waitFor(() => expect(child.isConnected).toBe(false));
+    await waitFor(() => expect(parent.style.getPropertyValue('--drawer-height')).toBe(''));
+  });
+
+  test('leaves the height of the drawer below there until the leave of its kept popup ends', async () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = `.drawer-test-kept[hidden] { display: block; animation: drawer-test-hide 100s }
+      @keyframes drawer-test-hide { to { opacity: 0 } }`;
+    onTestFinished(() => style.remove());
+    await mountDrawer({
+      root: { defaultOpen: true },
+      nested: {
+        root: { defaultOpen: true },
+        portal: { keepMounted: true },
+        // A viewport with `hidden` and no `display` would hide the popup, and end its animation.
+        viewport: { class: 'drawer-test-kept' },
+        popup: { class: 'drawer-test-kept' },
+      },
+    });
+    const parent = await opened();
+    const child = await opened('nested-');
+    await waitFor(() => expect(parent.style.getPropertyValue('--drawer-height')).toBe('300px'));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(child).toHaveAttribute('hidden'));
+    await waitSingleFrame();
+    expect(parent.style.getPropertyValue('--nested-drawers')).toBe('0');
+    expect(parent.style.getPropertyValue('--drawer-height')).toBe('300px');
+    await finishAnimations(child);
     await waitFor(() => expect(parent.style.getPropertyValue('--drawer-height')).toBe(''));
   });
 

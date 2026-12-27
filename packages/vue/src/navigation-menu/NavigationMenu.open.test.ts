@@ -202,6 +202,29 @@ describe('a kept popup that leaves', () => {
     await shows('two');
   });
 
+  test.each([
+    '1s infinite',
+    '1s paused',
+    ...(CSS.supports('animation-timeline: scroll(self)')
+      ? ['1s linear; animation-timeline: scroll(self)']
+      : []),
+  ])(
+    'a kept popup with an animation that cannot end by itself (%s) hides its positioner and drops its content at the close',
+    async (animation) => {
+      const style = document.head.appendChild(document.createElement('style'));
+      style.textContent = `.endless { animation: endless ${animation}; }
+        .endless[hidden] { display: block }
+        @keyframes endless { to { opacity: 0.5 } }`;
+      onTestFinished(() => style.remove());
+      await mountMenu({ portal: { keepMounted: true }, popup: { class: 'endless' } });
+      await userEvent.click(get('trigger-one'));
+      await shows('one');
+      await userEvent.click(document.getElementById('outside')!);
+      await waitFor(() => expect(get('positioner')).toHaveAttribute('hidden'));
+      expect(byTestId('content-one')).toBe(null);
+    },
+  );
+
   test('a kept popup with no leave hides its positioner and drops its content at the close', async () => {
     await mountMenu({ portal: { keepMounted: true } });
     await userEvent.click(get('trigger-one'));

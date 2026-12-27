@@ -3,10 +3,11 @@ import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { MenuRootChangeEventDetails, MenuRootHighlightEventDetails } from '@vase-ui/vue/menu';
 import MenuInTransition from '../../test/fixtures/MenuInTransition.vue';
+import MenuParts from '../../test/fixtures/MenuParts.vue';
 import { mostMatches } from '../../test/animation';
 import { movePointerThrough } from '../../test/pointer';
 import { mount } from '../../test/render';
-import { readAfter, readWhen } from '../../test/wait';
+import { readAfter, readWhen, wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
 
 type Props = Record<string, unknown>;
@@ -79,6 +80,34 @@ describe('the hover of a submenu', () => {
     );
     await userEvent.pointer({ coords: end });
     expect(await highlighted).toBe(false);
+  });
+
+  test('with `highlightItemOnHover` of `false`, a submenu that the pointer entered stays open while the pointer rests on a sibling submenu trigger', async () => {
+    mount(MenuParts, {
+      root: { highlightItemOnHover: false },
+      submenu: { trigger: { delay: 0 }, popup: { style: 'height: 100px' } },
+      sibling: { trigger: { delay: 10_000 } },
+    });
+    await nextTick();
+    await userEvent.click(trigger());
+    await waitFor(() => expect(byTestId('popup')?.checkVisibility()).toBe(true));
+    await userEvent.hover(item('sub'));
+    await waitFor(() => expect(byTestId('sub-positioner')?.style.opacity).toBe(''));
+    const from = item('sub').getBoundingClientRect();
+    const to = item('sibling').getBoundingClientRect();
+    const start = { x: from.left + 4, y: from.top + from.height / 2 };
+    // The point is in the triangle from `start` to the submenu.
+    const sibling = { x: to.right - 12, y: to.top + to.height / 2 };
+    const inside = item('s1').getBoundingClientRect();
+    await userEvent.pointer({ coords: start });
+    await movePointerThrough(start, [
+      sibling,
+      { x: inside.left + inside.width / 2, y: inside.top + inside.height / 2 },
+      sibling,
+    ]);
+    expect(document.elementFromPoint(sibling.x, sibling.y)).toBe(item('sibling'));
+    await wait(150);
+    expect(item('sub')).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('a pointer that leaves the triangle on a sibling item gives `itemHighlighted` its `pointermove`', async () => {

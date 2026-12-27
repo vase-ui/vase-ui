@@ -196,8 +196,6 @@ export function useSelectRoot(
     focusOut: true,
     pressStart: true,
     block: props.modal && !!positioner.value,
-    hide: false,
-    trap: false,
     lockScroll:
       !!positioner.value &&
       (props.modal || side.value === 'none') &&
@@ -205,7 +203,7 @@ export function useSelectRoot(
     triggerInUse: true,
   }));
   useScrollLock(
-    () => root.open && layer.lockScroll,
+    () => root.open && layer.rules.lockScroll,
     () => root.activeTrigger,
   );
 

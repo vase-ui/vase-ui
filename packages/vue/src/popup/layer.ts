@@ -8,9 +8,8 @@ import { activeElement, contains } from '../common/shadowDom';
 import { followRootNode } from '../common/followRootNode';
 import type { PopupRoot } from './root';
 
-/** What an open root gives to the stack. The properties are reactive. */
-export interface Layer {
-  readonly root: PopupRoot;
+/** What an open root asks of the stack. */
+export interface LayerRules {
   /** Escape closes the popup. */
   readonly escape: boolean;
   /**
@@ -59,7 +58,24 @@ export interface Layer {
   readonly inside?: readonly (Element | null)[] | undefined;
 }
 
-export type LayerRules = Omit<Layer, 'root'>;
+/** What an open root gives to the stack. The properties are reactive. */
+export interface Layer {
+  readonly root: PopupRoot;
+  readonly rules: LayerRules;
+}
+
+const defaults = {
+  focusOut: false,
+  pressStart: false,
+  block: false,
+  hide: false,
+  trap: false,
+  lockScroll: false,
+  triggerInUse: false,
+} satisfies Partial<LayerRules>;
+
+/** The rules that a root gives. A rule with a default is optional. */
+export type GivenLayerRules = Omit<LayerRules, keyof typeof defaults> & Partial<LayerRules>;
 
 // A document query misses the viewport and its live regions in a shadow root.
 export const toastElements = shallowReactive(new Set<Element>());
@@ -137,42 +153,12 @@ export function isInPopup(layer: Layer, element: Element) {
  * `setup` of a root. A root whose layer can hide the rest of the page calls `useModalLayer`
  * (`modal.ts`) in its place. `onOpen` runs at each open, after the layer enters the stack.
  */
-export function useLayer(root: PopupRoot, rules: () => LayerRules, onOpen?: () => void) {
-  const current = computed(rules);
+export function useLayer(root: PopupRoot, rules: () => GivenLayerRules, onOpen?: () => void) {
+  const current = computed<LayerRules>(() => ({ ...defaults, ...rules() }));
   const layer: Layer = {
     root,
-    get escape() {
-      return current.value.escape;
-    },
-    get outsidePress() {
-      return current.value.outsidePress;
-    },
-    get focusOut() {
-      return current.value.focusOut;
-    },
-    get pressStart() {
-      return current.value.pressStart;
-    },
-    get block() {
-      return current.value.block;
-    },
-    get hide() {
-      return current.value.hide;
-    },
-    get trap() {
-      return current.value.trap;
-    },
-    get lockScroll() {
-      return current.value.lockScroll;
-    },
-    get triggerInUse() {
-      return current.value.triggerInUse;
-    },
-    get hole() {
-      return current.value.hole;
-    },
-    get inside() {
-      return current.value.inside;
+    get rules() {
+      return current.value;
     },
   };
   layersOfRoots.set(root, layer);
@@ -208,7 +194,7 @@ export function useLayer(root: PopupRoot, rules: () => LayerRules, onOpen?: () =
     // The Escape listener of the popup element runs before the listeners of the ancestors of an
     // in-place popup.
     watch(
-      () => (root.open ? [root.popup, ...(layer.inside ?? [])] : []),
+      () => (root.open ? [root.popup, ...(layer.rules.inside ?? [])] : []),
       (elements, _, onCleanup) => {
         const listening = elements.filter((element): element is Element => !!element);
         onCleanup(
@@ -326,7 +312,7 @@ function insideElements(entry: Entry) {
     root.popup,
     ...root.portalElements.filter(isSentinel),
     ...root.triggers.map((trigger) => trigger.element),
-    ...(entry.layer.inside ?? []),
+    ...(entry.layer.rules.inside ?? []),
   ].filter((element): element is Element => !!element?.isConnected);
   return [...own, ...stack.slice(index + 1).flatMap(entryElements)];
 }
@@ -391,7 +377,7 @@ function isOnLive(path: readonly EventTarget[]) {
 function outsideEntries(event: Event) {
   const path = event.composedPath();
   return fromTop().filter((entry) => {
-    const { outsidePress } = entry.layer;
+    const { outsidePress } = entry.layer.rules;
     return (
       outsidePress &&
       !isPathInside(entry, path) &&
@@ -456,7 +442,8 @@ function onPointerdown(event: PointerEvent) {
     }
   }
   const closing = outside.filter(
-    ({ layer }) => layer.pressStart === 'each-button' || (layer.pressStart && event.button === 0),
+    ({ layer }) =>
+      layer.rules.pressStart === 'each-button' || (layer.rules.pressStart && event.button === 0),
   );
   // The close removes the element of the press, such as a fixed element or a viewport, before the
   // `mousedown`. The press then gives the focus to `<body>`, also in WebKit, which sends no
@@ -566,7 +553,7 @@ function onFocusout(event: FocusEvent) {
   const path = event.composedPath();
   const related = event.relatedTarget as Element | null;
   for (const entry of fromTop()) {
-    if (!entry.layer.focusOut || !isPathInside(entry, path)) continue;
+    if (!entry.layer.rules.focusOut || !isPathInside(entry, path)) continue;
     const closes = tab || !isPathInPopup(entry, path);
     if (related) {
       if (!closes) continue;
@@ -637,7 +624,7 @@ export function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event)) return;
   const handled = escapesOfLayers.get(event) ?? new Set<Entry>();
   escapesOfLayers.set(event, handled);
-  const entry = fromTop().find((each) => each.layer.escape && !handled.has(each));
+  const entry = fromTop().find((each) => each.layer.rules.escape && !handled.has(each));
   if (!entry) return;
   handled.add(entry);
   const details = entry.layer.root.request(false, 'escape-key', event);

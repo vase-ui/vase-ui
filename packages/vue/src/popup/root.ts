@@ -17,6 +17,7 @@ import type { VirtualElement } from '@floating-ui/vue';
 import { addEventListener } from '../common/addEventListener';
 import type { ChangeEventDetails } from '../common/changeEventDetails';
 import { createError } from '../common/createError';
+import { whenAnimationsEnd } from '../common/getAnimations';
 import { useIsHydrated } from '../common/hydration';
 import { useModel } from '../common/model';
 import { ownerDocument } from '../common/owner';
@@ -109,8 +110,9 @@ export function usePopupElement(
 export interface PopupRoot<Payload = unknown> {
   readonly open: boolean;
   /**
-   * From a close until the popup and the backdrop are hidden or out of the document. An open ends it
-   * for an element that its part shows again.
+   * From a close until the popup and the backdrop are hidden or out of the document. With
+   * `keepMounted`, until the animations of the popup end. An open ends it for an element that its
+   * part shows again.
    */
   readonly leaving: boolean;
   /** The `keepMounted` of the portal. */
@@ -565,6 +567,15 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
     leavingNow = [];
     settle();
   }
+  // CSS on `[hidden]` can animate the leave of a kept popup, which starts with the next update.
+  let keptLeaves = 0;
+  async function leaveKept() {
+    const own = ++keptLeaves;
+    leaving.value = true;
+    await nextTick();
+    await whenAnimationsEnd(root.popup);
+    if (own === keptLeaves) settle();
+  }
   watch(
     open,
     (isOpen) => {
@@ -583,7 +594,10 @@ export function usePopupRoot<Payload>(options: PopupRootOptions): PopupRoot<Payl
         return;
       }
       removedTrigger.value = null;
-      if (keepMounted.value) return;
+      if (keepMounted.value) {
+        void leaveKept();
+        return;
+      }
       const elements = parts();
       if (elements.length === 0) return;
       leavingNow.push(...elements);

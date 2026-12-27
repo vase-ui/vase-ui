@@ -3,7 +3,6 @@ import { computed, mergeProps, useAttrs, useId, watch } from 'vue';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { useOpenOnFocus, usePopupHover } from '../popup/hover';
-import { isInPopup } from '../popup/layer';
 import { useTriggerEntry } from '../popup/trigger';
 import { injectGroup, isActive, setTriggerGroup } from './group';
 import { innerTriggerEvents, useTriggerRoot, type TooltipHandle } from './root';
@@ -73,10 +72,6 @@ const hover = usePopupHover(root, {
   delay: () =>
     group.provider && isActive(group) ? 0 : (props.delay ?? group.delay() ?? OPEN_DELAY),
   closeDelay: () => props.closeDelay ?? group.closeDelay() ?? 0,
-  inside: (target) => {
-    const layer = context.value?.layer;
-    return !!layer && isInPopup(layer, target);
-  },
   hoverablePopup: () => !!context.value?.hoverable,
   openOnDisabled: true,
   inner: (event) => innerTriggerEvents.has(event),

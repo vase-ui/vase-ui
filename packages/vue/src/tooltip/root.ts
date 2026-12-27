@@ -84,12 +84,6 @@ export function useTooltipRoot<Payload>(
   const layer = useLayer(root, () => ({
     escape: true,
     outsidePress: true,
-    focusOut: false,
-    pressStart: false,
-    block: false,
-    hide: false,
-    trap: false,
-    lockScroll: false,
     triggerInUse: true,
   }));
   useCloseWhenTriggerLeaves(root);
@@ -111,6 +105,8 @@ export function useTooltipRoot<Payload>(
       if (root.open) {
         root.request(false, 'none' satisfies TooltipRootChangeEventReason, new Event('vase-ui'));
       } else if (root.leaving) {
+        // A kept tooltip stays in the document and shows the rest of its leave.
+        delayed.value = true;
         root.endLeaving();
       }
     },

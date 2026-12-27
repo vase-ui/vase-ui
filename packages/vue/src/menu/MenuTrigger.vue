@@ -38,7 +38,6 @@ const hover = usePopupHover(root, {
   enabled: () => !!props.openOnHover && !isDisabled(),
   delay: () => props.delay,
   closeDelay: () => props.closeDelay,
-  inside: (target) => !!context.value?.inside(target),
 });
 const trigger = usePopupTrigger(root, {
   element,

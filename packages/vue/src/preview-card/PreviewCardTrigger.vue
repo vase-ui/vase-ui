@@ -49,7 +49,6 @@ const hover = usePopupHover(root, {
   enabled: () => true,
   delay: () => props.delay,
   closeDelay: () => props.closeDelay,
-  inside: (target) => !!context.value?.inside(target),
 });
 const focus = useOpenOnFocus(root, { element, delay: () => props.delay });
 
