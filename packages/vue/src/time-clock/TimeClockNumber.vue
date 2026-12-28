@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs, watch } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { formatNumber } from '../common/formatNumber';
 import { useAttributesAfterMount } from '../common/writeAttributes';
 import { clockAttributes, injectClock } from './clock';
 import type { TimeClockNumberProps, TimeClockNumberState } from './types';
 import { angleOfFaceNumber, radiusOfFaceNumber } from './views';
-
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<TimeClockNumberProps>();
 defineSlots<{
@@ -18,6 +17,7 @@ defineSlots<{
 const attrs = useAttrs();
 const clock = injectClock();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const state = computed<TimeClockNumberState>(() => {
   const { number } = props;
   const { selectedNumber, state: root } = clock;
@@ -45,42 +45,56 @@ watch(
   { flush: 'sync' },
 );
 
-useAttributesAfterMount(element, elementProps, () => props.as);
+const style = () => ({
+  '--time-clock-number-angle': `${angleOfFaceNumber(clock.view, props.number)}deg`,
+  '--time-clock-number-radius': radiusOfFaceNumber(props.number),
+});
+
+useAttributesAfterMount(
+  element,
+  () => mergeProps(ownProps(), attrs),
+  () => props.as,
+);
 
 defineExpose({ element });
 
-function elementProps() {
-  return mergeProps(
-    {
-      'aria-hidden': 'true',
-      ...clockAttributes(state.value),
-      'data-selected': state.value.selected ? '' : undefined,
-      'data-inner': state.value.inner ? '' : undefined,
-      style: {
-        '--time-clock-number-angle': `${angleOfFaceNumber(clock.view, props.number)}deg`,
-        '--time-clock-number-radius': radiusOfFaceNumber(props.number),
-      },
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps(): Record<string, unknown> {
+  return {
+    'aria-hidden': 'true',
+    ...clockAttributes(state.value),
+    'data-selected': state.value.selected ? '' : undefined,
+    'data-inner': state.value.inner ? '' : undefined,
+    style: style(),
+  };
 }
 </script>
 
 <!-- Vue allows a text mismatch only for an element whose one child is the text, so the text has a
 branch with no slot. -->
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state">{{ text }}</slot>
   </component>
-  <span v-else-if="$slots.default" v-bind="elementProps()" :ref="setElement">
+  <span v-else-if="$slots.default" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </span>
-  <span v-else v-bind="elementProps()" :ref="setElement">{{ text }}</span>
+  <span
+    v-else
+    :aria-hidden="own('true')"
+    :data-view="state.view"
+    :data-disabled="state.disabled ? '' : undefined"
+    :data-readonly="state.readonly ? '' : undefined"
+    :data-dragging="state.dragging ? '' : undefined"
+    :data-empty="state.empty ? '' : undefined"
+    :data-selected="state.selected ? '' : undefined"
+    :data-inner="state.inner ? '' : undefined"
+    :style="style()"
+    :ref="setElement"
+  >
+    {{ text }}
+  </span>
 </template>

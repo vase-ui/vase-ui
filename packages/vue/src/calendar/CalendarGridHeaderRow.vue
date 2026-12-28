@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import type { DayOfWeek } from '../common/date-time/temporal';
 import { injectMonth } from './month';
 import { injectCalendar, stateAttributes } from './root';
 import type { CalendarGridHeaderRowProps, CalendarGridHeaderRowState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<CalendarGridHeaderRowProps>();
 defineSlots<{
@@ -23,31 +22,40 @@ defineSlots<{
 
 const calendar = injectCalendar();
 const month = injectMonth();
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const weekdays = computed(() => (month?.page ?? calendar.pages[0])?.weekdays ?? []);
 
 defineExpose({ element });
 
-function elementProps() {
-  return mergeProps(stateAttributes(calendar.state), attrs);
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return stateAttributes(calendar.state);
 }
 </script>
 
 <!-- prettier-ignore -->
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="calendar.state"
-    :weekdays="weekdays"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot
+      name="element"
+      :props="merged"
+      :elementRef="setElement"
+      :state="calendar.state"
+      :weekdays="weekdays"
+    />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot /><template v-for="(weekday, index) in weekdays" :key="weekday"><slot name="weekday" :weekday="weekday" :index="index" /></template>
   </component>
-  <tr v-else v-bind="elementProps()" :ref="setElement">
+  <tr
+    v-else
+    :data-disabled="own(calendar.state.disabled ? '' : undefined)"
+    :data-readonly="calendar.state.readonly ? '' : undefined"
+    :data-invalid="calendar.state.invalid ? '' : undefined"
+    :data-empty="calendar.state.empty ? '' : undefined"
+    :ref="setElement"
+  >
     <slot /><template v-for="(weekday, index) in weekdays" :key="weekday"><slot name="weekday" :weekday="weekday" :index="index" /></template>
   </tr>
 </template>

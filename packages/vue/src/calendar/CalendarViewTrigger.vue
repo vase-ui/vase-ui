@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { useButton } from '../common/button';
-import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { injectCalendar, stateAttributes } from './root';
 import type { CalendarViewTriggerProps, CalendarViewTriggerState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<CalendarViewTriggerProps>(), {
   view: 'year',
@@ -21,8 +20,8 @@ defineSlots<{
 }>();
 
 const calendar = injectCalendar();
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 // A calendar of weeks or days, and a range calendar, show days only.
 const button = useButton({
   element,
@@ -38,40 +37,53 @@ const state = computed<CalendarViewTriggerState>(() => ({
 }));
 const text = computed(() => calendar.label);
 
+function onClick(event: MouseEvent) {
+  if (!button.stopWhileDisabled(event)) calendar.toggleView(props.view, event);
+}
+
 defineExpose({ element });
 
-function elementProps() {
-  return button.mergeAttributes(
-    {
-      // The text changes in place when the page moves, so a screen reader reads it.
-      'aria-live': 'polite',
-      // A server and a browser write a range of years with other spaces
-      // (test/measurements/calendar.test.ts).
-      'data-allow-mismatch': 'text',
-      'data-active': state.value.active ? '' : undefined,
-      ...stateAttributes(state.value, ['disabled']),
-      onClick: (event: MouseEvent) => calendar.toggleView(props.view, event),
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return button.mergeAttributes({
+    // The text changes in place when the page moves, so a screen reader reads it.
+    'aria-live': 'polite',
+    // A server and a browser write a range of years with other spaces
+    // (test/measurements/calendar.test.ts).
+    'data-allow-mismatch': 'text',
+    'data-active': state.value.active ? '' : undefined,
+    ...stateAttributes(state.value, ['disabled']),
+    onClick,
+  });
 }
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-    :text="text"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" :text="text" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" :text="text">{{ text }}</slot>
   </component>
-  <button v-else-if="$slots.default" v-bind="elementProps()" :ref="setElement">
+  <button v-else-if="$slots.default" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" :text="text" />
   </button>
   <!-- Vue allows a text mismatch only in an element whose one child is a text. -->
-  <button v-else v-bind="elementProps()" :ref="setElement">{{ text }}</button>
+  <button
+    v-else
+    :type="own('button')"
+    :aria-live="own('polite')"
+    :data-allow-mismatch="own('text')"
+    :disabled="state.disabled"
+    :data-active="state.active ? '' : undefined"
+    :data-readonly="state.readonly ? '' : undefined"
+    :data-invalid="state.invalid ? '' : undefined"
+    :data-empty="state.empty ? '' : undefined"
+    :onClick="onClick"
+    :onMousedown="button.stopWhileDisabled"
+    :onMouseup="button.stopWhileDisabled"
+    :ref="setElement"
+  >
+    {{ text }}
+  </button>
 </template>

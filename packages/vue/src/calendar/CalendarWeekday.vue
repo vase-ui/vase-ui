@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { formatWeekday } from './pages';
 import { injectCalendar, stateAttributes } from './root';
 import type { CalendarWeekdayProps, CalendarWeekdayState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<CalendarWeekdayProps>(), { format: 'short' });
 defineSlots<{
@@ -18,41 +17,53 @@ defineSlots<{
 }>();
 
 const calendar = injectCalendar();
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const text = computed(() => formatWeekday(props.weekday, props.format, calendar.locale));
+const abbr = () => formatWeekday(props.weekday, 'long', calendar.locale);
 
 defineExpose({ element });
 
-function elementProps() {
-  return mergeProps(
-    {
-      scope: 'col',
-      abbr: formatWeekday(props.weekday, 'long', calendar.locale),
-      // A server and a browser can have other names of the days (test/measurements/calendar.test.ts).
-      'data-allow-mismatch': 'text',
-      ...stateAttributes(calendar.state),
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    scope: 'col',
+    abbr: abbr(),
+    // A server and a browser can have other names of the days (test/measurements/calendar.test.ts).
+    'data-allow-mismatch': 'text',
+    ...stateAttributes(calendar.state),
+  };
 }
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="calendar.state"
-    :text="text"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot
+      name="element"
+      :props="merged"
+      :elementRef="setElement"
+      :state="calendar.state"
+      :text="text"
+    />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="calendar.state" :text="text">{{ text }}</slot>
   </component>
-  <th v-else-if="$slots.default" v-bind="elementProps()" :ref="setElement">
+  <th v-else-if="$slots.default" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="calendar.state" :text="text" />
   </th>
   <!-- Vue allows a text mismatch only in an element whose one child is a text. -->
-  <th v-else v-bind="elementProps()" :ref="setElement">{{ text }}</th>
+  <th
+    v-else
+    :scope="own('col')"
+    :abbr="abbr()"
+    :data-allow-mismatch="own('text')"
+    :data-disabled="calendar.state.disabled ? '' : undefined"
+    :data-readonly="calendar.state.readonly ? '' : undefined"
+    :data-invalid="calendar.state.invalid ? '' : undefined"
+    :data-empty="calendar.state.empty ? '' : undefined"
+    :ref="setElement"
+  >
+    {{ text }}
+  </th>
 </template>

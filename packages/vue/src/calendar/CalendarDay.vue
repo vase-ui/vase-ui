@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, provide } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { dayAttributes } from './days';
 import { dayKey, injectRequiredMonth } from './month';
 import { injectCalendar } from './root';
 import type { CalendarDayProps, CalendarDayState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<CalendarDayProps>();
 defineSlots<{
@@ -16,8 +15,8 @@ defineSlots<{
 
 const calendar = injectCalendar();
 const month = injectRequiredMonth();
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const state = computed(() => calendar.dayState(props.day, month.page));
 
 provide(dayKey, {
@@ -31,37 +30,31 @@ provide(dayKey, {
 
 defineExpose({ element });
 
-function elementProps() {
+// The attributes of the element. They are one object, because the developer names the modifiers.
+function ownProps(): Record<string, unknown> {
   const { value } = state;
   const on = (is: boolean) => (is ? '' : undefined);
-  return mergeProps(
-    {
-      role: 'gridcell',
-      'aria-selected': value.hidden ? undefined : String(value.selected),
-      // `aria-disabled` is also on an unavailable day, so a disabled day keeps `data-disabled`.
-      'aria-disabled': value.disabled || value.unavailable ? 'true' : undefined,
-      'data-disabled': on(value.disabled),
-      'data-hidden': on(value.hidden),
-      'data-today': on(value.today),
-      ...dayAttributes(value),
-    },
-    attrs,
-  );
+  return {
+    role: 'gridcell',
+    'aria-selected': value.hidden ? undefined : String(value.selected),
+    // `aria-disabled` is also on an unavailable day, so a disabled day keeps `data-disabled`.
+    'aria-disabled': value.disabled || value.unavailable ? 'true' : undefined,
+    'data-disabled': on(value.disabled),
+    'data-hidden': on(value.hidden),
+    'data-today': on(value.today),
+    ...dayAttributes(value),
+  };
 }
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <td v-else v-bind="elementProps()" :ref="setElement">
+  <td v-else v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </td>
 </template>

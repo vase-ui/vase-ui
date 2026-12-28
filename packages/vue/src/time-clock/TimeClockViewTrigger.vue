@@ -24,7 +24,7 @@ const slots = useSlots();
 const clock = injectClock();
 const { element, setElement } = useElement<HTMLElement>();
 // A trigger works in a read-only clock: it only shows another view.
-const { disabled, mergeAttributes } = useButton({
+const button = useButton({
   element,
   disabled: () => clock.state.disabled,
   tag: useAsTag(() => props.as, 'button'),
@@ -32,7 +32,7 @@ const { disabled, mergeAttributes } = useButton({
 });
 const state = computed<TimeClockViewTriggerState>(() => ({
   ...clock.state,
-  disabled: disabled.value,
+  disabled: button.disabled.value,
   active: clock.view === props.view,
 }));
 // A clock with no value shows a placeholder, as an empty field does.
@@ -45,22 +45,32 @@ const text = computed(() =>
       }),
 );
 
+// The text is a number, so the name says its unit.
+function label() {
+  if (slots.default) return undefined;
+  const unit = getDisplayNames(clock.locale, { type: 'dateTimeField' }).of(props.view);
+  return clock.state.empty ? unit : `${unit} ${text.value}`;
+}
+
+function onClick(event: MouseEvent) {
+  if (button.stopWhileDisabled(event)) return;
+  clock.setView(props.view, createChangeEventDetails('trigger-press', event));
+}
+
 useAttributesAfterMount(element, elementProps, () => props.as);
 
 defineExpose({ element });
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
-  // The text is a number, so the name says its unit.
-  const unit = getDisplayNames(clock.locale, { type: 'dateTimeField' }).of(props.view);
-  return mergeAttributes(
+  return button.mergeAttributes(
     {
-      'aria-label': slots.default ? undefined : clock.state.empty ? unit : `${unit} ${text.value}`,
+      'aria-label': label(),
       'aria-pressed': state.value.active ? 'true' : 'false',
       ...clockAttributes(clock.state),
       // CSS has `:disabled`.
       'data-disabled': undefined,
-      onClick: (event: MouseEvent) =>
-        clock.setView(props.view, createChangeEventDetails('trigger-press', event)),
+      onClick,
     },
     withGivenLabels(attrs),
   );
@@ -83,5 +93,22 @@ branch with no slot. -->
   <button v-else-if="$slots.default" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </button>
-  <button v-else v-bind="elementProps()" :ref="setElement">{{ text }}</button>
+  <button
+    v-else
+    type="button"
+    :disabled="state.disabled"
+    :aria-label="label()"
+    :aria-pressed="state.active ? 'true' : 'false'"
+    :data-view="state.view"
+    :data-readonly="state.readonly ? '' : undefined"
+    :data-dragging="state.dragging ? '' : undefined"
+    :data-empty="state.empty ? '' : undefined"
+    :onClick="onClick"
+    :onMousedown="button.stopWhileDisabled"
+    :onMouseup="button.stopWhileDisabled"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
+    {{ text }}
+  </button>
 </template>

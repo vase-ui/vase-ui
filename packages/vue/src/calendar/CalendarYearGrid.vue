@@ -23,6 +23,7 @@ defineSlots<{
 const calendar = injectCalendar();
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const label = computed(() => formatFieldName('year', calendar.locale));
 const shown = computed(() => calendar.view === 'year');
 const columnCount = computed(() => Math.max(1, Math.floor(props.columns)));
 const rows = computed(() => getRows(calendar.yearCells, columnCount.value));
@@ -35,11 +36,12 @@ provide(gridKey, {
 
 defineExpose({ element });
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
       role: 'grid',
-      'aria-label': formatFieldName('year', calendar.locale),
+      'aria-label': label.value,
       ...stateAttributes(calendar.state),
     },
     withGivenLabels(attrs),
@@ -60,7 +62,17 @@ function elementProps() {
   <component :is="as" v-else-if="shown && as" v-bind="elementProps()" :ref="setElement">
     <template v-for="(years, index) in rows" :key="years[0]?.toString()"><slot name="row" :years="years" :index="index" /></template>
   </component>
-  <div v-else-if="shown" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else-if="shown"
+    role="grid"
+    :aria-label="label"
+    :data-disabled="calendar.state.disabled ? '' : undefined"
+    :data-readonly="calendar.state.readonly ? '' : undefined"
+    :data-invalid="calendar.state.invalid ? '' : undefined"
+    :data-empty="calendar.state.empty ? '' : undefined"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <template v-for="(years, index) in rows" :key="years[0]?.toString()"><slot name="row" :years="years" :index="index" /></template>
   </div>
 </template>

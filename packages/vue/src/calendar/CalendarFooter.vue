@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { injectCalendar, stateAttributes } from './root';
 import type { CalendarFooterProps, CalendarFooterState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<CalendarFooterProps>();
 defineSlots<{
@@ -13,31 +11,34 @@ defineSlots<{
 }>();
 
 const calendar = injectCalendar();
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 
 defineExpose({ element });
 
-function elementProps() {
-  return mergeProps(
-    { role: 'status', 'aria-live': 'polite', ...stateAttributes(calendar.state) },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return { role: 'status', 'aria-live': 'polite', ...stateAttributes(calendar.state) };
 }
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="calendar.state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="calendar.state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="calendar.state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :role="own('status')"
+    :aria-live="own('polite')"
+    :data-disabled="calendar.state.disabled ? '' : undefined"
+    :data-readonly="calendar.state.readonly ? '' : undefined"
+    :data-invalid="calendar.state.invalid ? '' : undefined"
+    :data-empty="calendar.state.empty ? '' : undefined"
+    :ref="setElement"
+  >
     <slot :state="calendar.state" />
   </div>
 </template>

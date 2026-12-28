@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { formatNumber } from '../common/formatNumber';
 import { injectCalendar, stateAttributes } from './root';
 import type { CalendarWeekNumberProps, CalendarWeekNumberState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<CalendarWeekNumberProps>();
 defineSlots<{
@@ -18,8 +17,8 @@ defineSlots<{
 }>();
 
 const calendar = injectCalendar();
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const state = computed<CalendarWeekNumberState>(() => ({
   ...calendar.state,
   weekNumber: calendar.weekNumber(props.week),
@@ -28,31 +27,33 @@ const text = computed(() => formatNumber(state.value.weekNumber, calendar.locale
 
 defineExpose({ element });
 
-function elementProps() {
-  return mergeProps(
-    {
-      scope: 'row',
-      'data-week-number': String(state.value.weekNumber),
-      ...stateAttributes(state.value),
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    scope: 'row',
+    'data-week-number': String(state.value.weekNumber),
+    ...stateAttributes(state.value),
+  };
 }
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-    :text="text"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" :text="text" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" :text="text">{{ text }}</slot>
   </component>
-  <th v-else v-bind="elementProps()" :ref="setElement">
+  <th
+    v-else
+    :scope="own('row')"
+    :data-week-number="state.weekNumber"
+    :data-disabled="state.disabled ? '' : undefined"
+    :data-readonly="state.readonly ? '' : undefined"
+    :data-invalid="state.invalid ? '' : undefined"
+    :data-empty="state.empty ? '' : undefined"
+    :ref="setElement"
+  >
     <slot :state="state" :text="text">{{ text }}</slot>
   </th>
 </template>
