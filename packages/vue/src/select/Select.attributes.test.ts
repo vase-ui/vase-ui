@@ -3,4 +3,5 @@ import { testGivenAttributes } from '../../test/givenAttributes';
 
 testGivenAttributes('Select.Item', 'SelectGivenAttributes', SelectGivenAttributes, {
   pressedByEnter: true,
+  popupTakesFocus: true,
 });

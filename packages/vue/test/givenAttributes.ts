@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { describe, expect, inject, test } from 'vitest';
+import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive, type Component } from 'vue';
 import type { PartShape } from './fixtures/partShape';
 import { byTestId } from './page';
@@ -16,6 +16,11 @@ interface PartOptions {
   neverDisabled?: boolean;
   /** Enter presses the part through its own key listener. */
   pressedByEnter?: boolean;
+  /**
+   * The part is in a popup that takes the focus when it has its place. The highlight of an item
+   * that a test focuses before that would go.
+   */
+  popupTakesFocus?: boolean;
 }
 
 const SHAPES: PartShape[] = ['own', 'as', 'slot'];
@@ -32,12 +37,20 @@ export function testGivenAttributes(
   part: string,
   fixture: string,
   component: Component,
-  { tag = 'div', neverDisabled = false, pressedByEnter = false }: PartOptions = {},
+  {
+    tag = 'div',
+    neverDisabled = false,
+    pressedByEnter = false,
+    popupTakesFocus = false,
+  }: PartOptions = {},
 ) {
   async function mountPart(shape: PartShape, attributes: Attributes, onAct?: () => void) {
     const { unmount } = await waitForLaterMillisecond(async () => {
       const mounted = mount(component, { part, shape, tag, attributes, onAct });
       await waitFor(() => expect(byTestId('part')?.checkVisibility()).toBe(true));
+      if (popupTakesFocus) {
+        await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+      }
       await nextTick();
       return mounted;
     });
@@ -82,6 +95,24 @@ export function testGivenAttributes(
         element.dispatchEvent(new MouseEvent('auxclick'));
         expect(events).toEqual(['auxclick']);
       });
+
+      // In Vapor mode, Vue removes the attribute before the part writes its own value again
+      // (https://github.com/vuejs/core/pull/15310). Chromium then takes the focus from the element.
+      const losesFocus =
+        inject('testParts') === 'vapor' && server.browser === 'chromium' && shape !== 'slot';
+      test(
+        'the part keeps the focus when the developer removes a `tabindex`',
+        { fails: losesFocus },
+        async () => {
+          const attributes = reactive<Attributes>({ tabindex: 5 });
+          const { element } = await mountPart(shape, attributes);
+          element.focus();
+          expect(document.activeElement).toBe(element);
+          delete attributes.tabindex;
+          await nextTick();
+          expect(document.activeElement).toBe(element);
+        },
+      );
 
       test('a class and a style join those of the part', async () => {
         const attributes = reactive<Attributes>({});

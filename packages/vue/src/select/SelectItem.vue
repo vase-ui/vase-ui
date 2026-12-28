@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, watch } from 'vue';
+import { computed, provide, watch } from 'vue';
 import MergedProps from '../common/MergedProps.vue';
 import { runLast, useButton } from '../common/button';
 import {
@@ -86,9 +86,7 @@ function ownProps() {
     onClick,
     onKeydown,
   };
-  return mergeProps(button.mergeAttributes(base), {
-    onKeydownCapture: (event: KeyboardEvent) => runLast(event, preventEnter),
-  });
+  return { ...button.mergeAttributes(base), onKeydownCapture: onKeyCapture };
 }
 
 defineExpose({ element });
