@@ -68,7 +68,7 @@ function elementProps() {
   <td
     v-else
     role="gridcell"
-    :aria-selected="state.hidden ? undefined : String(state.selected)"
+    :aria-selected="state.hidden ? undefined : state.selected ? 'true' : 'false'"
     :aria-disabled="state.disabled || state.unavailable ? 'true' : undefined"
     :data-disabled="state.disabled ? '' : undefined"
     :data-hidden="state.hidden ? '' : undefined"
