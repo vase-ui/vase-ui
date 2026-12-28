@@ -62,9 +62,9 @@ export interface ToastViewportOfProvider {
   readonly element: HTMLElement | null;
   /**
    * Moves the focus out of the viewport: to the origin of F6, else with `toEntry`, else to no
-   * element.
+   * element. `byKey` shows the focus ring.
    */
-  returnFocus(toEntry: () => boolean): void;
+  returnFocus(toEntry: () => boolean, byKey: boolean): void;
   restoreFocus(): void;
 }
 
@@ -315,7 +315,8 @@ export function useToastProvider(
     for (const [index, toast] of closing.entries()) {
       const root = closedRoots[index];
       const record = focusRecords.get(toast.id);
-      if (root) closedToasts.set(root, (leaving) => moveFocus(record, older, entries, leaving));
+      if (root)
+        closedToasts.set(root, (leaving) => moveFocus(record, older, entries, byKey, leaving));
       clearTimer(toast.id);
       pending.delete(toast.id);
       dismiss(toast.id);
@@ -332,7 +333,7 @@ export function useToastProvider(
     const holder = closedRoots.find((root) => contains(root, active));
     if (holder) closedToasts.get(holder)?.();
     else if ((id === undefined || !current.length) && contains(region, active)) {
-      moveFocus(undefined, null, entries);
+      moveFocus(undefined, null, entries, byKey);
     }
   }
 
@@ -346,9 +347,10 @@ export function useToastProvider(
     record: readonly Element[] | undefined,
     older: readonly ToastObject[] | null,
     entries: readonly Element[],
+    byKey: boolean,
     leaving?: Element,
   ) {
-    if (record && focusRecord(record, leaving)) return;
+    if (record && focusRecord(record, byKey, leaving)) return;
     const olderIds = new Set(older?.map((toast) => toast.id));
     const newer = current.filter((toast) => !olderIds.has(toast.id)).reverse();
     const next =
@@ -357,7 +359,7 @@ export function useToastProvider(
         .map((toast) => rootElement(toast.id))
         .find((element) => element && !element.inert);
     if (next) next.focus({ focusVisible: true });
-    else viewport.value?.returnFocus(() => focusRecord(entries, leaving));
+    else viewport.value?.returnFocus(() => focusRecord(entries, byKey, leaving), byKey);
   }
 
   function takeFocus(id: string, target: HTMLElement) {
@@ -374,7 +376,7 @@ export function useToastProvider(
    * the root of a closed toast takes no focus. A record of `<body>` blurs the focus. Gives `true`
    * when the focus moved.
    */
-  function focusRecord(record: readonly Element[], leaving?: Element) {
+  function focusRecord(record: readonly Element[], byKey: boolean, leaving?: Element) {
     // The root of a closed toast stays in the document until the next update, or for its leave.
     const gone: (Element | null)[] = [...toRaw(roots)]
       .map((registration) => toRaw(registration))
@@ -385,7 +387,7 @@ export function useToastProvider(
       if (gone.some((element) => contains(element, target))) continue;
       const doc = target.ownerDocument;
       if (target === doc.body) (activeElement(doc) as HTMLElement | null)?.blur();
-      else focusAs(target as HTMLElement);
+      else focusAs(target as HTMLElement, byKey ? 'keyboard' : '');
       if (activeElement(doc) === target) return true;
     }
     return false;
@@ -599,7 +601,7 @@ export function useToastProvider(
     returnFocusFromToasts(leaving) {
       const active = activeElement(leaving.ownerDocument);
       const holder = [...focusRecords].find(([id]) => contains(rootElement(id), active));
-      return !!holder && focusRecord(holder[1], leaving);
+      return !!holder && focusRecord(holder[1], false, leaving);
     },
     forgetEntry() {
       // A popup that closes is `inert` or leaves the document, and an element in it then loses the

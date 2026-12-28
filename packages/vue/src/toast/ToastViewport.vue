@@ -7,6 +7,7 @@ import { useIsHydrated } from '../common/hydration';
 import { activeElement, contains } from '../common/shadowDom';
 import { tabbables } from '../common/tabbable';
 import { sentinel } from '../common/visuallyHidden';
+import { focusAs } from '../popup/focus';
 import { isComposing } from '../popup/layer';
 import { injectToastProvider, toastPortalKey, useToastRegion } from './provider';
 import type { ToastViewportProps, ToastViewportState } from './types';
@@ -43,14 +44,14 @@ function hasLeft(viewport: HTMLElement) {
 
 /**
  * Moves the focus to the target, which is the origin for a key. Gives `true` when the focus is then
- * outside the viewport.
+ * outside the viewport. The focus has the ring, as after a key, except with `byKey` `false`.
  */
-function returnFocus(target: Element | null = origin.value?.element ?? null) {
+function returnFocus(target: Element | null = origin.value?.element ?? null, byKey = true) {
   const viewport = element.value;
   if (!target || !viewport) return false;
   const doc = viewport.ownerDocument;
   if (target === doc.body) (activeElement(doc) as HTMLElement | null)?.blur();
-  else (target as HTMLElement).focus({ preventScroll: true });
+  else focusAs(target as HTMLElement, byKey ? 'keyboard' : '');
   return hasLeft(viewport);
 }
 
@@ -142,13 +143,14 @@ function restoreFocus() {
   const active = activeElement(doc);
   if (active !== doc.body && active !== target) return;
   if (!provider.toasts.some((toast) => toast.id === id)) return;
-  (root && !root.inert ? root : viewport).focus({ preventScroll: true });
+  // The lost focus had the ring.
+  focusAs(root && !root.inert ? root : viewport, 'keyboard');
 }
 
 onBeforeUnmount(() => {
   const viewport = element.value;
   if (!viewport || !contains(viewport, activeElement(viewport.ownerDocument))) return;
-  if (!provider.returnFocusFromToasts(viewport)) returnFocus();
+  if (!provider.returnFocusFromToasts(viewport)) returnFocus(undefined, false);
 });
 
 function onFocusin(event: FocusEvent) {
@@ -191,9 +193,9 @@ watch(
         element: viewport,
         restoreFocus,
         portal,
-        returnFocus(toEntry) {
+        returnFocus(toEntry, byKey) {
           const target = origin.value?.element;
-          const moved = (!!target && returnFocus(target)) || toEntry();
+          const moved = (!!target && returnFocus(target, byKey)) || toEntry();
           if (target === viewport.ownerDocument.body || !moved) dropFocus(viewport);
         },
       }),
@@ -312,7 +314,8 @@ function focusToasts(edge: 'first' | 'last') {
     return root && !root.inert ? [root, ...tabbables(root)] : [];
   });
   const stop = edge === 'first' ? stops[0] : stops.at(-1);
-  stop?.focus();
+  // Tab or Shift+Tab gave the focus to the sentinel, which no pointer reaches.
+  stop?.focus({ focusVisible: true });
   return !!stop;
 }
 

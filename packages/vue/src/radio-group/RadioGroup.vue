@@ -178,7 +178,7 @@ function onClick(event: MouseEvent, readonly: boolean) {
   const from = modifiedArrowFrom;
   if (!from) return;
   event.preventDefault();
-  setTimeout(() => from.focus());
+  setTimeout(() => from.focus({ focusVisible: true }));
 }
 
 function select(next: Value, event: Event) {
