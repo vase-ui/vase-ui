@@ -239,26 +239,21 @@ Each part follows the rules of this section.
 - The template has the slot, then `as`, then the default element in a branch of its own. A tag in `<component :is>` can render a component of the same name that the app registers:
 
 ```vue
-<MergedProps v-if="$slots.element" v-slot="{ props: merged }" v-bind="ownProps()">
+<MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
   <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
 </MergedProps>
 <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
   <slot :state="state" />
 </component>
-<div
-  v-else
-  :role="own('option')"
-  :aria-selected="selected"
-  :onClick="dynamic(onClick)"
-  :ref="setElement"
->
+<div v-else :role="own('option')" :aria-selected="selected" :onClick="onClick" :ref="setElement">
   <slot :state="state" />
 </div>
 ```
 
 - A new part takes this form, as `Menu.Item` does: its default element binds each attribute of the part, and Vue adds the attributes of the developer. It binds one object of `mergeProps`, which costs more time for each element, only when it changes a value of the developer, such as a name.
 - `ownProps()` gives the attributes of the default element as one object, for `as` and the slot. Keep the two lists the same: `testGivenAttributes` compares them.
-- Bind a listener as a value with `dynamic`. Give one attribute, and the object of `as`, to the function of `useOwnBinding`. Both are in `src/common/element.ts`, and their comments give the reasons.
+- Bind a listener as a value, `:onClick="onClick"`. Vapor then calls it and the listener of the developer in one listener of the DOM. It gives `@click` a listener of its own. Between two listeners the browser runs the microtasks, so a popup would close before the listener of the developer runs.
+- Give one attribute, and the object of `as`, to the function of `useOwnBinding` of `src/common/element.ts`. In Vapor mode, the attributes of the part then come back when the developer removes theirs.
 - The listeners of the developer run after those of the part. A part that reads `defaultPrevented` calls `runLast` of `src/common/button.ts` in the capture phase of the event.
 - `useElement` of `src/common/element.ts` gives `element` and `setElement`. A component in `as` or in the slot gives its element as an exposed `element`, else as its `$el`. A Vapor component has no `$el`, so it exposes `element`.
 - A template ref on a part has `element`.

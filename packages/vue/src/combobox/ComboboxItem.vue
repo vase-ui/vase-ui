@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, useId } from 'vue';
 import MergedProps from '../common/MergedProps.vue';
-import { dynamic, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { listItemAttributes, useListItem } from '../list/list';
 import { injectComboboxRoot, rowKey } from './root';
@@ -63,7 +63,7 @@ defineExpose({ element });
 </script>
 
 <template>
-  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" v-bind="ownProps()">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
     <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
   </MergedProps>
   <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
@@ -77,11 +77,11 @@ defineExpose({ element });
     :aria-disabled="isDisabled ? 'true' : undefined"
     :tabindex="list.tabindex(highlighted)"
     :data-highlighted="highlighted ? '' : undefined"
-    :onClick="dynamic(onClick)"
-    :onMousedown="dynamic(listItem.onMousedown)"
-    :onPointermove="dynamic(listItem.onPointermove)"
-    :onPointerleave="dynamic(listItem.onPointerleave)"
-    :onFocus="dynamic(listItem.onFocus)"
+    :onClick="onClick"
+    :onMousedown="listItem.onMousedown"
+    :onPointermove="listItem.onPointermove"
+    :onPointerleave="listItem.onPointerleave"
+    :onFocus="listItem.onFocus"
     :ref="setElement"
   >
     <slot :state="state" />

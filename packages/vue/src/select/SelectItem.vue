@@ -2,13 +2,7 @@
 import { computed, provide, watch } from 'vue';
 import MergedProps from '../common/MergedProps.vue';
 import { runLast, useButton } from '../common/button';
-import {
-  dynamic,
-  useAsTag,
-  useElement,
-  useOwnBinding,
-  type ElementSlotProps,
-} from '../common/element';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { listItemAttributes, useListItem } from '../list/list';
 import { injectSelectRoot, selectItemKey } from './root';
 import type { SelectItemProps, SelectItemState } from './types';
@@ -93,7 +87,7 @@ defineExpose({ element });
 </script>
 
 <template>
-  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" v-bind="ownProps()">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
     <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
   </MergedProps>
   <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
@@ -106,13 +100,13 @@ defineExpose({ element });
     :aria-disabled="isDisabled ? 'true' : undefined"
     :tabindex="list.tabindex(highlighted)"
     :data-highlighted="highlighted ? '' : undefined"
-    :onClick="dynamic(onClick)"
-    :onMousedown="dynamic(onMousedown)"
-    :onMouseup="dynamic(button.stopWhileDisabled)"
-    :onPointermove="dynamic(listItem.onPointermove)"
-    :onPointerleave="dynamic(listItem.onPointerleave)"
-    :onFocus="dynamic(listItem.onFocus)"
-    :onKeydown="dynamic(onKeydown)"
+    :onClick="onClick"
+    :onMousedown="onMousedown"
+    :onMouseup="button.stopWhileDisabled"
+    :onPointermove="listItem.onPointermove"
+    :onPointerleave="listItem.onPointerleave"
+    :onFocus="listItem.onFocus"
+    :onKeydown="onKeydown"
     :onKeydownCapture="onKeyCapture"
     :onKeyupCapture="onKeyCapture"
     :ref="setElement"

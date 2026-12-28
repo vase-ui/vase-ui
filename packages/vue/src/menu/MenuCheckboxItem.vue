@@ -2,13 +2,7 @@
 import { computed } from 'vue';
 import MergedProps from '../common/MergedProps.vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
-import {
-  dynamic,
-  useAsTag,
-  useElement,
-  useOwnBinding,
-  type ElementSlotProps,
-} from '../common/element';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useModel } from '../common/model';
 import { ariaSelected, menuItemAttributes, useMenuItem } from './item';
 import type { MenuCheckboxItemEmits, MenuCheckboxItemProps, MenuCheckboxItemState } from './types';
@@ -68,7 +62,7 @@ defineExpose({ element });
 </script>
 
 <template>
-  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" v-bind="ownProps()">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
     <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
   </MergedProps>
   <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
@@ -84,13 +78,13 @@ defineExpose({ element });
     :hidden="shown ? undefined : true"
     :tabindex="menu.list.tabindex(highlighted)"
     :data-highlighted="highlighted ? '' : undefined"
-    :onClick="dynamic(onClick)"
-    :onMousedown="dynamic(item.onMousedown)"
-    :onMouseup="dynamic(item.button?.stopWhileDisabled)"
-    :onPointermove="dynamic(listItem.onPointermove)"
-    :onPointerleave="dynamic(listItem.onPointerleave)"
-    :onFocus="dynamic(listItem.onFocus)"
-    :onKeydown="dynamic(item.onKeydown)"
+    :onClick="onClick"
+    :onMousedown="item.onMousedown"
+    :onMouseup="item.button?.stopWhileDisabled"
+    :onPointermove="listItem.onPointermove"
+    :onPointerleave="listItem.onPointerleave"
+    :onFocus="listItem.onFocus"
+    :onKeydown="item.onKeydown"
     :onKeydownCapture="item.button?.onKeyCapture"
     :onKeyupCapture="item.button?.onKeyCapture"
     :ref="setElement"

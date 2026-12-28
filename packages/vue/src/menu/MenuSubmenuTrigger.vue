@@ -2,13 +2,7 @@
 import { computed, onScopeDispose, watch } from 'vue';
 import MergedProps from '../common/MergedProps.vue';
 import { createError } from '../common/createError';
-import {
-  dynamic,
-  useAsTag,
-  useElement,
-  useOwnBinding,
-  type ElementSlotProps,
-} from '../common/element';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { platform } from '../common/platform';
 import { usePopupHover } from '../popup/hover';
 import { interactionOf } from '../popup/root';
@@ -187,7 +181,7 @@ defineExpose({ element });
 </script>
 
 <template>
-  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" v-bind="ownProps()">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
     <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
   </MergedProps>
   <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
@@ -206,16 +200,16 @@ defineExpose({ element });
     :hidden="shown ? undefined : true"
     :tabindex="menu.list.tabindex(highlighted)"
     :data-highlighted="highlighted ? '' : undefined"
-    :onClick="dynamic(onClick)"
-    :onMousedown="dynamic(item.onMousedown)"
-    :onMouseup="dynamic(item.button?.stopWhileDisabled)"
-    :onPointerdown="dynamic(onPointerdown)"
-    :onPointerenter="dynamic(hover.listeners.onPointerenter)"
-    :onPointerover="dynamic(hover.listeners.onPointerover)"
-    :onPointermove="dynamic(onPointermove)"
-    :onPointerleave="dynamic(onPointerleave)"
-    :onFocus="dynamic(listItem.onFocus)"
-    :onKeydown="dynamic(onItemKeydown)"
+    :onClick="onClick"
+    :onMousedown="item.onMousedown"
+    :onMouseup="item.button?.stopWhileDisabled"
+    :onPointerdown="onPointerdown"
+    :onPointerenter="hover.listeners.onPointerenter"
+    :onPointerover="hover.listeners.onPointerover"
+    :onPointermove="onPointermove"
+    :onPointerleave="onPointerleave"
+    :onFocus="listItem.onFocus"
+    :onKeydown="onItemKeydown"
     :onKeydownCapture="item.button?.onKeyCapture"
     :onKeyupCapture="item.button?.onKeyCapture"
     :ref="setElement"

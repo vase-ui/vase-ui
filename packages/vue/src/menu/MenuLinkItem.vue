@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import MergedProps from '../common/MergedProps.vue';
-import {
-  dynamic,
-  useAsTag,
-  useElement,
-  useOwnBinding,
-  type ElementSlotProps,
-} from '../common/element';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { ariaSelected, menuItemAttributes, useMenuItem } from './item';
 import type { MenuLinkItemProps, MenuLinkItemState } from './types';
 
@@ -45,7 +39,7 @@ defineExpose({ element });
 </script>
 
 <template>
-  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" v-bind="ownProps()">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
     <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
   </MergedProps>
   <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
@@ -59,13 +53,13 @@ defineExpose({ element });
     :hidden="shown ? undefined : true"
     :tabindex="menu.list.tabindex(highlighted)"
     :data-highlighted="highlighted ? '' : undefined"
-    :onClick="dynamic(onClick)"
-    :onMousedown="dynamic(item.onMousedown)"
-    :onPointermove="dynamic(listItem.onPointermove)"
-    :onPointerleave="dynamic(listItem.onPointerleave)"
-    :onFocus="dynamic(listItem.onFocus)"
-    :onKeydown="dynamic(item.onKeydown)"
-    :onKeyup="dynamic(item.onKeyup)"
+    :onClick="onClick"
+    :onMousedown="item.onMousedown"
+    :onPointermove="listItem.onPointermove"
+    :onPointerleave="listItem.onPointerleave"
+    :onFocus="listItem.onFocus"
+    :onKeydown="item.onKeydown"
+    :onKeyup="item.onKeyup"
     :ref="setElement"
   >
     <slot :state="state" />

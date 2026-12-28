@@ -96,8 +96,8 @@ export function testGivenAttributes(
         expect(events).toEqual(['auxclick']);
       });
 
-      // In Vapor mode, Vue removes the attribute before the part writes its own value again
-      // (https://github.com/vuejs/core/pull/15310). Chromium then takes the focus from the element.
+      // In Vapor mode, Vue removes the attribute, and the part then writes its own value again
+      // (`useOwnBinding`). Chromium takes the focus from an element that has no `tabindex`.
       const losesFocus =
         inject('testParts') === 'vapor' && server.browser === 'chromium' && shape !== 'slot';
       test(
