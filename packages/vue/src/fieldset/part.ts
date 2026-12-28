@@ -1,4 +1,5 @@
 import {
+  computed,
   inject,
   shallowRef,
   toValue,
@@ -43,8 +44,7 @@ export function useInDisabledFieldset(
   watchPostEffect((onCleanup) => {
     const el = toValue(element);
     const update = () => {
-      answer.value =
-        (el ? inDisabledFieldset(el) : !!fieldset?.disabled) || !!fieldset?.disabledOutsideBrowser;
+      answer.value = el ? inDisabledFieldset(el) : !!fieldset?.disabled;
     };
     update();
     if (!el || !fieldsetAround(el)) return;
@@ -56,7 +56,9 @@ export function useInDisabledFieldset(
     }
     onCleanup(() => observer.disconnect());
   });
-  return answer;
+  // The effect does not read `disabledOutsideBrowser`: the observer calls `update` with no tracking,
+  // and another run of the effect finds no fieldset around an element that `KeepAlive` holds.
+  return fieldset ? computed(() => answer.value || fieldset.disabledOutsideBrowser) : answer;
 }
 
 function fieldsetAround(element: Element) {

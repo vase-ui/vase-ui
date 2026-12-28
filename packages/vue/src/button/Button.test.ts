@@ -2,6 +2,7 @@ import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import { expectNoAxeViolations } from '../../test/axe';
+import ButtonInNestedRoot from '../../test/fixtures/ButtonInNestedRoot.vue';
 import ButtonInSlot from '../../test/fixtures/ButtonInSlot.vue';
 import ButtonInTransition from '../../test/fixtures/ButtonInTransition.vue';
 import ButtonParts from '../../test/fixtures/ButtonParts.vue';
@@ -690,6 +691,42 @@ test('a disabled Fieldset.Root whose element is not a fieldset disables a native
     expect(button).toHaveTextContent(`${name} true`);
     expect(button.matches(':disabled')).toBe(true);
   }
+});
+
+describe('a native fieldset around a Fieldset.Root whose element is not a fieldset', () => {
+  function mountNested(fieldset: boolean, root: boolean) {
+    const scene = reactive({ fieldset, root, shown: true });
+    const mounted = mount(ButtonInNestedRoot, { scene });
+    return { scene, button: () => mounted.root.querySelector('button')! };
+  }
+
+  test('a button follows the root after the disabled fieldset becomes enabled', async () => {
+    const { scene, button } = mountNested(true, false);
+    await settle();
+    expect(button()).toHaveAttribute('disabled');
+    scene.fieldset = false;
+    await settle();
+    expect(button()).not.toHaveAttribute('disabled');
+    scene.root = true;
+    await settle();
+    expect(button()).toHaveAttribute('disabled');
+  });
+
+  test('a button that KeepAlive held during a change of the root follows the fieldset', async () => {
+    const { scene, button } = mountNested(false, true);
+    await settle();
+    expect(button()).toHaveAttribute('disabled');
+    scene.shown = false;
+    await settle();
+    scene.root = false;
+    await settle();
+    scene.shown = true;
+    await settle();
+    expect(button()).not.toHaveAttribute('disabled');
+    scene.fieldset = true;
+    await settle();
+    expect(button()).toHaveAttribute('disabled');
+  });
 });
 
 test('follows a swap of the element in the slot into a disabled fieldset, and out of it', async () => {
