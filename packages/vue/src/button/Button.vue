@@ -42,20 +42,15 @@ reads an empty slot as content. -->
   <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
     <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
   </MergedProps>
-  <component
-    :is="as"
-    v-else-if="as && $slots.default"
-    v-bind="own(ownProps())"
-    :ref="setElement"
-  >
+  <component :is="as" v-else-if="as && $slots.default" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
   <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement" />
   <button
     v-else
-    :type="own('button')"
     :disabled="isDisabled && !focusable()"
     :aria-disabled="isDisabled && focusable() ? 'true' : undefined"
+    :type="own('button')"
     :onClick="stopWhileDisabled"
     :onMousedown="stopWhileDisabled"
     :onMouseup="stopWhileDisabled"

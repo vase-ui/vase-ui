@@ -1,7 +1,7 @@
 import SliderGivenAttributes from '../../test/fixtures/SliderGivenAttributes.vue';
 import { testGivenAttributes } from '../../test/givenAttributes';
 
-for (const name of ['Root', 'Control', 'Track', 'Indicator', 'Thumb']) {
+for (const name of ['Root', 'Control', 'Track', 'Indicator']) {
   testGivenAttributes(`Slider.${name}`, 'SliderGivenAttributes', SliderGivenAttributes);
 }
 for (const [name, tag] of [

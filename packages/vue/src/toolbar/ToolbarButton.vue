@@ -62,11 +62,11 @@ defineExpose({ element });
   </component>
   <button
     v-else
-    :type="own('button')"
-    :tabindex="tabindex"
     :disabled="isDisabled && !focusable()"
     :aria-disabled="isDisabled && focusable() ? 'true' : undefined"
+    :type="own('button')"
     :data-orientation="toolbar.orientation"
+    :tabindex="tabindex"
     :onClick="stopWhileDisabled"
     :onMousedown="stopWhileDisabled"
     :onMouseup="stopWhileDisabled"

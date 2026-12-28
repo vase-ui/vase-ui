@@ -37,9 +37,9 @@ defineExpose({ element });
   </component>
   <button
     v-else
+    :disabled="isDisabled"
     :type="own('button')"
     :tabindex="tabindex"
-    :disabled="isDisabled"
     :aria-controls="root.inputId"
     :style="noSelectStyle"
     :data-valid="root.attributes['data-valid']"

@@ -129,11 +129,11 @@ function onClick(event: MouseEvent) {
   </component>
   <button
     v-else
-    :type="own('button')"
-    :tabindex="tabindex()"
     :disabled="isDisabled && !focusable()"
     :aria-disabled="isDisabled && focusable() ? 'true' : undefined"
+    :type="own('button')"
     :aria-pressed="pressed ? 'true' : 'false'"
+    :tabindex="tabindex()"
     :onClick="onClick"
     :onMousedown="stopWhileDisabled"
     :onMouseup="stopWhileDisabled"

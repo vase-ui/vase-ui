@@ -6,8 +6,8 @@ for (const [name, options] of [
   ['Group', {}],
   ['ScrubArea', { tag: 'span' }],
   ['Input', { tag: 'input', noAs: true, notGiven: ['type'] }],
-  ['Increment', { tag: 'button', notGiven: ['type'], acts: {} }],
-  ['Decrement', { tag: 'button', notGiven: ['type'] }],
+  ['Increment', { tag: 'button', acts: {} }],
+  ['Decrement', { tag: 'button' }],
 ] as const) {
   testGivenAttributes(
     `NumberField.${name}`,

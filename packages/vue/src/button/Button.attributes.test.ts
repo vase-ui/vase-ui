@@ -3,5 +3,4 @@ import { testGivenAttributes } from '../../test/givenAttributes';
 
 testGivenAttributes('Button', 'ButtonGivenAttributes', ButtonGivenAttributes, {
   tag: 'button',
-  notGiven: ['type'],
 });
