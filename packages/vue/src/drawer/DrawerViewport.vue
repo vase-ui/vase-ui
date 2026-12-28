@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, mergeProps, nextTick, onScopeDispose, provide, useAttrs, watch } from 'vue';
+import { computed, nextTick, onScopeDispose, provide, watch } from 'vue';
 import { clamp } from '../common/clamp';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { observeResize } from '../common/observeResize';
 import { injectDialogPortal } from '../dialog/root';
-import { closedAttributes, keepFocus } from '../popup/portal';
+import { closedAttributes, closedHidden, keepFocus } from '../popup/portal';
 import { injectKeyboard } from './keyboard';
 import { injectDrawer, viewportKey } from './root';
 import { releaseSnap, snapMovement, snapProgress } from './snap';
@@ -24,8 +25,6 @@ import {
 } from './swipe';
 import type { DrawerViewportProps, DrawerViewportState } from './types';
 
-defineOptions({ inheritAttrs: false });
-
 defineProps<DrawerViewportProps>();
 defineSlots<{
   default?(scope: { state: DrawerViewportState }): unknown;
@@ -38,8 +37,8 @@ injectDialogPortal('Viewport', dialog, 'Drawer');
 provide(viewportKey, true);
 const { root } = dialog;
 const keyboard = injectKeyboard();
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 
 const state = computed<DrawerViewportState>(() => ({
   open: root.open,
@@ -255,39 +254,53 @@ function onTouchmove(event: TouchEvent) {
   tracker.onTouchmove(event);
 }
 
-function elementProps() {
-  return mergeProps(
-    {
-      role: 'presentation',
-      // While the popup leaves, a press reaches the page and Tab does not reach the popup.
-      ...closedAttributes(root),
-      'data-nested': dialog.nested ? '' : undefined,
-      onMousedown: keepFocus,
-      ...tracker.listeners,
-      onTouchstartPassive: keyboard?.onTouchstart,
-      onTouchmoveCapture: onTouchmove,
-      onTouchend: keyboard?.onTouchend,
-      onTouchcancel: keyboard?.onTouchcancel,
-    },
-    attrs,
-  );
+const { listeners } = tracker;
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    role: 'presentation',
+    // While the popup leaves, a press reaches the page and Tab does not reach the popup.
+    ...closedAttributes(root),
+    'data-nested': dialog.nested ? '' : undefined,
+    onMousedown: keepFocus,
+    ...listeners,
+    onTouchstartPassive: keyboard?.onTouchstart,
+    onTouchmoveCapture: onTouchmove,
+    onTouchend: keyboard?.onTouchend,
+    onTouchcancel: keyboard?.onTouchcancel,
+  };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :role="own('presentation')"
+    :hidden="closedHidden(root)"
+    :inert="root.open ? undefined : true"
+    :data-nested="dialog.nested ? '' : undefined"
+    :onMousedown="keepFocus"
+    :onPointerdown="listeners.onPointerdown"
+    :onPointermove="listeners.onPointermove"
+    :onPointerup="listeners.onPointerup"
+    :onPointercancel="listeners.onPointercancel"
+    :onLostpointercapture="listeners.onLostpointercapture"
+    :onContextmenu="listeners.onContextmenu"
+    :onTouchstartPassive="keyboard?.onTouchstart"
+    :onTouchmoveCapture="onTouchmove"
+    :onTouchend="keyboard?.onTouchend"
+    :onTouchcancel="keyboard?.onTouchcancel"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

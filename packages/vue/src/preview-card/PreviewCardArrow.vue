@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
-import type { ElementSlotProps } from '../common/element';
-import { useArrowPart } from '../popup/arrow';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useOwnBinding, type ElementSlotProps } from '../common/element';
+import { arrowAttributes, useArrowPart } from '../popup/arrow';
 import { injectPreviewCardRoot, injectPositioner } from './root';
 import type { PreviewCardArrowProps, PreviewCardArrowState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<PreviewCardArrowProps>();
 defineSlots<{
@@ -15,8 +14,8 @@ defineSlots<{
 
 const { root } = injectPreviewCardRoot('Arrow');
 const placement = injectPositioner('Arrow');
-const attrs = useAttrs();
-const { element, setElement, attributes } = useArrowPart(placement);
+const { element, setElement } = useArrowPart(placement);
+const own = useOwnBinding();
 
 const state = computed<PreviewCardArrowState>(() => ({
   open: root.open,
@@ -25,25 +24,30 @@ const state = computed<PreviewCardArrowState>(() => ({
   uncentered: placement.arrow.uncentered.value,
 }));
 
-function elementProps() {
-  return mergeProps(attributes(), attrs);
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return arrowAttributes(placement);
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :aria-hidden="own('true')"
+    :style="placement.arrow.style.value"
+    :data-side="placement.side.value"
+    :data-align="placement.align.value"
+    :data-uncentered="placement.arrow.uncentered.value ? '' : undefined"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

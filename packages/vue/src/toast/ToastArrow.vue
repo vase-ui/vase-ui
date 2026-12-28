@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from 'vue';
 import type { ElementSlotProps } from '../common/element';
-import { useArrowPart } from '../popup/arrow';
+import { arrowAttributes, useArrowPart } from '../popup/arrow';
 import { injectPositioner } from './root';
 import type { ToastArrowProps, ToastArrowState } from './types';
 
@@ -15,7 +15,7 @@ defineSlots<{
 
 const placement = injectPositioner('Arrow');
 const attrs = useAttrs();
-const { element, setElement, attributes } = useArrowPart(placement);
+const { element, setElement } = useArrowPart(placement);
 
 const state = computed<ToastArrowState>(() => ({
   side: placement.side.value,
@@ -24,7 +24,7 @@ const state = computed<ToastArrowState>(() => ({
 }));
 
 function elementProps() {
-  return mergeProps(attributes(), attrs);
+  return mergeProps(arrowAttributes(placement), attrs);
 }
 
 defineExpose({ element });

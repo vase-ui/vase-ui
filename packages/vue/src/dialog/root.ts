@@ -3,13 +3,12 @@ import {
   inject,
   provide,
   shallowRef,
-  useAttrs,
   useId,
   type Component,
   type InjectionKey,
 } from 'vue';
 import { createError } from '../common/createError';
-import { useAsTag, useElement } from '../common/element';
+import { useAsTag, useElement, useOwnBinding } from '../common/element';
 import type { EmitOf } from '../common/emit';
 import { givenId } from '../common/id';
 import { warn } from '../common/warn';
@@ -208,9 +207,9 @@ export function useDialogTrigger(
     const root = handleRoot.value;
     return root ? (contexts.get(root) ?? null) : null;
   });
-  const attrs = useAttrs();
   const generatedId = useId();
   const { element, setElement } = useElement<HTMLElement>();
+  const own = useOwnBinding();
   const elementId = computed(() => givenId(props.id) ?? generatedId);
 
   const trigger = usePopupTrigger(() => context.value?.root ?? null, {
@@ -226,24 +225,23 @@ export function useDialogTrigger(
     disabled: trigger.button.disabled.value,
   }));
 
-  function elementProps() {
-    const popup = context.value?.root.popup;
-    return trigger.button.mergeAttributes(
-      {
-        id: elementId.value,
-        'aria-haspopup': 'dialog',
-        'aria-expanded': trigger.open.value ? 'true' : 'false',
-        'aria-controls': trigger.open.value && popup ? popup.id : undefined,
-        onClick: trigger.onClick,
-        onKeydown: (event: KeyboardEvent) => {
-          if (trigger.open.value) context.value?.focus.onTriggerKeydown(event);
-        },
-      },
-      attrs,
-    );
+  function onKeydown(event: KeyboardEvent) {
+    if (trigger.open.value) context.value?.focus.onTriggerKeydown(event);
   }
 
-  return { element, setElement, state, elementProps };
+  // The attributes of the template, for `as` and the `element` slot.
+  function ownProps() {
+    return trigger.button.mergeAttributes({
+      id: elementId.value,
+      'aria-haspopup': 'dialog',
+      'aria-expanded': trigger.open.value ? 'true' : 'false',
+      'aria-controls': trigger.popupId(),
+      onClick: trigger.onClick,
+      onKeydown,
+    });
+  }
+
+  return { element, setElement, own, elementId, trigger, state, onKeydown, ownProps };
 }
 
 /** Marks the parts in the portal of the dialog. */

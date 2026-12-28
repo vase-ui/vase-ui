@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from 'vue';
 import type { ElementSlotProps } from '../common/element';
-import { useArrowPart } from '../popup/arrow';
+import { arrowAttributes, useArrowPart } from '../popup/arrow';
 import { injectSelectPositioner, injectSelectRoot } from './root';
 import type { SelectArrowProps, SelectArrowState } from './types';
 
@@ -17,7 +17,7 @@ const { root } = injectSelectRoot('Arrow');
 const placement = injectSelectPositioner('Arrow');
 const aligned = computed(() => placement.side.value === 'none');
 const attrs = useAttrs();
-const { element, setElement, attributes } = useArrowPart(placement);
+const { element, setElement } = useArrowPart(placement);
 
 const state = computed<SelectArrowState>(() => ({
   open: root.open,
@@ -27,7 +27,7 @@ const state = computed<SelectArrowState>(() => ({
 }));
 
 function elementProps() {
-  return mergeProps(attributes(), attrs);
+  return mergeProps(arrowAttributes(placement), attrs);
 }
 
 defineExpose({ element });

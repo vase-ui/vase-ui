@@ -6,7 +6,7 @@ import { givenId } from '../common/id';
 import { withGivenLabels } from '../common/name';
 import { observeResize } from '../common/observeResize';
 import { injectDialogPortal } from '../dialog/root';
-import { closedAttributes, usePopupPart } from '../popup/portal';
+import { closedAttributes, closedHidden, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { injectDrawer, viewportKey } from './root';
 import { useSwipeStyle } from './swipeStyle';
@@ -32,6 +32,7 @@ if (!inject(viewportKey, false)) {
 const { root } = dialog;
 const attrs = useAttrs();
 const generatedId = useId();
+const elementId = () => givenId(props.id) ?? generatedId;
 const { element, setElement } = useElement<HTMLElement>();
 
 const { entered, shown } = usePopupPart(root, element);
@@ -103,12 +104,24 @@ const swipeStyle = useSwipeStyle(element, () => {
   };
 });
 
-function elementProps() {
+function style() {
   const held = drawer.leaving;
   const offset = (held ? held.offset : drawer.snap.offset) ?? 0;
+  return {
+    // The popup follows the pointer with no delay of its own transition.
+    transition: drawer.swiping ? 'none' : undefined,
+    '--nested-drawers': drawer.nestedOpen,
+    '--drawer-snap-point-offset': `${drawer.swipeDirection === 'up' ? -offset : offset}px`,
+    '--drawer-swipe-strength': held ? held.strength : 1,
+    ...swipeStyle(),
+  };
+}
+
+// The attributes of the template, for `as` and the `element` slot.
+function elementProps() {
   return mergeProps(
     {
-      id: givenId(props.id) ?? generatedId,
+      id: elementId(),
       role: dialog.role,
       tabindex: -1,
       'aria-labelledby': root.titleId,
@@ -120,14 +133,7 @@ function elementProps() {
       'data-swipe-direction': drawer.swipeDirection,
       'data-swiping': drawer.swiping ? '' : undefined,
       ...closedAttributes(root),
-      style: {
-        // The popup follows the pointer with no delay of its own transition.
-        transition: drawer.swiping ? 'none' : undefined,
-        '--nested-drawers': drawer.nestedOpen,
-        '--drawer-snap-point-offset': `${drawer.swipeDirection === 'up' ? -offset : offset}px`,
-        '--drawer-swipe-strength': held ? held.strength : 1,
-        ...swipeStyle(),
-      },
+      style: style(),
     },
     withGivenLabels(attrs),
   );
@@ -150,7 +156,26 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-show="shown" v-bind="elementProps()" :ref="setElement">
     <slot v-if="entered" :state="state" />
   </component>
-  <div v-else v-show="shown" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    v-show="shown"
+    :id="elementId()"
+    :role="dialog.role"
+    tabindex="-1"
+    :aria-labelledby="root.titleId"
+    :aria-describedby="root.descriptionId"
+    :aria-modal="dialog.modal === true ? 'true' : undefined"
+    :data-expanded="state.expanded ? '' : undefined"
+    :data-nested-drawer-open="state.nestedDrawerOpen ? '' : undefined"
+    :data-nested-drawer-swiping="state.nestedDrawerSwiping ? '' : undefined"
+    :data-swipe-direction="drawer.swipeDirection"
+    :data-swiping="drawer.swiping ? '' : undefined"
+    :hidden="closedHidden(root)"
+    :inert="root.open ? undefined : true"
+    :style="style()"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot v-if="entered" :state="state" />
   </div>
 </template>

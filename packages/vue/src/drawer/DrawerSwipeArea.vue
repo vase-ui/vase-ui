@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs, useId, watch } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, onScopeDispose, useId, watch } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { injectDrawer } from './root';
 import {
@@ -14,8 +15,6 @@ import {
 } from './swipe';
 import type { DrawerSwipeAreaProps, DrawerSwipeAreaState } from './types';
 
-defineOptions({ inheritAttrs: false });
-
 const props = withDefaults(defineProps<DrawerSwipeAreaProps>(), {
   disabled: false,
   swipeDirection: undefined,
@@ -27,9 +26,9 @@ defineSlots<{
 
 const drawer = injectDrawer('SwipeArea');
 const { root } = drawer.dialog;
-const attrs = useAttrs();
 const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const elementId = computed(() => givenId(props.id) ?? generatedId);
 
 const direction = computed(() => props.swipeDirection ?? oppositeOf(drawer.swipeDirection));
@@ -159,44 +158,62 @@ const state = computed<DrawerSwipeAreaState>(() => ({
   disabled: props.disabled,
 }));
 
-function elementProps() {
+const { listeners } = tracker;
+// Vapor writes a literal in a template only once. A value of an object comes back when the developer
+// removes theirs.
+const hidden = { role: 'presentation', 'aria-hidden': 'true' } as const;
+function style() {
+  return {
+    'touch-action': axisOf(direction.value) === 'x' ? 'pan-y' : 'pan-x',
+    'user-select': 'none',
+    '-webkit-user-select': 'none',
+    'pointer-events': enabled.value ? undefined : 'none',
+  } as const;
+}
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
   const { value } = state;
-  return mergeProps(
-    {
-      id: elementId.value,
-      role: 'presentation',
-      'aria-hidden': 'true',
-      'data-open': value.open ? '' : undefined,
-      'data-swiping': value.swiping ? '' : undefined,
-      'data-swipe-direction': value.swipeDirection,
-      'data-disabled': value.disabled ? '' : undefined,
-      style: {
-        'touch-action': axisOf(direction.value) === 'x' ? 'pan-y' : 'pan-x',
-        'user-select': 'none',
-        '-webkit-user-select': 'none',
-        'pointer-events': enabled.value ? undefined : 'none',
-      },
-      ...tracker.listeners,
-    },
-    attrs,
-  );
+  return {
+    id: elementId.value,
+    ...hidden,
+    'data-open': value.open ? '' : undefined,
+    'data-swiping': value.swiping ? '' : undefined,
+    'data-swipe-direction': value.swipeDirection,
+    'data-disabled': value.disabled ? '' : undefined,
+    style: style(),
+    ...listeners,
+  };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :id="elementId"
+    :role="own(hidden.role)"
+    :aria-hidden="hidden['aria-hidden']"
+    :data-open="state.open ? '' : undefined"
+    :data-swiping="state.swiping ? '' : undefined"
+    :data-swipe-direction="state.swipeDirection"
+    :data-disabled="state.disabled ? '' : undefined"
+    :style="style()"
+    :onPointerdown="listeners.onPointerdown"
+    :onPointermove="listeners.onPointermove"
+    :onPointerup="listeners.onPointerup"
+    :onPointercancel="listeners.onPointercancel"
+    :onLostpointercapture="listeners.onLostpointercapture"
+    :onContextmenu="listeners.onContextmenu"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

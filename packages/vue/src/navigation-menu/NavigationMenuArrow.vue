@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from 'vue';
 import type { ElementSlotProps } from '../common/element';
-import { useArrowPart } from '../popup/arrow';
+import { arrowAttributes, useArrowPart } from '../popup/arrow';
 import { injectNavigationMenuRoot, injectPositioner } from './root';
 import type { NavigationMenuArrowProps, NavigationMenuArrowState } from './types';
 
@@ -16,7 +16,7 @@ defineSlots<{
 const { popup } = injectNavigationMenuRoot('Arrow');
 const placement = injectPositioner('Arrow');
 const attrs = useAttrs();
-const { element, setElement, attributes } = useArrowPart(placement);
+const { element, setElement } = useArrowPart(placement);
 
 const state = computed<NavigationMenuArrowState>(() => ({
   open: popup.open,
@@ -26,7 +26,7 @@ const state = computed<NavigationMenuArrowState>(() => ({
 }));
 
 function elementProps() {
-  return mergeProps(attributes(), attrs);
+  return mergeProps(arrowAttributes(placement), attrs);
 }
 
 defineExpose({ element });

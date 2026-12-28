@@ -1,14 +1,13 @@
 <script setup lang="ts" generic="Payload = unknown">
-import { computed, mergeProps, useAttrs, useId, watch } from 'vue';
-import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
+import { computed, useId, watch } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { useOpenOnFocus, usePopupHover } from '../popup/hover';
 import { useTriggerEntry } from '../popup/trigger';
 import { injectGroup, isActive, setTriggerGroup } from './group';
 import { innerTriggerEvents, useTriggerRoot, type TooltipHandle } from './root';
 import type { TooltipTriggerProps, TooltipTriggerState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<TooltipTriggerProps<Payload>>(), {
   disabled: false,
@@ -24,9 +23,9 @@ defineSlots<{
 // The open delay of Base UI for a trigger with no `delay` and no provider.
 const OPEN_DELAY = 600;
 
-const attrs = useAttrs();
 const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const context = useTriggerRoot(() => props.handle as TooltipHandle | undefined);
 const root = () => context.value?.root ?? null;
 const group = injectGroup();
@@ -115,44 +114,52 @@ const state = computed<TooltipTriggerState>(() => ({
   disabled: triggerDisabled.value,
 }));
 
-function elementProps() {
-  // The `element` slot and a component in `as` render an element that gives its own `type`.
-  const ownButton = asTag() === 'button';
-  return mergeProps(
-    {
-      id: elementId.value,
-      // An attribute that is `undefined` would remove the type of a part in the `element` slot.
-      ...(ownButton && { type: 'button' }),
-      'data-popup-open': open.value ? '' : undefined,
-      'data-trigger-disabled': triggerDisabled.value ? '' : undefined,
-      onPointerenter,
-      onPointermove,
-      onPointerleave,
-      onPointerover,
-      onPointerdown: onPress,
-      onClick: onPress,
-      onFocusin,
-      onFocusout: focus.listeners.onFocusout,
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    id: elementId.value,
+    // The `element` slot and a component in `as` render an element that gives its own `type`. An
+    // attribute that is `undefined` would remove it.
+    ...(asTag() === 'button' && { type: 'button' }),
+    'data-popup-open': open.value ? '' : undefined,
+    'data-trigger-disabled': triggerDisabled.value ? '' : undefined,
+    onPointerenter,
+    onPointermove,
+    onPointerleave,
+    onPointerover,
+    onPointerdown: onPress,
+    onClick: onPress,
+    onFocusin,
+    onFocusout: focus.listeners.onFocusout,
+  };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else
+    :id="elementId"
+    :type="own('button')"
+    :data-popup-open="open ? '' : undefined"
+    :data-trigger-disabled="triggerDisabled ? '' : undefined"
+    :onPointerenter="onPointerenter"
+    :onPointermove="onPointermove"
+    :onPointerleave="onPointerleave"
+    :onPointerover="onPointerover"
+    :onPointerdown="onPress"
+    :onClick="onPress"
+    :onFocusin="onFocusin"
+    :onFocusout="focus.listeners.onFocusout"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>

@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, useAttrs } from 'vue';
+import { computed, onScopeDispose } from 'vue';
 import { useButton } from '../common/button';
-import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { injectPopoverRoot } from './root';
 import type { PopoverCloseProps, PopoverCloseState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<PopoverCloseProps>(), { disabled: false });
 defineSlots<{
@@ -14,8 +13,8 @@ defineSlots<{
 }>();
 
 const context = injectPopoverRoot('Close');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const button = useButton({
   element,
   disabled: () => props.disabled,
@@ -27,30 +26,35 @@ const state = computed<PopoverCloseState>(() => ({ disabled: button.disabled.val
 const unregister = context.addClose();
 onScopeDispose(unregister);
 
-function elementProps() {
-  return button.mergeAttributes(
-    {
-      onClick: (event: MouseEvent) => context.root.request(false, 'close-press', event),
-    },
-    attrs,
-  );
+function onClick(event: MouseEvent) {
+  if (button.stopWhileDisabled(event)) return;
+  context.root.request(false, 'close-press', event);
+}
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return button.mergeAttributes({ onClick });
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else
+    :type="own('button')"
+    :disabled="state.disabled"
+    :onClick="onClick"
+    :onMousedown="button.stopWhileDisabled"
+    :onMouseup="button.stopWhileDisabled"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>

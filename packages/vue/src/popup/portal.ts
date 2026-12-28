@@ -229,31 +229,34 @@ export function usePortalOwner(root: PopupRoot, layer: Layer, sentinels: Readonl
 }
 
 /**
- * The attributes that a part of a popup has while the popup is closed. With `shown`, a kept popup
+ * The `hidden` attribute of a part of a popup while the popup is closed. With `shown`, a kept popup
  * stays in view, as for a submenu that leaves.
  */
-export function closedAttributes(root: PopupRoot, shown = false) {
+export function closedHidden(root: PopupRoot, shown = false) {
   // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
-  return {
-    hidden: !root.open && root.keepMounted && !shown ? true : undefined,
-    inert: root.open ? undefined : true,
-  };
+  return !root.open && root.keepMounted && !shown ? true : undefined;
+}
+
+/** The attributes that a part of a popup has while the popup is closed, as one object. */
+export function closedAttributes(root: PopupRoot, shown = false) {
+  return { hidden: closedHidden(root, shown), inert: root.open ? undefined : true };
 }
 
 /**
- * The attributes of a backdrop. With `passes`, a press goes through it to the page, as under a popup
- * that a hover opened.
+ * The style of a backdrop. With `passes`, a press goes through it to the page, as under a popup that
+ * a hover opened.
  */
-export function backdropAttributes(root: PopupRoot, passes = false) {
+export function backdropStyle(passes = false) {
   return {
-    role: 'presentation',
-    ...closedAttributes(root),
-    style: {
-      pointerEvents: passes ? 'none' : undefined,
-      // A double click selects text of the page in Firefox and WebKit
-      // (test/measurements/popup.test.ts).
-      'user-select': 'none',
-      '-webkit-user-select': 'none',
-    },
-  };
+    pointerEvents: passes ? 'none' : undefined,
+    // A double click selects text of the page in Firefox and WebKit
+    // (test/measurements/popup.test.ts).
+    'user-select': 'none',
+    '-webkit-user-select': 'none',
+  } as const;
+}
+
+/** The attributes of a backdrop, as one object. */
+export function backdropAttributes(root: PopupRoot, passes = false) {
+  return { role: 'presentation', ...closedAttributes(root), style: backdropStyle(passes) };
 }

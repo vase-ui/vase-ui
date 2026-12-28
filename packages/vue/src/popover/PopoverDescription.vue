@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mergeProps, onScopeDispose, useAttrs } from 'vue';
+import { onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { injectPopoverRoot } from './root';
@@ -21,10 +21,6 @@ const state: PopoverDescriptionState = {};
 
 onScopeDispose(root.addLabel('description', description));
 
-function elementProps() {
-  return mergeProps({ id: description.ownId }, attrs);
-}
-
 defineExpose({ element });
 </script>
 
@@ -32,14 +28,14 @@ defineExpose({ element });
   <slot
     v-if="$slots.element"
     name="element"
-    :props="elementProps()"
+    :props="{ id: description.ownId, ...attrs }"
     :elementRef="setElement"
     :state="state"
   />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <component :is="as" v-else-if="as" :id="description.ownId" v-bind="attrs" :ref="setElement">
     <slot :state="state" />
   </component>
-  <p v-else v-bind="elementProps()" :ref="setElement">
+  <p v-else :id="description.ownId" v-bind="attrs" :ref="setElement">
     <slot :state="state" />
   </p>
 </template>

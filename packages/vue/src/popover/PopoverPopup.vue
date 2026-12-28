@@ -3,7 +3,7 @@ import { computed, mergeProps, useAttrs, useId } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { withGivenLabels } from '../common/name';
-import { closedAttributes, usePopupPart } from '../popup/portal';
+import { closedAttributes, closedHidden, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge } from '../popup/viewport';
 import { injectPopoverRoot, injectPositioner } from './root';
@@ -25,6 +25,7 @@ const placement = injectPositioner('Popup');
 const { root, layer } = context;
 const attrs = useAttrs();
 const generatedId = useId();
+const elementId = () => givenId(props.id) ?? generatedId;
 const { element, setElement } = useElement<HTMLElement>();
 
 const { entered, shown } = usePopupPart(root, element);
@@ -43,20 +44,24 @@ usePopupEdge(
   () => context.viewport.value?.positioner,
 );
 
+const ariaModal = () => (layer.rules.hide === 'inert' && root.open ? 'true' : undefined);
+const style = () => sizeVariables('popup', context.viewport.value?.popup);
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
-      id: givenId(props.id) ?? generatedId,
+      id: elementId(),
       role: 'dialog',
       tabindex: -1,
       'aria-labelledby': root.titleId,
       'aria-describedby': root.descriptionId,
-      'aria-modal': layer.rules.hide === 'inert' && root.open ? 'true' : undefined,
-      'data-side': state.value.side,
-      'data-align': state.value.align,
+      'aria-modal': ariaModal(),
+      'data-side': placement.side.value,
+      'data-align': placement.align.value,
       'data-instant': root.instant,
       ...closedAttributes(root),
-      style: sizeVariables('popup', context.viewport.value?.popup),
+      style: style(),
     },
     withGivenLabels(attrs),
   );
@@ -79,7 +84,24 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-show="shown" v-bind="elementProps()" :ref="setElement">
     <slot v-if="entered" :state="state" />
   </component>
-  <div v-else v-show="shown" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    v-show="shown"
+    :id="elementId()"
+    role="dialog"
+    tabindex="-1"
+    :aria-labelledby="root.titleId"
+    :aria-describedby="root.descriptionId"
+    :aria-modal="ariaModal()"
+    :data-side="placement.side.value"
+    :data-align="placement.align.value"
+    :data-instant="root.instant"
+    :hidden="closedHidden(root)"
+    :inert="root.open ? undefined : true"
+    :style="style()"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot v-if="entered" :state="state" />
   </div>
 </template>
