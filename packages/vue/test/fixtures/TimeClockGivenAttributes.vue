@@ -6,6 +6,7 @@ import { shapeOf, type GivenAttributesProps } from './partShape';
 // A clock at 9:30 with one number, for `testGivenAttributes`. A clock with no button of the test is
 // disabled and read-only, so that each part shows its state.
 const props = defineProps<GivenAttributesProps>();
+const time = Temporal.PlainTime.from('09:30');
 </script>
 
 <template>
@@ -13,7 +14,7 @@ const props = defineProps<GivenAttributesProps>();
     :is="TimeClock.Root"
     v-bind="
       shapeOf(props, 'TimeClock.Root', {
-        defaultValue: Temporal.PlainTime.from('09:30'),
+        defaultValue: time,
         hourCycle: 12,
         disabled: tag !== 'button',
         readonly: tag !== 'button',

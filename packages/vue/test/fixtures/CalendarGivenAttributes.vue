@@ -11,13 +11,11 @@ import { shapeOf, type GivenAttributesProps } from './partShape';
 const props = defineProps<GivenAttributesProps>();
 
 const isIn = (...names: string[]) => names.some((name) => props.part === `Calendar.${name}`);
+const inRange = computed(() => props.part === 'RangeCalendar.Root');
 const root = computed(() => ({
   defaultMonth: Temporal.PlainYearMonth.from('2027-03'),
-  defaultView: isIn('MonthGrid', 'MonthGridRow', 'MonthCell')
-    ? 'month'
-    : isIn('YearGrid', 'YearGridRow', 'YearCell')
-      ? 'year'
-      : 'day',
+  ...(isIn('MonthGrid', 'MonthGridRow', 'MonthCell') && { defaultView: 'month' }),
+  ...(isIn('YearGrid', 'YearGridRow', 'YearCell') && { defaultView: 'year' }),
   modifiers: { holiday: () => true },
   invalid: true,
   disabled: props.tag !== 'button' && props.tag !== 'select',
@@ -25,7 +23,6 @@ const root = computed(() => ({
   onValueChange: props.onAct,
   onMonthChange: props.onAct,
 }));
-const inRange = computed(() => props.part === 'RangeCalendar.Root');
 </script>
 
 <template>

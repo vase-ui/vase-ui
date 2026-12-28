@@ -26,12 +26,15 @@ for (const name of ['MonthSelect', 'YearSelect']) {
     noAs: true,
   });
 }
+// An `undefined` name counts as not given.
 testGivenAttributes('Calendar.DayButton', 'CalendarGivenAttributes', CalendarGivenAttributes, {
   tag: 'button',
+  notGiven: ['aria-label'],
   acts: { neverDisabled: true },
 });
 testGivenAttributes('Calendar.NextButton', 'CalendarGivenAttributes', CalendarGivenAttributes, {
   tag: 'button',
+  notGiven: ['aria-label'],
   acts: {},
 });
 testGivenAttributes('RangeCalendar.Root', 'CalendarGivenAttributes', CalendarGivenAttributes);

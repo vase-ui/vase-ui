@@ -6,11 +6,12 @@ import { shapeOf, type GivenAttributesProps } from './partShape';
 // A date field with one literal, for `testGivenAttributes`. Without the button of the test, it is
 // disabled and read-only, so that each part shows its state.
 const props = defineProps<GivenAttributesProps>();
+const date = Temporal.PlainDate.from('2027-03-14');
 </script>
 
 <template>
   <DateField.Root
-    :default-value="Temporal.PlainDate.from('2027-03-14')"
+    :default-value="date"
     :disabled="tag !== 'button'"
     :readonly="tag !== 'button'"
     required
