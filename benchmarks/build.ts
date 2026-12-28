@@ -7,7 +7,6 @@ import {
   build,
   defaultClientConditions,
   defaultServerConditions,
-  normalizePath,
   type InlineConfig,
   type Plugin,
 } from 'vite';
@@ -127,17 +126,20 @@ const vaporMode: Plugin = {
   },
 };
 
-// Check the resolved modules without extra code in the measured bundle.
-const checkVaporParts: Plugin = {
-  name: 'check-vapor-parts',
-  generateBundle() {
-    const folder = normalizePath(dirname(require.resolve('@vase-ui/vue/package.json')));
-    const parts = [...this.getModuleIds()].filter((id) => id.startsWith(`${folder}/vapor/`));
-    if (!parts.some((id) => id.endsWith('.vue'))) {
-      this.error('The Vapor benchmark did not load the Vapor parts of @vase-ui/vue.');
-    }
-  },
-};
+// Vue sets `__v_isVNode` on each virtual node, and minification keeps the name. The server renderer
+// uses virtual nodes, so the server build has no check.
+function checkNoVirtualDom(app: App): Plugin {
+  return {
+    name: 'check-no-virtual-dom',
+    apply: (_config, { isSsrBuild }) => !isSsrBuild,
+    generateBundle(_options, bundle) {
+      const files = Object.values(bundle);
+      if (files.some((file) => file.type === 'chunk' && file.code.includes('__v_isVNode'))) {
+        this.error(`The Vapor app in ${app.outDir} holds virtual DOM code.`);
+      }
+    },
+  };
+}
 
 /** Adds the entry of the app to `harness/index.html`. */
 function entryScript(entry: string): Plugin {
@@ -188,9 +190,7 @@ function appConfig(app: App, plugins: Plugin[] = []): InlineConfig {
     plugins: [
       ...frameworkPlugins(setup),
       entryScript(app.entry),
-      setup.id === 'vapor' &&
-        app.scenarioFile.startsWith(`${join(LIBRARIES_FOLDER, 'vase-ui')}/`) &&
-        checkVaporParts,
+      setup.id === 'vapor' && checkNoVirtualDom(app),
       ...plugins,
     ],
     resolve: {
