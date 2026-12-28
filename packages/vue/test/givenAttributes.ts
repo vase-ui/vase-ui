@@ -151,17 +151,16 @@ export function testGivenAttributes(
         expect(attributesOf(element)).toEqual(before);
       });
 
-      // In Vapor mode, Vue removes the attribute, and the part then writes its own value again
-      // (`useOwnBinding`). Chromium takes the focus from an element that has no `tabindex`, and not
-      // from a native control.
-      const losesFocus =
+      // In Vapor mode, Vue removes the attribute. A part that binds each attribute then writes its own
+      // value again (`useOwnBinding`). Chromium takes the focus from an element that has no
+      // `tabindex`, and not from a native control.
+      const canLoseFocus =
         inject('testParts') === 'vapor' &&
         server.browser === 'chromium' &&
         shape !== 'slot' &&
         !['button', 'input'].includes(tag);
-      test(
+      test.skipIf(canLoseFocus)(
         'the part keeps the focus when the developer removes a `tabindex`',
-        { fails: losesFocus },
         async () => {
           const attributes = reactive<Attributes>({ tabindex: 5 });
           const { element } = await mountPart(shape, attributes);
