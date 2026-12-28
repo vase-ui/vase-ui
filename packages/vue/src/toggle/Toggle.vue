@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { computed, inject, useAttrs, useId, watch, watchPostEffect } from 'vue';
+import { computed, inject, useId, watch, watchPostEffect } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { useButton } from '../common/button';
 import { createChangeEventDetails } from '../common/changeEventDetails';
-import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { error } from '../common/error';
 import { useModel } from '../common/model';
 import { toggleGroupKey } from '../toggle-group/toggle';
 import { toolbarKey, useToolbarItem } from '../toolbar/item';
 import type { ToggleEmits, ToggleProps, ToggleState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ToggleProps>(), {
   modelValue: undefined,
@@ -25,12 +24,13 @@ defineSlots<{
 
 const group = inject(toggleGroupKey, null);
 const toolbar = inject(toolbarKey, null);
-const attrs = useAttrs();
 const generatedValue = useId();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const {
   disabled: isDisabled,
   focusable,
+  stopWhileDisabled,
   mergeAttributes,
 } = useButton({
   element,
@@ -94,20 +94,23 @@ if (group) {
   }
 }
 
-defineExpose({ element });
-
-function elementProps() {
-  const own: Record<string, unknown> = {
-    'aria-pressed': pressed.value ? 'true' : 'false',
-    onClick,
-  };
+function tabindex() {
+  if (toolbarTabindex?.value !== undefined) return toolbarTabindex.value;
   const tabStop = group?.tabStop;
-  if (tabStop) own.tabindex = tabStop.element === element.value ? 0 : -1;
-  if (toolbarTabindex?.value !== undefined) own.tabindex = toolbarTabindex.value;
-  return mergeAttributes(own, attrs);
+  return tabStop && (tabStop.element === element.value ? 0 : -1);
 }
 
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  const base = { 'aria-pressed': pressed.value ? 'true' : 'false', onClick };
+  const index = tabindex();
+  return mergeAttributes(index === undefined ? base : { ...base, tabindex: index });
+}
+
+defineExpose({ element });
+
 function onClick(event: MouseEvent) {
+  if (stopWhileDisabled(event)) return;
   const next = !pressed.value;
   const details = createChangeEventDetails('none', event);
   emit('pressedChange', next, details);
@@ -118,17 +121,24 @@ function onClick(event: MouseEvent) {
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else
+    :type="own('button')"
+    :tabindex="tabindex()"
+    :disabled="isDisabled && !focusable()"
+    :aria-disabled="isDisabled && focusable() ? 'true' : undefined"
+    :aria-pressed="pressed ? 'true' : 'false'"
+    :onClick="onClick"
+    :onMousedown="stopWhileDisabled"
+    :onMouseup="stopWhileDisabled"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>

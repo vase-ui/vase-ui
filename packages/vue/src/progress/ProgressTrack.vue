@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
-import { injectProgressRoot, statusAttributes } from './root';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { injectProgressRoot } from './root';
 import type { ProgressTrackProps, ProgressTrackState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<ProgressTrackProps>();
 defineSlots<{
@@ -13,28 +11,31 @@ defineSlots<{
 }>();
 
 const root = injectProgressRoot('Track');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLDivElement>();
+const own = useOwnBinding();
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return root.attributes;
+}
 
 defineExpose({ element });
-
-function elementProps() {
-  return mergeProps(statusAttributes(root.state), attrs);
-}
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="root.state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="root.state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="root.state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-indeterminate="own(root.attributes['data-indeterminate'])"
+    :data-progressing="root.attributes['data-progressing']"
+    :data-complete="root.attributes['data-complete']"
+    :ref="setElement"
+  >
     <slot :state="root.state" />
   </div>
 </template>

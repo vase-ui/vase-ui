@@ -6,6 +6,8 @@ import type { ProgressRootState } from './types';
 /** What `Progress.Root` gives to its parts. The properties are reactive. */
 export interface ProgressForParts {
   readonly state: ProgressRootState;
+  /** The data attributes of `state`, for the element of each part. */
+  readonly attributes: ReturnType<typeof statusAttributes>;
   /** The `value` prop of the root. */
   readonly value: number | null;
   readonly formattedValue: string | null;

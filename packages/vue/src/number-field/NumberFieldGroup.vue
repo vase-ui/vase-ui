@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
-import { injectNumberFieldRoot, stateAttributes } from './root';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { injectNumberFieldRoot } from './root';
 import type { NumberFieldGroupProps, NumberFieldGroupState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<NumberFieldGroupProps>();
 defineSlots<{
@@ -13,28 +11,38 @@ defineSlots<{
 }>();
 
 const root = injectNumberFieldRoot('Group');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return { role: 'group', ...root.attributes };
+}
 
 defineExpose({ element });
-
-function elementProps() {
-  return mergeProps({ role: 'group', ...stateAttributes(root.state) }, attrs);
-}
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="root.state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="root.state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="root.state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :role="own('group')"
+    :data-disabled="root.attributes['data-disabled']"
+    :data-valid="root.attributes['data-valid']"
+    :data-invalid="root.attributes['data-invalid']"
+    :data-touched="root.attributes['data-touched']"
+    :data-dirty="root.attributes['data-dirty']"
+    :data-filled="root.attributes['data-filled']"
+    :data-readonly="root.attributes['data-readonly']"
+    :data-required="root.attributes['data-required']"
+    :data-scrubbing="root.attributes['data-scrubbing']"
+    :ref="setElement"
+  >
     <slot :state="root.state" />
   </div>
 </template>

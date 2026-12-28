@@ -151,15 +151,19 @@ provide(checkboxGroupKey, {
 
 defineExpose({ element });
 
+// The attributes of the state and then those of the developer, after those of the template.
+function stateAndGiven() {
+  return {
+    ...fieldStateAttributes(state.value, isDisabled.value),
+    ...givenAttributes(attrs, field),
+  };
+}
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
-    {
-      role: 'group',
-      'aria-labelledby': labelledBy(),
-      ...fieldStateAttributes(state.value, isDisabled.value),
-      onFocusout,
-    },
-    givenAttributes(attrs, field),
+    { role: 'group', 'aria-labelledby': labelledBy(), onFocusout },
+    stateAndGiven(),
   );
 }
 
@@ -223,7 +227,14 @@ function change(next: string[], details: ChangeEventDetails<'none'>) {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="group"
+    :aria-labelledby="labelledBy()"
+    :onFocusout="onFocusout"
+    v-bind="stateAndGiven()"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

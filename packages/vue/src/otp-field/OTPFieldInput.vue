@@ -2,7 +2,7 @@
 import { computed, mergeProps, useAttrs, watch, type InputHTMLAttributes } from 'vue';
 import { isRtl, useElement, type ElementSlotProps } from '../common/element';
 import { platform } from '../common/platform';
-import { fieldStateAttributes, givenAttributes } from '../field/control';
+import { givenAttributes } from '../field/control';
 import { injectOTPFieldRoot } from './root';
 import type { OTPFieldInputState } from './types';
 
@@ -49,31 +49,50 @@ watch(
 
 defineExpose({ element });
 
+const isFirst = () => index.value === 0;
+const id = () => (isFirst() ? root.id : `${root.id}-${index.value + 1}`);
+// A write of another text ends a composition.
+const text = () => (composing ? element.value?.value : character.value);
+// A password manager shows its list at each input with `autocomplete` or `maxlength`.
+const autocompleteOfSlot = () => (isFirst() ? root.autocomplete : 'off');
+const maxlength = () => (isFirst() ? root.maxlength : undefined);
+const tabindex = () => (root.tabStop === index.value ? 0 : -1);
+const isInvalid = () => root.state.valid === false;
+const ariaInvalid = () => (isInvalid() ? 'true' : undefined);
+const dataFilled = () => (character.value === '' ? undefined : '');
+
+// A slot that says that it is invalid also says why. Else only the first slot has the description,
+// so that a move between slots does not repeat it.
+function given() {
+  return givenAttributes(attrs, {
+    describedBy: isInvalid() || isFirst() ? root.describedBy : undefined,
+  });
+}
+
+// The attributes of the template, for the `element` slot.
 function elementProps() {
-  const at = index.value;
-  const invalid = root.state.valid === false;
   return mergeProps(
     {
       type: 'text',
-      id: at === 0 ? root.id : `${root.id}-${at + 1}`,
-      // A write of another text ends a composition.
-      value: composing ? element.value?.value : character.value,
+      id: id(),
+      value: text(),
       inputmode: root.inputmode,
-      // A password manager shows its list at each input with `autocomplete` or `maxlength`.
-      autocomplete: at === 0 ? root.autocomplete : 'off',
-      maxlength: at === 0 ? root.maxlength : undefined,
+      autocomplete: autocompleteOfSlot(),
+      maxlength: maxlength(),
       autocorrect: 'off',
       spellcheck: 'false',
-      tabindex: root.tabStop === at ? 0 : -1,
+      tabindex: tabindex(),
       form: root.form,
       disabled: root.state.disabled,
       readonly: root.state.readonly,
       required: root.state.required,
       'aria-labelledby': root.labelledBy,
-      'aria-invalid': invalid ? 'true' : undefined,
-      ...fieldStateAttributes(state.value),
-      'data-invalid': undefined,
-      'data-complete': root.state.complete ? '' : undefined,
+      'aria-invalid': ariaInvalid(),
+      'data-valid': root.attributes['data-valid'],
+      'data-touched': root.attributes['data-touched'],
+      'data-dirty': root.attributes['data-dirty'],
+      'data-filled': dataFilled(),
+      'data-complete': root.attributes['data-complete'],
       onMousedown,
       onFocus,
       onInput,
@@ -82,9 +101,7 @@ function elementProps() {
       onCompositionstart,
       onCompositionend,
     },
-    // A slot that says that it is invalid also says why. Else only the first slot has the
-    // description, so that a move between slots does not repeat it.
-    givenAttributes(attrs, { describedBy: invalid || at === 0 ? root.describedBy : undefined }),
+    given(),
   );
 }
 
@@ -157,5 +174,36 @@ function onKeydown(event: KeyboardEvent) {
     :elementRef="setElement"
     :state="state"
   />
-  <input v-else v-bind="elementProps()" :ref="setElement" />
+  <input
+    v-else
+    type="text"
+    :id="id()"
+    :value="text()"
+    :inputmode="root.inputmode"
+    :autocomplete="autocompleteOfSlot()"
+    :maxlength="maxlength()"
+    autocorrect="off"
+    spellcheck="false"
+    :tabindex="tabindex()"
+    :form="root.form"
+    :disabled="root.state.disabled"
+    :readonly="root.state.readonly"
+    :required="root.state.required"
+    :aria-labelledby="root.labelledBy"
+    :aria-invalid="ariaInvalid()"
+    :data-valid="root.attributes['data-valid']"
+    :data-touched="root.attributes['data-touched']"
+    :data-dirty="root.attributes['data-dirty']"
+    :data-filled="dataFilled()"
+    :data-complete="root.attributes['data-complete']"
+    :onMousedown="onMousedown"
+    :onFocus="onFocus"
+    :onInput="onInput"
+    :onKeydown="onKeydown"
+    :onPaste="onPaste"
+    :onCompositionstart="onCompositionstart"
+    :onCompositionend="onCompositionend"
+    v-bind="given()"
+    :ref="setElement"
+  />
 </template>

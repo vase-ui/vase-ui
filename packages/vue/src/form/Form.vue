@@ -1,10 +1,9 @@
 <script setup lang="ts" generic="Values extends Record<string, any> = any">
-import { mergeProps, provide, ref, useAttrs, watch } from 'vue';
-import { useElement } from '../common/element';
+import { provide, ref, watch } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding } from '../common/element';
 import { formKey, type FormErrors, type FormField, type FormValues } from './field';
 import type { FormEmits, FormProps } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<FormProps<Values>>(), { validationMode: 'submit' });
 // A declared `submit` takes the native listener of the developer off the element, so the
@@ -18,8 +17,8 @@ defineSlots<{
   }): unknown;
 }>();
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLFormElement>();
+const own = useOwnBinding();
 // The field of each control. A control that leaves the document leaves `form.elements`.
 const fieldOfControl = new WeakMap<Element, FormField>();
 const submitted = ref(false);
@@ -74,8 +73,9 @@ function validate(name?: string) {
   return fields.every((field) => !field.invalid);
 }
 
-function elementProps() {
-  return mergeProps({ novalidate: true, onSubmit: onNativeSubmit, onReset }, attrs);
+// The attributes of the template, for the `element` slot.
+function ownProps() {
+  return { novalidate: true, onSubmit: onNativeSubmit, onReset };
 }
 
 /**
@@ -143,8 +143,16 @@ function removeErrors(names: (string | undefined)[]) {
 </script>
 
 <template>
-  <slot v-if="$slots.element" name="element" :props="elementProps()" :elementRef="setElement" />
-  <form v-else v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" />
+  </MergedProps>
+  <form
+    v-else
+    :novalidate="own(true)"
+    :onSubmit="onNativeSubmit"
+    :onReset="onReset"
+    :ref="setElement"
+  >
     <slot />
   </form>
 </template>
