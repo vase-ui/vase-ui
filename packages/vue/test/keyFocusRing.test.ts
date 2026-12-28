@@ -3,7 +3,7 @@
 // the option.
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
-import { nextTick } from 'vue';
+import { nextTick, reactive } from 'vue';
 import type { Component } from 'vue';
 import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
 import CalendarParts from './fixtures/CalendarParts.vue';
@@ -332,6 +332,61 @@ describe('Toast.Close gives the focus back', () => {
     await userEvent.click(close());
     await waitFor(() => expect(document.activeElement).toBe(before()));
     expect(calls).toEqual([{ element: before(), ring: undefined }]);
+  });
+});
+
+describe('Toast.Viewport', () => {
+  const byId = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
+  const viewport = () => document.querySelector<HTMLElement>('[data-testid=viewport]')!;
+  const toast = () => document.querySelector<HTMLElement>('[data-id=a]')!;
+  const lastButton = () => toast().querySelector<HTMLElement>('button:last-of-type')!;
+
+  /** Presses the input before the toasts, and moves the focus into the viewport with F6. */
+  async function enterViewport(list?: Record<string, unknown>) {
+    const { exposed } = mount(ToastParts, { list });
+    await nextTick();
+    const manager = exposed.manager as UseToastManagerReturnValue;
+    manager.add({ id: 'a', title: 'a', timeout: 0 });
+    await waitFor(() => expect(toast()).not.toBe(null));
+    await userEvent.click(byId('toast-before'));
+    await userEvent.keyboard('{F6}');
+    await waitFor(() => expect(document.activeElement).toBe(viewport()));
+    await settle();
+    return { manager, calls: recordFocus() };
+  }
+
+  test.each(['{F6}', '{Escape}', '{Shift>}{Tab}{/Shift}'])(
+    '%s gives the focus back with the ring',
+    async (key) => {
+      const { calls } = await enterViewport();
+      await userEvent.keyboard(key);
+      expect(document.activeElement).toBe(byId('toast-before'));
+      expect(calls).toEqual([{ element: byId('toast-before'), ring: true }]);
+    },
+  );
+
+  // The sentinel after the toasts gets the focus from outside at a Shift+Tab, and from a toast at a
+  // Tab. The focus of a script stands for the key, because WebKit on macOS gives Tab no button.
+  test('a sentinel gives the focus to a toast with the ring, and gives it back with the ring', async () => {
+    const { calls } = await enterViewport();
+    const [first, last] = viewport().querySelectorAll<HTMLElement>(':scope > span[aria-hidden]');
+    byId('toast-after').focus();
+    last!.focus();
+    expect(calls.at(-1)).toEqual({ element: lastButton(), ring: true });
+    first!.focus();
+    expect(calls.at(-1)).toEqual({ element: byId('toast-before'), ring: true });
+  });
+
+  test('a focus with the ring goes to the root with the ring when its button leaves', async () => {
+    const list = reactive({ close: { hidden: false } });
+    const { calls } = await enterViewport(list);
+    lastButton().focus({ focusVisible: true });
+    await settle();
+    expect(document.activeElement).toBe(lastButton());
+    calls.length = 0;
+    list.close.hidden = true;
+    await waitFor(() => expect(document.activeElement).toBe(toast()));
+    expect(calls).toEqual([{ element: toast(), ring: true }]);
   });
 });
 
