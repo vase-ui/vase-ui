@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue';
-import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
-import { useMenuItem } from './item';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { ariaSelected, menuItemAttributes, useMenuItem } from './item';
 import type { MenuItemProps, MenuItemState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<MenuItemProps>(), { disabled: false, closeOnClick: true });
 defineSlots<{
@@ -12,8 +11,8 @@ defineSlots<{
   element?(scope: ElementSlotProps<MenuItemState>): unknown;
 }>();
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const item = useMenuItem({
   part: 'Item',
   element,
@@ -23,34 +22,52 @@ const item = useMenuItem({
   tag: useAsTag(() => props.as, 'div'),
   role: 'menuitem',
 });
+const { menu, listItem, id: itemId, highlighted, shown, disabled: isDisabled } = item;
 const state = computed<MenuItemState>(() => ({
-  disabled: item.disabled.value,
-  highlighted: item.highlighted.value,
+  disabled: isDisabled.value,
+  highlighted: highlighted.value,
 }));
 
 function onClick(event: MouseEvent) {
-  if (props.closeOnClick) item.menu.close('item-press', event);
+  if (item.button?.stopWhileDisabled(event)) return;
+  if (props.closeOnClick) menu.close('item-press', event);
 }
 
-function elementProps() {
-  return item.mergeAttributes({ onClick }, attrs);
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return menuItemAttributes(item, { onClick });
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :id="itemId"
+    :role="own(item.role)"
+    :aria-selected="ariaSelected(menu, highlighted)"
+    :aria-disabled="isDisabled ? 'true' : undefined"
+    :hidden="shown ? undefined : true"
+    :tabindex="menu.list.tabindex(highlighted)"
+    :data-highlighted="highlighted ? '' : undefined"
+    :onClick="onClick"
+    :onMousedown="item.onMousedown"
+    :onMouseup="item.button?.stopWhileDisabled"
+    :onPointermove="listItem.onPointermove"
+    :onPointerleave="listItem.onPointerleave"
+    :onFocus="listItem.onFocus"
+    :onKeydown="item.onKeydown"
+    :onKeydownCapture="item.button?.onKeyCapture"
+    :onKeyupCapture="item.button?.onKeyCapture"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

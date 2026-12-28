@@ -2,7 +2,7 @@ import { computed, mergeProps, onScopeDispose, useId, watch, type Ref } from 'vu
 import { useButton } from '../common/button';
 import { givenId } from '../common/id';
 import { platform } from '../common/platform';
-import { useListItem } from '../list/list';
+import { listItemAttributes, useListItem } from '../list/list';
 import { dispatchClickWithModifiers } from '../common/dispatchClickWithModifiers';
 import { useFilteredItem } from './filter';
 import { injectMenu, registerMenuItem, type MenuContext } from './root';
@@ -42,7 +42,7 @@ export function useMenuItem(options: {
         // In a filterable menu, a key on an item that has the focus is a key of the input.
         keys: () => !menu.list.virtual,
       });
-  const { highlighted, attributes } = useListItem(menu.list, options.element, {
+  const listItem = useListItem(menu.list, options.element, {
     label: options.label,
     disabled: () => disabled.value,
   });
@@ -81,31 +81,51 @@ export function useMenuItem(options: {
     if (!event.defaultPrevented) dispatchClickWithModifiers(event.currentTarget as Element, event);
   }
 
+  const { highlighted } = listItem;
+
   return {
     menu,
+    listItem,
+    /** `null` for a link. */
+    button,
+    role: options.role,
     id,
     disabled,
     highlighted,
     matches: filtered.matches,
     shown: filtered.shown,
-    /** The attributes of the element. The values of the developer (`attrs`) win. */
-    mergeAttributes(own: Record<string, unknown>, attrs: Record<string, unknown>) {
-      const filter = menu.filter;
-      const selected =
-        platform.engine.webkit && !!filter?.inputFocused && highlighted.value ? 'true' : undefined;
-      const base = mergeProps(attributes.value, {
-        role: options.role,
-        id: id.value,
-        // `aria-selected` is invalid on a menu item, but VoiceOver in Safari needs it to read the
-        // item of `aria-activedescendant` at an arrow key. Only WebKit with the focus in the input
-        // gets it.
-        'aria-selected': selected,
-        hidden: filtered.shown.value ? undefined : true,
-        onKeydown,
-        onKeyup,
-      });
-      const merged = mergeProps(base, own);
-      return button ? button.mergeAttributes(merged, attrs) : mergeProps(merged, attrs);
-    },
+    onMousedown: button
+      ? (event: MouseEvent) => {
+          if (!button.stopWhileDisabled(event)) menu.list.onMousedown(event);
+        }
+      : listItem.onMousedown,
+    onKeydown,
+    onKeyup,
   };
+}
+
+/** The attributes that the template of each item binds one by one, then those of the part (`own`). */
+export function menuItemAttributes(
+  item: ReturnType<typeof useMenuItem>,
+  own: Record<string, unknown>,
+): Record<string, unknown> {
+  const base = {
+    ...listItemAttributes(item.menu.list, item.listItem),
+    role: item.role,
+    id: item.id.value,
+    'aria-selected': ariaSelected(item.menu, item.highlighted.value),
+    hidden: item.shown.value ? undefined : true,
+    onKeydown: item.onKeydown,
+    onKeyup: item.onKeyup,
+  };
+  const merged = mergeProps(base, own);
+  return item.button ? item.button.mergeAttributes(merged) : merged;
+}
+
+/**
+ * `aria-selected` is invalid on a menu item, but VoiceOver in Safari needs it to read the item of
+ * `aria-activedescendant` at an arrow key. Only WebKit with the focus in the input gets it.
+ */
+export function ariaSelected(menu: MenuContext, highlighted: boolean) {
+  return platform.engine.webkit && menu.filter?.inputFocused && highlighted ? 'true' : undefined;
 }

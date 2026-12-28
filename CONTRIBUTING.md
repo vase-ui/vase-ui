@@ -239,24 +239,25 @@ Each part follows the rules of this section.
 - The template has the slot, then `as`, then the default element in a branch of its own. A tag in `<component :is>` can render a component of the same name that the app registers:
 
 ```vue
-<slot
-  v-if="$slots.element"
-  name="element"
-  :props="elementProps()"
-  :elementRef="setElement"
-  :state="state"
-/>
-<component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+<MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+  <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+</MergedProps>
+<component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
   <slot :state="state" />
 </component>
-<button v-else v-bind="elementProps()" :ref="setElement">
+<div v-else :role="own('option')" :aria-selected="selected" :onClick="onClick" :ref="setElement">
   <slot :state="state" />
-</button>
+</div>
 ```
 
+- A new part takes this form, as `Menu.Item` does: its default element binds each attribute of the part, and Vue adds the attributes of the developer. It binds one object of `mergeProps`, which costs more time for each element, only when it changes a value of the developer, such as a name.
+- `ownProps()` gives the attributes of the default element as one object, for `as` and the slot. Keep the two lists the same: `testGivenAttributes` compares them.
+- Bind a listener as a value, `:onClick="onClick"`. Vapor then calls it and the listener of the developer in one listener of the DOM. It gives `@click` a listener of its own. Between two listeners the browser runs the microtasks, so a popup would close before the listener of the developer runs.
+- Give one attribute, and the object of `as`, to the function of `useOwnBinding` of `src/common/element.ts`. In Vapor mode, the attributes of the part then come back when the developer removes theirs.
+- The listeners of the developer run after those of the part. A part that reads `defaultPrevented` calls `runLast` of `src/common/button.ts` in the capture phase of the event.
 - `useElement` of `src/common/element.ts` gives `element` and `setElement`. A component in `as` or in the slot gives its element as an exposed `element`, else as its `$el`. A Vapor component has no `$el`, so it exposes `element`.
 - A template ref on a part has `element`.
-- A part sets `inheritAttrs: false` and binds `mergeProps` of Vue with its own props first and `useAttrs()` last. The value of the developer wins, `undefined` too, except for a name and a description.
+- The value of the developer wins, `undefined` too, except for a name and a description. A part that binds `mergeProps` of Vue sets `inheritAttrs: false`, and gives its own props first and `useAttrs()` last.
 - The control of a field gives `givenAttributes(attrs, field)` of `src/field/control.ts` to `mergeProps` in place of `useAttrs()`. Its `aria-describedby` then has the ids of the developer and the ids of the field, each id one time. `null` of the developer removes the ids of the field.
 - A part that writes its own `aria-label`, `aria-labelledby` or `aria-describedby` gives `withGivenLabels(attrs)` of `src/common/name.ts` to `mergeProps` in place of `useAttrs()`. `givenAttributes` calls it. A name of the developer then replaces each name of the part, and a description replaces its description. A blank or `undefined` value counts as not given, and `null` removes the attribute. In `Toast.Root`, the title wins over an `aria-label`.
 - The props type of a part extends `AsProps` and the attributes of its element with `/* @vue-ignore */`, so that a template can give them. It omits from the attributes each attribute that the part declares as a prop, and `as`, because motion-v adds an `as` to `HTMLAttributes`.
@@ -454,6 +455,7 @@ The helpers are in `packages/vue/test`. The types and the JSDoc of a helper are 
 - `renderOnServer(fixture, props)` of `test/render.ts` renders a fixture of `test/fixtures` in Node, and `hydrate` hydrates that HTML in the app of the project. The props go to Node as JSON, so a prop cannot be a function.
 - `hydrateInFrame(fixture, props, serverRoot)` of `test/hydrateInFrame.ts` hydrates the server HTML in a new frame, and gives the element of the frame that holds the hydrated DOM. The frame loads its own copy of Vue and of the library. Vue logs `Hydration completed but contains mismatches.` one time for each copy of its module, so a case that expects that message hydrates with this helper.
 - `test/render.ts` prevents each submit of a form, so that Firefox does not load the test page again. `submitsPrevented` records whether a listener of the form prevented the submit first.
+- `testGivenAttributes` of `test/givenAttributes.ts` tests how a part takes the attributes and the listeners of the developer, on its own element, in `as` and in the `element` slot. Its fixture renders the part in `PartInShape.vue`, as `MenuGivenAttributes.vue` does.
 - `test/page.ts` has the helpers that test files share to find an element of the page, such as `byTestId`, and to wait for a popup, `opened(popup)` and `closed(popup)`. A measurement puts its markup in the page with `html`.
 - `waitFor` of `test/waitFor.ts` gives up after 180 frames, not after a time. A busy machine can stall the page for some seconds, and a stall uses no frame.
 - `test/setup.ts` fails a test when Vue warns, or when a call to `console.warn` or `console.error` reaches the console. It moves the real pointer off the page after a test that put it there. It refuses a pointer lock, so a test that needs one mocks `requestPointerLock`. A test ends when `<body>` is empty: in a Vapor app, an element that leaves in a `<Transition>` stays after the unmount until its leave ends.

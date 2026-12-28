@@ -54,9 +54,10 @@ export function useButton(options: {
   // in the bubble phase (test/measurements/button.test.ts). A disabled button that keeps the focus,
   // and each other element, stops them the same way.
   function stopWhileDisabled(event: Event) {
-    if (!disabled.value) return;
+    if (!disabled.value) return false;
     if (event.type === 'click') event.preventDefault();
     event.stopImmediatePropagation();
+    return true;
   }
 
   function onKeydown(event: KeyboardEvent) {
@@ -82,15 +83,26 @@ export function useButton(options: {
     }
   }
 
+  const hasKeys = () => !nativeTag.value && (options.keys?.() ?? true);
+  function onKeyCapture(event: KeyboardEvent) {
+    if (hasKeys()) runLast(event, event.type === 'keydown' ? onKeydown : onKeyup);
+  }
+
   return {
     disabled,
     focusable,
+    /** `true`: the button is disabled, and no later listener of the event runs. */
+    stopWhileDisabled,
+    /** The keys of the button, for the capture phase of `keydown` and of `keyup`. */
+    onKeyCapture,
     /**
      * The attributes of the element. The values of the developer (`attrs`) win, then those of the
      * part (`own`), then those of the button. The key listeners run last, so that
      * `preventDefault()` in a key listener of the developer stops the click of the key.
+     *
+     * With no `attrs`, Vue adds the values of the developer to the element.
      */
-    mergeAttributes(own: Record<string, unknown>, attrs: Record<string, unknown>) {
+    mergeAttributes(own: Record<string, unknown>, attrs?: Record<string, unknown>) {
       const tag = nativeTag.value;
       const isDisabled = disabled.value;
       const canFocus = focusable();
@@ -113,10 +125,26 @@ export function useButton(options: {
         onMouseup: stopWhileDisabled,
       };
       if (options.type && (tag === undefined || tag === 'button')) rule.type = options.type;
-      const keys = !tag && (options.keys?.() ?? true);
-      return mergeProps(rule, own, attrs, keys ? { onKeydown, onKeyup } : {});
+      if (!attrs) {
+        rule.onKeydownCapture = onKeyCapture;
+        rule.onKeyupCapture = onKeyCapture;
+        return mergeProps(rule, own);
+      }
+      return mergeProps(rule, own, attrs, hasKeys() ? { onKeydown, onKeyup } : {});
     },
   };
+}
+
+/**
+ * Runs `listener` after each other listener of the event on the element. Call it in the capture
+ * phase. Vue adds the listeners of the developer after those of a part, and a part that reads
+ * `defaultPrevented` must come after them.
+ */
+export function runLast<E extends Event>(event: E, listener: (event: E) => void) {
+  const element = event.currentTarget as Element;
+  // A listener that stopped the event before kept this one on the element.
+  element.removeEventListener(event.type, listener as EventListener);
+  element.addEventListener(event.type, listener as EventListener, { once: true });
 }
 
 /** A `<button>`, or an `<input>` that is a button. */
