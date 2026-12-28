@@ -178,7 +178,7 @@
       "id": "note-tabs-indicator",
       "title": "Tabs: mount and memory",
       "measures": ["Tabs.mount", "Tabs.heap"],
-      "reason": "At its mount, each `Tabs.Indicator` reads the place of the active tab and observes the list and the tabs, and 100 indicators add 1 MB of memory in Chromium. Each tab follows the disabled state and the key rules of a button, also in a disabled `<fieldset>`, and that adds 3.1 kB of memory for each tab with Vue 3.5.",
+      "reason": "At its mount, each `Tabs.Indicator` reads the place of the active tab and observes the list and the tabs, and 100 indicators add 1 MB of memory in Chromium. Each tab follows the disabled state and the key rules of a button, also in a disabled `<fieldset>`, and that adds 1.8 kB of memory for each tab with Vue 3.5.",
       "sources": [
         {
           "name": "Tabs",
@@ -191,7 +191,8 @@
         {
           "name": "#1032",
           "url": "https://github.com/vase-ui/vase-ui/pull/1032"
-        }
+        },
+        { "name": "#1057", "url": "https://github.com/vase-ui/vase-ui/pull/1057" }
       ]
     },
     {
