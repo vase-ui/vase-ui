@@ -96,6 +96,20 @@ export function testGivenAttributes(
         expect(events).toEqual(['auxclick']);
       });
 
+      test('the attributes of the part come back when the developer removes those of the mount', async () => {
+        const plain = await mountPart(shape, { id: 'part' });
+        const before = attributesOf(plain.element);
+        const names = ownNames(plain.element);
+        plain.unmount();
+        const attributes = reactive<Attributes>({ id: 'part' });
+        for (const name of names) attributes[name] = 'given';
+        const { element } = await mountPart(shape, attributes);
+        expect(attributesOf(element)).not.toEqual(before);
+        for (const name of names) delete attributes[name];
+        await nextTick();
+        expect(attributesOf(element)).toEqual(before);
+      });
+
       // In Vapor mode, Vue removes the attribute, and the part then writes its own value again
       // (`useOwnBinding`). Chromium takes the focus from an element that has no `tabindex`.
       const losesFocus =

@@ -1,7 +1,7 @@
 import { computed, queuePostFlushCb, shallowRef, useAttrs, useSlots } from 'vue';
 // eslint-disable-next-line no-restricted-imports -- `useOwnBinding` does its work only in Vapor.
 import { getCurrentInstance } from 'vue';
-import type { Component } from 'vue';
+import type { Component, ShallowRef } from 'vue';
 import { ownerWindow } from './owner';
 
 /**
@@ -54,23 +54,30 @@ export function useAsTag(as: () => unknown, defaultTag: string): () => string | 
  * Give the function that it returns to one binding of the element of a part to which Vue adds the
  * attributes of the developer, or to the object in its `v-bind`. When the developer removes an
  * attribute, Vapor restores the `class` and the `style` of the part, and no other attribute
- * (https://github.com/vuejs/core/pull/15642). The bindings of one element run together, so this
- * binding runs them all once more after a removal.
+ * (https://github.com/vuejs/core/pull/15642). The bindings of one element run together, and they
+ * run when the developer adds or removes an attribute of the part. So this binding runs them all
+ * once more after a removal.
  */
 export function useOwnBinding(): <T>(value: T) => T {
   // Vapor has no instance here. The virtual DOM writes the value of the part again.
   if (getCurrentInstance()) return (value) => value;
   const attrs = useAttrs();
-  const runs = shallowRef(0);
-  let names: (string | symbol)[] = [];
+  let names = Reflect.ownKeys(attrs);
+  let runs: ShallowRef<number> | undefined;
   return (value) => {
-    const run = runs.value;
+    // This run reads nothing, because each read costs memory for each item of a long list.
+    if (!runs) {
+      runs = shallowRef(0);
+      return value;
+    }
+    const count = runs;
+    const run = count.value;
     const given = Reflect.ownKeys(attrs);
     const removed = names.filter((name) => !given.includes(name));
     names = given;
     if (removed.length === 0) return value;
     queuePostFlushCb(() => {
-      runs.value = run + 1;
+      count.value = run + 1;
     });
     if (typeof value !== 'object') return value;
     // `v-bind` writes no value that it wrote before, so this run takes the removed names out.
