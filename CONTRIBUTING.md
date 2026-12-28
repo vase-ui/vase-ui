@@ -252,6 +252,7 @@ Each part follows the rules of this section.
 
 - A new part takes this form, as `Menu.Item` does: its default element binds each attribute of the part, and Vue adds the attributes of the developer. It binds one object of `mergeProps`, which costs more time for each element, only when it changes a value of the developer, such as a name.
 - `ownProps()` gives the attributes of the default element as one object, for `as` and the slot. Keep the two lists the same: `testGivenAttributes` compares them.
+- A part that reads the `id` of its element with `useElementId` of `src/common/id.ts` renders its `element` slot with no `MergedProps`, as `Dialog.Title` does. An update of the slot in `MergedProps` calls no `onUpdated` of the part, so the part would keep the old `id`.
 - Bind a listener as a value, `:onClick="onClick"`. Vapor then calls it and the listener of the developer in one listener of the DOM. It gives `@click` a listener of its own. Between two listeners the browser runs the microtasks, so a popup would close before the listener of the developer runs.
 - Give one attribute, and the object of `as`, to the function of `useOwnBinding` of `src/common/element.ts`. In Vapor mode, the attributes of the part then come back when the developer removes theirs.
 - The listeners of the developer run after those of the part. A part that reads `defaultPrevented` calls `runLast` of `src/common/button.ts` in the capture phase of the event.
