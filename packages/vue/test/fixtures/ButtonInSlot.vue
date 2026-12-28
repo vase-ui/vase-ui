@@ -5,7 +5,9 @@ import StyledButton from './StyledButton.vue';
 
 defineProps({
   scene: {
-    type: Object as PropType<{ tag: 'span' | 'a' | 'button' | 'input' | 'styled' | 'wrapped' }>,
+    type: Object as PropType<{
+      tag: 'span' | 'a' | 'button' | 'input' | 'styled' | 'wrapped' | 'in-fieldset';
+    }>,
     required: true,
   },
   attrs: Object as PropType<Record<string, unknown>>,
@@ -29,6 +31,9 @@ defineExpose({ button });
           <span v-else-if="scene.tag === 'wrapped'" class="Wrapper">
             <span v-bind="props" :ref="elementRef">Wrapped</span>
           </span>
+          <fieldset v-else-if="scene.tag === 'in-fieldset'" disabled>
+            <button v-bind="props" :ref="elementRef">Save</button>
+          </fieldset>
           <StyledButton v-else-if="scene.tag === 'styled'" v-bind="props" :ref="elementRef">
             Styled
           </StyledButton>

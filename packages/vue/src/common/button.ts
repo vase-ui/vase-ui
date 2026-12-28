@@ -27,28 +27,27 @@ export function useButton(options: {
    */
   keys?: () => boolean;
 }) {
-  /** `undefined` while the part does not know its element. */
-  const isNative = computed(() => {
-    if (options.element.value) return isNativeButton(options.element.value);
-    const tag = options.tag();
-    return tag === undefined ? undefined : isNativeTag(tag);
+  /**
+   * The tag of a native button, `null` for another element, and `undefined` while the part does not
+   * know its element. The mount of an element with the expected tag keeps the value, so it gives the
+   * part no second render.
+   */
+  const nativeTag = computed(() => {
+    const element = options.element.value;
+    const tag = element ? element.localName : options.tag();
+    if (tag === undefined) return undefined;
+    return (element ? isNativeButton(element) : isNativeTag(tag)) ? tag : null;
   });
   const inDisabledFieldset = useInDisabledFieldset(options.element);
   // A disabled `<fieldset>` disables a `<button>` and no other element, also before the mount. So
   // the part does not count the fieldset for an element that it does not know yet.
-  const disabledByFieldset = computed(() => isNative.value === true && inDisabledFieldset.value);
+  const disabledByFieldset = () => !!nativeTag.value && inDisabledFieldset.value;
   /** Disabled by the part, or by a disabled fieldset around a native button. */
-  const disabled = computed(() => options.disabled() || disabledByFieldset.value);
+  const disabled = computed(() => options.disabled() || disabledByFieldset());
   // A disabled `<fieldset>` takes each button in it out of the tab order. A `Fieldset.Root` with
   // another element does the same.
-  const focusable = computed(
-    () => !disabled.value || (!!options.focusableWhenDisabled?.() && !disabledByFieldset.value),
-  );
-  // A boolean: the mount of an element with the expected tag gives the part no second render.
-  const writesType = computed(() => {
-    const name = options.element.value?.localName ?? options.tag();
-    return name === undefined || name === 'button';
-  });
+  const focusable = () =>
+    !disabled.value || (!!options.focusableWhenDisabled?.() && !disabledByFieldset());
   let isSpaceDown = false;
 
   // A native disabled button gets no `mousedown`, `mouseup` or `click`, and no ancestor gets them
@@ -83,34 +82,6 @@ export function useButton(options: {
     }
   }
 
-  const rule = computed(() => {
-    const isDisabled = disabled.value;
-    const canFocus = focusable.value;
-    const native =
-      isDisabled && canFocus
-        ? { 'aria-disabled': 'true' }
-        : { disabled: isDisabled ? '' : undefined };
-    const other = {
-      role: 'button',
-      tabindex: canFocus ? 0 : -1,
-      'aria-disabled': isDisabled ? 'true' : undefined,
-    };
-    // An element that the part does not know yet gets the attributes of both. So the server HTML
-    // gives each element the role, the tab stop and the disabled state of a button
-    // (test/measurements/button.test.ts). The mount then keeps the attributes of the element.
-    const attributes: Record<string, unknown> =
-      isNative.value === undefined ? { ...other, ...native } : isNative.value ? native : other;
-    if (options.type && writesType.value) {
-      attributes.type = options.type;
-    }
-    return {
-      ...attributes,
-      onClick: stopWhileDisabled,
-      onMousedown: stopWhileDisabled,
-      onMouseup: stopWhileDisabled,
-    };
-  });
-
   return {
     disabled,
     focusable,
@@ -120,8 +91,30 @@ export function useButton(options: {
      * `preventDefault()` in a key listener of the developer stops the click of the key.
      */
     mergeAttributes(own: Record<string, unknown>, attrs: Record<string, unknown>) {
-      const keys = !isNative.value && (options.keys?.() ?? true);
-      return mergeProps(rule.value, own, attrs, keys ? { onKeydown, onKeyup } : {});
+      const tag = nativeTag.value;
+      const isDisabled = disabled.value;
+      const canFocus = focusable();
+      const native =
+        isDisabled && canFocus
+          ? { 'aria-disabled': 'true' }
+          : { disabled: isDisabled ? '' : undefined };
+      const other = {
+        role: 'button',
+        tabindex: canFocus ? 0 : -1,
+        'aria-disabled': isDisabled ? 'true' : undefined,
+      };
+      // An element that the part does not know yet gets the attributes of both. So the server HTML
+      // gives each element the role, the tab stop and the disabled state of a button
+      // (test/measurements/button.test.ts). The mount then keeps the attributes of the element.
+      const rule: Record<string, unknown> = {
+        ...(tag ? native : tag === null ? other : { ...other, ...native }),
+        onClick: stopWhileDisabled,
+        onMousedown: stopWhileDisabled,
+        onMouseup: stopWhileDisabled,
+      };
+      if (options.type && (tag === undefined || tag === 'button')) rule.type = options.type;
+      const keys = !tag && (options.keys?.() ?? true);
+      return mergeProps(rule, own, attrs, keys ? { onKeydown, onKeyup } : {});
     },
   };
 }

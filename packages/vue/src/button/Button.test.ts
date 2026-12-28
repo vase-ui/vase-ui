@@ -10,7 +10,7 @@ import ButtonsInFieldset from '../../test/fixtures/ButtonsInFieldset.vue';
 import { mount, renderOnServer, settle } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
-type Tag = 'span' | 'a' | 'button' | 'input' | 'styled' | 'wrapped';
+type Tag = 'span' | 'a' | 'button' | 'input' | 'styled' | 'wrapped' | 'in-fieldset';
 
 function mountButtons(...buttons: Record<string, unknown>[]) {
   const { root } = mount(Buttons, { buttons });
@@ -690,6 +690,19 @@ test('a disabled Fieldset.Root whose element is not a fieldset disables a native
     expect(button).toHaveTextContent(`${name} true`);
     expect(button.matches(':disabled')).toBe(true);
   }
+});
+
+test('follows a swap of the element in the slot into a disabled fieldset, and out of it', async () => {
+  const { scene, exposed } = await mountInSlot('button');
+  const button = () => exposed.button.element as HTMLElement;
+  expect(button()).not.toHaveAttribute('disabled');
+  scene.tag = 'in-fieldset';
+  await settle();
+  expect(button().parentElement!.localName).toBe('fieldset');
+  expect(button()).toHaveAttribute('disabled');
+  scene.tag = 'button';
+  await settle();
+  expect(button()).not.toHaveAttribute('disabled');
 });
 
 describe('accessibility', () => {

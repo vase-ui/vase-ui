@@ -55,7 +55,7 @@ const toolbarTabindex =
   group && toolbar
     ? useToolbarItem(toolbar, element, {
         disabled: () => isDisabled.value,
-        focusable: () => focusable.value,
+        focusable,
       })
     : undefined;
 
@@ -74,7 +74,7 @@ if (group) {
             return isDisabled.value;
           },
           get focusable() {
-            return focusable.value;
+            return focusable();
           },
         }),
       );
