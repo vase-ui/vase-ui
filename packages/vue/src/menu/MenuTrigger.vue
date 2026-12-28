@@ -199,8 +199,8 @@ function elementProps() {
     onKeydown,
   };
   if (bar && barItem) {
-    const { tabindex: _, 'data-highlighted': __, ...listAttributes } = barItem.attributes.value;
-    own = mergeProps(own, listAttributes, {
+    const { highlighted: _, ...barListeners } = barItem;
+    own = mergeProps(own, barListeners, {
       role: 'menuitem',
       tabindex: bar.tabIndex(element.value),
       onPointermove: onBarPointermove,

@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, useAttrs, watch } from 'vue';
-import { useButton } from '../common/button';
-import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
-import { useListItem } from '../list/list';
+import { computed, mergeProps, provide, watch } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { runLast, useButton } from '../common/button';
+import {
+  dynamic,
+  useAsTag,
+  useElement,
+  useOwnBinding,
+  type ElementSlotProps,
+} from '../common/element';
+import { listItemAttributes, useListItem } from '../list/list';
 import { injectSelectRoot, selectItemKey } from './root';
 import type { SelectItemProps, SelectItemState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<SelectItemProps>(), { value: null, disabled: false });
 defineSlots<{
@@ -15,8 +20,8 @@ defineSlots<{
 }>();
 
 const context = injectSelectRoot('Item');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const isDisabled = computed(() => props.disabled || context.disabled);
 const button = useButton({
   element,
@@ -24,10 +29,12 @@ const button = useButton({
   focusableWhenDisabled: () => true,
   tag: useAsTag(() => props.as, 'div'),
 });
-const item = useListItem(context.list, element, {
+const { list } = context;
+const listItem = useListItem(list, element, {
   label: () => props.label,
   disabled: () => isDisabled.value,
 });
+const { highlighted } = listItem;
 
 watch(
   [element, () => props.value],
@@ -43,33 +50,44 @@ provide(selectItemKey, element);
 const selected = computed(() => context.isSelected(props.value));
 const state = computed<SelectItemState>(() => ({
   selected: selected.value,
-  highlighted: item.highlighted.value,
+  highlighted: highlighted.value,
   disabled: isDisabled.value,
 }));
 
-function elementProps() {
-  const merged = button.mergeAttributes(
-    {
-      role: 'option',
-      ...item.attributes.value,
-      'aria-selected': selected.value ? 'true' : 'false',
-      onKeydown(event: KeyboardEvent) {
-        // Space is a character of the typeahead while a string is in progress, so it selects
-        // nothing.
-        if (event.key === ' ' && context.typeahead.typing) context.typeahead.onKeydown(event);
-      },
-      onClick(event: MouseEvent) {
-        context.select(props.value, event);
-      },
-    },
-    attrs,
-  );
-  // An Enter that selects closes the popup, and the focus goes back to the trigger in the keydown.
-  // The default of the key would then press the trigger.
-  return mergeProps(merged, {
-    onKeydown(event: KeyboardEvent) {
-      if (event.key === 'Enter' && !isDisabled.value) event.preventDefault();
-    },
+function onClick(event: MouseEvent) {
+  if (!button.stopWhileDisabled(event)) context.select(props.value, event);
+}
+
+function onMousedown(event: MouseEvent) {
+  if (!button.stopWhileDisabled(event)) list.onMousedown(event);
+}
+
+// Space is a character of the typeahead while a string is in progress, so it selects nothing.
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === ' ' && context.typeahead.typing) context.typeahead.onKeydown(event);
+}
+
+// An Enter that selects closes the popup, and the focus goes back to the trigger in the keydown. The
+// default of the key would then press the trigger.
+function preventEnter(event: KeyboardEvent) {
+  if (event.key === 'Enter' && !isDisabled.value) event.preventDefault();
+}
+function onKeyCapture(event: KeyboardEvent) {
+  button.onKeyCapture(event);
+  if (event.type === 'keydown') runLast(event, preventEnter);
+}
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  const base = {
+    role: 'option',
+    ...listItemAttributes(list, listItem),
+    'aria-selected': selected.value ? 'true' : 'false',
+    onClick,
+    onKeydown,
+  };
+  return mergeProps(button.mergeAttributes(base), {
+    onKeydownCapture: (event: KeyboardEvent) => runLast(event, preventEnter),
   });
 }
 
@@ -77,17 +95,30 @@ defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" v-bind="ownProps()">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :role="own('option')"
+    :aria-selected="selected ? 'true' : 'false'"
+    :aria-disabled="isDisabled ? 'true' : undefined"
+    :tabindex="list.tabindex(highlighted)"
+    :data-highlighted="highlighted ? '' : undefined"
+    :onClick="dynamic(onClick)"
+    :onMousedown="dynamic(onMousedown)"
+    :onMouseup="dynamic(button.stopWhileDisabled)"
+    :onPointermove="dynamic(listItem.onPointermove)"
+    :onPointerleave="dynamic(listItem.onPointerleave)"
+    :onFocus="dynamic(listItem.onFocus)"
+    :onKeydown="dynamic(onKeydown)"
+    :onKeydownCapture="onKeyCapture"
+    :onKeyupCapture="onKeyCapture"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

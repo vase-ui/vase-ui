@@ -76,6 +76,10 @@ export interface List {
   ): void;
   /** The `pointermove` is a move of the pointer, and not content that moved under it. */
   moved(event: PointerEvent): boolean;
+  /** The `tabindex` of an item. */
+  tabindex(highlighted: boolean): 0 | -1;
+  /** The owner keeps the focus at a press on an item (test/measurements/menu.test.ts). */
+  onMousedown: (event: MouseEvent) => void;
   /** A move of the pointer on the item highlights it. */
   onPointermove(event: PointerEvent, item: ListItem): void;
   /** A move of the pointer from the item to a place that is no item removes its highlight. */
@@ -495,6 +499,10 @@ export function useList(options: ListOptions): List {
     moved(event) {
       return moves.get(event) ?? true;
     },
+    tabindex: (isHighlighted) => (isHighlighted && !virtual.value ? 0 : -1),
+    onMousedown(event) {
+      if (virtual.value) event.preventDefault();
+    },
     onPointermove(event, item) {
       if (event.pointerType === 'touch' || !hovers() || !list.moved(event)) return;
       if (highlighted.value === item) pointed = item;
@@ -541,9 +549,17 @@ export function useList(options: ListOptions): List {
   return list;
 }
 
+interface ListItemState {
+  highlighted: ComputedRef<boolean>;
+  onPointermove: (event: PointerEvent) => void;
+  onPointerleave: (event: PointerEvent) => void;
+  onFocus: (event: FocusEvent) => void;
+  onMousedown: (event: MouseEvent) => void;
+}
+
 /**
- * Adds the element to the list while it is mounted. Gives the highlight state and the attributes
- * of the item: its `tabindex`, `data-highlighted`, and the listeners of the pointer and the focus.
+ * Adds the element to the list while it is mounted. Gives the highlight state of the item, and its
+ * listeners of the pointer and the focus.
  */
 export function useListItem(
   list: List,
@@ -554,7 +570,7 @@ export function useListItem(
     value?(): unknown;
     index?(): number | undefined;
   },
-): { highlighted: ComputedRef<boolean>; attributes: ComputedRef<Record<string, unknown>> } {
+): ListItemState {
   const entry = shallowRef<ListItem>();
   watch(
     element,
@@ -582,22 +598,31 @@ export function useListItem(
   );
   const highlighted = computed(() => !!entry.value && list.isHighlighted(entry.value));
 
-  const attributes = computed<Record<string, unknown>>(() => ({
-    tabindex: highlighted.value && !list.virtual ? 0 : -1,
-    'data-highlighted': highlighted.value ? '' : undefined,
-    onPointermove(event: PointerEvent) {
+  return {
+    highlighted,
+    onPointermove(event) {
       if (entry.value) list.onPointermove(event, entry.value);
     },
-    onPointerleave(event: PointerEvent) {
+    onPointerleave(event) {
       if (entry.value) list.onPointerleave(event, entry.value);
     },
     // A screen reader and a touch can give an item the real focus.
-    onFocus(event: FocusEvent) {
+    onFocus(event) {
       const current = entry.value;
       if (current && list.highlighted !== current) list.highlight(current, 'none', event);
     },
-    // The owner keeps the focus at a press (test/measurements/menu.test.ts).
-    onMousedown: list.virtual ? (event: MouseEvent) => event.preventDefault() : undefined,
-  }));
-  return { highlighted, attributes };
+    onMousedown: list.onMousedown,
+  };
+}
+
+/** The attributes that the list gives to an item, as one object. */
+export function listItemAttributes(
+  list: List,
+  { highlighted, ...listeners }: ListItemState,
+): Record<string, unknown> {
+  return {
+    tabindex: list.tabindex(highlighted.value),
+    'data-highlighted': highlighted.value ? '' : undefined,
+    ...listeners,
+  };
 }

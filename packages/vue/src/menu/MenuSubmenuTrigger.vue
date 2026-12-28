@@ -1,16 +1,21 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, useAttrs, watch } from 'vue';
+import { computed, onScopeDispose, watch } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { createError } from '../common/createError';
-import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
+import {
+  dynamic,
+  useAsTag,
+  useElement,
+  useOwnBinding,
+  type ElementSlotProps,
+} from '../common/element';
 import { platform } from '../common/platform';
 import { usePopupHover } from '../popup/hover';
 import { interactionOf } from '../popup/root';
 import { isVirtualPress } from '../popup/trigger';
-import { useMenuItem } from './item';
+import { ariaSelected, menuItemAttributes, useMenuItem } from './item';
 import { injectMenu, registerSubmenuTrigger } from './root';
 import type { MenuSubmenuTriggerProps, MenuSubmenuTriggerState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<MenuSubmenuTriggerProps>(), {
   disabled: false,
@@ -28,8 +33,8 @@ const parent = submenu.parent;
 if (!parent) {
   throw createError(30);
 }
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const item = useMenuItem({
   part: 'SubmenuTrigger',
   element,
@@ -99,11 +104,12 @@ watch(item.matches, (matches) => {
   if (!matches && root.open) root.request(false, 'none', new Event('vase-ui'));
 });
 
+const { menu, listItem, id, highlighted, shown, disabled: isDisabled } = item;
 const open = computed(() => root.open);
 const state = computed<MenuSubmenuTriggerState>(() => ({
   open: open.value,
-  disabled: item.disabled.value,
-  highlighted: item.highlighted.value,
+  disabled: isDisabled.value,
+  highlighted: highlighted.value,
 }));
 
 // A key click knows itself by the key before it.
@@ -122,6 +128,7 @@ function onPointerdown(event: PointerEvent) {
 }
 
 function onClick(event: MouseEvent) {
+  if (item.button?.stopWhileDisabled(event)) return;
   const fromKey = keyClick;
   const virtual = virtualPress || event.detail === 0;
   keyClick = false;
@@ -136,47 +143,83 @@ function onClick(event: MouseEvent) {
   root.request(!root.open, 'trigger-press', event, element.value);
 }
 
-function elementProps() {
-  const isOpen = open.value;
-  // A filterable submenu opens a dialog, so its trigger controls the popup.
-  const controlled = isOpen
-    ? submenu.filter
-      ? submenu.ids.popup
-      : (submenu.ids.list ?? submenu.ids.popup)
-    : undefined;
-  // A change of `aria-expanded` on the focused trigger makes VoiceOver read that change in place of
-  // the first item of the submenu. `aria-haspopup` still says that the item opens a submenu.
-  const silent = isOpen && platform.os.apple && root.interaction === 'keyboard';
-  return item.mergeAttributes(
-    {
-      'aria-haspopup': submenu.filter ? 'dialog' : 'menu',
-      'aria-expanded': silent ? undefined : isOpen ? 'true' : 'false',
-      'aria-controls': controlled || undefined,
-      'data-popup-open': isOpen ? '' : undefined,
-      onKeydown,
-      onPointerdown,
-      onClick,
-      ...hover.listeners,
-    },
-    attrs,
-  );
+function onPointermove(event: PointerEvent) {
+  listItem.onPointermove(event);
+  hover.listeners.onPointermove(event);
+}
+function onPointerleave(event: PointerEvent) {
+  listItem.onPointerleave(event);
+  hover.listeners.onPointerleave();
+}
+function onItemKeydown(event: KeyboardEvent) {
+  item.onKeydown(event);
+  onKeydown(event);
+}
+
+const popupRole = () => (submenu.filter ? 'dialog' : 'menu');
+// A change of `aria-expanded` on the focused trigger makes VoiceOver read that change in place of
+// the first item of the submenu. `aria-haspopup` still says that the item opens a submenu.
+function expanded() {
+  if (open.value && platform.os.apple && root.interaction === 'keyboard') return undefined;
+  return open.value ? 'true' : 'false';
+}
+// A filterable submenu opens a dialog, so its trigger controls the popup.
+function controlled() {
+  if (!open.value) return undefined;
+  return (!submenu.filter && submenu.ids.list) || submenu.ids.popup || undefined;
+}
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return menuItemAttributes(item, {
+    'aria-haspopup': popupRole(),
+    'aria-expanded': expanded(),
+    'aria-controls': controlled(),
+    'data-popup-open': open.value ? '' : undefined,
+    onKeydown,
+    onPointerdown,
+    onClick,
+    ...hover.listeners,
+  });
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" v-bind="ownProps()">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :id="id"
+    :role="own(item.role)"
+    :aria-selected="ariaSelected(menu, highlighted)"
+    :aria-haspopup="popupRole()"
+    :aria-expanded="expanded()"
+    :aria-controls="controlled()"
+    :data-popup-open="open ? '' : undefined"
+    :aria-disabled="isDisabled ? 'true' : undefined"
+    :hidden="shown ? undefined : true"
+    :tabindex="menu.list.tabindex(highlighted)"
+    :data-highlighted="highlighted ? '' : undefined"
+    :onClick="dynamic(onClick)"
+    :onMousedown="dynamic(item.onMousedown)"
+    :onMouseup="dynamic(item.button?.stopWhileDisabled)"
+    :onPointerdown="dynamic(onPointerdown)"
+    :onPointerenter="dynamic(hover.listeners.onPointerenter)"
+    :onPointerover="dynamic(hover.listeners.onPointerover)"
+    :onPointermove="dynamic(onPointermove)"
+    :onPointerleave="dynamic(onPointerleave)"
+    :onFocus="dynamic(listItem.onFocus)"
+    :onKeydown="dynamic(onItemKeydown)"
+    :onKeydownCapture="item.button?.onKeyCapture"
+    :onKeyupCapture="item.button?.onKeyCapture"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

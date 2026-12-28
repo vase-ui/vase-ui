@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { inject, mergeProps, shallowRef, watch } from 'vue';
-import { useListItem, type List } from '../../src/list/list';
+import { listItemAttributes, useListItem, type List } from '../../src/list/list';
 
 const props = defineProps<{
   itemKey: string;
@@ -16,12 +16,12 @@ const props = defineProps<{
 }>();
 const list = inject<List>('list')!;
 const element = shallowRef<HTMLElement | null>(null);
-const { highlighted, attributes } = useListItem(list, element, {
+const item = useListItem(list, element, {
   label: () => undefined,
   disabled: () => !!props.disabled && !props.native,
 });
 const highlightNotice = inject<(() => void) | undefined>('highlightNotice');
-if (highlightNotice) watch(highlighted, () => {}, { onTrigger: highlightNotice });
+if (highlightNotice) watch(item.highlighted, () => {}, { onTrigger: highlightNotice });
 const setElement = (el: unknown) => (element.value = el as HTMLElement | null);
 </script>
 
@@ -29,7 +29,7 @@ const setElement = (el: unknown) => (element.value = el as HTMLElement | null);
   <template v-if="absent" />
   <button
     v-else-if="native"
-    v-bind="mergeProps(attributes, { 'data-key': itemKey })"
+    v-bind="mergeProps(listItemAttributes(list, item), { 'data-key': itemKey })"
     :ref="setElement"
     :disabled="disabled"
     :hidden="hidden"
@@ -39,7 +39,7 @@ const setElement = (el: unknown) => (element.value = el as HTMLElement | null);
   </button>
   <a
     v-else-if="link"
-    v-bind="mergeProps(attributes, { 'data-key': itemKey })"
+    v-bind="mergeProps(listItemAttributes(list, item), { 'data-key': itemKey })"
     :ref="setElement"
     href="#list"
     style="display: block; height: 30px"
@@ -48,7 +48,7 @@ const setElement = (el: unknown) => (element.value = el as HTMLElement | null);
   </a>
   <div
     v-else
-    v-bind="mergeProps(attributes, { 'data-key': itemKey })"
+    v-bind="mergeProps(listItemAttributes(list, item), { 'data-key': itemKey })"
     :ref="setElement"
     :hidden="hidden"
     :aria-disabled="disabled ? 'true' : undefined"

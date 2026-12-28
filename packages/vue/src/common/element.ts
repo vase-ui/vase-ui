@@ -1,5 +1,7 @@
-import { computed, shallowRef, useSlots } from 'vue';
-import type { Component } from 'vue';
+import { computed, queuePostFlushCb, shallowRef, useAttrs, useSlots } from 'vue';
+// eslint-disable-next-line no-restricted-imports -- `useOwnBinding` does its work only in Vapor.
+import { getCurrentInstance } from 'vue';
+import type { Component, ShallowRef } from 'vue';
 import { ownerWindow } from './owner';
 
 /**
@@ -45,6 +47,55 @@ export function useAsTag(as: () => unknown, defaultTag: string): () => string | 
     if (slots.element) return undefined;
     const given = as() ?? defaultTag;
     return typeof given === 'string' ? given : undefined;
+  };
+}
+
+/**
+ * Binds a value that never changes as one that can change. For a listener of a part to which Vue
+ * adds the listeners of the developer, write `:onClick="dynamic(onClick)"`. Vapor then calls both
+ * in one listener of the DOM. Between two listeners of the DOM the browser runs the microtasks, so
+ * a popup would close before the listener of the developer runs.
+ */
+export const dynamic = <T>(value: T): T => value;
+
+/**
+ * Give the function that it returns to one binding of the element of a part to which Vue adds the
+ * attributes of the developer, or to the object in its `v-bind`. In Vapor mode, Vue removes an
+ * attribute that the developer removes, and does not write the value of the part again
+ * (https://github.com/vuejs/core/pull/15310). The bindings of one element run together, and they
+ * run when the developer adds or removes an attribute of the part. So this binding runs them all
+ * once more after a removal.
+ */
+export function useOwnBinding(): <T>(value: T) => T {
+  // Vapor has no instance here. The virtual DOM writes the value of the part again.
+  if (getCurrentInstance()) return dynamic;
+  const attrs = useAttrs();
+  // `null` after a first run that read no names.
+  let given: (string | symbol)[] | null | undefined;
+  let runs: ShallowRef<number> | undefined;
+  return (value) => {
+    const isObject = typeof value === 'object';
+    // The first run of a single value reads no names, because that read costs time for each item of
+    // a long list. So the second run cannot compare them, and it always asks for one more run.
+    if (given === undefined && !isObject) {
+      given = null;
+      return value;
+    }
+    const count = (runs ??= shallowRef(0));
+    const run = count.value;
+    const names = Reflect.ownKeys(attrs);
+    const removed = given?.filter((name) => !names.includes(name));
+    given = names;
+    if (removed ? removed.length > 0 : !isObject) {
+      queuePostFlushCb(() => {
+        count.value = run + 1;
+      });
+    }
+    if (!isObject || !removed?.length) return value;
+    // `v-bind` writes no value that it wrote before, so this run takes the removed names out.
+    return Object.fromEntries(
+      Object.entries(value as object).filter(([name]) => !removed.includes(name)),
+    ) as typeof value;
   };
 }
 
