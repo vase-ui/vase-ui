@@ -26,10 +26,12 @@ interface PartOptions {
    */
   popupTakesFocus?: boolean;
   /**
-   * The part takes the focus and does an action at a click. The cases of its focus and of its
-   * listeners then run too. One part of each kind needs them.
+   * The part takes the focus and does an action. The cases of its focus and of its listeners then
+   * run too. One part of each kind needs them.
    */
   acts?: {
+    /** A click does no action, such as on a handle that the user drags. */
+    noClick?: boolean;
     /** The part has no `disabled` prop that stops a click. */
     neverDisabled?: boolean;
     /** Enter presses the part through its own key listener. */
@@ -194,13 +196,16 @@ export function testGivenAttributes(
         expect(read()).toEqual(expected);
       });
 
-      test('each click listener runs once, after the action of the part', async () => {
-        const log: string[] = [];
-        const onClick = [() => log.push('first'), () => log.push('second')];
-        const { element } = await mountPart(shape, { onClick }, () => log.push('action'));
-        element.click();
-        expect(log).toEqual(['action', 'first', 'second']);
-      });
+      test.skipIf(acts.noClick)(
+        'each click listener runs once, after the action of the part',
+        async () => {
+          const log: string[] = [];
+          const onClick = [() => log.push('first'), () => log.push('second')];
+          const { element } = await mountPart(shape, { onClick }, () => log.push('action'));
+          element.click();
+          expect(log).toEqual(['action', 'first', 'second']);
+        },
+      );
 
       test('a listener gets the page as it was before the event', async () => {
         const seen: Record<string, string[]> = {};
@@ -221,7 +226,7 @@ export function testGivenAttributes(
         }
       });
 
-      test.skipIf(acts.neverDisabled)(
+      test.skipIf(acts.neverDisabled || acts.noClick)(
         'no click listener runs while the part is disabled',
         async () => {
           const log: string[] = [];
@@ -272,7 +277,10 @@ export function testGivenAttributes(
   });
 }
 
-/** Records the listeners that the elements of the page get in the test. */
+/**
+ * Records the listeners that the elements of the page get in the test. A native button has its own
+ * keys, so the key listeners of `useButton` on it do nothing, and they do not count.
+ */
 function recordListeners() {
   const added = vi.spyOn(EventTarget.prototype, 'addEventListener');
   const removed = vi.spyOn(EventTarget.prototype, 'removeEventListener');
@@ -292,7 +300,8 @@ function recordListeners() {
         const index = types.indexOf(type);
         if (index !== -1) types.splice(index, 1);
       }
-      return [...new Set(types)].sort();
+      const idle = element.localName === 'button' ? ['keydown capture', 'keyup capture'] : [];
+      return [...new Set(types)].filter((type) => !idle.includes(type)).sort();
     },
   };
 }
