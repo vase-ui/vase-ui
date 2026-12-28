@@ -1,12 +1,12 @@
 import {
   computed,
   inject,
-  onMounted,
   shallowRef,
   toValue,
-  watch,
+  watchPostEffect,
   type InjectionKey,
   type MaybeRefOrGetter,
+  type Ref,
 } from 'vue';
 
 /** What a `Fieldset.Root` gives to the parts in it. The properties are reactive. */
@@ -34,34 +34,31 @@ export const fieldsetKey: InjectionKey<FieldsetForPart> = Symbol(
  * each form control in it, but not in its first `<legend>` child. The `disabled` of the element
  * itself does not count. With no element, the answer comes from the `Fieldset.Root` around.
  */
-export function useInDisabledFieldset(element: MaybeRefOrGetter<Element | null | undefined>) {
+export function useInDisabledFieldset(
+  element: MaybeRefOrGetter<Element | null | undefined>,
+): Readonly<Ref<boolean>> {
   const fieldset = inject(fieldsetKey, null);
-  const answerOfBrowser = shallowRef<boolean>();
-  // A part can give a getter of an element that it declares after this call, so the watch starts
-  // at the mount.
-  onMounted(() => {
-    watch(
-      () => toValue(element),
-      (el, _, onCleanup) => {
-        answerOfBrowser.value = undefined;
-        if (!el) return;
-        const update = () => (answerOfBrowser.value = inDisabledFieldset(el));
-        update();
-        if (!fieldsetAround(el)) return;
-        // The browser sends no event when `:disabled` changes, so the part watches the `disabled`
-        // attribute of each fieldset around it, and the children that can make a first legend.
-        const observer = new MutationObserver(update);
-        for (let around = fieldsetAround(el); around; around = fieldsetAround(around)) {
-          observer.observe(around, { attributeFilter: ['disabled'], childList: true });
-        }
-        onCleanup(() => observer.disconnect());
-      },
-      { flush: 'post', immediate: true },
-    );
+  const answer = shallowRef(!!fieldset?.disabled);
+  // The effect runs first at the mount, so a part can give a getter of an element that it declares
+  // after this call.
+  watchPostEffect((onCleanup) => {
+    const el = toValue(element);
+    const update = () => {
+      answer.value = el ? inDisabledFieldset(el) : !!fieldset?.disabled;
+    };
+    update();
+    if (!el || !fieldsetAround(el)) return;
+    // The browser sends no event when `:disabled` changes, so the part watches the `disabled`
+    // attribute of each fieldset around it, and the children that can make a first legend.
+    const observer = new MutationObserver(update);
+    for (let around = fieldsetAround(el); around; around = fieldsetAround(around)) {
+      observer.observe(around, { attributeFilter: ['disabled'], childList: true });
+    }
+    onCleanup(() => observer.disconnect());
   });
-  return computed(
-    () => (answerOfBrowser.value ?? !!fieldset?.disabled) || !!fieldset?.disabledOutsideBrowser,
-  );
+  // The effect does not read `disabledOutsideBrowser`: the observer calls `update` with no tracking,
+  // and another run of the effect finds no fieldset around an element that `KeepAlive` holds.
+  return fieldset ? computed(() => answer.value || fieldset.disabledOutsideBrowser) : answer;
 }
 
 function fieldsetAround(element: Element) {
