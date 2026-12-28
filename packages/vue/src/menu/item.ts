@@ -76,7 +76,7 @@ export function useMenuItem(options: {
     }
   }
   function onKeyup(event: KeyboardEvent) {
-    if (!options.link || event.key !== ' ' || !spaceDown) return;
+    if (event.key !== ' ' || !spaceDown) return;
     spaceDown = false;
     if (!event.defaultPrevented) dispatchClickWithModifiers(event.currentTarget as Element, event);
   }
@@ -100,7 +100,7 @@ export function useMenuItem(options: {
         }
       : listItem.onMousedown,
     onKeydown,
-    onKeyup,
+    onKeyup: options.link ? onKeyup : undefined,
   };
 }
 
