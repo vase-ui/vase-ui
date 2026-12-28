@@ -24,6 +24,7 @@ import {
 } from '../common/date-time/temporal';
 import type { DateValue, DayOfWeek } from '../common/date-time/temporal';
 import type { EmitOf } from '../common/emit';
+import { interactionOf } from '../popup/root';
 import { useLocale } from '../locale-provider/part';
 import { assertModifierNames, canFocus, canSelect, getDayState, getTabStop } from './days';
 import type { DayRules } from './days';
@@ -62,6 +63,10 @@ import type {
 } from './types';
 
 type CellUnit = 'month' | 'year';
+
+/** A click that a key makes shows the focus ring, as the key does (`focusFirst` of `common/keys.ts`). */
+const ringOfClick = (event: Event): FocusOptions | undefined =>
+  interactionOf(event) === 'keyboard' ? { focusVisible: true } : undefined;
 
 /** A day button or a cell of a root, while it is mounted. */
 export interface CalendarTarget {
@@ -508,12 +513,17 @@ export function useCalendar(
     return true;
   }
 
+  // The options of the focus that the change of the view moves, until the next flush ends.
+  let viewFocus: FocusOptions | undefined;
+
   function setView(next: CalendarRootView, details: CalendarRootChangeEventDetails) {
     if (!hasViews.value || next === view.value) return false;
     emit('viewChange', next, details);
     if (details.isCanceled) return false;
     viewModel.setOwn(next);
     emit('update:view', next);
+    viewFocus = ringOfClick(details.event);
+    void nextTick(() => (viewFocus = undefined));
     return true;
   }
 
@@ -649,11 +659,12 @@ export function useCalendar(
     () => {
       const doc = options.element.value?.ownerDocument;
       if (!doc || !targetOf(doc.activeElement)) return;
+      const focusOptions = viewFocus;
       void nextTick(() => {
         const active = doc.activeElement;
         const stop = tabStop.value;
         if (stop && (active === null || active === doc.body || targetOf(active))) {
-          focusDay(stop, waitingFocus?.options);
+          focusDay(stop, waitingFocus?.options ?? focusOptions);
         }
       });
     },
@@ -668,7 +679,7 @@ export function useCalendar(
     // A day that no page owns shows as an outside day. A press on it shows its page.
     if (canFocus(state) && !isOwned(date)) {
       showDate(date, () => create('day-press', event));
-      focusDay(date);
+      focusDay(date, ringOfClick(event));
     }
   }
 

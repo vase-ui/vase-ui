@@ -1,8 +1,8 @@
-// The focus that a key moves in a group of items, after a press. An older WebKit gives such a focus
-// no ring without `focusVisible: true`, and the browsers of the tests do, so each case reads the
-// option.
-import { expect, onTestFinished, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+// The focus that a key moves, itself or through its click, after a press. An older WebKit gives such
+// a focus no ring without `focusVisible: true`, and the browsers of the tests do, so each case reads
+// the option.
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { server, userEvent } from 'vitest/browser';
 import { nextTick } from 'vue';
 import type { Component } from 'vue';
 import type { UseToastManagerReturnValue } from '@vase-ui/vue/toast';
@@ -24,6 +24,8 @@ interface Family {
   name: string;
   fixture: Component;
   props?: Record<string, unknown>;
+  /** The selector of the element that gets the press, when it is not `from`. */
+  press?: string;
   /** The selector of the element that gets the press, and then the key. */
   from: string;
   key: string;
@@ -33,6 +35,7 @@ interface Family {
 
 const items = [{ key: 'a' }, { key: 'b' }];
 const calendar = { today: Temporal.PlainDate.from('2026-11-18'), locale: 'en-US' };
+const outsideDays = { ...calendar, showOutsideDays: true };
 const dayButton = (date: string) => `[data-date="${date}"] button`;
 const chips = { root: { defaultValue: ['apple', 'banana'] }, layout: 'before' };
 const panes = {
@@ -123,6 +126,42 @@ const families: Family[] = [
     to: '[data-month="2026-11"]',
   },
   {
+    name: 'Calendar, Enter on a day outside the month',
+    fixture: CalendarParts,
+    props: { root: outsideDays, transition: 'calendar-slide', transitionMode: 'out-in' },
+    press: '#before',
+    from: dayButton('2026-12-01'),
+    key: 'Enter',
+    to: `${dayButton('2026-12-01')}:not([data-outside-month])`,
+  },
+  {
+    name: 'Calendar, Space on a day outside the month that is no button element',
+    fixture: CalendarParts,
+    props: { root: outsideDays, dayButton: { as: 'div' } },
+    press: '#before',
+    from: '[data-date="2026-12-01"] [role=button]',
+    key: ' ',
+    to: '[data-date="2026-12-01"] [role=button]:not([data-outside-month])',
+  },
+  {
+    name: 'Calendar, Enter on a month',
+    fixture: CalendarParts,
+    props: { root: { ...calendar, defaultView: 'month' }, views: true },
+    press: '#before',
+    from: '[data-month="2026-10"]',
+    key: 'Enter',
+    to: '[data-date^="2026-10"] button[tabindex="0"]',
+  },
+  {
+    name: 'Calendar, Enter on a year',
+    fixture: CalendarParts,
+    props: { root: { ...calendar, defaultView: 'year' }, views: true },
+    press: '#before',
+    from: '[data-year="2025"]',
+    key: 'Enter',
+    to: '[data-month^="2025"][tabindex="0"]',
+  },
+  {
     name: 'Combobox.Chip, an arrow key',
     fixture: ComboboxChipScene,
     props: chips,
@@ -187,7 +226,7 @@ function recordFocus() {
 
 test.each(families)(
   '$name: a press gives no ring, and then a key gives it to the item that it reaches',
-  async ({ fixture, props, from, key, to }) => {
+  async ({ fixture, props, press = null, from, key, to }) => {
     const { exposed } = mount(fixture, props);
     await nextTick();
     if (fixture === ToastParts) {
@@ -198,16 +237,20 @@ test.each(families)(
     await settle();
     const calls = recordFocus();
     const start = document.querySelector<HTMLElement>(from)!;
-    await userEvent.click(start);
+    await userEvent.click(press ? document.querySelector(press)! : start);
     await settle();
     expect(calls.filter((call) => call.ring)).toEqual([]);
     // WebKit on macOS gives a pressed button no focus, and a press on a chip focuses the input.
     if (document.activeElement !== start) start.focus();
+    // The calendar focuses its new tab stop again after a focus.
+    await settle();
     calls.length = 0;
     await userEvent.keyboard(`{${key}}`);
     const target = () => document.querySelector<HTMLElement>(to);
-    await waitFor(() => expect(document.activeElement).toBe(target()));
-    expect(calls.find((call) => call.element === target())?.ring).toBe(true);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(target());
+      expect(calls.find((call) => call.element === target())?.ring).toBe(true);
+    });
     expect(target()!.matches(':focus-visible')).toBe(true);
   },
 );
@@ -230,3 +273,77 @@ test('Calendar: a press on the button of the next page gives the day that takes 
   await settle();
   expect(calls.filter((call) => call.ring)).toEqual([]);
 });
+
+test.each([
+  { name: 'a day outside the month', root: outsideDays, from: dayButton('2026-12-01') },
+  {
+    name: 'a month',
+    root: { ...calendar, defaultView: 'month' },
+    from: '[data-month="2026-10"]',
+  },
+])(
+  'Calendar: a press on $name gives the day that takes the focus no ring',
+  async ({ root, from }) => {
+    mount(CalendarParts, { root, views: true });
+    await nextTick();
+    const start = document.querySelector<HTMLElement>(from)!;
+    // WebKit on macOS gives a pressed button no focus.
+    start.focus();
+    await settle();
+    const calls = recordFocus();
+    await userEvent.click(start);
+    await waitFor(() => expect(calls).not.toEqual([]));
+    await settle();
+    expect(calls.filter((call) => call.ring)).toEqual([]);
+  },
+);
+
+describe('Toast.Close gives the focus back', () => {
+  const before = () => document.querySelector<HTMLElement>('#toast-before')!;
+  const close = () => document.querySelector<HTMLElement>('[data-id=a] button:last-of-type')!;
+
+  /** Adds a toast, and moves the focus into it as `entry` says. */
+  async function enterToast(entry: string) {
+    const { exposed } = mount(ToastParts);
+    await nextTick();
+    const manager = exposed.manager as UseToastManagerReturnValue;
+    await userEvent.click(before());
+    manager.add({ id: 'a', title: 'a', timeout: 0, initialFocus: entry === '`initialFocus`' });
+    await waitFor(() => expect(close()).not.toBe(null));
+    if (entry === 'F6') await userEvent.keyboard('{F6}');
+    if (entry !== '`initialFocus`') close().focus();
+    await waitFor(() => expect(document.activeElement).toBe(close()));
+    return recordFocus();
+  }
+
+  const entries = [{ entry: '`initialFocus`' }, { entry: 'F6' }, { entry: 'a script' }];
+
+  test.each(entries)('with the ring after Enter, when $entry moved it', async ({ entry }) => {
+    const calls = await enterToast(entry);
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(document.activeElement).toBe(before()));
+    expect(calls).toEqual([{ element: before(), ring: true }]);
+  });
+
+  test.each(entries)('with no option after a press, when $entry moved it', async ({ entry }) => {
+    const calls = await enterToast(entry);
+    await userEvent.click(close());
+    await waitFor(() => expect(document.activeElement).toBe(before()));
+    expect(calls).toEqual([{ element: before(), ring: undefined }]);
+  });
+});
+
+// Only WebKit selects the next radio with a click at an arrow key with Ctrl.
+test.runIf(server.browser === 'webkit')(
+  'RadioGroup: the focus that goes back after an arrow key with Ctrl has the ring',
+  async () => {
+    mount(RadioChoices, { items, group: { name: 'storage', defaultValue: 'a' } });
+    await nextTick();
+    const radio = document.querySelector<HTMLElement>('#a')!;
+    await userEvent.click(radio);
+    radio.focus();
+    const calls = recordFocus();
+    await userEvent.keyboard('{Control>}{ArrowDown}{/Control}');
+    await waitFor(() => expect(calls).toEqual([{ element: radio, ring: true }]));
+  },
+);

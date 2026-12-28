@@ -7,6 +7,7 @@ import { useIsHydrated } from '../common/hydration';
 import { activeElement, contains } from '../common/shadowDom';
 import { tabbables } from '../common/tabbable';
 import { sentinel } from '../common/visuallyHidden';
+import { focusAs } from '../popup/focus';
 import { isComposing } from '../popup/layer';
 import { injectToastProvider, toastPortalKey, useToastRegion } from './provider';
 import type { ToastViewportProps, ToastViewportState } from './types';
@@ -45,12 +46,12 @@ function hasLeft(viewport: HTMLElement) {
  * Moves the focus to the target, which is the origin for a key. Gives `true` when the focus is then
  * outside the viewport.
  */
-function returnFocus(target: Element | null = origin.value?.element ?? null) {
+function returnFocus(target: Element | null = origin.value?.element ?? null, byKey = false) {
   const viewport = element.value;
   if (!target || !viewport) return false;
   const doc = viewport.ownerDocument;
   if (target === doc.body) (activeElement(doc) as HTMLElement | null)?.blur();
-  else (target as HTMLElement).focus({ preventScroll: true });
+  else focusAs(target as HTMLElement, byKey ? 'keyboard' : '');
   return hasLeft(viewport);
 }
 
@@ -191,9 +192,9 @@ watch(
         element: viewport,
         restoreFocus,
         portal,
-        returnFocus(toEntry) {
+        returnFocus(toEntry, byKey) {
           const target = origin.value?.element;
-          const moved = (!!target && returnFocus(target)) || toEntry();
+          const moved = (!!target && returnFocus(target, byKey)) || toEntry();
           if (target === viewport.ownerDocument.body || !moved) dropFocus(viewport);
         },
       }),
