@@ -1,4 +1,4 @@
-import { describe, expect, inject, test } from 'vitest';
+import { describe, expect, inject, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive, type Component } from 'vue';
 import type { PartShape } from './fixtures/partShape';
@@ -12,38 +12,48 @@ type Attributes = Record<string, unknown>;
 interface PartOptions {
   /** The tag of the own element of the part. The default is `div`. */
   tag?: string;
-  /** The part has no `disabled` prop that stops a click. */
-  neverDisabled?: boolean;
-  /** Enter presses the part through its own key listener. */
-  pressedByEnter?: boolean;
+  /** The part takes no `as`, as a native form control. */
+  noAs?: boolean;
+  /**
+   * The attributes that the cases do not give after the mount: the part has a prop of the name, the
+   * browser acts on the value, such as the `type` of an `<input>`, or a script of the part writes
+   * the `style`, which Vue removes with the last style of the developer.
+   */
+  notGiven?: readonly string[];
   /**
    * The part is in a popup that takes the focus when it has its place. The highlight of an item
    * that a test focuses before that would go.
    */
   popupTakesFocus?: boolean;
+  /**
+   * The part takes the focus and does an action at a click. The cases of its focus and of its
+   * listeners then run too. One part of each kind needs them.
+   */
+  acts?: {
+    /** The part has no `disabled` prop that stops a click. */
+    neverDisabled?: boolean;
+    /** Enter presses the part through its own key listener. */
+    pressedByEnter?: boolean;
+  };
 }
-
-const SHAPES: PartShape[] = ['own', 'as', 'slot'];
 
 /**
  * Tests how `part` takes the attributes and the listeners of the developer on its own element, on
  * the tag of `as` and in the `element` slot.
  *
- * `fixture` is the name of the SFC `component` of `test/fixtures`. It renders the part in the
- * component `PartInShape`, in the state in which a user can click it, and passes `shape`, `tag` and
- * `attributes`. It calls `onAct` when the part does the action of a click.
+ * `fixture` is the name of the SFC `component` of `test/fixtures`. It has the props
+ * `GivenAttributesProps`, and renders the part visible in the component `PartInShape`. For a part
+ * that `acts`, a user can click the part, and the fixture calls `onAct` when the part does the
+ * action of the click.
  */
 export function testGivenAttributes(
   part: string,
   fixture: string,
   component: Component,
-  {
-    tag = 'div',
-    neverDisabled = false,
-    pressedByEnter = false,
-    popupTakesFocus = false,
-  }: PartOptions = {},
+  { tag = 'div', noAs = false, notGiven = [], popupTakesFocus = false, acts }: PartOptions = {},
 ) {
+  const shapes: PartShape[] = noAs ? ['own', 'slot'] : ['own', 'as', 'slot'];
+
   async function mountPart(shape: PartShape, attributes: Attributes, onAct?: () => void) {
     const { unmount } = await waitForLaterMillisecond(async () => {
       const mounted = mount(component, { part, shape, tag, attributes, onAct });
@@ -57,35 +67,50 @@ export function testGivenAttributes(
     return { element: byTestId('part')!, unmount };
   }
 
+  /** The attributes that the part writes itself. A class and a style join, and `id` can be a prop. */
+  function ownNames(element: HTMLElement) {
+    const others = ['data-testid', 'id', 'class', 'style', ...notGiven];
+    return Object.keys(attributesOf(element)).filter((name) => !others.includes(name));
+  }
+
   describe(`the attributes of the developer on ${part}`, () => {
-    test('the own element, the tag of `as` and the `element` slot have the same attributes', async () => {
+    test('each shape of the element has the same attributes and listeners', async () => {
+      const listeners = recordListeners();
       const read = async (shape: PartShape) => {
         const { element, unmount } = await mountPart(shape, { id: 'part', title: 'Given' });
-        const attributes = attributesOf(element);
+        const result = { attributes: attributesOf(element), listeners: listeners.of(element) };
         unmount();
-        return attributes;
+        return result;
       };
       const own = await read('own');
-      expect(own).toMatchObject({ id: 'part', title: 'Given' });
-      expect(await read('as')).toEqual(own);
-      expect(await read('slot')).toEqual(own);
+      expect(own.attributes).toMatchObject({ id: 'part', title: 'Given' });
+      for (const shape of shapes.slice(1)) expect(await read(shape), shape).toEqual(own);
     });
 
-    describe.each(SHAPES)('%s', (shape) => {
-      test('an attribute and a listener that come after the mount reach the same element, and the attributes of the part come back', async () => {
+    describe.each(shapes)('%s', (shape) => {
+      test('what comes after the mount reaches the same element, and the attributes of the part come back', async () => {
         const attributes = reactive<Attributes>({});
         const { element } = await mountPart(shape, attributes);
-        element.focus();
+        // The focus can give a part more attributes, such as those of a highlight.
+        if (acts) element.focus();
         await nextTick();
+        const focused = document.activeElement;
         const before = attributesOf(element);
-        const given: Attributes = { title: 'late' };
+        const given: Attributes = { title: 'late', class: 'late', style: 'outline-color: red;' };
         for (const name of ownNames(element)) given[name] = name === 'tabindex' ? '5' : 'late';
+        if (notGiven.includes('style')) delete given.style;
+        const joined = (name: string) => [before[name], given[name]].filter(Boolean).join(' ');
         const events: string[] = [];
         Object.assign(attributes, given, { onAuxclick: () => events.push('auxclick') });
         await nextTick();
         expect(byTestId('part')).toBe(element);
-        expect(document.activeElement).toBe(element);
-        expect(attributesOf(element)).toEqual({ ...before, ...given });
+        expect(document.activeElement).toBe(focused);
+        expect(attributesOf(element)).toEqual({
+          ...before,
+          ...given,
+          class: joined('class'),
+          style: joined('style'),
+        });
         element.dispatchEvent(new MouseEvent('auxclick'));
         expect(events).toEqual(['auxclick']);
         for (const name of Object.keys(attributes)) delete attributes[name];
@@ -95,6 +120,20 @@ export function testGivenAttributes(
         element.dispatchEvent(new MouseEvent('auxclick'));
         expect(events).toEqual(['auxclick']);
       });
+
+      test('the server HTML has the values of the developer, and it hydrates with no message', async () => {
+        const attributes = { class: 'given', role: 'treeitem', 'data-given': 'yes' };
+        const props = { part, shape, tag, attributes };
+        const root = await renderOnServer(fixture, props);
+        hydrate(component, props, root);
+        await waitFor(() => expect(byTestId('part')?.checkVisibility()).toBe(true));
+        const element = byTestId('part')!;
+        expect(element).toHaveAttribute('role', 'treeitem');
+        expect(element).toHaveAttribute('data-given', 'yes');
+        expect(element).toHaveClass('given');
+      });
+
+      if (!acts) return;
 
       test('the attributes of the part come back when the developer removes those of the mount', async () => {
         const plain = await mountPart(shape, { id: 'part' });
@@ -111,9 +150,13 @@ export function testGivenAttributes(
       });
 
       // In Vapor mode, Vue removes the attribute, and the part then writes its own value again
-      // (`useOwnBinding`). Chromium takes the focus from an element that has no `tabindex`.
+      // (`useOwnBinding`). Chromium takes the focus from an element that has no `tabindex`, and not
+      // from a native control.
       const losesFocus =
-        inject('testParts') === 'vapor' && server.browser === 'chromium' && shape !== 'slot';
+        inject('testParts') === 'vapor' &&
+        server.browser === 'chromium' &&
+        shape !== 'slot' &&
+        !['button', 'input'].includes(tag);
       test(
         'the part keeps the focus when the developer removes a `tabindex`',
         { fails: losesFocus },
@@ -128,27 +171,11 @@ export function testGivenAttributes(
         },
       );
 
-      test('a class and a style join those of the part', async () => {
-        const attributes = reactive<Attributes>({});
-        const { element } = await mountPart(shape, attributes);
-        const classes = [...element.classList];
-        const style = element.style.cssText;
-        Object.assign(attributes, { class: 'late', style: 'outline-color: red' });
-        await nextTick();
-        expect(byTestId('part')).toBe(element);
-        expect([...element.classList]).toEqual([...classes, 'late']);
-        expect(element.style.cssText).toBe(`${style} outline-color: red;`.trim());
-        for (const name of ['class', 'style']) delete attributes[name];
-        await nextTick();
-        expect([...element.classList]).toEqual(classes);
-        expect(element.style.cssText).toBe(style);
-      });
-
       test('the value of the developer wins, `undefined` too', async () => {
         const plain = await mountPart(shape, {});
         plain.element.focus();
         await nextTick();
-        const names = ownNames(plain.element);
+        const names = [...new Set([...ownNames(plain.element), 'tabindex'])];
         plain.unmount();
         const given = Object.fromEntries(
           names.map((name, index) => [name, index % 2 === 0 ? undefined : 'given']),
@@ -194,25 +221,28 @@ export function testGivenAttributes(
         }
       });
 
-      test.skipIf(neverDisabled)('no click listener runs while the part is disabled', async () => {
-        const log: string[] = [];
-        const attributes = reactive<Attributes>({
-          disabled: true,
-          onClick: () => log.push('early'),
-        });
-        const { element } = await mountPart(shape, attributes, () => log.push('action'));
-        element.click();
-        attributes.onClick = () => log.push('late');
-        await nextTick();
-        element.click();
-        expect(log).toEqual([]);
-        attributes.disabled = false;
-        await nextTick();
-        element.click();
-        expect(log).toEqual(['action', 'late']);
-      });
+      test.skipIf(acts.neverDisabled)(
+        'no click listener runs while the part is disabled',
+        async () => {
+          const log: string[] = [];
+          const attributes = reactive<Attributes>({
+            disabled: true,
+            onClick: () => log.push('early'),
+          });
+          const { element } = await mountPart(shape, attributes, () => log.push('action'));
+          element.click();
+          attributes.onClick = () => log.push('late');
+          await nextTick();
+          element.click();
+          expect(log).toEqual([]);
+          attributes.disabled = false;
+          await nextTick();
+          element.click();
+          expect(log).toEqual(['action', 'late']);
+        },
+      );
 
-      test.runIf(pressedByEnter)(
+      test.runIf(acts.pressedByEnter)(
         'a key listener gets the key before the part presses itself',
         async () => {
           const log: string[] = [];
@@ -238,28 +268,40 @@ export function testGivenAttributes(
           expect(log).toEqual(['Enter false', 'Enter false', 'action']);
         },
       );
-
-      test('the server HTML has the values of the developer, and it hydrates with no message', async () => {
-        const attributes = { class: 'given', role: 'treeitem', 'data-given': 'yes' };
-        const props = { part, shape, tag, attributes };
-        const root = await renderOnServer(fixture, props);
-        hydrate(component, props, root);
-        await waitFor(() => expect(byTestId('part')?.checkVisibility()).toBe(true));
-        const element = byTestId('part')!;
-        expect(element).toHaveAttribute('role', 'treeitem');
-        expect(element).toHaveAttribute('data-given', 'yes');
-        expect(element).toHaveClass('given');
-      });
     });
   });
 }
 
-function attributesOf(element: Element): Record<string, string> {
-  return Object.fromEntries([...element.attributes].map(({ name, value }) => [name, value]));
+/** Records the listeners that the elements of the page get in the test. */
+function recordListeners() {
+  const added = vi.spyOn(EventTarget.prototype, 'addEventListener');
+  const removed = vi.spyOn(EventTarget.prototype, 'removeEventListener');
+  onTestFinished(() => [added, removed].forEach((spy) => spy.mockRestore()));
+  const typesOf = ({ mock }: typeof added | typeof removed, element: Element) =>
+    mock.calls
+      .filter((_, call) => mock.contexts[call] === element)
+      .map(([type, , options]) => {
+        const capture = typeof options === 'object' ? options.capture : options;
+        return capture ? `${type} capture` : type;
+      });
+  return {
+    /** The event of each listener that `element` has. */
+    of(element: Element) {
+      const types = typesOf(added, element);
+      for (const type of typesOf(removed, element)) {
+        const index = types.indexOf(type);
+        if (index !== -1) types.splice(index, 1);
+      }
+      return [...new Set(types)].sort();
+    },
+  };
 }
 
-/** The attributes that the part writes itself. A class and a style join, and `id` can be a prop. */
-function ownNames(element: Element) {
-  const others = ['data-testid', 'id', 'class', 'style'];
-  return Object.keys(attributesOf(element)).filter((name) => !others.includes(name));
+/** The attributes of `element`. `class` and `style` are there also with no value. */
+function attributesOf(element: HTMLElement): Record<string, string> {
+  return {
+    ...Object.fromEntries([...element.attributes].map(({ name, value }) => [name, value])),
+    class: element.getAttribute('class') ?? '',
+    style: element.style.cssText,
+  };
 }
