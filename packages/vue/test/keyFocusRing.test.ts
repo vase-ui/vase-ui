@@ -36,6 +36,8 @@ interface Family {
 const items = [{ key: 'a' }, { key: 'b' }];
 const calendar = { today: Temporal.PlainDate.from('2026-11-18'), locale: 'en-US' };
 const outsideDays = { ...calendar, showOutsideDays: true };
+// With no transition, the two pages share the week of the day, and its button keeps the focus.
+const slide = { transition: 'calendar-slide', transitionMode: 'out-in' };
 const dayButton = (date: string) => `[data-date="${date}"] button`;
 const chips = { root: { defaultValue: ['apple', 'banana'] }, layout: 'before' };
 const panes = {
@@ -128,7 +130,7 @@ const families: Family[] = [
   {
     name: 'Calendar, Enter on a day outside the month',
     fixture: CalendarParts,
-    props: { root: outsideDays, transition: 'calendar-slide', transitionMode: 'out-in' },
+    props: { root: outsideDays, ...slide },
     press: '#before',
     from: dayButton('2026-12-01'),
     key: 'Enter',
@@ -137,7 +139,7 @@ const families: Family[] = [
   {
     name: 'Calendar, Space on a day outside the month that is no button element',
     fixture: CalendarParts,
-    props: { root: outsideDays, dayButton: { as: 'div' } },
+    props: { root: outsideDays, dayButton: { as: 'div' }, ...slide },
     press: '#before',
     from: '[data-date="2026-12-01"] [role=button]',
     key: ' ',
