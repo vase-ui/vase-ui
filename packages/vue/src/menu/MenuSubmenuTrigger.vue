@@ -104,7 +104,7 @@ watch(item.matches, (matches) => {
   if (!matches && root.open) root.request(false, 'none', new Event('vase-ui'));
 });
 
-const { menu, listItem, id, highlighted, shown, disabled: isDisabled } = item;
+const { menu, listItem, id: itemId, highlighted, shown, disabled: isDisabled } = item;
 const open = computed(() => root.open);
 const state = computed<MenuSubmenuTriggerState>(() => ({
   open: open.value,
@@ -195,7 +195,7 @@ defineExpose({ element });
   </component>
   <div
     v-else
-    :id="id"
+    :id="itemId"
     :role="own(item.role)"
     :aria-selected="ariaSelected(menu, highlighted)"
     :aria-haspopup="popupRole()"

@@ -34,7 +34,7 @@ const item = useMenuItem({
   role: 'menuitemradio',
 });
 const checked = computed(() => Object.is(group.value, props.value));
-const { menu, listItem, id, highlighted, shown, disabled: isDisabled } = item;
+const { menu, listItem, id: itemId, highlighted, shown, disabled: isDisabled } = item;
 const state = computed<MenuRadioItemState>(() => ({
   checked: checked.value,
   disabled: isDisabled.value,
@@ -64,7 +64,7 @@ defineExpose({ element });
   </component>
   <div
     v-else
-    :id="id"
+    :id="itemId"
     :role="own(item.role)"
     :aria-selected="ariaSelected(menu, highlighted)"
     :aria-checked="checked ? 'true' : 'false'"

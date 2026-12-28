@@ -37,7 +37,7 @@ const item = useMenuItem({
   tag: useAsTag(() => props.as, 'div'),
   role: 'menuitemcheckbox',
 });
-const { menu, listItem, id, highlighted, shown, disabled: isDisabled } = item;
+const { menu, listItem, id: itemId, highlighted, shown, disabled: isDisabled } = item;
 const state = computed<MenuCheckboxItemState>(() => ({
   checked: checked.value.value,
   disabled: isDisabled.value,
@@ -76,7 +76,7 @@ defineExpose({ element });
   </component>
   <div
     v-else
-    :id="id"
+    :id="itemId"
     :role="own(item.role)"
     :aria-selected="ariaSelected(menu, highlighted)"
     :aria-checked="checked.value.value ? 'true' : 'false'"

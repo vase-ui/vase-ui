@@ -29,7 +29,7 @@ const item = useMenuItem({
   role: 'menuitem',
   link: true,
 });
-const { menu, listItem, id, highlighted, shown } = item;
+const { menu, listItem, id: itemId, highlighted, shown } = item;
 const state = computed<MenuLinkItemState>(() => ({ highlighted: highlighted.value }));
 
 function onClick(event: MouseEvent) {
@@ -53,7 +53,7 @@ defineExpose({ element });
   </component>
   <a
     v-else
-    :id="id"
+    :id="itemId"
     :role="own(item.role)"
     :aria-selected="ariaSelected(menu, highlighted)"
     :hidden="shown ? undefined : true"
