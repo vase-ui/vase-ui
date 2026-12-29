@@ -59,7 +59,10 @@ export function testGivenAttributes(
   async function mountPart(shape: PartShape, attributes: Attributes, onAct?: () => void) {
     const { unmount } = await waitForLaterMillisecond(async () => {
       const mounted = mount(component, { part, shape, tag, attributes, onAct });
-      await waitFor(() => expect(byTestId('part')?.checkVisibility()).toBe(true));
+      // A popup has the opacity 0 until it has its place.
+      await waitFor(() =>
+        expect(byTestId('part')?.checkVisibility({ opacityProperty: true })).toBe(true),
+      );
       if (popupTakesFocus) {
         await waitFor(() => expect(document.activeElement).not.toBe(document.body));
       }

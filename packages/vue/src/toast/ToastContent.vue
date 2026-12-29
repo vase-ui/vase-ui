@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, watch } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, watch } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { observeResize } from '../common/observeResize';
 import { injectToastRoot } from './root';
 import type { ToastContentProps, ToastContentState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<ToastContentProps>();
 defineSlots<{
@@ -14,8 +13,8 @@ defineSlots<{
 }>();
 
 const root = injectToastRoot('Content');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 
 // A content with a fixed height gets no resize when its text grows, so a mutation also measures
 // the root (test/measurements/toast.test.ts).
@@ -38,31 +37,30 @@ const state = computed<ToastContentState>(() => ({
   behind: root.behind,
 }));
 
-function elementProps() {
-  return mergeProps(
-    {
-      'data-expanded': state.value.expanded ? '' : undefined,
-      'data-behind': state.value.behind ? '' : undefined,
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    'data-expanded': state.value.expanded ? '' : undefined,
+    'data-behind': state.value.behind ? '' : undefined,
+  };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-expanded="own(state.expanded ? '' : undefined)"
+    :data-behind="state.behind ? '' : undefined"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

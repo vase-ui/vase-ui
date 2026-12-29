@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, toRaw, useAttrs } from 'vue';
+import { computed, onScopeDispose, toRaw, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { isRichLabel } from '../common/label';
-import { hasContent, useLabelContent, useHasSlot } from './label';
+import { hasContent, useGivenSlot, useLabelContent } from './label';
 import { injectToastRoot } from './root';
 import type { ToastDescriptionProps, ToastDescriptionState } from './types';
 
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<ToastDescriptionProps>();
-const slots = defineSlots<{
+defineSlots<{
   default?(scope: { state: ToastDescriptionState }): unknown;
   element?(scope: ElementSlotProps<ToastDescriptionState>): unknown;
 }>();
@@ -19,9 +19,9 @@ const root = injectToastRoot('Description');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const ids = useElementId(element, () => props.id, root.labelId('description'));
-const hasSlot = useHasSlot();
+const givenSlot = useGivenSlot();
 const label = computed(() => root.toast.description);
-const shown = computed(() => hasSlot.value || hasContent(label.value));
+const shown = computed(() => !!givenSlot.value || hasContent(label.value));
 const { filled, refresh, text } = useLabelContent(element);
 
 const unregister = root.addLabel('description', {
@@ -31,16 +31,12 @@ const unregister = root.addLabel('description', {
     return ids.id;
   },
   get shown() {
-    return shown.value && (!slots.element || filled.value);
+    return shown.value && (givenSlot.value !== 'element' || filled.value);
   },
 });
 onScopeDispose(unregister);
 
 const state = computed<ToastDescriptionState>(() => ({ type: root.toast.type }));
-
-function elementProps() {
-  return mergeProps({ id: ids.ownId, 'data-type': state.value.type }, attrs);
-}
 
 defineExpose({ element });
 </script>
@@ -49,17 +45,24 @@ defineExpose({ element });
   <slot
     v-if="shown && $slots.element"
     name="element"
-    :props="elementProps()"
+    :props="{ id: ids.ownId, 'data-type': state.type, ...attrs }"
     :elementRef="setElement"
     :state="state"
   />
-  <component :is="as" v-else-if="shown && as" v-bind="elementProps()" :ref="setElement">
+  <component
+    :is="as"
+    v-else-if="shown && as"
+    :id="ids.ownId"
+    :data-type="state.type"
+    v-bind="attrs"
+    :ref="setElement"
+  >
     <slot :state="state">
       <component :is="toRaw(label)" v-if="isRichLabel(label)" />
       <template v-else>{{ label }}</template>
     </slot>
   </component>
-  <p v-else-if="shown" v-bind="elementProps()" :ref="setElement">
+  <p v-else-if="shown" :id="ids.ownId" :data-type="state.type" v-bind="attrs" :ref="setElement">
     <slot :state="state">
       <component :is="toRaw(label)" v-if="isRichLabel(label)" />
       <template v-else>{{ label }}</template>

@@ -97,6 +97,7 @@ const transitionProps = computed<TransitionProps>(() => {
   };
 });
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
@@ -125,7 +126,15 @@ defineExpose({ element });
       <component :is="as" v-else-if="rendered && as" v-bind="elementProps()" :ref="setElement">
         <slot :state="state" />
       </component>
-      <div v-else-if="rendered" v-bind="elementProps()" :ref="setElement">
+      <div
+        v-else-if="rendered"
+        :id="contentId"
+        :hidden="shown ? undefined : true"
+        :data-activation-direction="state.activationDirection ?? undefined"
+        :onKeydown="onKeydown"
+        v-bind="attrs"
+        :ref="setElement"
+      >
         <slot :state="state" />
       </div>
     </Transition>
@@ -141,7 +150,15 @@ defineExpose({ element });
     <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
       <slot :state="state" />
     </component>
-    <div v-else v-bind="elementProps()" :ref="setElement">
+    <div
+      v-else
+      :id="contentId"
+      :hidden="shown ? undefined : true"
+      :data-activation-direction="state.activationDirection ?? undefined"
+      :onKeydown="onKeydown"
+      v-bind="attrs"
+      :ref="setElement"
+    >
       <slot :state="state" />
     </div>
   </template>

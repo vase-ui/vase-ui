@@ -1,57 +1,55 @@
 <script setup lang="ts">
-import type { Component, PropType } from 'vue';
+import type { Component } from 'vue';
 import { Menu } from '../../src/menu';
 import PartInShape from './PartInShape.vue';
-import type { PartShape } from './partShape';
+import { shapeOf, type GivenAttributesProps } from './partShape';
 
-// An open Menu with one item, for `testGivenAttributes`.
-defineProps({
-  part: { type: String, required: true },
-  shape: { type: String as PropType<PartShape>, required: true },
-  tag: { type: String, required: true },
-  attributes: { type: Object as PropType<Record<string, unknown>>, required: true },
-  onAct: { type: Function as PropType<() => void>, default: () => {} },
-});
+// A Menu with each of its parts but those of a filter, for `testGivenAttributes`. It is open for
+// each part but its trigger.
+const props = defineProps<GivenAttributesProps>();
 </script>
 
 <template>
-  <Menu.Root default-open @open-change="onAct">
-    <Menu.Trigger>Menu</Menu.Trigger>
+  <Menu.Root :default-open="part !== 'Menu.Trigger'" @open-change="onAct">
+    <PartInShape :is="Menu.Trigger as Component" v-bind="shapeOf(props, 'Menu.Trigger')" />
     <Menu.Portal>
-      <Menu.Positioner>
-        <Menu.Popup>
-          <Menu.SubmenuRoot v-if="part === 'Menu.SubmenuTrigger'" @open-change="onAct">
+      <PartInShape :is="Menu.Backdrop" v-bind="shapeOf(props, 'Menu.Backdrop')" />
+      <PartInShape :is="Menu.Positioner" v-bind="shapeOf(props, 'Menu.Positioner')">
+        <PartInShape :is="Menu.Popup" v-bind="shapeOf(props, 'Menu.Popup')">
+          <PartInShape :is="Menu.Arrow" v-bind="shapeOf(props, 'Menu.Arrow')" />
+          <PartInShape :is="Menu.Viewport" v-bind="shapeOf(props, 'Menu.Viewport')">
+            <PartInShape :is="Menu.Item" v-bind="shapeOf(props, 'Menu.Item')" />
             <PartInShape
-              :is="Menu.SubmenuTrigger"
-              :shape="shape"
-              :tag="tag"
-              :attributes="attributes"
+              :is="Menu.LinkItem"
+              v-bind="shapeOf(props, 'Menu.LinkItem', { closeOnClick: true })"
             />
-          </Menu.SubmenuRoot>
-          <Menu.RadioGroup v-else-if="part === 'Menu.RadioItem'" @value-change="onAct">
             <PartInShape
-              :is="Menu.RadioItem as Component"
-              :shape="shape"
-              :tag="tag"
-              :attributes="{ value: 'a', ...attributes }"
+              :is="Menu.CheckboxItem"
+              v-bind="shapeOf(props, 'Menu.CheckboxItem', { onCheckedChange: onAct })"
             />
-          </Menu.RadioGroup>
-          <PartInShape
-            v-else-if="part === 'Menu.CheckboxItem'"
-            :is="Menu.CheckboxItem"
-            :shape="shape"
-            :tag="tag"
-            :attributes="{ onCheckedChange: onAct, ...attributes }"
-          />
-          <PartInShape
-            v-else
-            :is="part === 'Menu.LinkItem' ? Menu.LinkItem : Menu.Item"
-            :shape="shape"
-            :tag="tag"
-            :attributes="{ closeOnClick: true, ...attributes }"
-          />
-        </Menu.Popup>
-      </Menu.Positioner>
+            <PartInShape :is="Menu.Group" v-bind="shapeOf(props, 'Menu.Group')">
+              <PartInShape :is="Menu.GroupLabel" v-bind="shapeOf(props, 'Menu.GroupLabel')" />
+            </PartInShape>
+            <PartInShape
+              :is="Menu.RadioGroup as Component"
+              v-bind="shapeOf(props, 'Menu.RadioGroup', { disabled: part === 'Menu.RadioGroup' })"
+              @value-change="onAct"
+            >
+              <Menu.GroupLabel>Radio items</Menu.GroupLabel>
+              <PartInShape
+                :is="Menu.RadioItem as Component"
+                v-bind="shapeOf(props, 'Menu.RadioItem', { value: 'a' })"
+              />
+            </PartInShape>
+            <Menu.SubmenuRoot @open-change="onAct">
+              <PartInShape
+                :is="Menu.SubmenuTrigger"
+                v-bind="shapeOf(props, 'Menu.SubmenuTrigger')"
+              />
+            </Menu.SubmenuRoot>
+          </PartInShape>
+        </PartInShape>
+      </PartInShape>
     </Menu.Portal>
   </Menu.Root>
 </template>

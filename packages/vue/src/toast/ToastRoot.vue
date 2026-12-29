@@ -176,39 +176,57 @@ function labelId(kind: Label['kind']) {
   return hasContent(props.toast[kind]) ? ids[kind] : undefined;
 }
 
-function elementProps() {
-  const titleId = labelId('title');
-  const descriptionId = labelId('description');
+/**
+ * The developer names the toast, or removes its name with `null`. A blank `aria-labelledby` names
+ * nothing, so the labels name the toast.
+ */
+function isNamed() {
   const labelledBy = attrs['aria-labelledby'];
-  // `null` removes the name. A blank `aria-labelledby` names nothing, so the labels name the toast.
-  const given = labelledBy === null || isText(labelledBy);
-  const byDescription = !titleId && !given && !isText(attrs['aria-label']);
+  return labelledBy === null || isText(labelledBy);
+}
+const namedByDescription = () => !labelId('title') && !isNamed() && !isText(attrs['aria-label']);
+const describedBy = () => (namedByDescription() ? undefined : labelId('description'));
+const labelledBy = () =>
+  isNamed()
+    ? (attrs['aria-labelledby'] as string | undefined)
+    : labelId(namedByDescription() ? 'description' : 'title');
+
+function style() {
+  const { index, offsetY } = place.value;
   const { height } = props.toast;
+  return [
+    {
+      '--toast-index': index,
+      '--toast-offset-y': `${offsetY}px`,
+      '--toast-height': height ? `${height}px` : undefined,
+    },
+    swipe.style.value,
+  ];
+}
+
+const onFocusin = () => provider.dismissAnnouncement(props.toast.id);
+
+// The attributes of the template, for `as` and the `element` slot.
+function elementProps() {
   return mergeProps(
     {
       // In browse mode NVDA reads a dialog as one object and skips its description.
       role: 'group',
       tabindex: 0,
-      'aria-describedby': byDescription ? undefined : descriptionId,
-      inert: props.toast.limited ? '' : undefined,
+      'aria-describedby': describedBy(),
+      inert: props.toast.limited ? true : undefined,
       'data-expanded': state.value.expanded ? '' : undefined,
       'data-type': state.value.type,
       'data-swiping': state.value.swiping ? '' : undefined,
       'data-swipe-direction': state.value.swipeDirection,
-      style: [
-        {
-          '--toast-index': place.value.index,
-          '--toast-offset-y': `${place.value.offsetY}px`,
-          '--toast-height': height ? `${height}px` : undefined,
-        },
-        swipe.style.value,
-      ],
-      onFocusin: () => provider.dismissAnnouncement(props.toast.id),
+      style: style(),
+      onFocusin,
       onKeydown,
       ...swipe.listeners,
     },
     withGivenLabels(attrs),
-    { 'aria-labelledby': given ? labelledBy : byDescription ? descriptionId : titleId },
+    // The title wins over an `aria-label`, so this name comes last.
+    { 'aria-labelledby': labelledBy() },
   );
 }
 
@@ -226,7 +244,28 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="group"
+    tabindex="0"
+    :aria-describedby="describedBy()"
+    :inert="toast.limited ? true : undefined"
+    :data-expanded="state.expanded ? '' : undefined"
+    :data-type="state.type"
+    :data-swiping="state.swiping ? '' : undefined"
+    :data-swipe-direction="state.swipeDirection"
+    :style="style()"
+    :onFocusin="onFocusin"
+    :onKeydown="onKeydown"
+    :onPointerdown="swipe.listeners.onPointerdown"
+    :onPointermove="swipe.listeners.onPointermove"
+    :onPointerup="swipe.listeners.onPointerup"
+    :onPointercancel="swipe.listeners.onPointercancel"
+    :onLostpointercapture="swipe.listeners.onLostpointercapture"
+    v-bind="withGivenLabels(attrs)"
+    :aria-labelledby="labelledBy()"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

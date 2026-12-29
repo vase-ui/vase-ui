@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, mergeProps, shallowRef, useAttrs, watch } from 'vue';
+import { computed, shallowRef, watch } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { usePopupElement } from '../popup/root';
 import { sentinel } from '../common/visuallyHidden';
 import { injectNavigationMenuRoot, injectPositionerIfAny } from './root';
 import type { NavigationMenuViewportProps, NavigationMenuViewportState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<NavigationMenuViewportProps>();
 defineSlots<{
@@ -18,7 +17,6 @@ defineSlots<{
 const root = injectNavigationMenuRoot('Viewport');
 // With no positioner, the viewport is in place, as in a nested menu.
 const inline = !injectPositionerIfAny();
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const state: NavigationMenuViewportState = {};
 
@@ -54,22 +52,17 @@ const setContents = (target: unknown) => (contents.value = target as HTMLElement
 const setBefore = (target: unknown) => (before.value = target as HTMLElement | null);
 const setAfter = (target: unknown) => (after.value = target as HTMLElement | null);
 
-function elementProps() {
-  return mergeProps({}, attrs);
-}
+// The part has no attribute of its own.
+const ownProps = () => ({});
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" :ref="setElement">
     <template v-if="inline">
       <span
         v-if="sentinels"
@@ -87,7 +80,7 @@ defineExpose({ element });
     </template>
     <slot v-else :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div v-else :ref="setElement">
     <template v-if="inline">
       <span
         v-if="sentinels"

@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useKeyGroupItem } from './keys';
 import { injectNavigationMenuRoot } from './root';
 import type { NavigationMenuLinkProps, NavigationMenuLinkState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<NavigationMenuLinkProps>(), { closeOnClick: false });
 defineSlots<{
@@ -14,7 +12,6 @@ defineSlots<{
 }>();
 
 const root = injectNavigationMenuRoot('Link');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const state: NavigationMenuLinkState = {};
 useKeyGroupItem(element);
@@ -23,25 +20,19 @@ function onClick(event: MouseEvent) {
   if (props.closeOnClick) root.close('link-press', event);
 }
 
-function elementProps() {
-  return mergeProps({ onClick }, attrs);
-}
+const ownProps = () => ({ onClick });
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" :onClick="onClick" :ref="setElement">
     <slot :state="state" />
   </component>
-  <a v-else v-bind="elementProps()" :ref="setElement">
+  <a v-else :onClick="onClick" :ref="setElement">
     <slot :state="state" />
   </a>
 </template>

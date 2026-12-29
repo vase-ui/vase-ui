@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue';
+import { computed } from 'vue';
 import { useButton } from '../common/button';
-import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { injectFilter } from './filter';
 import { injectMenu } from './root';
 import type { MenuClearProps, MenuClearState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<MenuClearProps>(), { disabled: false });
 defineSlots<{
@@ -16,8 +15,8 @@ defineSlots<{
 
 const menu = injectMenu('Clear');
 const filter = injectFilter(menu, 'Clear');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const button = useButton({
   element,
   disabled: () => props.disabled || menu.disabled,
@@ -28,29 +27,41 @@ const shown = computed(() => filter.query !== '');
 const state = computed<MenuClearState>(() => ({ disabled: button.disabled.value }));
 
 function onClick(event: MouseEvent) {
+  if (button.stopWhileDisabled(event)) return;
   filter.setQuery('', 'clear-press', event);
   filter.input.value?.focus();
 }
 
-function elementProps() {
-  return button.mergeAttributes({ tabindex: -1, 'aria-hidden': 'true', onClick }, attrs);
+// Vapor writes a literal in a template only once. A value of an object comes back when the developer
+// removes theirs.
+const hidden = { tabindex: -1, 'aria-hidden': 'true' } as const;
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return button.mergeAttributes({ ...hidden, onClick });
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="shown && $slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="shown && as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="shown && $slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="shown && as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else-if="shown" v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else-if="shown"
+    :disabled="state.disabled"
+    :type="own('button')"
+    :tabindex="hidden.tabindex"
+    :aria-hidden="hidden['aria-hidden']"
+    :onClick="onClick"
+    :onMousedown="button.stopWhileDisabled"
+    :onMouseup="button.stopWhileDisabled"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>

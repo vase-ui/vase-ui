@@ -4,7 +4,7 @@ import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { withGivenLabels } from '../common/name';
 import { layersAbove } from '../popup/layer';
-import { closedAttributes, usePopupPart } from '../popup/portal';
+import { closedAttributes, closedHidden, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge } from '../popup/viewport';
 import PopupContent from '../popup/PopupContent.vue';
@@ -79,27 +79,32 @@ usePopupEdge(
   () => menu.viewport.value?.positioner,
 );
 
+const role = () =>
+  menu.filter ? 'dialog' : menu.listElement.value ? 'presentation' : ('menu' as const);
+const labelledBy = () =>
+  role() === 'presentation' ? undefined : root.activeTriggerId || undefined;
+const ariaOrientation = () =>
+  role() === 'menu' && menu.orientation === 'horizontal' ? 'horizontal' : undefined;
+const style = () => sizeVariables('popup', menu.viewport.value?.popup);
+const takePointer = (event: PointerEvent) => menu.filter?.takePointer(event);
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
-  const hasList = !!menu.listElement.value;
-  const role = menu.filter ? 'dialog' : hasList ? 'presentation' : 'menu';
   return mergeProps(
     {
       id: elementId.value,
-      role,
+      role: role(),
       tabindex: -1,
-      'aria-labelledby': role === 'presentation' ? undefined : root.activeTriggerId || undefined,
-      'aria-orientation':
-        role === 'menu' && menu.orientation === 'horizontal' ? 'horizontal' : undefined,
+      'aria-labelledby': labelledBy(),
+      'aria-orientation': ariaOrientation(),
       'data-side': state.side,
       'data-align': state.align,
       'data-nested': state.nested ? '' : undefined,
       'data-instant': root.instant,
       ...closedAttributes(root, menu.childLeaving),
-      style: sizeVariables('popup', menu.viewport.value?.popup),
+      style: style(),
       onKeydown,
-      onPointermove: menu.filter
-        ? (event: PointerEvent) => menu.filter?.takePointer(event)
-        : undefined,
+      onPointermove: menu.filter ? takePointer : undefined,
     },
     withGivenLabels(attrs),
   );
@@ -123,7 +128,26 @@ submenu in it leaves. -->
   <component :is="as" v-else-if="as" v-show="shown" v-bind="elementProps()" :ref="setElement">
     <PopupContent v-if="entered"><slot :state="state" /></PopupContent>
   </component>
-  <div v-else v-show="shown" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    v-show="shown"
+    :id="elementId"
+    :role="role()"
+    tabindex="-1"
+    :aria-labelledby="labelledBy()"
+    :aria-orientation="ariaOrientation()"
+    :data-side="state.side"
+    :data-align="state.align"
+    :data-nested="state.nested ? '' : undefined"
+    :data-instant="root.instant"
+    :hidden="closedHidden(root, menu.childLeaving)"
+    :inert="root.open ? undefined : true"
+    :style="style()"
+    :onKeydown="onKeydown"
+    :onPointermove="menu.filter ? takePointer : undefined"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <PopupContent v-if="entered"><slot :state="state" /></PopupContent>
   </div>
 </template>
