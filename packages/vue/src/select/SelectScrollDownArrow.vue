@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useScrollArrow } from './scrollArrow';
 import type { SelectScrollDownArrowProps, SelectScrollDownArrowState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<SelectScrollDownArrowProps>(), { keepMounted: false });
 defineSlots<{
@@ -13,21 +11,19 @@ defineSlots<{
   element?(scope: ElementSlotProps<SelectScrollDownArrowState>): unknown;
 }>();
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const { state, rendered, listeners } = useScrollArrow('down', element, () => props.keepMounted);
 
-function elementProps() {
-  return mergeProps(
-    {
-      'aria-hidden': 'true',
-      hidden: state.value.visible ? undefined : true,
-      style: { position: 'absolute' },
-      'data-side': state.value.side,
-      ...listeners,
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    'aria-hidden': 'true',
+    hidden: state.value.visible ? undefined : true,
+    style: { position: 'absolute' },
+    'data-side': state.value.side,
+    ...listeners,
+  };
 }
 
 defineExpose({ element });
@@ -35,17 +31,23 @@ defineExpose({ element });
 
 <!-- The arrow is in the DOM while it shows, so a `<Transition>` around the part animates it. -->
 <template>
-  <slot
-    v-if="rendered && $slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="rendered && as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="rendered && $slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="rendered && as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state">▼</slot>
   </component>
-  <div v-else-if="rendered" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else-if="rendered"
+    :aria-hidden="own('true')"
+    :hidden="state.visible ? undefined : true"
+    :style="{ position: 'absolute' }"
+    :data-side="state.side"
+    :onPointerover="listeners.onPointerover"
+    :onPointermove="listeners.onPointermove"
+    :onPointerleave="listeners.onPointerleave"
+    :ref="setElement"
+  >
     <slot :state="state">▼</slot>
   </div>
 </template>

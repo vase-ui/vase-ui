@@ -3,7 +3,6 @@ import { computed, inject, mergeProps, onScopeDispose, useAttrs, useId, watch } 
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import {
-  controlAttributes,
   fieldKey,
   fieldStateAttributes,
   fieldStateOf,
@@ -146,32 +145,52 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+function onBlur(event: FocusEvent) {
+  const to = event.relatedTarget as Element | null;
+  if (field && isControl.value && !(to && root.popup?.contains(to))) {
+    field.onLeave(event.currentTarget as Element);
+  }
+}
+
+const fieldAttributes = computed(() => (field ? fieldStateAttributes(field.state) : undefined));
+const ariaRequired = () => (isControl.value && context.required ? 'true' : undefined);
+const ariaReadonly = () => (isControl.value && context.readonly ? 'true' : undefined);
+const ariaInvalid = () => (isControl.value && field?.state.valid === false ? 'true' : undefined);
+
+function controls() {
+  if (!root.open) return undefined;
+  return isControl.value ? root.popup?.id || undefined : context.listId;
+}
+
+// The label of the combobox and the label of the field name the trigger. The labels of the input
+// name the button beside it.
+function labelledBy() {
+  const ids = isControl.value
+    ? [context.labelId, field?.labelledBy]
+    : [field?.labelId, context.labelId];
+  return ids.filter(Boolean).join(' ') || undefined;
+}
+
+const given = () => givenAttributes(attrs, isControl.value ? field : null);
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
-  const open = root.open;
-  const own: Record<string, unknown> = isControl.value
-    ? {
-        // The label of the combobox and the label of the field name the trigger.
-        ...(field && controlAttributes(field)),
-        role: 'combobox',
-        tabindex: 0,
-        'aria-haspopup': 'dialog',
-        'aria-controls': open && root.popup ? root.popup.id || undefined : undefined,
-        'aria-required': context.required ? 'true' : undefined,
-        'aria-readonly': context.readonly ? 'true' : undefined,
-        'aria-labelledby':
-          [context.labelId, field?.labelledBy].filter(Boolean).join(' ') || undefined,
-      }
-    : {
-        tabindex: -1,
-        'aria-haspopup': 'listbox',
-        'aria-controls': open ? context.listId : undefined,
-        // The labels of the input name the button beside it.
-        'aria-labelledby': [field?.labelId, context.labelId].filter(Boolean).join(' ') || undefined,
-        ...(field && fieldStateAttributes(field.state)),
-      };
-  Object.assign(own, {
+  const own = {
+    ...fieldAttributes.value,
+    // The control says this state in `aria-invalid`.
+    ...(isControl.value && {
+      'data-invalid': undefined,
+      'aria-invalid': ariaInvalid(),
+      role: 'combobox',
+      'aria-required': ariaRequired(),
+      'aria-readonly': ariaReadonly(),
+    }),
+    tabindex: isControl.value ? 0 : -1,
+    'aria-haspopup': isControl.value ? 'dialog' : 'listbox',
+    'aria-controls': controls(),
+    'aria-labelledby': labelledBy(),
     id: elementId.value,
-    'aria-expanded': open ? 'true' : 'false',
+    'aria-expanded': root.open ? 'true' : 'false',
     'data-popup-side': context.popupSide ?? undefined,
     'data-list-empty': context.empty ? '' : undefined,
     'data-readonly': context.readonly ? '' : undefined,
@@ -180,17 +199,9 @@ function elementProps() {
     onPointerdown,
     onClick,
     onKeydown,
-    onBlur: (event: FocusEvent) => {
-      const to = event.relatedTarget as Element | null;
-      if (field && isControl.value && !(to && root.popup?.contains(to))) {
-        field.onLeave(event.currentTarget as Element);
-      }
-    },
-  });
-  return mergeProps(
-    trigger.button.mergeAttributes(own, givenAttributes(attrs, isControl.value ? field : null)),
-    { onMousedown },
-  );
+    onBlur,
+  };
+  return mergeProps(trigger.button.mergeAttributes(own, given()), { onMousedown });
 }
 
 defineExpose({ element });
@@ -207,7 +218,39 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else
+    :disabled="isDisabled"
+    type="button"
+    :data-valid="fieldAttributes?.['data-valid']"
+    :data-invalid="isControl ? undefined : fieldAttributes?.['data-invalid']"
+    :data-touched="fieldAttributes?.['data-touched']"
+    :data-dirty="fieldAttributes?.['data-dirty']"
+    :data-filled="fieldAttributes?.['data-filled']"
+    :aria-invalid="ariaInvalid()"
+    :role="isControl ? 'combobox' : undefined"
+    :tabindex="isControl ? 0 : -1"
+    :aria-haspopup="isControl ? 'dialog' : 'listbox'"
+    :aria-controls="controls()"
+    :aria-required="ariaRequired()"
+    :aria-readonly="ariaReadonly()"
+    :aria-labelledby="labelledBy()"
+    :id="elementId"
+    :aria-expanded="state.open ? 'true' : 'false'"
+    :data-popup-side="state.popupSide ?? undefined"
+    :data-list-empty="state.listEmpty ? '' : undefined"
+    :data-readonly="state.readonly ? '' : undefined"
+    :data-required="context.required ? '' : undefined"
+    :data-placeholder="state.placeholder ? '' : undefined"
+    :onMousedown="trigger.button.stopWhileDisabled"
+    :onMouseup="trigger.button.stopWhileDisabled"
+    :onPointerdown="onPointerdown"
+    :onClick="onClick"
+    :onKeydown="onKeydown"
+    :onBlur="onBlur"
+    v-bind="mergeProps(given(), { onMousedown })"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>

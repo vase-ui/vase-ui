@@ -101,22 +101,30 @@ function onBlur(event: FocusEvent) {
   if (element.value && !trigger.button.disabled.value) field?.onLeave(element.value);
 }
 
+const { button } = trigger;
+const fieldAttributes = computed(() => (field ? controlAttributes(field) : undefined));
+const labelledBy = () => field?.labelId ?? context.labelId;
+// The list, else the popup. A popup with a list is no listbox.
+const controls = () => (root.open ? (context.listId.value ?? context.popupId.value) : undefined);
+// Base UI marks the trigger of an open select as pressed, also after a key open.
+const pressed = () => (root.open ? '' : undefined);
+// A key listener of the developer that prevents the default stops the keys of the select.
+const lastListeners = { onMousedown: trigger.onMousedown, onKeydown };
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
-  const open = root.open;
-  const merged = trigger.button.mergeAttributes(
+  const merged = button.mergeAttributes(
     {
-      ...(field && controlAttributes(field)),
+      ...fieldAttributes.value,
       id: triggerId.value,
       role: 'combobox',
       'aria-haspopup': 'listbox',
-      'aria-expanded': open ? 'true' : 'false',
-      // The list, else the popup. A popup with a list is no listbox.
-      'aria-controls': open ? (context.listId.value ?? context.popupId.value) : undefined,
-      'aria-labelledby': field?.labelId ?? context.labelId,
+      'aria-expanded': root.open ? 'true' : 'false',
+      'aria-controls': controls(),
+      'aria-labelledby': labelledBy(),
       'aria-readonly': context.readonly ? 'true' : undefined,
       'aria-required': context.required ? 'true' : undefined,
-      // Base UI marks the trigger of an open select as pressed, also after a key open.
-      'data-pressed': open ? '' : undefined,
+      'data-pressed': pressed(),
       'data-popup-side': state.value.popupSide ?? undefined,
       'data-placeholder': state.value.placeholder ? '' : undefined,
       onClick: trigger.onClick,
@@ -126,8 +134,7 @@ function elementProps() {
     },
     givenAttributes(attrs, field),
   );
-  // A key listener of the developer that prevents the default stops the keys of the select.
-  return mergeProps(merged, { onMousedown: trigger.onMousedown, onKeydown });
+  return mergeProps(merged, lastListeners);
 }
 
 defineExpose({ element });
@@ -144,7 +151,36 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else
+    :disabled="state.disabled && !button.focusable()"
+    :aria-disabled="state.disabled && button.focusable() ? 'true' : undefined"
+    type="button"
+    :data-valid="fieldAttributes?.['data-valid']"
+    :data-touched="fieldAttributes?.['data-touched']"
+    :data-dirty="fieldAttributes?.['data-dirty']"
+    :data-filled="fieldAttributes?.['data-filled']"
+    :aria-invalid="fieldAttributes?.['aria-invalid']"
+    :id="triggerId"
+    role="combobox"
+    aria-haspopup="listbox"
+    :aria-expanded="state.open ? 'true' : 'false'"
+    :aria-controls="controls()"
+    :aria-labelledby="labelledBy()"
+    :aria-readonly="state.readonly ? 'true' : undefined"
+    :aria-required="state.required ? 'true' : undefined"
+    :data-pressed="pressed()"
+    :data-popup-side="state.popupSide ?? undefined"
+    :data-placeholder="state.placeholder ? '' : undefined"
+    :onClick="trigger.onClick"
+    :onMousedown="button.stopWhileDisabled"
+    :onMouseup="button.stopWhileDisabled"
+    :onPointerdown="onPointerdown"
+    :onFocus="onFocus"
+    :onBlur="onBlur"
+    v-bind="mergeProps(givenAttributes(attrs, field), lastListeners)"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>

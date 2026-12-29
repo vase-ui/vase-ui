@@ -74,21 +74,28 @@ const keys = computed(() => {
   });
 });
 
+// In a grid the attribute says that the cells cannot change.
+const ariaReadonly = () => (context.readonly && !context.grid ? 'true' : undefined);
+
+// A press in the list keeps the focus on the input (test/measurements/combobox.test.ts, "a press in a
+// popup while a text input has the focus").
+const onMousedown = (event: MouseEvent) => event.preventDefault();
+
+// The attributes of the developer, and then the name of the list.
+const givenAndName = () => ({ ...attrs, ...context.listName(attrs) });
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
       id: elementId.value,
       role: context.grid ? 'grid' : 'listbox',
       'aria-multiselectable': context.mode === 'multiple' ? 'true' : undefined,
-      // In a grid the attribute says that the cells cannot change.
-      'aria-readonly': context.readonly && !context.grid ? 'true' : undefined,
+      'aria-readonly': ariaReadonly(),
       'data-empty': context.empty ? '' : undefined,
-      // A press in the list keeps the focus on the input (test/measurements/combobox.test.ts, "a
-      // press in a popup while a text input has the focus").
-      onMousedown: (event: MouseEvent) => event.preventDefault(),
+      onMousedown,
     },
-    attrs,
-    context.listName(attrs),
+    givenAndName(),
   );
 }
 
@@ -111,7 +118,17 @@ key in the slot cannot do this: Vue compares the keys of the children of one fra
       <slot name="item" :item="item" :index="index" />
     </template>
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :id="elementId"
+    :role="context.grid ? 'grid' : 'listbox'"
+    :aria-multiselectable="context.mode === 'multiple' ? 'true' : undefined"
+    :aria-readonly="ariaReadonly()"
+    :data-empty="context.empty ? '' : undefined"
+    :onMousedown="onMousedown"
+    v-bind="givenAndName()"
+    :ref="setElement"
+  >
     <slot :state="state" />
     <template v-for="(item, index) in context.filteredItems" :key="keys[index]">
       <slot name="item" :item="item" :index="index" />

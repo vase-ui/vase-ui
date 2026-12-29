@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { inject, mergeProps, useAttrs, watch } from 'vue';
+import { inject, watch } from 'vue';
 import { createError } from '../common/createError';
+import MergedProps from '../common/MergedProps.vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { injectSelectRoot, selectItemKey } from './root';
 import type { SelectItemTextProps, SelectItemTextState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<SelectItemTextProps>();
 defineSlots<{
@@ -18,7 +17,6 @@ const item = inject(selectItemKey, null);
 if (!item) {
   throw createError(58);
 }
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const state: SelectItemTextState = {};
 
@@ -35,25 +33,17 @@ watch(
   { flush: 'sync', immediate: true },
 );
 
-function elementProps() {
-  return mergeProps({}, attrs);
-}
-
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="() => ({})">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div v-else :ref="setElement">
     <slot :state="state" />
   </div>
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, toRaw, useAttrs, watch } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, toRaw, watch } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { isRichLabel } from '../common/label';
 import {
   hasNullItemLabel,
@@ -11,8 +12,6 @@ import {
 import { injectSelectRoot } from './root';
 import type { SelectValueProps, SelectValueState } from './types';
 
-defineOptions({ inheritAttrs: false });
-
 const props = defineProps<SelectValueProps>();
 defineSlots<{
   /** The content in place of the label of the value. */
@@ -21,8 +20,8 @@ defineSlots<{
 }>();
 
 const context = injectSelectRoot('Value');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 watch(
   element,
   (span, _, onCleanup) => {
@@ -52,22 +51,19 @@ const labels = computed<NonNullable<ItemLabel>[]>(() => {
   return resolved.filter((label) => label !== '');
 });
 
-function elementProps() {
-  return mergeProps({ 'data-placeholder': state.value.placeholder ? '' : undefined }, attrs);
-}
+const dataPlaceholder = () => (state.value.placeholder ? '' : undefined);
+
+// The attributes of the template, for `as` and the `element` slot.
+const ownProps = () => ({ 'data-placeholder': dataPlaceholder() });
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :value="state.value" :state="state">
       <template v-for="(label, index) in labels" :key="index">
         <component :is="toRaw(label)" v-if="isRichLabel(label)" />
@@ -75,7 +71,7 @@ defineExpose({ element });
       </template>
     </slot>
   </component>
-  <span v-else v-bind="elementProps()" :ref="setElement">
+  <span v-else :data-placeholder="own(dataPlaceholder())" :ref="setElement">
     <slot :value="state.value" :state="state">
       <template v-for="(label, index) in labels" :key="index">
         <component :is="toRaw(label)" v-if="isRichLabel(label)" />

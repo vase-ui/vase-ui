@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject, mergeProps, onScopeDispose, useAttrs } from 'vue';
+import { inject, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { groupKey, injectComboboxRoot } from './root';
@@ -21,25 +21,29 @@ const label = useElementId(element, () => props.id);
 if (group) onScopeDispose(group.addLabel(label));
 const state: ComboboxGroupLabelState = {};
 
-function elementProps() {
-  return mergeProps({ id: label.ownId, 'aria-hidden': 'true' }, attrs);
-}
-
 defineExpose({ element });
 </script>
 
+<!-- The group has the name, so a screen reader does not read the label a second time. -->
 <template>
   <slot
     v-if="$slots.element"
     name="element"
-    :props="elementProps()"
+    :props="{ id: label.ownId, 'aria-hidden': 'true', ...attrs }"
     :elementRef="setElement"
     :state="state"
   />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <component
+    :is="as"
+    v-else-if="as"
+    :id="label.ownId"
+    aria-hidden="true"
+    v-bind="attrs"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div v-else :id="label.ownId" aria-hidden="true" v-bind="attrs" :ref="setElement">
     <slot :state="state" />
   </div>
 </template>

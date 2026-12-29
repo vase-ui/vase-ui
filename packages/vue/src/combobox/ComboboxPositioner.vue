@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, provide } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { usePositioner, usePlacement } from '../popup/placement';
 import { injectComboboxRoot, injectPortal, positionerKey } from './root';
 import type { ComboboxPositionerProps, ComboboxPositionerState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ComboboxPositionerProps>(), {
   side: 'bottom',
@@ -28,8 +27,8 @@ defineSlots<{
 
 const context = injectComboboxRoot('Positioner');
 injectPortal(context, 'Positioner');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const placement = usePlacement(context.root, props, {
   positioner: element,
   // The default anchor is the control, or the group around the input.
@@ -50,35 +49,38 @@ const state = computed<ComboboxPositionerState>(() => ({
   instant: context.root.instant as ComboboxPositionerState['instant'],
 }));
 
-function elementProps() {
-  return mergeProps(
-    {
-      style: placement.style.value,
-      'data-side': state.value.side,
-      'data-align': state.value.align,
-      'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,
-      'data-empty': state.value.empty ? '' : undefined,
-      'data-instant': state.value.instant,
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    style: placement.style.value,
+    'data-side': state.value.side,
+    'data-align': state.value.align,
+    'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,
+    'data-empty': state.value.empty ? '' : undefined,
+    'data-instant': state.value.instant,
+  };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :style="placement.style.value"
+    :data-side="own(state.side)"
+    :data-align="state.align"
+    :data-anchor-hidden="state.anchorHidden ? '' : undefined"
+    :data-empty="state.empty ? '' : undefined"
+    :data-instant="state.instant"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

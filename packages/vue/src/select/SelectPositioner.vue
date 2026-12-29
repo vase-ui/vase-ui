@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, reactive, toRefs, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, provide, reactive, toRefs } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { usePositioner, usePlacement } from '../popup/placement';
 import { useItemAlignment } from './alignment';
 import { injectPortal, injectSelectRoot, selectPositionerKey } from './root';
 import type { SelectPositionerProps, SelectPositionerState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<SelectPositionerProps>(), {
   side: 'bottom',
@@ -31,8 +30,8 @@ defineSlots<{
 const context = injectSelectRoot('Positioner');
 injectPortal('Positioner');
 const { root } = context;
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const placement = usePlacement(
   root,
   // The popup that covers the trigger stays at its place.
@@ -69,35 +68,41 @@ const state = computed<SelectPositionerState>(() => ({
   instant: root.instant as SelectPositionerState['instant'],
 }));
 
-function elementProps() {
-  return mergeProps(
-    {
-      // A closed positioner keeps its place for the leave of the popup, and takes no pointer.
-      style: [placement.style.value, root.open ? undefined : { pointerEvents: 'none' }],
-      'data-side': state.value.side,
-      'data-align': state.value.align,
-      'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,
-      'data-instant': state.value.instant,
-    },
-    attrs,
-  );
+// A closed positioner keeps its place for the leave of the popup, and takes no pointer.
+function style() {
+  return [placement.style.value, root.open ? undefined : { pointerEvents: 'none' as const }];
+}
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    style: style(),
+    'data-side': state.value.side,
+    'data-align': state.value.align,
+    'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,
+    'data-instant': state.value.instant,
+  };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :style="style()"
+    :data-side="own(state.side)"
+    :data-align="state.align"
+    :data-anchor-hidden="state.anchorHidden ? '' : undefined"
+    :data-instant="state.instant"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>
