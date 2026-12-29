@@ -1,8 +1,8 @@
 import { onMounted, useSlots, type Ref } from 'vue';
 
 /**
- * Writes the attributes of a part again after the mount. While Vue hydrates, it keeps the
- * attributes and the style of each element that it keeps, so a server with other `Intl` data
+ * Writes the attributes of a part again after the mount. While Vue hydrates, it keeps the style of
+ * each element and the attributes from one object in `v-bind`, so a server with other `Intl` data
  * leaves its own attributes (test/measurements/date-time-field.test.ts). Of a style object, the
  * function writes the custom properties: the only style that a part makes from that data.
  *

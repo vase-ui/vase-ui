@@ -38,35 +38,21 @@ const state = computed<RadioState>(() => ({
   ...fieldStateOf(field),
 }));
 
-const ownProps = computed(() => {
-  const tabStop = group.tabStop;
-  return {
-    type: 'radio',
-    id: elementId.value,
-    // WebKit gives no other radio of a named group the focus from the Tab key while the checked
-    // radio of the group is disabled. A disabled radio gives its form no entry.
-    name: isDisabled.value && checked.value ? undefined : group.name,
-    form: group.form,
-    value: props.value,
-    checked: checked.value,
-    // A read-only radio is not validated. HTML counts a disabled checked radio in its group, so
-    // no radio of the group misses a value, also when that radio has no `name`.
-    required: state.value.required && !isReadonly.value && !group.checkedRadioDisabled,
-    disabled: isDisabled.value,
-    // One tab stop for the group, after the mount of its radios. Before the mount, the browser
-    // gives the tab stop to the checked radio of a named group.
-    tabindex: tabStop && tabStop.element !== element.value ? -1 : undefined,
-    // WAI-ARIA gives a radio no `aria-readonly`, and deprecates `aria-invalid` on it.
-    'data-readonly': isReadonly.value ? '' : undefined,
-    ...(field && {
-      ...fieldStateAttributes(field.state),
-      // `:checked` matches a filled radio.
-      'data-filled': undefined,
-    }),
-    onClick,
-    onChange,
-  };
-});
+// WebKit gives no other radio of a named group the focus from the Tab key while the checked radio of
+// the group is disabled. A disabled radio gives its form no entry.
+const nameInForm = () => (isDisabled.value && checked.value ? undefined : group.name);
+// A read-only radio is not validated. HTML counts a disabled checked radio in its group, so no radio
+// of the group misses a value, also when that radio has no `name`.
+const isRequired = () => state.value.required && !isReadonly.value && !group.checkedRadioDisabled;
+// WAI-ARIA gives a radio no `aria-readonly`, and deprecates `aria-invalid` on it.
+const dataReadonly = () => (isReadonly.value ? '' : undefined);
+
+// One tab stop for the group, after the mount of its radios. Before the mount, the browser gives the
+// tab stop to the checked radio of a named group.
+function tabindex() {
+  const { tabStop } = group;
+  return tabStop && tabStop.element !== element.value ? -1 : undefined;
+}
 
 watch(
   element,
@@ -92,8 +78,34 @@ watch(
 
 defineExpose({ element });
 
+// The attributes of the field and then those of the developer, after those of the template.
+function fieldAndGiven() {
+  return {
+    // `:checked` matches a filled radio.
+    ...(field && { ...fieldStateAttributes(field.state), 'data-filled': undefined }),
+    ...givenAttributes(attrs, field),
+  };
+}
+
+// The attributes of the template, for the `element` slot.
 function elementProps() {
-  return mergeProps(ownProps.value, givenAttributes(attrs, field));
+  return mergeProps(
+    {
+      type: 'radio',
+      id: elementId.value,
+      name: nameInForm(),
+      form: group.form,
+      value: props.value,
+      checked: checked.value,
+      required: isRequired(),
+      disabled: isDisabled.value,
+      tabindex: tabindex(),
+      'data-readonly': dataReadonly(),
+      onClick,
+      onChange,
+    },
+    fieldAndGiven(),
+  );
 }
 
 function injectGroup() {
@@ -121,5 +133,21 @@ function onChange(event: Event) {
     :elementRef="setElement"
     :state="state"
   />
-  <input v-else v-bind="elementProps()" :ref="setElement" />
+  <input
+    v-else
+    type="radio"
+    :id="elementId"
+    :name="nameInForm()"
+    :form="group.form"
+    :value="props.value"
+    :checked="checked"
+    :required="isRequired()"
+    :disabled="isDisabled"
+    :tabindex="tabindex()"
+    :data-readonly="dataReadonly()"
+    :onClick="onClick"
+    :onChange="onChange"
+    v-bind="fieldAndGiven()"
+    :ref="setElement"
+  />
 </template>

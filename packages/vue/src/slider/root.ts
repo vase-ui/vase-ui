@@ -19,6 +19,8 @@ export interface SliderThumbEntry {
 /** What `Slider.Root` gives to its parts. The properties are reactive. */
 export interface SliderForParts {
   readonly state: SliderRootState;
+  /** The data attributes of `state`, for the element of each part. */
+  readonly attributes: ReturnType<typeof stateAttributes>;
   /** The thumbs, each at the index of its value. */
   readonly thumbs: readonly (SliderThumbEntry | undefined)[];
   /** The thumb whose input had the focus last. */

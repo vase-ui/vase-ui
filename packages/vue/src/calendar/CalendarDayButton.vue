@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, useAttrs, watch } from 'vue';
+import { computed, mergeProps, useAttrs, watch } from 'vue';
 import { useButton } from '../common/button';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { formatText } from '../common/date-time/text';
 import { isSameDay } from '../common/date-time/temporal';
 import { withGivenLabels } from '../common/name';
-import { dayAttributes } from './days';
+import { dayAttributes, modifierAttributes } from './days';
 import { injectDay } from './month';
 import { injectCalendar } from './root';
 import type { CalendarDayButtonProps, CalendarDayButtonState } from './types';
@@ -42,6 +42,8 @@ const button = useButton({
   tag: useAsTag(() => props.as, 'button'),
 });
 const text = computed(() => formatText(day.day, { day: 'numeric' }, calendar.locale));
+const label = () => formatText(day.day, props.format ?? FULL_DATE, calendar.locale);
+const tabindex = () => (calendar.tabStop && isSameDay(calendar.tabStop, day.day) ? 0 : -1);
 
 watch(
   [element, () => day.day],
@@ -53,19 +55,30 @@ watch(
 
 defineExpose({ element });
 
+function onClick(event: MouseEvent) {
+  if (!button.stopWhileDisabled(event)) calendar.press(day.day, event);
+}
+
+// The attributes of a range calendar and of the modifiers, then those of the developer.
+function given() {
+  const range = calendar.dayButtonProps(day.day);
+  const others = { ...modifierAttributes(day.state), ...withGivenLabels(attrs) };
+  return range ? mergeProps(range, others) : others;
+}
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   const { state } = day;
   return button.mergeAttributes(
     {
-      'aria-label': formatText(day.day, props.format ?? FULL_DATE, calendar.locale),
+      'aria-label': label(),
       'aria-current': state.today ? 'date' : undefined,
-      tabindex: calendar.tabStop && isSameDay(calendar.tabStop, day.day) ? 0 : -1,
+      tabindex: tabindex(),
       'data-selected': state.selected ? '' : undefined,
       ...dayAttributes(state),
-      ...calendar.dayButtonProps(day.day),
-      onClick: (event: MouseEvent) => calendar.press(day.day, event),
+      onClick,
     },
-    withGivenLabels(attrs),
+    given(),
   );
 }
 </script>
@@ -83,7 +96,26 @@ function elementProps() {
     <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
       <slot :state="day.state" :text="text">{{ text }}</slot>
     </component>
-    <button v-else v-bind="elementProps()" :ref="setElement">
+    <button
+      v-else
+      type="button"
+      :aria-label="label()"
+      :aria-current="day.state.today ? 'date' : undefined"
+      :tabindex="tabindex()"
+      :disabled="button.disabled.value && !button.focusable()"
+      :aria-disabled="button.disabled.value && button.focusable() ? 'true' : undefined"
+      :data-selected="day.state.selected ? '' : undefined"
+      :data-unavailable="day.state.unavailable ? '' : undefined"
+      :data-outside-month="day.state.outsideMonth ? '' : undefined"
+      :data-range-start="day.state.rangeStart ? '' : undefined"
+      :data-range-end="day.state.rangeEnd ? '' : undefined"
+      :data-range-middle="day.state.rangeMiddle ? '' : undefined"
+      :onClick="onClick"
+      :onMousedown="button.stopWhileDisabled"
+      :onMouseup="button.stopWhileDisabled"
+      v-bind="given()"
+      :ref="setElement"
+    >
       <slot :state="day.state" :text="text">{{ text }}</slot>
     </button>
   </template>

@@ -154,7 +154,7 @@ export function controlAttributes(field: FieldForControl) {
  */
 export function controlAria(field: FieldForControl) {
   return {
-    'aria-invalid': field.state.valid === false ? 'true' : undefined,
+    'aria-invalid': field.state.valid === false ? ('true' as const) : undefined,
     'aria-labelledby': field.labelledBy,
   };
 }

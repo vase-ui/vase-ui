@@ -2,7 +2,7 @@
 import { mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
-import { injectProgressRoot, statusAttributes } from './root';
+import { injectProgressRoot } from './root';
 import type { ProgressLabelProps, ProgressLabelState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -19,11 +19,12 @@ const { element, setElement } = useElement<HTMLSpanElement>();
 const label = useElementId(element, () => props.id, root.labelId);
 onScopeDispose(root.addLabel(label));
 
-defineExpose({ element });
-
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
-  return mergeProps({ id: label.ownId, ...statusAttributes(root.state) }, attrs);
+  return mergeProps({ id: label.ownId, ...root.attributes }, attrs);
 }
+
+defineExpose({ element });
 </script>
 
 <template>
@@ -37,7 +38,15 @@ function elementProps() {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="root.state" />
   </component>
-  <span v-else v-bind="elementProps()" :ref="setElement">
+  <span
+    v-else
+    :id="label.ownId"
+    :data-indeterminate="root.attributes['data-indeterminate']"
+    :data-progressing="root.attributes['data-progressing']"
+    :data-complete="root.attributes['data-complete']"
+    v-bind="attrs"
+    :ref="setElement"
+  >
     <slot :state="root.state" />
   </span>
 </template>

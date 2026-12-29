@@ -54,9 +54,14 @@ const state = computed<ProgressRootState>(() => ({
         : 'progressing',
 }));
 
+const attributes = computed(() => statusAttributes(state.value));
+
 provide(progressKey, {
   get state() {
     return state.value;
+  },
+  get attributes() {
+    return attributes.value;
   },
   get value() {
     return props.value;
@@ -78,6 +83,13 @@ function percentOf(value: number) {
   return ((value - props.min) / (props.max - props.min)) * 100 || 0;
 }
 
+function valueText() {
+  return props.getAriaValueText
+    ? props.getAriaValueText(formattedValue.value ?? '', props.value)
+    : (formattedValue.value ?? undefined);
+}
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
@@ -85,11 +97,9 @@ function elementProps() {
       'aria-valuemin': props.min,
       'aria-valuemax': props.max,
       'aria-valuenow': valueInRange.value ?? undefined,
-      'aria-valuetext': props.getAriaValueText
-        ? props.getAriaValueText(formattedValue.value ?? '', props.value)
-        : (formattedValue.value ?? undefined),
+      'aria-valuetext': valueText(),
       'aria-labelledby': labelledBy(),
-      ...statusAttributes(state.value),
+      ...attributes.value,
     },
     withGivenLabels(attrs),
   );
@@ -110,7 +120,20 @@ https://github.com/mui/base-ui/issues/4184 -->
     <slot :state="state" />
     <span role="presentation" :style="visuallyHidden">x</span>
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="progressbar"
+    :aria-valuemin="min"
+    :aria-valuemax="max"
+    :aria-valuenow="valueInRange ?? undefined"
+    :aria-valuetext="valueText()"
+    :aria-labelledby="labelledBy()"
+    :data-indeterminate="attributes['data-indeterminate']"
+    :data-progressing="attributes['data-progressing']"
+    :data-complete="attributes['data-complete']"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot :state="state" />
     <span role="presentation" :style="visuallyHidden">x</span>
   </div>

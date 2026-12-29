@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
-import { injectProgressRoot, statusAttributes } from './root';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { injectProgressRoot } from './root';
 import type { ProgressValueProps, ProgressValueState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<ProgressValueProps>();
 defineSlots<{
@@ -22,28 +20,30 @@ defineSlots<{
 }>();
 
 const root = injectProgressRoot('Value');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLSpanElement>();
+const own = useOwnBinding();
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  // The root has the text in `aria-valuetext`.
+  return { 'aria-hidden': 'true', ...root.attributes };
+}
 
 defineExpose({ element });
-
-// The root has the text in `aria-valuetext`.
-function elementProps() {
-  return mergeProps({ 'aria-hidden': 'true', ...statusAttributes(root.state) }, attrs);
-}
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="root.state"
-    :formattedValue="root.formattedValue"
-    :value="root.value"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot
+      name="element"
+      :props="merged"
+      :elementRef="setElement"
+      :state="root.state"
+      :formattedValue="root.formattedValue"
+      :value="root.value"
+    />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot
       v-if="$slots.default"
       :formattedValue="root.formattedValue"
@@ -52,7 +52,14 @@ function elementProps() {
     />
     <template v-else-if="root.formattedValue !== null">{{ root.formattedValue }}</template>
   </component>
-  <span v-else v-bind="elementProps()" :ref="setElement">
+  <span
+    v-else
+    :aria-hidden="own('true')"
+    :data-indeterminate="root.attributes['data-indeterminate']"
+    :data-progressing="root.attributes['data-progressing']"
+    :data-complete="root.attributes['data-complete']"
+    :ref="setElement"
+  >
     <slot
       v-if="$slots.default"
       :formattedValue="root.formattedValue"

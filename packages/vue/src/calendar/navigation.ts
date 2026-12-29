@@ -48,19 +48,27 @@ export function useNavigationButton(props: CalendarPreviousButtonProps, directio
     );
   });
 
+  function onClick(event: MouseEvent) {
+    if (!button.stopWhileDisabled(event) && !hold.takeClick()) step(event);
+  }
+
   return {
     element,
     setElement,
     state,
+    button,
+    label,
+    hold: hold.listeners,
+    onClick,
+    given: () => withGivenLabels(attrs),
+    /** The attributes of the template of the part, for `as` and the `element` slot. */
     elementProps: () =>
       button.mergeAttributes(
         {
           'aria-label': label.value,
           ...stateAttributes(state.value, ['disabled']),
           ...hold.listeners,
-          onClick: (event: MouseEvent) => {
-            if (!hold.takeClick()) step(event);
-          },
+          onClick,
         },
         withGivenLabels(attrs),
       ),

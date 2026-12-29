@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { mergeProps, onBeforeUnmount, useAttrs, watch } from 'vue';
-import { isRtl, useElement, type ElementSlotProps } from '../common/element';
+import { onBeforeUnmount, watch } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { isRtl, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { ownerWindow } from '../common/owner';
-import { injectNumberFieldRoot, stateAttributes } from './root';
+import { injectNumberFieldRoot, noSelectStyle } from './root';
 import type { NumberFieldScrubAreaProps, NumberFieldScrubAreaState } from './types';
 
 interface Scrub {
@@ -17,8 +18,6 @@ interface Scrub {
   distance: number;
 }
 
-defineOptions({ inheritAttrs: false });
-
 const props = withDefaults(defineProps<NumberFieldScrubAreaProps>(), {
   orientation: 'horizontal',
   pixelSensitivity: 2,
@@ -29,8 +28,8 @@ defineSlots<{
 }>();
 
 const root = injectNumberFieldRoot('ScrubArea');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 let scrub: Scrub | undefined;
 
 // A scrub ends with no commit when the field becomes disabled or read-only.
@@ -40,20 +39,18 @@ watch(
 );
 onBeforeUnmount(() => end());
 
-defineExpose({ element });
-
-function elementProps() {
-  return mergeProps(
-    {
-      role: 'presentation',
-      style: { userSelect: 'none', '-webkit-user-select': 'none' },
-      ...stateAttributes(root.state),
-      onPointerdown,
-      onTouchstart,
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    role: 'presentation',
+    style: noSelectStyle,
+    ...root.attributes,
+    onPointerdown,
+    onTouchstart,
+  };
 }
+
+defineExpose({ element });
 
 function onPointerdown(event: PointerEvent) {
   const { state } = root;
@@ -128,17 +125,29 @@ function end(release?: PointerEvent) {
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="root.state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="root.state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="root.state" />
   </component>
-  <span v-else v-bind="elementProps()" :ref="setElement">
+  <span
+    v-else
+    :role="own('presentation')"
+    :style="noSelectStyle"
+    :data-disabled="root.attributes['data-disabled']"
+    :data-valid="root.attributes['data-valid']"
+    :data-invalid="root.attributes['data-invalid']"
+    :data-touched="root.attributes['data-touched']"
+    :data-dirty="root.attributes['data-dirty']"
+    :data-filled="root.attributes['data-filled']"
+    :data-readonly="root.attributes['data-readonly']"
+    :data-required="root.attributes['data-required']"
+    :data-scrubbing="root.attributes['data-scrubbing']"
+    :onPointerdown="onPointerdown"
+    :onTouchstart="onTouchstart"
+    :ref="setElement"
+  >
     <slot :state="root.state" />
   </span>
 </template>

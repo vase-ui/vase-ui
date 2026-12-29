@@ -65,20 +65,32 @@ export function useCell(
     { flush: 'post', immediate: true },
   );
 
+  const label = () => options.label?.();
+  const tabindex = () => (calendar.tabStop && isSameDay(calendar.tabStop, date.value) ? 0 : -1);
+  function onClick(event: MouseEvent) {
+    if (!button.stopWhileDisabled(event)) calendar.pressCell(options.cell(), options.unit, event);
+  }
+
   return {
     element,
     setElement,
     state,
     text,
+    label,
+    tabindex,
+    onClick,
+    button,
+    given: () => withGivenLabels(attrs),
+    /** The attributes of the template of the part, for `as` and the `element` slot. */
     elementProps: () =>
       button.mergeAttributes(
         {
           role: 'gridcell',
-          'aria-label': options.label?.(),
+          'aria-label': label(),
           'aria-selected': state.value.selected ? 'true' : 'false',
           'aria-current': state.value.current ? 'date' : undefined,
-          tabindex: calendar.tabStop && isSameDay(calendar.tabStop, date.value) ? 0 : -1,
-          onClick: (event: MouseEvent) => calendar.pressCell(options.cell(), options.unit, event),
+          tabindex: tabindex(),
+          onClick,
         },
         withGivenLabels(attrs),
       ),

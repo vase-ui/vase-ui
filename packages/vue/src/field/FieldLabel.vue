@@ -2,7 +2,6 @@
 import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
-import { fieldStateAttributes } from './control';
 import { injectFieldRoot } from './root';
 import type { FieldLabelProps, FieldLabelState } from './types';
 
@@ -33,23 +32,19 @@ const unregister = field.addLabel({
 });
 onScopeDispose(unregister);
 
-const ownProps = computed(() => ({
-  id: ids.ownId,
-  for: native.value ? field.controlId : undefined,
-  ...fieldStateAttributes(field.state, field.state.disabled),
-  onClick,
-}));
+const controlId = computed(() => (native.value ? field.controlId : undefined));
 
 // With no `for`, the browser does not move the focus at a click.
 function onClick(event: MouseEvent) {
-  if ((!native.value || !field.controlId) && !event.defaultPrevented) field.focusControl();
+  if (!controlId.value && !event.defaultPrevented) field.focusControl();
+}
+
+// The attributes of the template, for the `element` slot.
+function elementProps() {
+  return mergeProps({ id: ids.ownId, for: controlId.value, ...field.attributes, onClick }, attrs);
 }
 
 defineExpose({ element });
-
-function elementProps() {
-  return mergeProps(ownProps.value, attrs);
-}
 </script>
 
 <template>
@@ -60,7 +55,20 @@ function elementProps() {
     :elementRef="setElement"
     :state="field.state"
   />
-  <label v-else v-bind="elementProps()" :ref="setElement">
+  <label
+    v-else
+    :id="ids.ownId"
+    :for="controlId"
+    :data-disabled="field.attributes['data-disabled']"
+    :data-valid="field.attributes['data-valid']"
+    :data-invalid="field.attributes['data-invalid']"
+    :data-touched="field.attributes['data-touched']"
+    :data-dirty="field.attributes['data-dirty']"
+    :data-filled="field.attributes['data-filled']"
+    :onClick="onClick"
+    v-bind="attrs"
+    :ref="setElement"
+  >
     <slot :state="field.state" />
   </label>
 </template>

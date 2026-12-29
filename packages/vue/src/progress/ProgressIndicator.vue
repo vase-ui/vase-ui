@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
-import { injectProgressRoot, statusAttributes } from './root';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { injectProgressRoot } from './root';
 import type { ProgressIndicatorProps, ProgressIndicatorState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<ProgressIndicatorProps>();
 defineSlots<{
@@ -13,33 +11,27 @@ defineSlots<{
 }>();
 
 const root = injectProgressRoot('Indicator');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLDivElement>();
+const own = useOwnBinding();
+
+// While the progress is indeterminate, the element has no `style` of the part, not an empty one.
+function ownProps() {
+  if (root.percent === null) return root.attributes;
+  const style = { insetInlineStart: 0, height: 'inherit', width: `${root.percent}%` };
+  return { style, ...root.attributes };
+}
 
 defineExpose({ element });
-
-function elementProps() {
-  // While the progress is indeterminate, the element has no `style` of the part.
-  const style =
-    root.percent === null
-      ? {}
-      : { style: { insetInlineStart: 0, height: 'inherit', width: `${root.percent}%` } };
-  return mergeProps({ ...style, ...statusAttributes(root.state) }, attrs);
-}
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="root.state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="root.state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="root.state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div v-else v-bind="own(ownProps())" :ref="setElement">
     <slot :state="root.state" />
   </div>
 </template>

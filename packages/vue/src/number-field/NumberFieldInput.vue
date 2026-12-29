@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, mergeProps, onMounted, shallowRef, useAttrs, useId, watch } from 'vue';
+import { mergeProps, onMounted, shallowRef, useAttrs, useId, watch } from 'vue';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { submitAtEnter } from '../common/implicitSubmission';
 import { platform } from '../common/platform';
-import { controlAria, givenAttributes, useControlId } from '../field/control';
-import { injectNumberFieldRoot, stateAttributes } from './root';
+import { givenAttributes, useControlId } from '../field/control';
+import { injectNumberFieldRoot } from './root';
 import type { NumberFieldInputProps, NumberFieldInputState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -26,8 +26,7 @@ const elementId = useControlId(
   () => props.id,
   () => generatedId,
 );
-// The numeric keyboard of iOS has no decimal key and no minus key. The server cannot know the
-// platform, so the input changes the mode after the mount.
+// The server cannot know the platform, so the input changes the mode after the mount.
 const ios = shallowRef(false);
 let composing = false;
 let textBeforeComposition = '';
@@ -52,44 +51,66 @@ watch(
 
 defineExpose({ element });
 
-const ownProps = computed(() => {
-  const { state, min, max, field } = root;
+function onFocus() {
+  root.startEdit();
+}
+
+function onBlur(event: FocusEvent) {
+  root.endEdit(event);
+}
+
+// The numeric keyboard of iOS has no decimal key and no minus key.
+const inputmode = () => (ios.value ? (root.negative ? 'text' : 'decimal') : 'numeric');
+const valueText = () => (root.state.value === null ? undefined : root.state.inputValue);
+
+function ariaInvalid() {
+  const { state, min, max } = root;
   const { value } = state;
   const outOfRange =
     value !== null && ((min !== undefined && value < min) || (max !== undefined && value > max));
-  return {
-    type: 'text',
-    role: 'spinbutton',
-    id: elementId.value,
-    form: root.form,
-    value: state.inputValue,
-    inputmode: ios.value ? (root.negative ? 'text' : 'decimal') : 'numeric',
-    autocomplete: 'off',
-    spellcheck: 'false',
-    required: state.required,
-    readonly: state.readonly,
-    disabled: state.disabled,
-    'aria-valuenow': value ?? undefined,
-    'aria-valuetext': value === null ? undefined : state.inputValue,
-    'aria-valuemin': min,
-    'aria-valuemax': max,
-    ...(field && controlAria(field)),
-    'aria-invalid': state.valid === false || outOfRange ? 'true' : undefined,
-    ...stateAttributes(state, ['disabled', 'readonly', 'required', 'invalid']),
-    onBeforeinput,
-    onInput,
-    onFocus: () => root.startEdit(),
-    onBlur: (event: FocusEvent) => root.endEdit(event),
-    onWheel,
-    onCompositionstart,
-    onCompositionend,
-  };
-});
+  return state.valid === false || outOfRange ? 'true' : undefined;
+}
 
+// The attributes of the template, for the `element` slot.
 function elementProps() {
-  // A step and the submit at Enter are default actions of a key, so they come after the listeners
-  // of the developer, which can prevent them.
-  return mergeProps(ownProps.value, givenAttributes(attrs, root.field), { onKeydown });
+  const { state, attributes } = root;
+  return mergeProps(
+    {
+      type: 'text',
+      role: 'spinbutton',
+      id: elementId.value,
+      form: root.form,
+      value: state.inputValue,
+      inputmode: inputmode(),
+      autocomplete: 'off',
+      spellcheck: 'false',
+      required: state.required,
+      readonly: state.readonly,
+      disabled: state.disabled,
+      'aria-valuenow': state.value ?? undefined,
+      'aria-valuetext': valueText(),
+      'aria-valuemin': root.min,
+      'aria-valuemax': root.max,
+      'aria-labelledby': root.field?.labelledBy,
+      'aria-invalid': ariaInvalid(),
+      'data-valid': attributes['data-valid'],
+      'data-touched': attributes['data-touched'],
+      'data-dirty': attributes['data-dirty'],
+      'data-filled': attributes['data-filled'],
+      'data-scrubbing': attributes['data-scrubbing'],
+      onBeforeinput,
+      onInput,
+      onFocus,
+      onBlur,
+      onWheel,
+      onCompositionstart,
+      onCompositionend,
+    },
+    givenAttributes(attrs, root.field),
+    // A step and the submit at Enter are default actions of a key, so they come after the listeners
+    // of the developer, which can prevent them.
+    { onKeydown },
+  );
 }
 
 /** Shows the text of the field again, after an edit that the field refused. */
@@ -197,5 +218,39 @@ function onWheel(event: WheelEvent) {
     :elementRef="setElement"
     :state="root.state"
   />
-  <input v-else v-bind="elementProps()" :ref="setElement" />
+  <input
+    v-else
+    type="text"
+    role="spinbutton"
+    :id="elementId"
+    :form="root.form"
+    :value="root.state.inputValue"
+    :inputmode="inputmode()"
+    autocomplete="off"
+    spellcheck="false"
+    :required="root.state.required"
+    :readonly="root.state.readonly"
+    :disabled="root.state.disabled"
+    :aria-valuenow="root.state.value ?? undefined"
+    :aria-valuetext="valueText()"
+    :aria-valuemin="root.min"
+    :aria-valuemax="root.max"
+    :aria-labelledby="root.field?.labelledBy"
+    :aria-invalid="ariaInvalid()"
+    :data-valid="root.attributes['data-valid']"
+    :data-touched="root.attributes['data-touched']"
+    :data-dirty="root.attributes['data-dirty']"
+    :data-filled="root.attributes['data-filled']"
+    :data-scrubbing="root.attributes['data-scrubbing']"
+    :onBeforeinput="onBeforeinput"
+    :onInput="onInput"
+    :onFocus="onFocus"
+    :onBlur="onBlur"
+    :onWheel="onWheel"
+    :onCompositionstart="onCompositionstart"
+    :onCompositionend="onCompositionend"
+    v-bind="givenAttributes(attrs, root.field)"
+    :onKeydown="onKeydown"
+    :ref="setElement"
+  />
 </template>

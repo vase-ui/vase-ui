@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, provide } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { injectToolbar, toolbarKey } from './item';
 import type { ToolbarGroupProps, ToolbarGroupState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ToolbarGroupProps>(), { disabled: false });
 defineSlots<{
@@ -13,8 +12,8 @@ defineSlots<{
 }>();
 
 const toolbar = injectToolbar();
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const state = computed<ToolbarGroupState>(() => ({
   disabled: toolbar.disabled || props.disabled,
   orientation: toolbar.orientation,
@@ -33,32 +32,34 @@ provide(toolbarKey, {
   addItem: toolbar.addItem,
 });
 
-defineExpose({ element });
+const dataDisabled = () => (state.value.disabled ? '' : undefined);
 
-function elementProps() {
-  return mergeProps(
-    {
-      role: 'group',
-      'data-disabled': state.value.disabled ? '' : undefined,
-      'data-orientation': toolbar.orientation,
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    role: 'group',
+    'data-disabled': dataDisabled(),
+    'data-orientation': toolbar.orientation,
+  };
 }
+
+defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :role="own('group')"
+    :data-disabled="dataDisabled()"
+    :data-orientation="toolbar.orientation"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

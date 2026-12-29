@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, provide, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { dayAttributes } from './days';
+import { dayAttributes, modifierAttributes } from './days';
 import { dayKey, injectRequiredMonth } from './month';
 import { injectCalendar } from './root';
 import type { CalendarDayProps, CalendarDayState } from './types';
@@ -31,6 +31,10 @@ provide(dayKey, {
 
 defineExpose({ element });
 
+// The attributes of the modifiers, then those of the developer.
+const given = () => ({ ...modifierAttributes(state.value), ...attrs });
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   const { value } = state;
   const on = (is: boolean) => (is ? '' : undefined);
@@ -61,7 +65,22 @@ function elementProps() {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <td v-else v-bind="elementProps()" :ref="setElement">
+  <td
+    v-else
+    role="gridcell"
+    :aria-selected="state.hidden ? undefined : state.selected ? 'true' : 'false'"
+    :aria-disabled="state.disabled || state.unavailable ? 'true' : undefined"
+    :data-disabled="state.disabled ? '' : undefined"
+    :data-hidden="state.hidden ? '' : undefined"
+    :data-today="state.today ? '' : undefined"
+    :data-unavailable="state.unavailable ? '' : undefined"
+    :data-outside-month="state.outsideMonth ? '' : undefined"
+    :data-range-start="state.rangeStart ? '' : undefined"
+    :data-range-end="state.rangeEnd ? '' : undefined"
+    :data-range-middle="state.rangeMiddle ? '' : undefined"
+    v-bind="given()"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </td>
 </template>

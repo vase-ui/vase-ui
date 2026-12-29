@@ -1,6 +1,7 @@
 import { inject, type InjectionKey } from 'vue';
 import { createError } from '../common/createError';
 import type { Named } from '../common/registry';
+import type { fieldStateAttributes } from './control';
 import type { FieldRootState, FieldValidity } from './types';
 
 export type FieldValidateResult = string | string[] | null | undefined | void;
@@ -11,6 +12,8 @@ export type FieldValidateResult = string | string[] | null | undefined | void;
  */
 export interface FieldForParts {
   readonly state: FieldRootState;
+  /** The data attributes of `state`, for the element of each part. */
+  readonly attributes: ReturnType<typeof fieldStateAttributes>;
   /** The id of the control, for the `for` of the label. A group has none. */
   readonly controlId: string | undefined;
   readonly validity: FieldValidity;

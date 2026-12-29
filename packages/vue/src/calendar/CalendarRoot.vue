@@ -86,6 +86,9 @@ const {
   calendar: forParts,
   rootState,
   focus,
+  label,
+  onFocusin,
+  onKeydown,
   rootProps,
 } = useCalendar(props, {
   part: 'Calendar.Root',
@@ -128,6 +131,7 @@ defineExpose({
   focus,
 });
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(rootProps(), withGivenLabels(attrs));
 }
@@ -144,7 +148,21 @@ function elementProps() {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="rootState" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="group"
+    :aria-label="label || undefined"
+    :data-disabled="rootState.disabled ? '' : undefined"
+    :data-readonly="rootState.readonly ? '' : undefined"
+    :data-invalid="rootState.invalid ? '' : undefined"
+    :data-empty="rootState.empty ? '' : undefined"
+    :data-view="rootState.view"
+    :data-navigation-direction="rootState.navigationDirection"
+    :onFocusin="onFocusin"
+    :onKeydown="onKeydown"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot :state="rootState" />
   </div>
 </template>

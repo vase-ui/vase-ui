@@ -16,19 +16,20 @@ defineSlots<{
   }): unknown;
 }>();
 
-const attrs = useAttrs();
 const generatedId = useId();
+const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLDivElement>();
 
 const root = inject(legendKey, null);
 const legend = useElementId(element, () => props.id, root?.firstLegendId ?? generatedId);
 if (root) onScopeDispose(root.addLegend(legend));
 
-defineExpose({ element });
-
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps({ id: legend.ownId }, attrs);
 }
+
+defineExpose({ element });
 </script>
 
 <template>
@@ -36,7 +37,7 @@ function elementProps() {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div v-else :id="legend.ownId" v-bind="attrs" :ref="setElement">
     <slot />
   </div>
 </template>

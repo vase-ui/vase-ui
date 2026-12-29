@@ -23,26 +23,27 @@ defineSlots<{
 }>();
 
 const calendar = injectCalendar();
-const { element, setElement, state, options, value, elementProps } = useCalendarSelect({
-  field: 'month',
-  options({ yearMonth }) {
-    const { min, max } = calendar.monthLimits;
-    return getMonthCells(yearMonth).map((month) => ({
-      value: month.monthCode,
-      text: formatText(month, { month: props.format }, calendar.locale),
-      disabled:
-        (!!min && Temporal.PlainYearMonth.compare(month, min) < 0) ||
-        (!!max && Temporal.PlainYearMonth.compare(month, max) > 0),
-    }));
-  },
-  value: ({ yearMonth }) => yearMonth.monthCode,
-  month: ({ yearMonth }, monthCode) =>
-    Temporal.PlainYearMonth.from({
-      year: yearMonth.year,
-      monthCode,
-      calendar: yearMonth.calendarId,
-    }),
-});
+const { element, setElement, state, options, value, label, onChange, given, elementProps } =
+  useCalendarSelect({
+    field: 'month',
+    options({ yearMonth }) {
+      const { min, max } = calendar.monthLimits;
+      return getMonthCells(yearMonth).map((month) => ({
+        value: month.monthCode,
+        text: formatText(month, { month: props.format }, calendar.locale),
+        disabled:
+          (!!min && Temporal.PlainYearMonth.compare(month, min) < 0) ||
+          (!!max && Temporal.PlainYearMonth.compare(month, max) > 0),
+      }));
+    },
+    value: ({ yearMonth }) => yearMonth.monthCode,
+    month: ({ yearMonth }, monthCode) =>
+      Temporal.PlainYearMonth.from({
+        year: yearMonth.year,
+        monthCode,
+        calendar: yearMonth.calendarId,
+      }),
+  });
 
 defineExpose({ element });
 </script>
@@ -57,7 +58,17 @@ defineExpose({ element });
     :options="options"
     :value="value"
   />
-  <select v-else v-bind="elementProps()" :ref="setElement">
+  <select
+    v-else
+    :aria-label="label"
+    :disabled="state.disabled"
+    :onChange="onChange"
+    :data-readonly="state.readonly ? '' : undefined"
+    :data-invalid="state.invalid ? '' : undefined"
+    :data-empty="state.empty ? '' : undefined"
+    v-bind="given()"
+    :ref="setElement"
+  >
     <option
       v-for="option in options"
       :key="option.value"

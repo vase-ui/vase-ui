@@ -49,9 +49,9 @@ provide(legendKey, {
 
 defineExpose({ element });
 
+// The attributes of the template, for the `element` slot. CSS `:disabled` matches a `<fieldset>`, and
+// another element shows the state as an attribute.
 function elementProps() {
-  // CSS `:disabled` matches a `<fieldset>`. Another element that the developer renders shows the
-  // state as an attribute.
   return mergeProps(
     {
       disabled: props.disabled,
@@ -71,7 +71,13 @@ function elementProps() {
     :elementRef="setElement"
     :state="state"
   />
-  <fieldset v-else v-bind="elementProps()" :ref="setElement">
+  <fieldset
+    v-else
+    :disabled="disabled"
+    :aria-labelledby="labelledBy()"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </fieldset>
 </template>

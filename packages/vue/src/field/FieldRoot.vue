@@ -2,7 +2,6 @@
 import {
   computed,
   inject,
-  mergeProps,
   nextTick,
   onMounted,
   provide,
@@ -10,11 +9,16 @@ import {
   shallowReactive,
   shallowRef,
   triggerRef,
-  useAttrs,
   useId,
   watch,
 } from 'vue';
-import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import {
+  byDocumentOrder,
+  useElement,
+  useOwnBinding,
+  type ElementSlotProps,
+} from '../common/element';
 import { firstId } from '../common/id';
 import { register } from '../common/registry';
 import { sameValue } from '../common/values';
@@ -37,8 +41,6 @@ interface Result {
   /** The errors came from `validate`. */
   ofValidate: boolean;
 }
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<FieldRootProps>(), {
   validationDebounceTime: 0,
@@ -77,10 +79,10 @@ const noFailures: Failures = {
 };
 const passed: Result = { failures: noFailures, errors: [], ofValidate: false };
 
-const attrs = useAttrs();
 const form = inject(formKey, null);
 const controlId = useId();
 const { element, setElement } = useElement<HTMLDivElement>();
+const own = useOwnBinding();
 
 // A swap of controls removes the old one before the new one registers.
 const control = shallowRef<FieldControl>();
@@ -150,6 +152,7 @@ const state = computed<FieldRootState>(() => ({
   valid: valid.value,
   filled: filled.value,
 }));
+const attributes = computed(() => fieldStateAttributes(state.value, isDisabled.value));
 const validity = computed<FieldValidity>(() => ({
   ...(barred.value ? noFailures : (result.value?.failures ?? noFailures)),
   valid: valid.value,
@@ -294,6 +297,9 @@ provide(fieldPartsKey, {
   get state() {
     return state.value;
   },
+  get attributes() {
+    return attributes.value;
+  },
   get controlId() {
     if (!control.value) return givenControlId.value?.() ?? controlId;
     return labelable.value ? control.value.id : undefined;
@@ -325,8 +331,9 @@ defineExpose({
   validate: validateAtOnce,
 });
 
-function elementProps() {
-  return mergeProps(fieldStateAttributes(state.value, isDisabled.value), attrs);
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return attributes.value;
 }
 
 function setValue([next, nextFilled]: [unknown, boolean]) {
@@ -490,14 +497,10 @@ function takeBackError() {
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot
       :state="state"
       :validity="validity"
@@ -506,7 +509,16 @@ function takeBackError() {
       :initialValue="firstValue"
     />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-disabled="own(attributes['data-disabled'])"
+    :data-valid="attributes['data-valid']"
+    :data-invalid="attributes['data-invalid']"
+    :data-touched="attributes['data-touched']"
+    :data-dirty="attributes['data-dirty']"
+    :data-filled="attributes['data-filled']"
+    :ref="setElement"
+  >
     <slot
       :state="state"
       :validity="validity"

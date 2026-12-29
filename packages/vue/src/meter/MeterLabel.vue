@@ -24,11 +24,12 @@ const { element, setElement } = useElement<HTMLSpanElement>();
 const label = useElementId(element, () => props.id, meter.labelId);
 onScopeDispose(meter.addLabel(label));
 
-defineExpose({ element });
-
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps({ id: label.ownId }, attrs);
 }
+
+defineExpose({ element });
 </script>
 
 <template>
@@ -36,7 +37,7 @@ function elementProps() {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot />
   </component>
-  <span v-else v-bind="elementProps()" :ref="setElement">
+  <span v-else :id="label.ownId" v-bind="attrs" :ref="setElement">
     <slot />
   </span>
 </template>
