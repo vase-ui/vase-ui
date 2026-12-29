@@ -1,5 +1,83 @@
 # Changelog
 
+## 2026.12.12
+
+Matches Base UI 1.10.0 (commit `37df60d9`), as 2026.12.11 does.
+
+### Changed
+
+Read these first. Each one can need a change in your app or in its tests.
+
+- **Default slot that comes or goes**: `Calendar.DayButton`, `Calendar.MonthCell`, `Calendar.YearCell`, `Calendar.WeekNumber`, `Meter.Value`, `Progress.Value` and `Slider.Value` render a new element when you add or remove their default slot at run time. This applies with no `as` and no `element` slot. In 2026.12.11, the element stayed. To keep the element, always give the slot, and change its content. ([#1071](https://github.com/vase-ui/vase-ui/pull/1071))
+- **Vapor mode in Chromium**: a part that has the focus can lose it when your app takes a `tabindex` out of the `v-bind` object of the part. Examples are the items of `Select`, `Combobox` and `Menu`, `Combobox.Chip`, and a `Button`, `Tabs.Tab` or `Collapsible.Trigger` on a tag of `as` that is no native button. The part gets its own `tabindex` back, but not the focus. In 2026.12.11, it kept the focus. To keep it, change the value and do not remove the attribute. A pull request for Vue corrects this ([vuejs/core#16900](https://github.com/vuejs/core/pull/16900)). ([#1060](https://github.com/vase-ui/vase-ui/pull/1060), [#1066](https://github.com/vase-ui/vase-ui/pull/1066), [#1067](https://github.com/vase-ui/vase-ui/pull/1067))
+- **New attribute in the HTML**: `Calendar.MonthSelect`, `Calendar.YearSelect` and the seven parts of the first entry have `data-allow-mismatch="text"`. `NumberField.Input` has `data-allow-mismatch="attribute"`. This breaks only a test that compares all the HTML or all the attributes of a part. ([#1070](https://github.com/vase-ui/vase-ui/pull/1070), [#1071](https://github.com/vase-ui/vase-ui/pull/1071))
+- **Order of the attributes**: some parts write the same attributes in another order, in the server HTML and in the browser. Examples are the triggers of the popups, `Combobox.Input`, the items of a list, the buttons of `Calendar`, `DateField.Input`, `Resizable.Panel` and `Resizable.Handle`. This breaks only a test that compares the HTML as text. ([#1060](https://github.com/vase-ui/vase-ui/pull/1060), [#1062](https://github.com/vase-ui/vase-ui/pull/1062), [#1063](https://github.com/vase-ui/vase-ui/pull/1063), [#1066](https://github.com/vase-ui/vase-ui/pull/1066), [#1068](https://github.com/vase-ui/vase-ui/pull/1068))
+- **`Progress.Value` in Vapor mode**: with no value, the element holds an empty text node. This breaks only a test that counts the child nodes, such as `toBeEmptyDOMElement`. Compare `textContent` with an empty string. ([#1071](https://github.com/vase-ui/vase-ui/pull/1071))
+
+### Fixed
+
+**Object values in a `ref`**
+
+`ref()` and `reactive()` wrap an object in a proxy. A part now matches an object with its proxy. In 2026.12.11, it did not, so such a value needed a `shallowRef()`, `markRaw()` or, in `Select` and `Combobox`, `isItemEqualToValue`. ([#1075](https://github.com/vase-ui/vase-ui/pull/1075))
+
+- `Select`, `Combobox` and `Menu.RadioItem`: the item of the value shows as selected. With `multiple`, a second press on an item removes it. In 2026.12.11, it added the item again.
+- `RadioGroup`, `Tabs`, `Accordion` and `NavigationMenu`: the item of the value shows as checked, active or open.
+
+**Focus ring**
+
+In older versions of WebKit, a key that moves the focus after a mouse press now shows the ring in more places. In 2026.12.11, no ring showed there. ([#1056](https://github.com/vase-ui/vase-ui/pull/1056))
+
+- `Calendar` and `RangeCalendar`: Enter or Space on a day outside the month, on a month or on a year.
+- `Toast`: a key that presses `Toast.Close`, and F6, Escape, Tab and Shift+Tab. A toast also gets the ring when its control with the ring leaves.
+- `RadioGroup`: Ctrl, Alt or Meta with an arrow key, after which the focus goes back to its radio.
+
+**Accordion and Collapsible**
+
+- A panel keeps its size variables, such as `--accordion-panel-height`, when your app removes the last `style` that it gave. In 2026.12.11, the variables went with that style. ([#1067](https://github.com/vase-ui/vase-ui/pull/1067))
+
+**Toast**
+
+- In a virtual DOM app with the Vapor parts, a `Toast.Root` with its title and description in the `element` slot does not render in a loop. In 2026.12.11, it rendered again and again, until Vue stopped it with "Maximum recursive updates exceeded". ([#1065](https://github.com/vase-ui/vase-ui/pull/1065))
+
+**Server render and hydration**
+
+The `Intl` data of a server and a browser can differ, and then they write a date or a number in other ways.
+
+- `Calendar.MonthSelect` and `Calendar.YearSelect` hydrate with no warning. In 2026.12.11, Vue reported each option that differed in development. ([#1070](https://github.com/vase-ui/vase-ui/pull/1070))
+- `Calendar.DayButton`, `Calendar.MonthCell`, `Calendar.YearCell`, `Calendar.WeekNumber`, `Meter.Value`, `Progress.Value`, `Slider.Value` and `NumberField.Input` hydrate with no warning when they write their own text. In 2026.12.11, Vue reported each difference in development. For each of them but `NumberField.Input`, it also wrote an error to the console in production. ([#1071](https://github.com/vase-ui/vase-ui/pull/1071))
+- The names in the `aria-label` of the calendar parts have the words of the browser after the hydration. In 2026.12.11, they kept the words of the server. They still do so with `as` and with the `element` slot, until the name changes. ([#1062](https://github.com/vase-ui/vase-ui/pull/1062), [#1071](https://github.com/vase-ui/vase-ui/pull/1071))
+
+### Performance
+
+The template of most parts now binds each attribute by its name. Before, each part gave Vue one object, and Vue compared each key of it at every update. Many parts now mount or update faster. The package is larger, and some parts use more memory or mount more slowly.
+
+The numbers are from Chromium. Each one compares a change with the code before that change.
+
+- **Buttons**: each button part keeps fewer computed values. With Vue 3.5, 100 `Tabs` use 0.40 MB less memory, which is 1.3 kB for each tab. In the benchmarks, they use 7.86 MB after this change and 7.96 MB after the changes below. ([#1057](https://github.com/vase-ui/vase-ui/pull/1057), [#1074](https://github.com/vase-ui/vase-ui/pull/1074))
+- **Items of `Combobox`, `Select` and `Menu`**: a mount of 200 items takes about 10% less CPU time in Vapor mode and 12% less with the virtual DOM. With `as`, the time is the same. With the `element` slot, a mount is 11% to 20% slower, which is 2 to 6 µs for each item, and an item uses 0.7 to 2 kB more memory. ([#1060](https://github.com/vase-ui/vase-ui/pull/1060))
+- **Form controls**: a mount of 200 `Button` or `Toggle` takes 11% to 25% less CPU time. A mount of 100 `Slider` or `OTPField` takes 11% to 19% less. `Progress`, `Meter`, `Toolbar`, `Slider`, `Form` and `OTPField` use up to 1.1 kB more memory each. A part with the `element` slot mounts some µs more slowly. The times of the other families are equal or lower, within the noise. ([#1064](https://github.com/vase-ui/vase-ui/pull/1064))
+- **Calendars**: a mount takes 7% to 12% less CPU time, a change of the month 5% to 6% less, and a move of the selection 9% to 17% less. With a default slot, the day, month and year cells use 5% more memory in Vapor mode, and `Calendar.MonthCell` mounts 3% to 4% more slowly there. ([#1062](https://github.com/vase-ui/vase-ui/pull/1062), [#1071](https://github.com/vase-ui/vase-ui/pull/1071))
+- **Popups**: an update of 200 triggers of `Popover`, `PreviewCard`, `Tooltip`, `Dialog`, `AlertDialog` and `Drawer` takes 6% to 25% less CPU time, and a mount takes no more. In Vapor mode, an unmount takes up to 7% more. ([#1063](https://github.com/vase-ui/vase-ui/pull/1063))
+- **Menus and toasts**: an update of 200 triggers takes 9% to 30% less CPU time, and a mount 1% to 31% less. A mount of 200 toasts takes 4% to 16% less. An open menu or a toast uses up to 2.1 kB more memory. ([#1065](https://github.com/vase-ui/vase-ui/pull/1065))
+- **`Select` and `Combobox`**: a mount of 200 `Combobox.Chip` takes 12% less CPU time in Vapor mode and 9% less with the virtual DOM. In Vapor mode, an update takes 14% less for `Combobox.Input` and `Select.Trigger`, and 18% less for `Combobox.Trigger`. On a page with no other part, a virtual DOM mount of `Combobox.Trigger` takes up to 4% more. ([#1068](https://github.com/vase-ui/vase-ui/pull/1068))
+- **`Avatar` and `Tabs`**: a mount of 200 `Avatar` takes about 21% less CPU time in Vapor mode and 10% less with the virtual DOM. `Tabs` gain in two steps. The first one takes 4% off a virtual DOM mount and 11% off an update. The second one takes 6% off a mount of 200 tabs in Vapor mode and 9% off with the virtual DOM, and 11% and 13% off an update. ([#1066](https://github.com/vase-ui/vase-ui/pull/1066), [#1067](https://github.com/vase-ui/vase-ui/pull/1067))
+- **Labels**: in Vapor mode, a label that gets attributes from your app uses about 0.3 kB more memory. ([#1067](https://github.com/vase-ui/vase-ui/pull/1067), [#1069](https://github.com/vase-ui/vase-ui/pull/1069))
+
+The benchmarks compare the code with all these changes but [#1070](https://github.com/vase-ui/vase-ui/pull/1070), [#1071](https://github.com/vase-ui/vase-ui/pull/1071) and [#1075](https://github.com/vase-ui/vase-ui/pull/1075) with the code before [#1060](https://github.com/vase-ui/vase-ui/pull/1060). Against the other Vue libraries of the same run, a mount takes 4% less time in Vapor mode and the same time with Vue 3.5. Two runs of almost the same code differ by 2% to 3%, so this gain is small. The memory in Chromium is 1% higher. With Vue 3.5, an app with Vue and all ten components of the benchmark is 115.4 kB with gzip, not 106.7 kB. In Vapor mode, it is 116.2 kB, not 108.9 kB. ([#1074](https://github.com/vase-ui/vase-ui/pull/1074))
+
+### Size
+
+The first two rows give the package size. The unpacked package includes the Vapor sources. The last three rows sum the default public entries, each built with Vue as an external module. These sums exclude the Vapor build. One bundler built both columns. The sums grow because most parts now have each attribute in their template.
+
+| Measure                  | 2026.12.11 (B) | 2026.12.12 (B) |
+| ------------------------ | -------------: | -------------: |
+| Packed                   |      1,003,893 |      1,052,180 |
+| Unpacked                 |      4,712,296 |      4,972,037 |
+| Vapor sources (unpacked) |      2,315,347 |      2,430,348 |
+| Raw                      |      2,386,428 |      2,580,586 |
+| gzip                     |        795,700 |        845,425 |
+| Brotli                   |        694,482 |        734,444 |
+
 ## 2026.12.11
 
 Matches Base UI 1.10.0 (commit `37df60d9`), as 2026.12.10 does.

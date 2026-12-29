@@ -4,11 +4,11 @@
 
 Vase UI is a port, so the people on this page did the hard part before we started. They spent years on focus management, screen readers and browser bugs. We carried their work across, and we thank each of them.
 
-Each list is GitHub's contributor list of the project, read on `2026-12-27` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
+Each list is GitHub's contributor list of the project, read on `2026-12-29` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
 
 ## Base UI
 
-The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `d87f30d2905df5ee3902d326ea1aaa9167a27a1f`. Vase UI is a port of Base UI.
+The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `9c45c505968664ea670574dace01c7d2dde6b6ee`. Vase UI is a port of Base UI.
 
 - [atomiks](https://github.com/atomiks)
 - [Michał Dudak](https://github.com/michaldudak)
@@ -22,8 +22,8 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `d87
 - [Brijesh Bittu](https://github.com/brijeshb42)
 - [Zeeshan Tamboli](https://github.com/ZeeshanTamboli)
 - [Siriwat K](https://github.com/siriwatknp)
-- [eps1lon](https://github.com/eps1lon)
 - [Takeru Chuganji](https://github.com/chuganzy)
+- [eps1lon](https://github.com/eps1lon)
 - [Benny Joo](https://github.com/hbjORbj)
 - [Lukas Tyla](https://github.com/LukasTy)
 - [Flavien DELANGLE](https://github.com/flaviendelangle)
@@ -48,11 +48,12 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `d87
 - [Varun Mulay](https://github.com/varunmulay22)
 - [Alexandre Fauquette](https://github.com/alexfauquette)
 - [Jiseong Park](https://github.com/jijiseong)
+- [sqa2022](https://github.com/sqa2022)
 - [Marco Moretti](https://github.com/marcosvega91)
 - [Matt](https://github.com/mbrookes)
 - [Sarthak Malik](https://github.com/sarthakmalik0810)
-- [sqa2022](https://github.com/sqa2022)
 - [Artur Bień](https://github.com/arturbien)
+- [Henry Q. Dineen](https://github.com/henryqdineen)
 - [Victor He](https://github.com/HeVictor)
 - [Matt Rothenberg](https://github.com/mattrothenberg)
 - [Kehinde Oke](https://github.com/okeken)
@@ -62,7 +63,6 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `d87
 - [yossarian](https://github.com/captain-yossarian)
 - [Andrew Cherniavskii](https://github.com/cherniavskii)
 - [Christopher Pruijsen](https://github.com/cpruijsen)
-- [Henry Q. Dineen](https://github.com/henryqdineen)
 - [Marko Ćupić](https://github.com/markocupic024)
 - [Maxence Mauduit](https://github.com/mmaxence)
 - [netochavess](https://github.com/netochavess)
@@ -113,6 +113,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `d87
 - [Martin Vik](https://github.com/vikuscz)
 - Weslen Nascimento
 - [Zabeeh Ullah](https://github.com/Zabeeh-Ullah-Dev)
+- [zmin00](https://github.com/zmin00)
 - [Grant Forrest](https://github.com/a-type)
 - [Aaron Lademann](https://github.com/aaronlademann-wf)
 - Abdallah Elroby
@@ -170,6 +171,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `d87
 - [Divyam Madhok](https://github.com/divyammadhok)
 - [Dominic Garms](https://github.com/dohomi)
 - [Florian Dreier](https://github.com/DreierF)
+- [Dry Run Studio](https://github.com/dryrunstudio-agent)
 - [duganbrett](https://github.com/duganbrett)
 - [Edmund](https://github.com/EdmundMai)
 - [Edward Horsey](https://github.com/edwardhorsey)
@@ -285,10 +287,12 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `d87
 - [Petyo Ivanov](https://github.com/petyosi)
 - [Oleg Pimenov](https://github.com/pimenovoleg)
 - [HanShuo Zhang](https://github.com/pingshengyanyuren-a11y)
+- [Abdallah Safi](https://github.com/PohTeyToe)
 - [Julien BONNIN](https://github.com/Powerplex)
 - [Profesor08](https://github.com/Profesor08)
 - [Carlos Marques](https://github.com/Psycarlo)
 - [Eugene](https://github.com/pushys)
+- [sama Pyb](https://github.com/Pybsama)
 - [Quentin Dreyer](https://github.com/qkdreyer)
 - [Alex Batalov](https://github.com/radist2s)
 - [RaghavenderSingh](https://github.com/RaghavenderSingh)
@@ -315,6 +319,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `d87
 - [Sergey Ustinovich](https://github.com/SergeyUstinovich)
 - [Steve Ernstberger](https://github.com/sernstberger)
 - [Sylvia Favello](https://github.com/sfavello)
+- [Devansh Shah](https://github.com/shahdevansh)
 - [Shivam Kataria](https://github.com/shivamkataria2000)
 - [Daniel Sallai](https://github.com/silver-snoopy)
 - [Silviu Alexandru Avram](https://github.com/silviuaavram)
@@ -353,6 +358,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `d87
 - [Vadim Zainetdinov](https://github.com/VadimZvf)
 - [Ivan](https://github.com/vanyaxk)
 - [vcode-sh](https://github.com/vcode-sh)
+- [VED CHAUHAN](https://github.com/VED2107)
 - [Víctor Casas](https://github.com/vicasas)
 - [Ville Leppänen](https://github.com/vileppanen)
 - [Vincent Semrau](https://github.com/vince1995)
