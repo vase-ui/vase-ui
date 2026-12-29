@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, shallowReactive, useAttrs } from 'vue';
+import { computed, provide, shallowReactive } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useModel } from '../common/model';
 import { register } from '../common/registry';
 import { collapsibleKey, type CollapsiblePanelEntry } from './part';
 import type { CollapsibleRootEmits, CollapsibleRootProps, CollapsibleRootState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<CollapsibleRootProps>(), {
   open: undefined,
@@ -20,8 +19,8 @@ defineSlots<{
   element?(scope: ElementSlotProps<CollapsibleRootState>): unknown;
 }>();
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const { value: isOpen, setOwn } = useModel(() => props.open, props.defaultOpen);
 const panels = shallowReactive<CollapsiblePanelEntry[]>([]);
 const state = computed<CollapsibleRootState>(() => ({
@@ -49,31 +48,28 @@ provide(collapsibleKey, {
   addPanel: (panel) => register(panels, panel),
 });
 
-defineExpose({ element });
+// The attributes of the template, for `as` and the `element` slot.
+const ownProps = () => ({
+  'data-open': isOpen.value ? '' : undefined,
+  'data-disabled': props.disabled ? '' : undefined,
+});
 
-function elementProps() {
-  return mergeProps(
-    {
-      'data-open': isOpen.value ? '' : undefined,
-      'data-disabled': props.disabled ? '' : undefined,
-    },
-    attrs,
-  );
-}
+defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-open="own(isOpen ? '' : undefined)"
+    :data-disabled="disabled ? '' : undefined"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

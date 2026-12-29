@@ -59,27 +59,30 @@ function onLostPointerCapture(event: PointerEvent) {
   if (event.pointerId === root.press?.pointerId) root.endPress();
 }
 
-defineExpose({ element });
+// The root writes `translate`, so `transform` stays free for the developer.
+const style = () =>
+  ({
+    [vertical.value ? 'height' : 'width']: vertical.value
+      ? 'var(--scroll-area-thumb-height)'
+      : 'var(--scroll-area-thumb-width)',
+    visibility: root.measured ? undefined : 'hidden',
+  }) as const;
 
-function elementProps() {
-  return mergeProps(
+// The attributes of the template with those of the developer, for `as` and the `element` slot.
+const elementProps = () =>
+  mergeProps(
     {
       'data-orientation': scrollbar.orientation,
       'data-scrolling': state.value.scrolling ? '' : undefined,
-      style: {
-        // The root writes `translate`, so `transform` stays free for the developer.
-        [vertical.value ? 'height' : 'width']: vertical.value
-          ? 'var(--scroll-area-thumb-height)'
-          : 'var(--scroll-area-thumb-width)',
-        visibility: root.measured ? undefined : 'hidden',
-      },
+      style: style(),
       onPointerdown: onPointerDown,
       onPointermove: onPointerMove,
       onLostpointercapture: onLostPointerCapture,
     },
     attrs,
   );
-}
+
+defineExpose({ element });
 </script>
 
 <template>
@@ -93,7 +96,17 @@ function elementProps() {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-orientation="scrollbar.orientation"
+    :data-scrolling="state.scrolling ? '' : undefined"
+    :style="style()"
+    :onPointerdown="onPointerDown"
+    :onPointermove="onPointerMove"
+    :onLostpointercapture="onLostPointerCapture"
+    v-bind="attrs"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

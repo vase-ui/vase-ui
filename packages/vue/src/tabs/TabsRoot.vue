@@ -190,11 +190,10 @@ provide(tabsRootKey, {
   addPanel: (panel) => register(panels, panel),
 });
 
-defineExpose({ element });
+// The attributes of the template with those of the developer, for `as` and the `element` slot.
+const elementProps = () => mergeProps(rootStateAttributes(state.value), attrs);
 
-function elementProps() {
-  return mergeProps(rootStateAttributes(state.value), attrs);
-}
+defineExpose({ element });
 </script>
 
 <template>
@@ -208,7 +207,13 @@ function elementProps() {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-orientation="orientation"
+    :data-activation-direction="direction"
+    v-bind="attrs"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

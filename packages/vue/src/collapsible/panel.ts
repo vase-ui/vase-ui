@@ -1,4 +1,4 @@
-import { computed, mergeProps, onScopeDispose, watch, type Ref } from 'vue';
+import { computed, onScopeDispose, watch, type Ref } from 'vue';
 import { useElementId } from '../common/id';
 import type { CollapsiblePart } from './part';
 
@@ -58,27 +58,32 @@ export function useCollapsiblePanel(
     });
   }
 
+  // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
+  const hidden = () =>
+    part.open ? undefined : options.hiddenUntilFound() ? ('until-found' as const) : true;
+  // The CSS of a developer can show a closed panel to animate it. Find-in-page does not search
+  // `inert` content, and the browser keeps `hidden="until-found"` content out of the focus order
+  // (test/measurements/collapsible.test.ts).
+  const inert = () => (part.open || options.hiddenUntilFound() ? undefined : true);
+
   return {
+    ids,
     /** The element is in the DOM. */
     shown: computed(() => part.open || options.keepMounted() || options.hiddenUntilFound()),
-    elementProps(own: Record<string, unknown>, attrs: Record<string, unknown>) {
-      const closed = !part.open;
-      const untilFound = options.hiddenUntilFound();
-      return mergeProps(
-        {
-          id: ids.ownId,
-          // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
-          hidden: closed ? (untilFound ? 'until-found' : true) : undefined,
-          // The CSS of a developer can show a closed panel to animate it. Find-in-page does not
-          // search `inert` content, and the browser keeps `hidden="until-found"` content out of
-          // the focus order (test/measurements/collapsible.test.ts).
-          inert: closed && !untilFound ? true : undefined,
-          'data-disabled': part.disabled ? '' : undefined,
-          onBeforematch,
-          ...own,
-        },
-        attrs,
-      );
-    },
+    inert,
+    onBeforematch,
+    /**
+     * `hidden`, then the attributes of the developer. The hydration writes each attribute that the
+     * template names, and it writes none of the names in a `v-bind`. So a panel of the server HTML
+     * that find-in-page opened before the hydration keeps its text visible.
+     */
+    givenProps: (attrs: Record<string, unknown>) => ({ hidden: hidden(), ...attrs }),
+    /** The attributes of the panel in the template, for `as` and the `element` slot. */
+    ownProps: () => ({
+      id: ids.ownId,
+      inert: inert(),
+      'data-disabled': part.disabled ? '' : undefined,
+      onBeforematch,
+    }),
   };
 }

@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, shallowRef, useAttrs, watchEffect } from 'vue';
+import { computed, shallowRef, watchEffect } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { injectAvatarRoot } from './root';
 import type { AvatarFallbackProps, AvatarFallbackState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<AvatarFallbackProps>(), { delay: 0 });
 defineSlots<{
@@ -13,7 +12,6 @@ defineSlots<{
 }>();
 
 const root = injectAvatarRoot('Fallback');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLSpanElement>();
 const waited = shallowRef(false);
 const shown = computed(() => waited.value && root.state.imageLoadingStatus !== 'loaded');
@@ -29,24 +27,16 @@ watchEffect((onCleanup) => {
 });
 
 defineExpose({ element });
-
-function elementProps() {
-  return { ...attrs };
-}
 </script>
 
 <template>
-  <slot
-    v-if="shown && $slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="root.state"
-  />
-  <component :is="as" v-else-if="shown && as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="shown && $slots.element" v-slot="{ props: merged }" :ownProps="() => ({})">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="root.state" />
+  </MergedProps>
+  <component :is="as" v-else-if="shown && as" :ref="setElement">
     <slot :state="root.state" />
   </component>
-  <span v-else-if="shown" v-bind="elementProps()" :ref="setElement">
+  <span v-else-if="shown" :ref="setElement">
     <slot :state="root.state" />
   </span>
 </template>

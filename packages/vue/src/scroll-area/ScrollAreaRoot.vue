@@ -1,17 +1,8 @@
 <script setup lang="ts">
-import {
-  computed,
-  mergeProps,
-  onUnmounted,
-  provide,
-  reactive,
-  shallowReactive,
-  shallowRef,
-  useAttrs,
-  watch,
-} from 'vue';
+import { computed, onUnmounted, provide, reactive, shallowReactive, shallowRef, watch } from 'vue';
 import { checkVisibility } from '../common/checkVisibility';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { register } from '../common/registry';
 import StyleDisableScrollbar from './StyleDisableScrollbar.vue';
 import { useStyleDisableScrollbar } from '../common/styles';
@@ -28,16 +19,14 @@ import {
 } from './root';
 import type { ScrollAreaRootProps, ScrollAreaRootState } from './types';
 
-defineOptions({ inheritAttrs: false });
-
 const props = withDefaults(defineProps<ScrollAreaRootProps>(), { overflowEdgeThreshold: 0 });
 defineSlots<{
   default?(scope: { state: ScrollAreaRootState }): unknown;
   element?(scope: ElementSlotProps<ScrollAreaRootState>): unknown;
 }>();
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 useStyleDisableScrollbar(element);
 
 // The last part of a list serves, so a `v-if` that replaces a part gives the new part in each order
@@ -338,41 +327,49 @@ onUnmounted(() => {
 
 defineExpose({ element });
 
+// A pointer that enters the root also moves over it.
 function readPointer(event: PointerEvent) {
   touch = event.pointerType === 'touch';
 }
 
-function elementProps() {
-  return mergeProps(
-    {
-      style: {
-        position: 'relative',
-        '--scroll-area-corner-width': `${cornerSize.width}px`,
-        '--scroll-area-corner-height': `${cornerSize.height}px`,
-      },
-      ...stateAttributes(state.value),
-      // A pointer that enters the root also moves over it.
-      onPointermove: readPointer,
-      onPointerdown: readPointer,
-    },
-    attrs,
-  );
-}
+const style = () =>
+  ({
+    position: 'relative',
+    '--scroll-area-corner-width': `${cornerSize.width}px`,
+    '--scroll-area-corner-height': `${cornerSize.height}px`,
+  }) as const;
+
+// The attributes of the template, for `as` and the `element` slot.
+const ownProps = () => ({
+  style: style(),
+  ...stateAttributes(state.value),
+  onPointermove: readPointer,
+  onPointerdown: readPointer,
+});
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <StyleDisableScrollbar />
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :style="style()"
+    :data-scrolling="own(state.scrolling ? '' : undefined)"
+    :data-has-overflow-x="state.hasOverflowX ? '' : undefined"
+    :data-has-overflow-y="state.hasOverflowY ? '' : undefined"
+    :data-overflow-x-start="state.overflowXStart ? '' : undefined"
+    :data-overflow-x-end="state.overflowXEnd ? '' : undefined"
+    :data-overflow-y-start="state.overflowYStart ? '' : undefined"
+    :data-overflow-y-end="state.overflowYEnd ? '' : undefined"
+    :onPointermove="readPointer"
+    :onPointerdown="readPointer"
+    :ref="setElement"
+  >
     <StyleDisableScrollbar />
     <slot :state="state" />
   </div>
