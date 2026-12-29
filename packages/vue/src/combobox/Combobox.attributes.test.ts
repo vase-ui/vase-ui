@@ -12,6 +12,15 @@ for (const [name, options] of [
   ['Clear', { tag: 'button' }],
   ['Trigger', { tag: 'button', acts: {} }],
   ['Icon', { tag: 'span' }],
+] as const) {
+  testGivenAttributes(
+    `Combobox.${name}`,
+    'ComboboxGivenAttributes',
+    ComboboxGivenAttributes,
+    options,
+  );
+}
+for (const [name, options] of [
   ['Backdrop', {}],
   // In Vapor mode, the style of the tag of `as` comes back with its variables in another order.
   ['Positioner', { notGiven: ['style'] }],
@@ -26,10 +35,8 @@ for (const [name, options] of [
   ['Item', { acts: {} }],
   ['Separator', {}],
 ] as const) {
-  testGivenAttributes(
-    `Combobox.${name}`,
-    'ComboboxGivenAttributes',
-    ComboboxGivenAttributes,
-    options,
-  );
+  testGivenAttributes(`Combobox.${name}`, 'ComboboxGivenAttributes', ComboboxGivenAttributes, {
+    ...options,
+    popupTakesFocus: true,
+  });
 }

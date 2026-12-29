@@ -1,16 +1,23 @@
 <script setup lang="ts">
-import type { Component } from 'vue';
+import { onMounted, type Component } from 'vue';
 import { Combobox } from '../../src/combobox';
 import PartInShape from './PartInShape.vue';
 import { shapeOf, type GivenAttributesProps } from './partShape';
 
-// A Combobox with each of its parts, for `testGivenAttributes`. It is open for a part in its portal.
-// A chip needs more than one value, and a row needs a grid. A label would name the input, and the name
-// has rules of its own.
+// A Combobox with each of its parts, for `testGivenAttributes`. It is open for a part in its
+// portal. A chip needs more than one value, and a row needs a grid. A label would name the input,
+// and the name has rules of its own.
 const props = defineProps<GivenAttributesProps>();
 const name = props.part.replace('Combobox.', '');
 const inControl = ['Label', 'InputGroup', 'Input', 'Clear', 'Trigger', 'Icon'].includes(name);
 const hasChips = name.startsWith('Chip');
+const inPortal = !inControl && !hasChips;
+// The popup has its place in the first frame. The input takes the focus then, for the option
+// `popupTakesFocus`.
+onMounted(() => {
+  if (!inPortal) return;
+  requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="combobox"]')?.focus());
+});
 const defaultValue = hasChips ? ['a'] : name === 'Clear' ? 'a' : undefined;
 </script>
 
@@ -19,7 +26,7 @@ const defaultValue = hasChips ? ['a'] : name === 'Clear' ? 'a' : undefined;
     :multiple="hasChips"
     :grid="name === 'Row'"
     :default-value="defaultValue"
-    :default-open="!inControl && !hasChips"
+    :default-open="inPortal"
     @value-change="onAct"
     @open-change="name === 'Trigger' && onAct?.()"
   >

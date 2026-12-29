@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, onScopeDispose, useAttrs, useId, watch } from 'vue';
+import { computed, inject, onScopeDispose, useAttrs, useId, watch } from 'vue';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import {
+  controlAttributes,
   fieldKey,
   fieldStateAttributes,
   fieldStateOf,
@@ -11,7 +12,7 @@ import {
 } from '../field/control';
 import { useTextTypeahead } from '../list/typeahead';
 import { interactionOf } from '../popup/root';
-import { isMouseClick, isVirtualPress, usePopupTrigger } from '../popup/trigger';
+import { isMouseClick, isVirtualPress, usePopupTrigger, withLastMousedown } from '../popup/trigger';
 import { createComboboxDetails, injectComboboxRoot, useTriggerIsControl } from './root';
 import type { ComboboxTriggerProps, ComboboxTriggerState } from './types';
 
@@ -89,8 +90,9 @@ function onPointerdown(event: PointerEvent) {
 }
 
 function onClick(event: MouseEvent) {
+  if (trigger.button.stopWhileDisabled(event)) return;
   if (isControl.value) trigger.onClick(event);
-  else if (!isDisabled.value && !isMouseClick(event)) pressBesideInput(event);
+  else if (!isMouseClick(event)) pressBesideInput(event);
 }
 
 function pressBesideInput(event: MouseEvent) {
@@ -152,11 +154,6 @@ function onBlur(event: FocusEvent) {
   }
 }
 
-const fieldAttributes = computed(() => (field ? fieldStateAttributes(field.state) : undefined));
-const ariaRequired = () => (isControl.value && context.required ? 'true' : undefined);
-const ariaReadonly = () => (isControl.value && context.readonly ? 'true' : undefined);
-const ariaInvalid = () => (isControl.value && field?.state.valid === false ? 'true' : undefined);
-
 function controls() {
   if (!root.open) return undefined;
   return isControl.value ? root.popup?.id || undefined : context.listId;
@@ -171,20 +168,26 @@ function labelledBy() {
   return ids.filter(Boolean).join(' ') || undefined;
 }
 
-const given = () => givenAttributes(attrs, isControl.value ? field : null);
+/** The attributes that only the trigger that is the control has. */
+const controlOnly = () => ({
+  ...(field && controlAttributes(field)),
+  role: 'combobox',
+  'aria-required': context.required ? 'true' : undefined,
+  'aria-readonly': context.readonly ? 'true' : undefined,
+  'aria-labelledby': labelledBy(),
+});
+
+// The attributes that only some triggers have, and then those of the developer, with the `mousedown`
+// listener of the trigger after theirs. The template does not bind the first ones, because Vue
+// compares each bound attribute at every update.
+const otherAttributes = () => ({
+  ...(isControl.value ? controlOnly() : field && fieldStateAttributes(field.state)),
+  ...withLastMousedown(givenAttributes(attrs, isControl.value ? field : null), onMousedown),
+});
 
 // The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   const own = {
-    ...fieldAttributes.value,
-    // The control says this state in `aria-invalid`.
-    ...(isControl.value && {
-      'data-invalid': undefined,
-      'aria-invalid': ariaInvalid(),
-      role: 'combobox',
-      'aria-required': ariaRequired(),
-      'aria-readonly': ariaReadonly(),
-    }),
     tabindex: isControl.value ? 0 : -1,
     'aria-haspopup': isControl.value ? 'dialog' : 'listbox',
     'aria-controls': controls(),
@@ -201,7 +204,7 @@ function elementProps() {
     onKeydown,
     onBlur,
   };
-  return mergeProps(trigger.button.mergeAttributes(own, given()), { onMousedown });
+  return trigger.button.mergeAttributes(own, otherAttributes());
 }
 
 defineExpose({ element });
@@ -222,18 +225,9 @@ defineExpose({ element });
     v-else
     :disabled="isDisabled"
     type="button"
-    :data-valid="fieldAttributes?.['data-valid']"
-    :data-invalid="isControl ? undefined : fieldAttributes?.['data-invalid']"
-    :data-touched="fieldAttributes?.['data-touched']"
-    :data-dirty="fieldAttributes?.['data-dirty']"
-    :data-filled="fieldAttributes?.['data-filled']"
-    :aria-invalid="ariaInvalid()"
-    :role="isControl ? 'combobox' : undefined"
     :tabindex="isControl ? 0 : -1"
     :aria-haspopup="isControl ? 'dialog' : 'listbox'"
     :aria-controls="controls()"
-    :aria-required="ariaRequired()"
-    :aria-readonly="ariaReadonly()"
     :aria-labelledby="labelledBy()"
     :id="elementId"
     :aria-expanded="state.open ? 'true' : 'false'"
@@ -248,7 +242,7 @@ defineExpose({ element });
     :onClick="onClick"
     :onKeydown="onKeydown"
     :onBlur="onBlur"
-    v-bind="mergeProps(given(), { onMousedown })"
+    v-bind="otherAttributes()"
     :ref="setElement"
   >
     <slot :state="state" />

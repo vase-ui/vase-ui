@@ -77,8 +77,8 @@ const keys = computed(() => {
 // In a grid the attribute says that the cells cannot change.
 const ariaReadonly = () => (context.readonly && !context.grid ? 'true' : undefined);
 
-// A press in the list keeps the focus on the input (test/measurements/combobox.test.ts, "a press in a
-// popup while a text input has the focus").
+// A press in the list keeps the focus on the input (test/measurements/combobox.test.ts, "a press in
+// a popup while a text input has the focus").
 const onMousedown = (event: MouseEvent) => event.preventDefault();
 
 // The attributes of the developer, and then the name of the list.

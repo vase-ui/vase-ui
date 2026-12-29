@@ -238,9 +238,6 @@ function onBlur(event: FocusEvent) {
   }
 }
 
-const fieldAttributes = computed(() =>
-  isControl.value && field ? controlAttributes(field) : undefined,
-);
 const nameInForm = () => (context.mode === 'none' && isControl.value ? context.name : undefined);
 const isRequired = () => context.required && isControl.value;
 const ariaRequired = () => (context.mode !== 'none' && isRequired() ? 'true' : undefined);
@@ -249,7 +246,13 @@ const labelledBy = () =>
   undefined;
 const ariaAutocomplete = () =>
   context.readonly ? 'none' : context.mode === 'none' ? context.completion : 'list';
-const given = () => givenAttributes(attrs, isControl.value ? field : null);
+// The attributes of the field, and then those of the developer. The template does not bind the first
+// ones, because only an input in a field has them, and Vue compares each bound attribute at every
+// update.
+const fieldAndGiven = () => ({
+  ...(field && isControl.value && { ...controlAttributes(field), 'aria-labelledby': labelledBy() }),
+  ...givenAttributes(attrs, isControl.value ? field : null),
+});
 
 // The attributes of the template, for the `element` slot. A `<textarea>` in the slot does not get
 // each of them.
@@ -290,7 +293,7 @@ function elementProps() {
       spellcheck: 'false',
     });
   }
-  return mergeProps(fieldAttributes.value ?? {}, own, given());
+  return mergeProps(own, fieldAndGiven());
 }
 
 defineExpose({ element });
@@ -306,11 +309,6 @@ defineExpose({ element });
   />
   <input
     v-else
-    :data-valid="fieldAttributes?.['data-valid']"
-    :data-touched="fieldAttributes?.['data-touched']"
-    :data-dirty="fieldAttributes?.['data-dirty']"
-    :data-filled="fieldAttributes?.['data-filled']"
-    :aria-invalid="fieldAttributes?.['aria-invalid']"
     :id="elementId"
     :value="composed ?? shown()"
     :disabled="isDisabled"
@@ -339,7 +337,7 @@ defineExpose({ element });
     :onMousedown="onMousedown"
     :onFocus="onFocus"
     :onBlur="onBlur"
-    v-bind="given()"
+    v-bind="fieldAndGiven()"
     :ref="setElement"
   />
 </template>

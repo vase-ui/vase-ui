@@ -39,8 +39,8 @@ const state = computed<ComboboxPopupState>(() => ({
 
 usePopupElement(root, element, props);
 
-// A press on the popup keeps the focus on the input (test/measurements/combobox.test.ts, "a press in
-// a popup while a text input has the focus").
+// A press on the popup keeps the focus on the input (test/measurements/combobox.test.ts, "a press
+// in a popup while a text input has the focus").
 function onMousedown(event: MouseEvent) {
   if (event.target === event.currentTarget) event.preventDefault();
 }

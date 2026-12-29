@@ -5,7 +5,7 @@ import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { controlAttributes, fieldStateOf, givenAttributes, useControlId } from '../field/control';
 import { isInPopup } from '../popup/layer';
-import { usePopupTrigger } from '../popup/trigger';
+import { usePopupTrigger, withLastMousedown } from '../popup/trigger';
 import { injectSelectRoot } from './root';
 import type { SelectTriggerProps, SelectTriggerState } from './types';
 
@@ -102,20 +102,24 @@ function onBlur(event: FocusEvent) {
 }
 
 const { button } = trigger;
-const fieldAttributes = computed(() => (field ? controlAttributes(field) : undefined));
 const labelledBy = () => field?.labelId ?? context.labelId;
 // The list, else the popup. A popup with a list is no listbox.
 const controls = () => (root.open ? (context.listId.value ?? context.popupId.value) : undefined);
 // Base UI marks the trigger of an open select as pressed, also after a key open.
 const pressed = () => (root.open ? '' : undefined);
-// A key listener of the developer that prevents the default stops the keys of the select.
-const lastListeners = { onMousedown: trigger.onMousedown, onKeydown };
+// The attributes that only some triggers have, and then those of the developer, with the `mousedown`
+// listener of the trigger after theirs. The template does not bind the first ones, because Vue
+// compares each bound attribute at every update.
+const otherAttributes = () => ({
+  ...(field && { ...controlAttributes(field), 'aria-labelledby': labelledBy() }),
+  ...(button.disabled.value && button.focusable() && { 'aria-disabled': 'true' }),
+  ...withLastMousedown(givenAttributes(attrs, field), trigger.onMousedown),
+});
 
 // The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   const merged = button.mergeAttributes(
     {
-      ...fieldAttributes.value,
       id: triggerId.value,
       role: 'combobox',
       'aria-haspopup': 'listbox',
@@ -132,9 +136,10 @@ function elementProps() {
       onFocus,
       onBlur,
     },
-    givenAttributes(attrs, field),
+    otherAttributes(),
   );
-  return mergeProps(merged, lastListeners);
+  // A key listener of the developer that prevents the default stops the keys of the select.
+  return mergeProps(merged, { onKeydown });
 }
 
 defineExpose({ element });
@@ -154,13 +159,7 @@ defineExpose({ element });
   <button
     v-else
     :disabled="state.disabled && !button.focusable()"
-    :aria-disabled="state.disabled && button.focusable() ? 'true' : undefined"
     type="button"
-    :data-valid="fieldAttributes?.['data-valid']"
-    :data-touched="fieldAttributes?.['data-touched']"
-    :data-dirty="fieldAttributes?.['data-dirty']"
-    :data-filled="fieldAttributes?.['data-filled']"
-    :aria-invalid="fieldAttributes?.['aria-invalid']"
     :id="triggerId"
     role="combobox"
     aria-haspopup="listbox"
@@ -178,7 +177,8 @@ defineExpose({ element });
     :onPointerdown="onPointerdown"
     :onFocus="onFocus"
     :onBlur="onBlur"
-    v-bind="mergeProps(givenAttributes(attrs, field), lastListeners)"
+    v-bind="otherAttributes()"
+    :onKeydown="onKeydown"
     :ref="setElement"
   >
     <slot :state="state" />
