@@ -15,9 +15,8 @@ interface PartOptions {
   /** The part takes no `as`, as a native form control. */
   noAs?: boolean;
   /**
-   * The attributes that the cases do not give after the mount: the part has a prop of the name, the
-   * browser acts on the value, such as the `type` of an `<input>`, or a script of the part writes
-   * the `style`, which Vue removes with the last style of the developer.
+   * The attributes that the cases do not give after the mount: the part has a prop of the name, or
+   * the browser acts on the value, such as the `type` of an `<input>`.
    */
   notGiven?: readonly string[];
   /**

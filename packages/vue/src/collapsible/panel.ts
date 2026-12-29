@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, watch, type Ref } from 'vue';
+import { computed, onScopeDispose, onUpdated, watch, type Ref } from 'vue';
 import { useElementId } from '../common/id';
 import type { CollapsiblePart } from './part';
 
@@ -20,6 +20,8 @@ export function useCollapsiblePanel(
 ) {
   const ids = useElementId(options.element, options.id);
   onScopeDispose(part.addPanel(ids));
+  // The last height and width. A panel that did not open yet has none.
+  let sizes: string[] = [];
 
   watch(() => part.open, writeSize);
   // A new element, and a kept element that shows, get the size that they have at their closed style.
@@ -30,6 +32,11 @@ export function useCollapsiblePanel(
     },
     { flush: 'post' },
   );
+  // Vue removes the whole `style` attribute with the last style of the developer.
+  onUpdated(() => {
+    const style = options.element.value?.style;
+    if (style && !style.getPropertyValue(options.variables[0])) writeVariables(style);
+  });
 
   function writeSize() {
     const element = options.element.value;
@@ -39,11 +46,12 @@ export function useCollapsiblePanel(
       (name) => [name, style.getPropertyValue(name), style.getPropertyPriority(name)] as const,
     );
     for (const name of ALIGNMENT) style.setProperty(name, 'normal', 'important');
-    const sizes = [element.scrollHeight, element.scrollWidth];
+    sizes = [`${element.scrollHeight}px`, `${element.scrollWidth}px`];
     for (const [name, value, priority] of saved) style.setProperty(name, value, priority);
-    options.variables.forEach((variable, index) =>
-      style.setProperty(variable, `${sizes[index]}px`),
-    );
+    writeVariables(style);
+  }
+  function writeVariables(style: CSSStyleDeclaration) {
+    sizes.forEach((size, index) => style.setProperty(options.variables[index]!, size));
   }
 
   function onBeforematch(event: Event) {
