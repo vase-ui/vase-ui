@@ -121,7 +121,7 @@ A zone change can skip an hour, and a time in that hour does not exist. When a p
 
 ## Servers
 
-A server does not know the locale and the time zone of a visitor. With no `locale` prop, each date and time component uses the locale of the nearest `LocaleProvider`, else `en-US`, on the server and in the browser. The server HTML and the first render of the browser are then equal.
+A server does not know the locale and the time zone of a visitor. With no `locale` prop, each date and time component uses the locale of the nearest `LocaleProvider`, else `en-US`, on the server and in the browser. The server HTML and the first render of the browser then have the same locale. Their `Intl` data can still differ, and the hydration then writes the text of the browser.
 
 `Calendar` reads today to mark the day and to pick its first month. With no `today` prop, it reads the clock only after the mount, so the server HTML marks no day as today. Give it `today` when the server knows the day of the visitor. The server HTML then has that day.
 
