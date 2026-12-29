@@ -22,6 +22,7 @@ export function useCollapsiblePanel(
   onScopeDispose(part.addPanel(ids));
   // The variables with the last height and width. A panel that did not open yet has none.
   let sizes: [name: string, value: string][] = [];
+  let measured: HTMLElement | null = null;
 
   watch(() => part.open, writeSize);
   // A new element, and a kept element that shows, get the size that they have at their closed style.
@@ -32,15 +33,18 @@ export function useCollapsiblePanel(
     },
     { flush: 'post' },
   );
-  // Vue removes the whole `style` attribute with the last style of the developer.
+  // Vue removes the whole `style` attribute with the last style of the developer. A new element gets
+  // its own size: with the last one, its content could not measure less.
   onUpdated(() => {
-    const style = options.element.value?.style;
-    if (style && !style.getPropertyValue(options.variables[0])) writeVariables(style);
+    const element = options.element.value;
+    if (!element || element !== measured) return;
+    if (!element.style.getPropertyValue(options.variables[0])) writeVariables(element.style);
   });
 
   function writeSize() {
     const element = options.element.value;
     if (!element) return;
+    measured = element;
     const { style } = element;
     const saved = ALIGNMENT.map(
       (name) => [name, style.getPropertyValue(name), style.getPropertyPriority(name)] as const,
