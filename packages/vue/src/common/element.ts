@@ -74,9 +74,15 @@ export function useOwnBinding(): <T>(value: T) => T {
     const run = count.value;
     const given = Reflect.ownKeys(attrs);
     const removed = names.filter((name) => !given.includes(name));
-    names = given;
-    if (removed.length === 0) return value;
+    if (removed.length === 0) {
+      names = given;
+      return value;
+    }
+    // `names` keeps the removed names until the run after the flush. A focused element that loses its
+    // `tabindex` loses the focus. The blur can change the part, and the bindings then run again before
+    // Vue removes the attributes.
     queuePostFlushCb(() => {
+      names = given;
       count.value = run + 1;
     });
     if (typeof value !== 'object') return value;

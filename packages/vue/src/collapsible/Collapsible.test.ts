@@ -9,6 +9,7 @@ import CollapsibleElements from '../../test/fixtures/CollapsibleElements.vue';
 import CollapsibleFound from '../../test/fixtures/CollapsibleFound.vue';
 import CollapsibleParts from '../../test/fixtures/CollapsibleParts.vue';
 import CollapsiblePartOutside from '../../test/fixtures/CollapsiblePartOutside.vue';
+import CollapsibleResized from '../../test/fixtures/CollapsibleResized.vue';
 import CollapsibleScoped from '../../test/fixtures/CollapsibleScoped.vue';
 import { mount, mountError, settle } from '../../test/render';
 import { takeReportedMessages } from '../../test/reportedMessages';
@@ -661,4 +662,16 @@ describe('the errors', () => {
     // After the error, Vapor renders the part with no setup, and warns about each binding.
     takeReportedMessages();
   });
+});
+
+test('a new element of an open panel gets the size of its own content', async () => {
+  const scene = reactive({ as: 'section', height: 80 });
+  const { root } = mount(CollapsibleResized, { scene });
+  await settle();
+  const height = () =>
+    root.querySelector<HTMLElement>('.Panel')!.style.getPropertyValue('--collapsible-panel-height');
+  expect(height()).toBe('80px');
+  Object.assign(scene, { as: 'article', height: 40 });
+  await settle();
+  expect(height()).toBe('40px');
 });

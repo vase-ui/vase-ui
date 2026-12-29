@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { mergeProps, onScopeDispose, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { onScopeDispose } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { injectFieldRoot } from './root';
 import type { FieldDescriptionProps, FieldDescriptionState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<FieldDescriptionProps>();
 defineSlots<{
@@ -14,8 +13,8 @@ defineSlots<{
 }>();
 
 const field = injectFieldRoot('Description');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLParagraphElement>();
+const own = useOwnBinding();
 const ids = useElementId(element, () => props.id);
 
 const unregister = field.addDescriber({
@@ -27,34 +26,34 @@ const unregister = field.addDescriber({
 onScopeDispose(unregister);
 
 // The attributes of the template, for `as` and the `element` slot.
-function elementProps() {
-  return mergeProps({ id: ids.ownId, ...field.attributes }, attrs);
+function ownProps() {
+  return { id: ids.ownId, ...field.attributes };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
+  <MergedProps
     v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="field.state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+    v-slot="{ props: merged }"
+    :ownProps="ownProps"
+    @vue:updated="ids.read"
+  >
+    <slot name="element" :props="merged" :elementRef="setElement" :state="field.state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="field.state" />
   </component>
   <p
     v-else
     :id="ids.ownId"
-    :data-disabled="field.attributes['data-disabled']"
+    :data-disabled="own(field.attributes['data-disabled'])"
     :data-valid="field.attributes['data-valid']"
     :data-invalid="field.attributes['data-invalid']"
     :data-touched="field.attributes['data-touched']"
     :data-dirty="field.attributes['data-dirty']"
     :data-filled="field.attributes['data-filled']"
-    v-bind="attrs"
     :ref="setElement"
   >
     <slot :state="field.state" />

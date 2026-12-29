@@ -10,6 +10,4 @@ testGivenAttributes(
     tag: 'button',
   },
 );
-testGivenAttributes('Collapsible.Panel', 'CollapsibleGivenAttributes', CollapsibleGivenAttributes, {
-  notGiven: ['style'],
-});
+testGivenAttributes('Collapsible.Panel', 'CollapsibleGivenAttributes', CollapsibleGivenAttributes);

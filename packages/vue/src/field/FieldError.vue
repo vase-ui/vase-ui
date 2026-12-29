@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, onScopeDispose } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { injectFieldRoot } from './root';
 import type { FieldErrorProps, FieldErrorState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<FieldErrorProps>();
 defineSlots<{
@@ -22,8 +21,8 @@ defineSlots<{
 }>();
 
 const field = injectFieldRoot('Error');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLDivElement>();
+const own = useOwnBinding();
 const ids = useElementId(element, () => props.id);
 const shown = computed(() =>
   props.match ? field.validity[props.match] : field.state.valid === false,
@@ -43,23 +42,29 @@ const unregister = field.addDescriber({
 onScopeDispose(unregister);
 
 // The attributes of the template, for `as` and the `element` slot.
-function elementProps() {
-  return mergeProps({ id: ids.ownId, ...field.attributes }, attrs);
+function ownProps() {
+  return { id: ids.ownId, ...field.attributes };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
+  <MergedProps
     v-if="shown && $slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="field.state"
-    :messages="messages"
-  />
-  <component :is="as" v-else-if="shown && as" v-bind="elementProps()" :ref="setElement">
+    v-slot="{ props: merged }"
+    :ownProps="ownProps"
+    @vue:updated="ids.read"
+  >
+    <slot
+      name="element"
+      :props="merged"
+      :elementRef="setElement"
+      :state="field.state"
+      :messages="messages"
+    />
+  </MergedProps>
+  <component :is="as" v-else-if="shown && as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="field.state">
       <template v-if="messages.length === 1">{{ messages[0] }}</template>
       <ul v-else-if="messages.length > 1">
@@ -70,13 +75,12 @@ defineExpose({ element });
   <div
     v-else-if="shown"
     :id="ids.ownId"
-    :data-disabled="field.attributes['data-disabled']"
+    :data-disabled="own(field.attributes['data-disabled'])"
     :data-valid="field.attributes['data-valid']"
     :data-invalid="field.attributes['data-invalid']"
     :data-touched="field.attributes['data-touched']"
     :data-dirty="field.attributes['data-dirty']"
     :data-filled="field.attributes['data-filled']"
-    v-bind="attrs"
     :ref="setElement"
   >
     <slot :state="field.state">

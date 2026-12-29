@@ -1,4 +1,9 @@
 import { expect, test, onTestFinished } from 'vitest';
+import { nextTick, reactive } from 'vue';
+import ButtonGivenAttributes from '../../test/fixtures/ButtonGivenAttributes.vue';
+import TabsGivenAttributes from '../../test/fixtures/TabsGivenAttributes.vue';
+import { byTestId } from '../../test/page';
+import { mount } from '../../test/render';
 import { firstShown, inDocumentOrder } from './element';
 
 function tree() {
@@ -42,3 +47,25 @@ test('with no shown element, the first shown element is the first one', () => {
   expect(firstShown(['a', 'b'], byId, root)).toBe('a');
   expect(firstShown([], byId, root)).toBe(undefined);
 });
+
+// In Vapor mode, Vue removes the `tabindex`. Chromium then takes the focus from the element, and the
+// blur changes the part before Vue ends its update.
+test.each([
+  { part: 'Button', fixture: ButtonGivenAttributes },
+  { part: 'Tabs.Tab', fixture: TabsGivenAttributes },
+])(
+  '$part: a `tabindex` that the developer removes comes back, also when the blur changes the part',
+  async ({ part, fixture }) => {
+    const attributes = reactive<Record<string, unknown>>({ tabindex: 5 });
+    if (part === 'Button') attributes.onBlur = () => (attributes.disabled = true);
+    mount(fixture, { part, shape: 'as', tag: 'div', attributes });
+    await nextTick();
+    const element = byTestId('part')!;
+    element.focus();
+    await nextTick();
+    expect(document.activeElement).toBe(element);
+    delete attributes.tabindex;
+    await nextTick();
+    expect(element).toHaveAttribute('tabindex', expect.stringMatching(/^(0|-1)$/));
+  },
+);

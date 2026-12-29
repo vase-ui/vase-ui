@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, watch, type Ref } from 'vue';
+import { computed, onScopeDispose, onUpdated, watch, type Ref } from 'vue';
 import { useElementId } from '../common/id';
 import type { CollapsiblePart } from './part';
 
@@ -20,6 +20,9 @@ export function useCollapsiblePanel(
 ) {
   const ids = useElementId(options.element, options.id);
   onScopeDispose(part.addPanel(ids));
+  // The variables with the last height and width. A panel that did not open yet has none.
+  let sizes: [name: string, value: string][] = [];
+  let measured: HTMLElement | null = null;
 
   watch(() => part.open, writeSize);
   // A new element, and a kept element that shows, get the size that they have at their closed style.
@@ -30,20 +33,33 @@ export function useCollapsiblePanel(
     },
     { flush: 'post' },
   );
+  // Vue removes the whole `style` attribute with the last style of the developer. A new element gets
+  // its own size: with the last one, its content could not measure less.
+  onUpdated(() => {
+    const element = options.element.value;
+    if (!element || element !== measured) return;
+    if (!element.style.getPropertyValue(options.variables[0])) writeVariables(element.style);
+  });
 
   function writeSize() {
     const element = options.element.value;
     if (!element) return;
+    measured = element;
     const { style } = element;
     const saved = ALIGNMENT.map(
       (name) => [name, style.getPropertyValue(name), style.getPropertyPriority(name)] as const,
     );
     for (const name of ALIGNMENT) style.setProperty(name, 'normal', 'important');
-    const sizes = [element.scrollHeight, element.scrollWidth];
+    const [height, width] = options.variables;
+    sizes = [
+      [height, `${element.scrollHeight}px`],
+      [width, `${element.scrollWidth}px`],
+    ];
     for (const [name, value, priority] of saved) style.setProperty(name, value, priority);
-    options.variables.forEach((variable, index) =>
-      style.setProperty(variable, `${sizes[index]}px`),
-    );
+    writeVariables(style);
+  }
+  function writeVariables(style: CSSStyleDeclaration) {
+    for (const [name, value] of sizes) style.setProperty(name, value);
   }
 
   function onBeforematch(event: Event) {
