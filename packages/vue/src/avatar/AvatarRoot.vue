@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, provide, shallowRef, useAttrs } from 'vue';
+import { computed, provide, shallowRef } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { avatarKey } from './root';
 import type { AvatarRootProps, AvatarRootState, ImageLoadingStatus } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<AvatarRootProps>();
 defineSlots<{
@@ -12,7 +11,6 @@ defineSlots<{
   element?(scope: ElementSlotProps<AvatarRootState>): unknown;
 }>();
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLSpanElement>();
 let owner: symbol | undefined;
 const status = shallowRef<ImageLoadingStatus>('idle');
@@ -30,24 +28,16 @@ provide(avatarKey, {
 });
 
 defineExpose({ element });
-
-function elementProps() {
-  return { ...attrs };
-}
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="() => ({})">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" :ref="setElement">
     <slot :state="state" />
   </component>
-  <span v-else v-bind="elementProps()" :ref="setElement">
+  <span v-else :ref="setElement">
     <slot :state="state" />
   </span>
 </template>

@@ -101,10 +101,9 @@ export function testGivenAttributes(
         await nextTick();
         const focused = document.activeElement;
         const before = attributesOf(element);
-        const given: Attributes = { title: 'late', class: 'late', style: 'outline-color: red;' };
+        const style = notGiven.includes('style') ? '' : 'outline-color: red;';
+        const given: Attributes = { title: 'late', class: 'late', ...(style && { style }) };
         for (const name of ownNames(element)) given[name] = name === 'tabindex' ? '5' : 'late';
-        if (notGiven.includes('style')) delete given.style;
-        const joined = (name: string) => [before[name], given[name]].filter(Boolean).join(' ');
         const events: string[] = [];
         Object.assign(attributes, given, { onAuxclick: () => events.push('auxclick') });
         await nextTick();
@@ -113,8 +112,8 @@ export function testGivenAttributes(
         expect(attributesOf(element)).toEqual({
           ...before,
           ...given,
-          class: joined('class'),
-          style: joined('style'),
+          class: `${before.class} late`.trim(),
+          style: sortedStyle(`${before.style}; ${style}`),
         });
         element.dispatchEvent(new MouseEvent('auxclick'));
         expect(events).toEqual(['auxclick']);
@@ -130,7 +129,12 @@ export function testGivenAttributes(
         const attributes = { class: 'given', role: 'treeitem', 'data-given': 'yes' };
         const props = { part, shape, tag, attributes };
         const root = await renderOnServer(fixture, props);
+        // A part in a popup is not in the server HTML.
+        const onServer = byTestId('part');
+        const before = onServer && writtenAttributes(onServer);
         hydrate(component, props, root);
+        // Vue writes each attribute that the template names, also a value that waits for the mount.
+        if (before) expect(writtenAttributes(onServer)).toMatchObject(before);
         await waitFor(() => expect(byTestId('part')?.checkVisibility()).toBe(true));
         const element = byTestId('part')!;
         expect(element).toHaveAttribute('role', 'treeitem');
@@ -311,8 +315,17 @@ function recordListeners() {
 /** The attributes of `element`. `class` and `style` are there also with no value. */
 function attributesOf(element: HTMLElement): Record<string, string> {
   return {
-    ...Object.fromEntries([...element.attributes].map(({ name, value }) => [name, value])),
+    ...writtenAttributes(element),
     class: element.getAttribute('class') ?? '',
-    style: element.style.cssText,
+    style: sortedStyle(element.style.cssText),
   };
+}
+
+function writtenAttributes(element: HTMLElement): Record<string, string> {
+  return Object.fromEntries([...element.attributes].map(({ name, value }) => [name, value]));
+}
+
+/** The browser moves a declaration that is written again, so the order is not compared. */
+function sortedStyle(style: string) {
+  return style.split(/;\s*/).filter(Boolean).sort().join('; ');
 }

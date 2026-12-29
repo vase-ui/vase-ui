@@ -193,8 +193,13 @@ describe('the indicator', () => {
       expect(readVariables(indicator)).toEqual(variables);
       expect(indicator).not.toHaveAttribute('hidden');
 
+      let hiddenWrites = 0;
+      const observer = new MutationObserver((records) => (hiddenWrites += records.length));
+      observer.observe(indicator, { attributeFilter: ['hidden'] });
+      onTestFinished(() => observer.disconnect());
       hydrate(TabsIndicatorLayouts, props, root);
       await settle();
+      expect(hiddenWrites).toBe(0);
       expect(root.querySelector('script')).toBeNull();
       expect(root.querySelector('.Indicator')).toBe(indicator);
       expect(readVariables(indicator)).toEqual(variables);

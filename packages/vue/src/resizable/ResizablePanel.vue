@@ -150,27 +150,35 @@ function firstFlex() {
   return isLength(first) ? `0 1 ${first.trim()}` : `0 1 ${format(firstPercent.value ?? 0)}%`;
 }
 
+const withLayout = () => root.mounted || onServer.value;
+// The variable comes last, as the render after the mount adds it.
+const style = () => ({
+  flex: withLayout() ? layoutFlex() : firstFlex(),
+  [root.orientation === 'horizontal' ? 'minWidth' : 'minHeight']: 0,
+  '--resizable-panel-size':
+    withLayout() && length.value === undefined ? format(size.value) : undefined,
+});
+
+// The hydration writes each attribute that the template names, other than the style, and it writes
+// none of the names in a `v-bind`. These attributes keep the values of the server HTML there.
+const givenProps = () => ({
+  // `null` before the mount, so that the next render always writes or removes it.
+  'data-collapsed': withLayout() ? (collapsed.value ? '' : undefined) : null,
+  // The server HTML has the layout of all the panels, and the first client render has the first form.
+  'data-allow-mismatch': root.mounted ? undefined : 'style',
+  ...attrs,
+});
+
+// The attributes of the template with those of the developer, for `as` and the `element` slot.
 function elementProps() {
-  const withLayout = root.mounted || onServer.value;
   return mergeProps(
     {
       id: panelId.value,
       'data-orientation': root.orientation,
       'data-disabled': props.disabled ? '' : undefined,
-      // `null` before the mount, so that the next render always writes or removes it.
-      'data-collapsed': withLayout ? (collapsed.value ? '' : undefined) : null,
-      // The server HTML has the layout of all the panels, and the first client render has the
-      // first form.
-      'data-allow-mismatch': root.mounted ? undefined : 'style',
-      // The variable comes last, as the render after the mount adds it.
-      style: {
-        flex: withLayout ? layoutFlex() : firstFlex(),
-        [root.orientation === 'horizontal' ? 'minWidth' : 'minHeight']: 0,
-        '--resizable-panel-size':
-          withLayout && length.value === undefined ? format(size.value) : undefined,
-      },
+      style: style(),
     },
-    attrs,
+    givenProps(),
   );
 }
 
@@ -201,7 +209,15 @@ defineExpose({
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :id="panelId"
+    :data-orientation="root.orientation"
+    :data-disabled="disabled ? '' : undefined"
+    :style="style()"
+    v-bind="givenProps()"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

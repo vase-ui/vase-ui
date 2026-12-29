@@ -46,6 +46,7 @@ watch(
 
 defineExpose({ element });
 
+// The attributes of the template with those of the developer, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
@@ -74,7 +75,19 @@ function elementProps() {
   <component :is="as" v-else-if="shown && as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else-if="shown" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else-if="shown"
+    role="tabpanel"
+    :id="ids.ownId"
+    :aria-labelledby="root.tabId(value)"
+    :tabindex="open ? 0 : undefined"
+    :hidden="open ? undefined : true"
+    :inert="open ? undefined : true"
+    :data-orientation="root.state.orientation"
+    :data-activation-direction="root.state.tabActivationDirection"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

@@ -53,33 +53,41 @@ const button = useButton({
   type: 'button',
   tag: asTag,
 });
+const { disabled: isDisabled } = button;
 
-defineExpose({ element });
+const ariaSelected = () => (active.value ? 'true' : 'false');
+const tabindex = () => (list.tabStop === tab ? 0 : -1);
+const onKeydown = (event: KeyboardEvent) => list.onKeydown(event, tab);
+const onFocus = () => list.onFocus(tab);
 
+// The attributes of the template with those of the developer, for `as` and the `element` slot.
 function elementProps() {
   return button.mergeAttributes(
     {
       role: 'tab',
       id: ids.ownId,
-      'aria-selected': active.value ? 'true' : 'false',
+      'aria-selected': ariaSelected(),
       'aria-controls': root.panelId(props.value),
-      tabindex: list.tabStop === tab ? 0 : -1,
+      tabindex: tabindex(),
       ...rootStateAttributes(root.state),
       onClick,
-      onKeydown: (event: KeyboardEvent) => list.onKeydown(event, tab),
-      onFocus: () => list.onFocus(tab),
-      onBlur: () => list.onBlur(),
+      onKeydown,
+      onFocus,
+      onBlur: list.onBlur,
     },
     attrs,
   );
 }
 
 function onClick(event: MouseEvent) {
+  if (button.stopWhileDisabled(event)) return;
   // A click from a script or from an assistive technology moves no focus. The tabs example of the
   // Authoring Practices gives the tab the focus, so the arrow keys continue from it.
   element.value?.focus();
   root.select(props.value, event);
 }
+
+defineExpose({ element });
 </script>
 
 <template>
@@ -93,7 +101,27 @@ function onClick(event: MouseEvent) {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else
+    :aria-disabled="isDisabled && button.focusable() ? 'true' : undefined"
+    :disabled="isDisabled && !button.focusable()"
+    type="button"
+    role="tab"
+    :id="ids.ownId"
+    :aria-selected="ariaSelected()"
+    :aria-controls="root.panelId(value)"
+    :tabindex="tabindex()"
+    :data-orientation="root.state.orientation"
+    :data-activation-direction="root.state.tabActivationDirection"
+    :onClick="onClick"
+    :onMousedown="button.stopWhileDisabled"
+    :onMouseup="button.stopWhileDisabled"
+    :onKeydown="onKeydown"
+    :onFocus="onFocus"
+    :onBlur="list.onBlur"
+    v-bind="attrs"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>

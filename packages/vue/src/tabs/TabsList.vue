@@ -55,11 +55,14 @@ onMounted(() => {
 
 defineExpose({ element });
 
+const ariaOrientation = () => (root.state.orientation === 'vertical' ? 'vertical' : undefined);
+
+// The attributes of the template with those of the developer, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
       role: 'tablist',
-      'aria-orientation': root.state.orientation === 'vertical' ? 'vertical' : undefined,
+      'aria-orientation': ariaOrientation(),
       'data-activation-direction': root.state.tabActivationDirection,
       onKeydown: stopHandledKey,
     },
@@ -144,7 +147,15 @@ function distance(startOverflow: number, endOverflow: number) {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="root.state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="tablist"
+    :aria-orientation="ariaOrientation()"
+    :data-activation-direction="root.state.tabActivationDirection"
+    :onKeydown="stopHandledKey"
+    v-bind="attrs"
+    :ref="setElement"
+  >
     <slot :state="root.state" />
   </div>
 </template>

@@ -91,36 +91,44 @@ function onWheel(event: WheelEvent) {
   root.scrollTo(vertical.value, rtl ? -next : next);
 }
 
-defineExpose({ element });
+// A native scrollbar keeps the focus where it is for each button, and a drag selects no text.
+const onMousedown = (event: MouseEvent) => event.preventDefault();
 
-function elementProps() {
-  const corner = vertical.value
-    ? {
-        top: 0,
-        bottom: 'var(--scroll-area-corner-height)',
-        insetInlineEnd: 0,
-        '--scroll-area-thumb-height': `${root.thumbLengths.y}px`,
-      }
-    : {
-        bottom: 0,
-        insetInlineStart: 0,
-        insetInlineEnd: 'var(--scroll-area-corner-width)',
-        '--scroll-area-thumb-width': `${root.thumbLengths.x}px`,
-      };
-  return mergeProps(
+const style = () =>
+  ({
+    position: 'absolute',
+    touchAction: 'none',
+    ...(vertical.value
+      ? {
+          top: 0,
+          bottom: 'var(--scroll-area-corner-height)',
+          insetInlineEnd: 0,
+          '--scroll-area-thumb-height': `${root.thumbLengths.y}px`,
+        }
+      : {
+          bottom: 0,
+          insetInlineStart: 0,
+          insetInlineEnd: 'var(--scroll-area-corner-width)',
+          '--scroll-area-thumb-width': `${root.thumbLengths.x}px`,
+        }),
+  }) as const;
+
+// The attributes of the template with those of the developer, for `as` and the `element` slot.
+const elementProps = () =>
+  mergeProps(
     {
       'aria-hidden': 'true',
       'data-orientation': props.orientation,
       ...stateAttributes(state.value),
-      style: { position: 'absolute', touchAction: 'none', ...corner },
+      style: style(),
       onPointerdown: onPointerDown,
-      // A native scrollbar keeps the focus where it is for each button, and a drag selects no text.
-      onMousedown: (event: MouseEvent) => event.preventDefault(),
+      onMousedown,
       onWheel,
     },
     attrs,
   );
-}
+
+defineExpose({ element });
 </script>
 
 <template>
@@ -134,7 +142,24 @@ function elementProps() {
   <component :is="as" v-else-if="rendered && as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else-if="rendered" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else-if="rendered"
+    aria-hidden="true"
+    :data-orientation="orientation"
+    :data-scrolling="state.scrolling ? '' : undefined"
+    :data-has-overflow-x="state.hasOverflowX ? '' : undefined"
+    :data-has-overflow-y="state.hasOverflowY ? '' : undefined"
+    :data-overflow-x-start="state.overflowXStart ? '' : undefined"
+    :data-overflow-x-end="state.overflowXEnd ? '' : undefined"
+    :data-overflow-y-start="state.overflowYStart ? '' : undefined"
+    :data-overflow-y-end="state.overflowYEnd ? '' : undefined"
+    :style="style()"
+    :onPointerdown="onPointerDown"
+    :onMousedown="onMousedown"
+    :onWheel="onWheel"
+    v-bind="attrs"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>
