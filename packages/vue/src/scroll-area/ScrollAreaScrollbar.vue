@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, provide } from 'vue';
-import MergedProps from '../common/MergedProps.vue';
-import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { computed, mergeProps, nextTick, provide, useAttrs } from 'vue';
+import { useElement, type ElementSlotProps } from '../common/element';
 import { trackPressPosition, wheelPosition } from './geometry';
 import {
   useScrollAreaPart,
@@ -13,6 +12,8 @@ import {
 } from './root';
 import type { ScrollAreaScrollbarProps, ScrollAreaScrollbarState } from './types';
 
+defineOptions({ inheritAttrs: false });
+
 const props = withDefaults(defineProps<ScrollAreaScrollbarProps>(), {
   orientation: 'vertical',
   keepMounted: false,
@@ -23,8 +24,8 @@ defineSlots<{
 }>();
 
 const root = injectScrollArea('Scrollbar');
+const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-const own = useOwnBinding();
 const vertical = computed(() => props.orientation === 'vertical');
 
 useScrollAreaPart(() =>
@@ -112,30 +113,38 @@ const style = () =>
         }),
   }) as const;
 
-// The attributes of the template, for `as` and the `element` slot.
-const ownProps = () => ({
-  'aria-hidden': 'true',
-  'data-orientation': props.orientation,
-  ...stateAttributes(state.value),
-  style: style(),
-  onPointerdown: onPointerDown,
-  onMousedown,
-  onWheel,
-});
+// The attributes of the template with those of the developer, for `as` and the `element` slot.
+const elementProps = () =>
+  mergeProps(
+    {
+      'aria-hidden': 'true',
+      'data-orientation': props.orientation,
+      ...stateAttributes(state.value),
+      style: style(),
+      onPointerdown: onPointerDown,
+      onMousedown,
+      onWheel,
+    },
+    attrs,
+  );
 
 defineExpose({ element });
 </script>
 
 <template>
-  <MergedProps v-if="rendered && $slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
-    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
-  </MergedProps>
-  <component :is="as" v-else-if="rendered && as" v-bind="own(ownProps())" :ref="setElement">
+  <slot
+    v-if="rendered && $slots.element"
+    name="element"
+    :props="elementProps()"
+    :elementRef="setElement"
+    :state="state"
+  />
+  <component :is="as" v-else-if="rendered && as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
   <div
     v-else-if="rendered"
-    :aria-hidden="own('true')"
+    aria-hidden="true"
     :data-orientation="orientation"
     :data-scrolling="state.scrolling ? '' : undefined"
     :data-has-overflow-x="state.hasOverflowX ? '' : undefined"
@@ -148,6 +157,7 @@ defineExpose({ element });
     :onPointerdown="onPointerDown"
     :onMousedown="onMousedown"
     :onWheel="onWheel"
+    v-bind="attrs"
     :ref="setElement"
   >
     <slot :state="state" />

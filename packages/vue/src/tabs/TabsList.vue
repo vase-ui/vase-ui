@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, provide, shallowRef, watch } from 'vue';
-import MergedProps from '../common/MergedProps.vue';
-import { isRtl, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { computed, mergeProps, onMounted, provide, shallowRef, useAttrs, watch } from 'vue';
+import { isRtl, useElement, type ElementSlotProps } from '../common/element';
 import { focusFirst, keyTargets } from '../common/keys';
 import { ownerWindow } from '../common/owner';
 import { tabsListKey } from './list';
 import { injectTabsRoot, type RootTab } from './root';
 import type { TabsListProps, TabsListState } from './types';
+
+defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<TabsListProps>(), {
   activateOnFocus: false,
@@ -18,8 +19,8 @@ defineSlots<{
 }>();
 
 const root = injectTabsRoot();
+const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLDivElement>();
-const own = useOwnBinding();
 // The tab that has the focus. Firefox and WebKit send no `blur` when Vue removes the focused
 // element, so a tab counts only while it is mounted.
 const focused = shallowRef<RootTab>();
@@ -56,14 +57,17 @@ defineExpose({ element });
 
 const ariaOrientation = () => (root.state.orientation === 'vertical' ? 'vertical' : undefined);
 
-// The attributes of the template, for `as` and the `element` slot.
-function ownProps() {
-  return {
-    role: 'tablist',
-    'aria-orientation': ariaOrientation(),
-    'data-activation-direction': root.state.tabActivationDirection,
-    onKeydown: stopHandledKey,
-  };
+// The attributes of the template with those of the developer, for `as` and the `element` slot.
+function elementProps() {
+  return mergeProps(
+    {
+      role: 'tablist',
+      'aria-orientation': ariaOrientation(),
+      'data-activation-direction': root.state.tabActivationDirection,
+      onKeydown: stopHandledKey,
+    },
+    attrs,
+  );
 }
 
 function stopHandledKey(event: KeyboardEvent) {
@@ -133,18 +137,23 @@ function distance(startOverflow: number, endOverflow: number) {
 </script>
 
 <template>
-  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
-    <slot name="element" :props="merged" :elementRef="setElement" :state="root.state" />
-  </MergedProps>
-  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
+  <slot
+    v-if="$slots.element"
+    name="element"
+    :props="elementProps()"
+    :elementRef="setElement"
+    :state="root.state"
+  />
+  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="root.state" />
   </component>
   <div
     v-else
-    :role="own('tablist')"
+    role="tablist"
     :aria-orientation="ariaOrientation()"
     :data-activation-direction="root.state.tabActivationDirection"
     :onKeydown="stopHandledKey"
+    v-bind="attrs"
     :ref="setElement"
   >
     <slot :state="root.state" />
