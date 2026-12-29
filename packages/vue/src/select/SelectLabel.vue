@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, onScopeDispose } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { fieldStateAttributes, fieldStateOf } from '../field/control';
 import { injectSelectRoot } from './root';
 import type { SelectLabelProps, SelectLabelState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<SelectLabelProps>();
 defineSlots<{
@@ -15,8 +14,8 @@ defineSlots<{
 }>();
 
 const context = injectSelectRoot('Label');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const label = useElementId(element, () => props.id);
 onScopeDispose(context.addLabel(label));
 
@@ -33,35 +32,35 @@ function onClick() {
 }
 
 // The attributes of the template, for `as` and the `element` slot.
-function elementProps() {
-  return mergeProps({ id: label.ownId, ...stateAttributes.value, onClick }, attrs);
+function ownProps() {
+  return { id: label.ownId, ...stateAttributes.value, onClick };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
+  <MergedProps
     v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+    v-slot="{ props: merged }"
+    :ownProps="ownProps"
+    @vue:updated="label.read"
+  >
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
   <div
     v-else
     :id="label.ownId"
-    :data-disabled="stateAttributes['data-disabled']"
+    :data-disabled="own(stateAttributes['data-disabled'])"
     :data-valid="stateAttributes['data-valid']"
     :data-invalid="stateAttributes['data-invalid']"
     :data-touched="stateAttributes['data-touched']"
     :data-dirty="stateAttributes['data-dirty']"
     :data-filled="stateAttributes['data-filled']"
     :onClick="onClick"
-    v-bind="attrs"
     :ref="setElement"
   >
     <slot :state="state" />

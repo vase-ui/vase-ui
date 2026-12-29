@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, toRaw, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, onScopeDispose, toRaw } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { isRichLabel } from '../common/label';
 import { hasContent, useGivenSlot, useLabelContent } from './label';
 import { injectToastRoot } from './root';
 import type { ToastDescriptionProps, ToastDescriptionState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<ToastDescriptionProps>();
 defineSlots<{
@@ -16,8 +15,8 @@ defineSlots<{
 }>();
 
 const root = injectToastRoot('Description');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const ids = useElementId(element, () => props.id, root.labelId('description'));
 const givenSlot = useGivenSlot();
 const label = computed(() => root.toast.description);
@@ -38,31 +37,28 @@ onScopeDispose(unregister);
 
 const state = computed<ToastDescriptionState>(() => ({ type: root.toast.type }));
 
+// The attributes of the template, for `as` and the `element` slot.
+const ownProps = () => ({ id: ids.ownId, 'data-type': state.value.type });
+
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
+  <MergedProps
     v-if="shown && $slots.element"
-    name="element"
-    :props="{ id: ids.ownId, 'data-type': state.type, ...attrs }"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component
-    :is="as"
-    v-else-if="shown && as"
-    :id="ids.ownId"
-    :data-type="state.type"
-    v-bind="attrs"
-    :ref="setElement"
+    v-slot="{ props: merged }"
+    :ownProps="ownProps"
+    @vue:updated="ids.read"
   >
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="shown && as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state">
       <component :is="toRaw(label)" v-if="isRichLabel(label)" />
       <template v-else>{{ label }}</template>
     </slot>
   </component>
-  <p v-else-if="shown" :id="ids.ownId" :data-type="state.type" v-bind="attrs" :ref="setElement">
+  <p v-else-if="shown" :id="ids.ownId" :data-type="own(state.type)" :ref="setElement">
     <slot :state="state">
       <component :is="toRaw(label)" v-if="isRichLabel(label)" />
       <template v-else>{{ label }}</template>

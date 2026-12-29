@@ -1,6 +1,8 @@
-import { expect, test, onTestFinished } from 'vitest';
+import { expect, inject, test, onTestFinished } from 'vitest';
 import { nextTick, reactive } from 'vue';
+import { server } from 'vitest/browser';
 import ButtonGivenAttributes from '../../test/fixtures/ButtonGivenAttributes.vue';
+import ComboboxGivenAttributes from '../../test/fixtures/ComboboxGivenAttributes.vue';
 import TabsGivenAttributes from '../../test/fixtures/TabsGivenAttributes.vue';
 import { byTestId } from '../../test/page';
 import { mount } from '../../test/render';
@@ -67,5 +69,26 @@ test.each([
     delete attributes.tabindex;
     await nextTick();
     expect(element).toHaveAttribute('tabindex', expect.stringMatching(/^(0|-1)$/));
+  },
+);
+
+// vuejs/core#16900: Vapor writes the value of the part in the same step as the removal, so the part
+// keeps the focus. Until Vue has that repair, `useOwnBinding` writes the value after the blur. When
+// this test passes, `useOwnBinding` goes. The part binds its `tabindex` by name: `useOwnBinding`
+// takes a removed name out of a `v-bind` object, which would take the focus also with the repair.
+test(
+  'a focused part keeps the focus when the developer removes the `tabindex` that they gave',
+  { fails: inject('testParts') === 'vapor' && server.browser === 'chromium' },
+  async () => {
+    const attributes = reactive<Record<string, unknown>>({ tabindex: 5 });
+    mount(ComboboxGivenAttributes, { part: 'Combobox.Chip', shape: 'own', tag: 'div', attributes });
+    await nextTick();
+    const chip = byTestId('part')!;
+    chip.focus();
+    await nextTick();
+    expect(document.activeElement).toBe(chip);
+    delete attributes.tabindex;
+    await nextTick();
+    expect(document.activeElement).toBe(chip);
   },
 );
