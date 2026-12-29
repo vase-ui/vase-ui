@@ -20,8 +20,8 @@ export function useCollapsiblePanel(
 ) {
   const ids = useElementId(options.element, options.id);
   onScopeDispose(part.addPanel(ids));
-  // The last height and width. A panel that did not open yet has none.
-  let sizes: string[] = [];
+  // The variables with the last height and width. A panel that did not open yet has none.
+  let sizes: [name: string, value: string][] = [];
 
   watch(() => part.open, writeSize);
   // A new element, and a kept element that shows, get the size that they have at their closed style.
@@ -46,12 +46,16 @@ export function useCollapsiblePanel(
       (name) => [name, style.getPropertyValue(name), style.getPropertyPriority(name)] as const,
     );
     for (const name of ALIGNMENT) style.setProperty(name, 'normal', 'important');
-    sizes = [`${element.scrollHeight}px`, `${element.scrollWidth}px`];
+    const [height, width] = options.variables;
+    sizes = [
+      [height, `${element.scrollHeight}px`],
+      [width, `${element.scrollWidth}px`],
+    ];
     for (const [name, value, priority] of saved) style.setProperty(name, value, priority);
     writeVariables(style);
   }
   function writeVariables(style: CSSStyleDeclaration) {
-    sizes.forEach((size, index) => style.setProperty(options.variables[index]!, size));
+    for (const [name, value] of sizes) style.setProperty(name, value);
   }
 
   function onBeforematch(event: Event) {
