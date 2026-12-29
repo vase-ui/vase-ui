@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, onScopeDispose, useId } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { injectRequiredMonth } from './month';
 import { formatPage } from './pages';
 import { injectCalendar, stateAttributes } from './root';
 import type { CalendarCaptionProps, CalendarCaptionState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<CalendarCaptionProps>();
 defineSlots<{
@@ -21,9 +20,9 @@ defineSlots<{
 
 const calendar = injectCalendar();
 const month = injectRequiredMonth();
-const attrs = useAttrs();
 const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const elementId = computed(() => givenId(props.id) ?? generatedId);
 const text = computed(() => formatPage(month.page, calendar.locale, props.format));
 
@@ -36,36 +35,48 @@ onScopeDispose(unregister);
 
 defineExpose({ element });
 
-function elementProps() {
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps(): Record<string, unknown> {
   // The caption stays when the page moves, and the live region reads its new text. A server and a
   // browser write a range of days with other spaces (test/measurements/calendar.test.ts).
-  return mergeProps(
-    {
-      id: elementId.value,
-      'aria-live': 'polite',
-      'data-allow-mismatch': 'text',
-      ...stateAttributes(calendar.state),
-    },
-    attrs,
-  );
+  return {
+    id: elementId.value,
+    'aria-live': 'polite',
+    'data-allow-mismatch': 'text',
+    ...stateAttributes(calendar.state),
+  };
 }
 </script>
 
+<!-- Vue allows a text mismatch only for an element whose one child is the text, so the text has a
+branch with no slot. -->
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="calendar.state"
-    :text="text"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot
+      name="element"
+      :props="merged"
+      :elementRef="setElement"
+      :state="calendar.state"
+      :text="text"
+    />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="calendar.state" :text="text">{{ text }}</slot>
   </component>
-  <div v-else-if="$slots.default" v-bind="elementProps()" :ref="setElement">
+  <div v-else-if="$slots.default" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="calendar.state" :text="text" />
   </div>
-  <!-- Vue allows a text mismatch only in an element whose one child is a text. -->
-  <div v-else v-bind="elementProps()" :ref="setElement">{{ text }}</div>
+  <div
+    v-else
+    :id="elementId"
+    :aria-live="own('polite')"
+    :data-allow-mismatch="own('text')"
+    :data-disabled="calendar.state.disabled ? '' : undefined"
+    :data-readonly="calendar.state.readonly ? '' : undefined"
+    :data-invalid="calendar.state.invalid ? '' : undefined"
+    :data-empty="calendar.state.empty ? '' : undefined"
+    :ref="setElement"
+  >
+    {{ text }}
+  </div>
 </template>

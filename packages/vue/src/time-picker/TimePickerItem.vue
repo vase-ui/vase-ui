@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { toPlainTime } from '../common/date-time/temporal';
 import { formatText } from '../common/date-time/text';
 import { injectListbox, listKey } from './listbox';
@@ -8,8 +9,6 @@ import { injectTimePicker } from './root';
 import { hourCycleOption } from './times';
 import type { TimePickerItemProps, TimePickerItemState } from './types';
 import type { ElementSlotProps } from '../common/element';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<TimePickerItemProps>(), { disabled: false });
 defineSlots<{
@@ -30,7 +29,7 @@ const option = useOption(picker, list, {
   time: () => props.time,
   as: () => props.as,
 });
-const { setElement, state, elementProps } = option;
+const { setElement, own, button, state, tabindex, onClick, ownProps } = option;
 const text = computed(() =>
   formatText(
     props.time,
@@ -43,22 +42,31 @@ defineExpose({ element: option.element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-    :text="text"
-  />
-  <component :is="as" v-else-if="as && $slots.default" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" :text="text" />
+  </MergedProps>
+  <component :is="as" v-else-if="as && $slots.default" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" :text="text" />
   </component>
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">{{
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">{{
     text
   }}</component>
-  <button v-else-if="$slots.default" v-bind="elementProps()" :ref="setElement">
+  <button v-else-if="$slots.default" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" :text="text" />
   </button>
-  <button v-else v-bind="elementProps()" :ref="setElement">{{ text }}</button>
+  <button
+    v-else
+    :type="own('button')"
+    :role="own('option')"
+    :aria-selected="state.selected ? 'true' : 'false'"
+    :tabindex="tabindex()"
+    :data-allow-mismatch="own('text')"
+    :disabled="state.disabled"
+    :onClick="onClick"
+    :onMousedown="button.stopWhileDisabled"
+    :onMouseup="button.stopWhileDisabled"
+    :ref="setElement"
+  >
+    {{ text }}
+  </button>
 </template>

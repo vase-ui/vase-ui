@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, provide, shallowReactive, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, onBeforeUnmount, provide, shallowReactive } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { register } from '../common/registry';
 import { monthKey } from './month';
 import { formatPage } from './pages';
 import { injectCalendar, stateAttributes } from './root';
 import type { CalendarMonthProps, CalendarMonthState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<CalendarMonthProps>();
 defineSlots<{
@@ -16,8 +15,8 @@ defineSlots<{
 }>();
 
 const calendar = injectCalendar();
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const captions = shallowReactive<{ readonly id: string }[]>([]);
 const text = computed(() => formatPage(props.month, calendar.locale));
 const state = computed<CalendarMonthState>(() => ({
@@ -44,23 +43,27 @@ onBeforeUnmount(() => element.value?.setAttribute('inert', ''));
 
 defineExpose({ element });
 
-function elementProps() {
-  return mergeProps(stateAttributes(state.value), attrs);
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return stateAttributes(state.value);
 }
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-disabled="own(state.disabled ? '' : undefined)"
+    :data-readonly="state.readonly ? '' : undefined"
+    :data-invalid="state.invalid ? '' : undefined"
+    :data-empty="state.empty ? '' : undefined"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

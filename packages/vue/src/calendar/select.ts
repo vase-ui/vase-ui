@@ -31,6 +31,8 @@ export function useCalendarSelect(options: {
     disabled: calendar.state.disabled || !page.value,
   }));
 
+  const label = computed(() => formatFieldName(options.field, calendar.locale));
+
   function onChange(event: Event) {
     const current = page.value;
     const select = event.currentTarget as HTMLSelectElement;
@@ -50,10 +52,14 @@ export function useCalendarSelect(options: {
     state,
     options: selectOptions,
     value,
+    label,
+    onChange,
+    given: () => withGivenLabels(attrs),
+    /** The attributes of the template of the part, for the `element` slot. */
     elementProps: () =>
       mergeProps(
         {
-          'aria-label': formatFieldName(options.field, calendar.locale),
+          'aria-label': label.value,
           disabled: state.value.disabled ? '' : undefined,
           onChange,
           ...stateAttributes(state.value, ['disabled']),

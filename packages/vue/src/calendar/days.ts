@@ -140,17 +140,23 @@ export function assertModifierNames(part: string, names: readonly string[]): voi
   }
 }
 
-/** The attributes of a day state: `data-holiday` for the modifier `holiday`. */
+/** The attributes of a day state, with those of its modifiers. */
 export function dayAttributes(state: CalendarDayState): Record<string, string | undefined> {
   const on = (value: boolean) => (value ? '' : undefined);
-  const attributes: Record<string, string | undefined> = {
+  return {
     'data-unavailable': on(state.unavailable),
     'data-outside-month': on(state.outsideMonth),
     'data-range-start': on(state.rangeStart),
     'data-range-end': on(state.rangeEnd),
     'data-range-middle': on(state.rangeMiddle),
+    ...modifierAttributes(state),
   };
-  for (const [name, isMatch] of Object.entries(state.modifiers)) {
+}
+
+/** The attribute of each modifier that matches the day: `data-holiday` for `holiday`. */
+export function modifierAttributes({ modifiers }: CalendarDayState) {
+  const attributes: Record<string, string> = {};
+  for (const [name, isMatch] of Object.entries(modifiers)) {
     if (isMatch) attributes[`data-${toKebabCase(name)}`] = '';
   }
   return attributes;

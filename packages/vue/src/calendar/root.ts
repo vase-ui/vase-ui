@@ -979,6 +979,10 @@ export function useCalendar(
       }
       return null;
     },
+    label,
+    onFocusin,
+    onKeydown,
+    /** The attributes of the template of a root, for `as` and the `element` slot. */
     rootProps: () => ({
       role: 'group',
       'aria-label': label.value || undefined,

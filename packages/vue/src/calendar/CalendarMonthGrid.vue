@@ -23,6 +23,8 @@ defineSlots<{
 const calendar = injectCalendar();
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const label = computed(() => formatFieldName('month', calendar.locale));
+const multiselectable = computed(() => calendar.multiselectable && calendar.selectsMonths);
 const shown = computed(() => calendar.view === 'month');
 const columnCount = computed(() => Math.max(1, Math.floor(props.columns)));
 const rows = computed(() => getRows(calendar.monthCells, columnCount.value));
@@ -35,13 +37,13 @@ provide(gridKey, {
 
 defineExpose({ element });
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
       role: 'grid',
-      'aria-label': formatFieldName('month', calendar.locale),
-      'aria-multiselectable':
-        calendar.multiselectable && calendar.selectsMonths ? 'true' : undefined,
+      'aria-label': label.value,
+      'aria-multiselectable': multiselectable.value ? 'true' : undefined,
       ...stateAttributes(calendar.state),
     },
     withGivenLabels(attrs),
@@ -62,7 +64,18 @@ function elementProps() {
   <component :is="as" v-else-if="shown && as" v-bind="elementProps()" :ref="setElement">
     <template v-for="(months, index) in rows" :key="months[0]?.toString()"><slot name="row" :months="months" :index="index" /></template>
   </component>
-  <div v-else-if="shown" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else-if="shown"
+    role="grid"
+    :aria-label="label"
+    :aria-multiselectable="multiselectable ? 'true' : undefined"
+    :data-disabled="calendar.state.disabled ? '' : undefined"
+    :data-readonly="calendar.state.readonly ? '' : undefined"
+    :data-invalid="calendar.state.invalid ? '' : undefined"
+    :data-empty="calendar.state.empty ? '' : undefined"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <template v-for="(months, index) in rows" :key="months[0]?.toString()"><slot name="row" :months="months" :index="index" /></template>
   </div>
 </template>

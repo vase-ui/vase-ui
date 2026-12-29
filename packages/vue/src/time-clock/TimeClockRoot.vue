@@ -1,15 +1,8 @@
 <script setup lang="ts" generic="Value extends TimeValue = Temporal.PlainTime">
-import {
-  computed,
-  mergeProps,
-  provide,
-  shallowReactive,
-  shallowRef,
-  useAttrs,
-  watchEffect,
-} from 'vue';
+import { computed, provide, shallowReactive, shallowRef, watchEffect } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useModel } from '../common/model';
 import { warn } from '../common/warn';
 import { hourCycleOf } from '../common/date-time/format';
@@ -51,8 +44,6 @@ import {
   type TimeLimits,
 } from './views';
 
-defineOptions({ inheritAttrs: false });
-
 const props = withDefaults(defineProps<TimeClockRootProps<Value>>(), {
   granularity: 'minute',
   minuteStep: 1,
@@ -80,8 +71,8 @@ if (process.env.NODE_ENV !== 'production') {
   });
 }
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const shownLocale = useLocale(() => props.locale);
 const { value, setOwn } = useModel<Value | null>(
   () => props.modelValue,
@@ -246,32 +237,36 @@ provide(clockKey, {
 
 defineExpose({ element });
 
-function elementProps() {
-  return mergeProps(
-    {
-      role: 'group',
-      ...clockAttributes(state.value),
-      // A server with other `Intl` data has other texts, and one with another hour cycle has
-      // another count of numbers and no day period. The category covers each part in the root.
-      'data-allow-mismatch': 'children',
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    role: 'group',
+    ...clockAttributes(state.value),
+    // A server with other `Intl` data has other texts, and one with another hour cycle has
+    // another count of numbers and no day period. The category covers each part in the root.
+    'data-allow-mismatch': 'children',
+  };
 }
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :role="own('group')"
+    :data-view="state.view"
+    :data-disabled="state.disabled ? '' : undefined"
+    :data-readonly="state.readonly ? '' : undefined"
+    :data-dragging="state.dragging ? '' : undefined"
+    :data-empty="state.empty ? '' : undefined"
+    :data-allow-mismatch="own('children')"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

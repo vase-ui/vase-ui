@@ -25,6 +25,7 @@ onBeforeUnmount(() => element.value?.setAttribute('inert', ''));
 
 defineExpose({ element });
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   const { state } = calendar;
   const on = (value: boolean) => (value ? 'true' : undefined);
@@ -56,7 +57,19 @@ function elementProps() {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="calendar.state" />
   </component>
-  <table v-else v-bind="elementProps()" :ref="setElement">
+  <table
+    v-else
+    role="grid"
+    :aria-label="month.text"
+    :aria-labelledby="month.captionId"
+    :aria-multiselectable="calendar.multiselectable ? 'true' : undefined"
+    :aria-readonly="calendar.state.readonly ? 'true' : undefined"
+    :aria-disabled="calendar.state.disabled ? 'true' : undefined"
+    :data-invalid="calendar.state.invalid ? '' : undefined"
+    :data-empty="calendar.state.empty ? '' : undefined"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot :state="calendar.state" />
   </table>
 </template>
