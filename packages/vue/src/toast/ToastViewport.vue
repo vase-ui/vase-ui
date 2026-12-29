@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, onBeforeUnmount, shallowRef, useAttrs, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, shallowRef, watch } from 'vue';
 import { checkVisibility } from '../common/checkVisibility';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { f6Loops } from '../common/f6';
 import { useIsHydrated } from '../common/hydration';
 import { activeElement, contains } from '../common/shadowDom';
@@ -12,8 +13,6 @@ import { isComposing } from '../popup/layer';
 import { injectToastProvider, toastPortalKey, useToastRegion } from './provider';
 import type { ToastViewportProps, ToastViewportState } from './types';
 
-defineOptions({ inheritAttrs: false });
-
 defineProps<ToastViewportProps>();
 defineSlots<{
   default?(scope: { state: ToastViewportState }): unknown;
@@ -22,8 +21,8 @@ defineSlots<{
 
 const provider = injectToastProvider('<Toast.Viewport>');
 const portal = inject(toastPortalKey, () => null);
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 useToastRegion(element);
 const mounted = useIsHydrated();
 /** The element that had the focus before F6, and the event of that F6. */
@@ -332,41 +331,59 @@ function onSentinelFocus(edge: 'first' | 'last', event: FocusEvent) {
 
 const state = computed<ToastViewportState>(() => ({ expanded: provider.expanded }));
 
-function elementProps() {
+// Vapor writes a literal in a template only once. A value of an object comes back when the developer
+// removes theirs.
+const region = { role: 'region', tabindex: -1 } as const;
+function style() {
   const height = provider.toasts[0]?.height;
-  return mergeProps(
-    {
-      role: 'region',
-      tabindex: -1,
-      'data-expanded': state.value.expanded ? '' : undefined,
-      style: { '--toast-frontmost-height': height ? `${height}px` : undefined },
-      onMouseenter: enter,
-      onMousemove: enter,
-      onPointerdown: enter,
-      onMouseleave: leave,
-      onFocusin,
-      onFocusout,
-      onKeydown,
-    },
-    attrs,
-  );
+  return { '--toast-frontmost-height': height ? `${height}px` : undefined };
+}
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    ...region,
+    'data-expanded': state.value.expanded ? '' : undefined,
+    style: style(),
+    onMouseenter: enter,
+    onMousemove: enter,
+    onPointerdown: enter,
+    onMouseleave: leave,
+    onFocusin,
+    onFocusout,
+    onKeydown,
+  };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <template v-if="$slots.element">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
     <span v-if="sentinels" v-bind="sentinel" @focus="onSentinelFocus('first', $event)" />
-    <slot name="element" :props="elementProps()" :elementRef="setElement" :state="state" />
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
     <span v-if="sentinels" v-bind="sentinel" @focus="onSentinelFocus('last', $event)" />
-  </template>
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <span v-if="sentinels" v-bind="sentinel" @focus="onSentinelFocus('first', $event)" />
     <slot :state="state" />
     <span v-if="sentinels" v-bind="sentinel" @focus="onSentinelFocus('last', $event)" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :role="own(region.role)"
+    :tabindex="region.tabindex"
+    :data-expanded="state.expanded ? '' : undefined"
+    :style="style()"
+    :onMouseenter="enter"
+    :onMousemove="enter"
+    :onPointerdown="enter"
+    :onMouseleave="leave"
+    :onFocusin="onFocusin"
+    :onFocusout="onFocusout"
+    :onKeydown="onKeydown"
+    :ref="setElement"
+  >
     <span v-if="sentinels" v-bind="sentinel" @focus="onSentinelFocus('first', $event)" />
     <slot :state="state" />
     <span v-if="sentinels" v-bind="sentinel" @focus="onSentinelFocus('last', $event)" />

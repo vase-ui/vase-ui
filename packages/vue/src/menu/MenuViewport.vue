@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { usePopupViewport } from '../popup/viewport';
 import { injectMenu } from './root';
 import type { MenuViewportProps, MenuViewportState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<MenuViewportProps>();
 defineSlots<{
@@ -16,8 +15,8 @@ defineSlots<{
 
 const context = injectMenu('Viewport');
 const { root } = context;
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const sizes = usePopupViewport(root, context.viewport, { triggerChange: true });
 
 const state = computed<MenuViewportState>(() => ({
@@ -26,31 +25,27 @@ const state = computed<MenuViewportState>(() => ({
   instant: root.instant,
 }));
 
-function elementProps() {
-  return mergeProps(
-    {
-      'data-activation-direction': sizes.direction,
-      'data-instant': root.instant,
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return { 'data-activation-direction': sizes.direction, 'data-instant': root.instant };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" :triggerId="root.activeTriggerId" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-activation-direction="sizes.direction"
+    :data-instant="own(root.instant)"
+    :ref="setElement"
+  >
     <slot :state="state" :triggerId="root.activeTriggerId" />
   </div>
 </template>

@@ -72,13 +72,16 @@ export function useMenuPositioner(
     instant: context.root.instant,
   }));
 
+  function style() {
+    return [placement.style.value, sizeVariables('positioner', context.viewport.value?.positioner)];
+  }
+
   return {
     state,
-    attributes: () => ({
-      style: [
-        placement.style.value,
-        sizeVariables('positioner', context.viewport.value?.positioner),
-      ],
+    style,
+    /** The attributes of the positioner in the template, for `as` and the `element` slot. */
+    ownProps: () => ({
+      style: style(),
       'data-side': state.value.side,
       'data-align': state.value.align,
       'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,

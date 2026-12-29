@@ -21,6 +21,7 @@ const labelId = useGroupLabel(groupLabelKey);
 const shown = useGroupItems();
 const state = computed<MenuGroupState>(() => ({}));
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     { role: 'group', 'aria-labelledby': labelId.value, hidden: shown.value ? undefined : true },
@@ -42,7 +43,14 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="group"
+    :aria-labelledby="labelId"
+    :hidden="shown ? undefined : true"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

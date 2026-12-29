@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, reactive, shallowRef, toRefs, useAttrs, watch } from 'vue';
+import { computed, provide, reactive, shallowRef, toRefs, watch } from 'vue';
 import { addEventListener } from '../common/addEventListener';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { ownerWindow } from '../common/owner';
 import { useTimeout } from '../common/useTimeout';
 import { usePlacement, type CollisionAvoidance } from '../popup/placement';
 import { sizeVariables, type usePopupSizes } from '../popup/viewport';
 import { injectNavigationMenuRoot, injectPortal, positionerKey, sizesKey } from './root';
 import type { NavigationMenuPositionerProps, NavigationMenuPositionerState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<NavigationMenuPositionerProps>(), {
   side: 'bottom',
@@ -33,8 +32,8 @@ defineSlots<{
 const root = injectNavigationMenuRoot('Positioner');
 injectPortal('Positioner');
 const { popup } = root;
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 
 const placementProps = reactive({
   ...toRefs(props),
@@ -106,35 +105,42 @@ const state = computed<NavigationMenuPositionerState>(() => ({
   instant: resizing.value || opening.value,
 }));
 
-function elementProps() {
-  return mergeProps(
-    {
-      style: [placement.style.value, sizeVariables('positioner', sizes.value?.positioner.value)],
-      'data-side': state.value.side,
-      'data-align': state.value.align,
-      'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,
-      'data-instant': state.value.instant ? '' : undefined,
-      hidden: popup.open || popup.leaving ? undefined : true,
-    },
-    attrs,
-  );
+function style() {
+  return [placement.style.value, sizeVariables('positioner', sizes.value?.positioner.value)];
+}
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    style: style(),
+    'data-side': state.value.side,
+    'data-align': state.value.align,
+    'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,
+    'data-instant': state.value.instant ? '' : undefined,
+    hidden: popup.open || popup.leaving ? undefined : true,
+  };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :style="style()"
+    :data-side="own(state.side)"
+    :data-align="state.align"
+    :data-anchor-hidden="state.anchorHidden ? '' : undefined"
+    :data-instant="state.instant ? '' : undefined"
+    :hidden="popup.open || popup.leaving ? undefined : true"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

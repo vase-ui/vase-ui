@@ -150,10 +150,13 @@ function renderedText(label: HTMLElement): string {
 }
 
 /**
- * The part has a default slot or an `element` slot. The slots of a virtual DOM component are not
- * reactive, so the part reads them again before each render.
+ * The slot that the developer gives to the part: `element` before `default`. The slots of a virtual
+ * DOM component are not reactive, so the part reads them again before each render.
+ *
+ * `Toast.Root` reads the state of its labels here and not in their slots. A Vapor part in a virtual
+ * DOM app can get new slots at each render of the root, and the root would render for them again.
  */
-export function useHasSlot() {
+export function useGivenSlot() {
   const slots = useSlots();
   const renders = shallowRef(0);
   onBeforeUpdate(() => {
@@ -161,7 +164,7 @@ export function useHasSlot() {
   });
   return computed(() => {
     void renders.value;
-    return !!slots.default || !!slots.element;
+    return slots.element ? 'element' : slots.default ? 'default' : null;
   });
 }
 
