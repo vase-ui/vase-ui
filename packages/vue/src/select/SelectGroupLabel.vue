@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { inject, onScopeDispose, useAttrs } from 'vue';
+import { inject, onScopeDispose } from 'vue';
 import { createError } from '../common/createError';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { selectGroupKey } from './root';
 import type { SelectGroupLabelProps, SelectGroupLabelState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<SelectGroupLabelProps>();
 defineSlots<{
@@ -18,35 +17,32 @@ const group = inject(selectGroupKey, null);
 if (!group) {
   throw createError(57);
 }
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const state: SelectGroupLabelState = {};
 const label = useElementId(element, () => props.id);
 onScopeDispose(group.addLabel(label));
+
+// The attributes of the template, for `as` and the `element` slot.
+const ownProps = () => ({ id: label.ownId, 'aria-hidden': 'true' });
 
 defineExpose({ element });
 </script>
 
 <!-- The group has the name, so a screen reader does not read the label a second time. -->
 <template>
-  <slot
+  <MergedProps
     v-if="$slots.element"
-    name="element"
-    :props="{ id: label.ownId, 'aria-hidden': 'true', ...attrs }"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component
-    :is="as"
-    v-else-if="as"
-    :id="label.ownId"
-    aria-hidden="true"
-    v-bind="attrs"
-    :ref="setElement"
+    v-slot="{ props: merged }"
+    :ownProps="ownProps"
+    @vue:updated="label.read"
   >
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else :id="label.ownId" aria-hidden="true" v-bind="attrs" :ref="setElement">
+  <div v-else :id="label.ownId" :aria-hidden="own('true')" :ref="setElement">
     <slot :state="state" />
   </div>
 </template>
