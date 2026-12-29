@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, toRef } from 'vue';
+import { computed, reactive, toRef, type HTMLAttributes } from 'vue';
 import MergedProps from '../common/MergedProps.vue';
 import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { usePlacement, type PlacementProps } from '../popup/placement';
@@ -104,7 +104,7 @@ defineExpose({ element });
   </component>
   <div
     v-else
-    :class="toast.positionerProps?.class"
+    :class="toast.positionerProps?.class as HTMLAttributes['class']"
     :style="style()"
     :data-side="own(state.side)"
     :data-align="state.align"
