@@ -103,18 +103,24 @@ describe('server render and hydration', () => {
   });
 
   test('a server with other Intl data than the browser gives other texts, and the hydration writes the texts of the browser with no message', async () => {
-    const props = { today: '2026-11-18', views: true };
+    const props = { today: '2026-11-18', selects: true, views: true };
     const root = await renderOnServer('CalendarOnServer', props);
     const caption = root.querySelector('[role=group] div[aria-live=polite]')!;
     const trigger = root.querySelector('[role=group] button[aria-live=polite]')!;
     const weekday = root.querySelector('th[abbr]')!;
+    const monthOption = root.querySelector('option[value=M11]')!;
+    const yearOption = root.querySelector('option[value="2026"]')!;
     caption.textContent = 'server month';
     trigger.textContent = 'server range';
     weekday.textContent = 'server day';
+    monthOption.textContent = 'server month option';
+    yearOption.textContent = 'server year option';
     hydrate(CalendarOnServer, props, root);
     await nextTick();
     expect(caption).toHaveTextContent('November 2026');
     expect(trigger).toHaveTextContent('November 2026');
     expect(weekday).toHaveTextContent('Sun');
+    expect(monthOption).toHaveTextContent('November');
+    expect(yearOption).toHaveTextContent('2026');
   });
 });

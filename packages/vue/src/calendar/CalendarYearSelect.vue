@@ -78,6 +78,7 @@ defineExpose({ element });
     :aria-label="label"
     :disabled="state.disabled"
     :onChange="onChange"
+    data-allow-mismatch="text"
     :data-readonly="state.readonly ? '' : undefined"
     :data-invalid="state.invalid ? '' : undefined"
     :data-empty="state.empty ? '' : undefined"
