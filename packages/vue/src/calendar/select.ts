@@ -62,6 +62,9 @@ export function useCalendarSelect(options: {
           'aria-label': label.value,
           disabled: state.value.disabled ? '' : undefined,
           onChange,
+          // A server and a browser can have other texts of the options. Vue also reads this
+          // attribute on the parents of a text, so the select allows the mismatch of each option.
+          'data-allow-mismatch': 'text',
           ...stateAttributes(state.value, ['disabled']),
         },
         withGivenLabels(attrs),
