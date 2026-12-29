@@ -148,8 +148,13 @@
       "id": "note-all-components-size",
       "title": "All ten components: size",
       "measures": ["AllComponents.size"],
-      "reason": "The app holds the bytes of each note above one time. Popover, Tooltip, Menu, Select and Combobox share Floating UI, the placement and the stacking layer.",
-      "sources": []
+      "reason": "The app holds the bytes of each note above one time. Popover, Tooltip, Menu, Select and Combobox share Floating UI, the placement and the stacking layer. The template of each part binds the attributes of its own element by name. That adds bytes, and a mount makes fewer objects.",
+      "sources": [
+        {
+          "name": "#1060",
+          "url": "https://github.com/vase-ui/vase-ui/pull/1060"
+        }
+      ]
     },
     {
       "id": "note-closed-popup",
