@@ -74,6 +74,14 @@ export function isVirtualPress(event: PointerEvent) {
   );
 }
 
+/** `given`, the attributes of the developer, with `listener` after their `mousedown` listeners. */
+export function withLastMousedown(
+  given: Record<string, unknown>,
+  listener: (event: MouseEvent) => void,
+): Record<string, unknown> {
+  return { ...given, onMousedown: [given.onMousedown ?? [], listener].flat() };
+}
+
 /**
  * A trigger of a popup: a button that registers with its root while it is mounted, and that
  * opens, closes, or moves the popup to itself at a press.

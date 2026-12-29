@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, useAttrs } from 'vue';
+import { computed, onScopeDispose } from 'vue';
 import { useButton } from '../common/button';
-import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { createComboboxDetails, injectComboboxRoot } from './root';
 import type { ComboboxClearProps, ComboboxClearState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ComboboxClearProps>(), {
   disabled: false,
@@ -17,8 +16,8 @@ defineSlots<{
 }>();
 
 const context = injectComboboxRoot('Clear');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 onScopeDispose(context.addInside(() => element.value));
 const button = useButton({
   element,
@@ -37,8 +36,14 @@ const state = computed<ComboboxClearState>(() => ({
   visible: visible.value,
 }));
 
+// The input keeps the focus (test/measurements/combobox.test.ts, "a press in a popup while a text
+// input has the focus").
+function onMousedown(event: MouseEvent) {
+  if (!button.stopWhileDisabled(event)) event.preventDefault();
+}
+
 function onClick(event: MouseEvent) {
-  if (context.readonly) return;
+  if (button.stopWhileDisabled(event) || context.readonly) return;
   const details = createComboboxDetails('clear-press', event);
   context.setText('', details);
   // A press can come while there is no value: in the leave of the button, or with `keepMounted`.
@@ -52,36 +57,39 @@ function onClick(event: MouseEvent) {
   context.input?.focus();
 }
 
-function elementProps() {
-  return button.mergeAttributes(
-    {
-      tabindex: -1,
-      'data-popup-open': context.root.open ? '' : undefined,
-      hidden: visible.value ? undefined : true,
-      // The input keeps the focus (test/measurements/combobox.test.ts, "a press in a popup while a
-      // text input has the focus").
-      onMousedown: (event: MouseEvent) => event.preventDefault(),
-      onClick,
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return button.mergeAttributes({
+    tabindex: -1,
+    'data-popup-open': context.root.open ? '' : undefined,
+    hidden: visible.value ? undefined : true,
+    onMousedown,
+    onClick,
+  });
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="shown && $slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="shown && as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="shown && $slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="shown && as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state">x</slot>
   </component>
-  <button v-else-if="shown" v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else-if="shown"
+    :disabled="state.disabled"
+    :type="own('button')"
+    :tabindex="own(-1)"
+    :data-popup-open="context.root.open ? '' : undefined"
+    :hidden="visible ? undefined : true"
+    :onClick="onClick"
+    :onMousedown="onMousedown"
+    :onMouseup="button.stopWhileDisabled"
+    :ref="setElement"
+  >
     <slot :state="state">x</slot>
   </button>
 </template>

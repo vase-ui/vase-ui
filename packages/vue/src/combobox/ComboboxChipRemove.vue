@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, inject, useAttrs } from 'vue';
+import { computed, inject } from 'vue';
 import { useButton } from '../common/button';
 import { createError } from '../common/createError';
-import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { chipKey, createComboboxDetails, injectChipsOf, injectComboboxRoot } from './root';
 import type { ComboboxChipRemoveProps, ComboboxChipRemoveState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ComboboxChipRemoveProps>(), { disabled: false });
 defineSlots<{
@@ -21,8 +20,8 @@ const chip = inject(chipKey, null) ?? missingChip();
 function missingChip(): never {
   throw createError(11);
 }
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const button = useButton({
   element,
   disabled: () => chip.disabled || props.disabled,
@@ -31,43 +30,46 @@ const button = useButton({
 });
 const state = computed<ComboboxChipRemoveState>(() => ({ disabled: button.disabled.value }));
 
+// The input keeps the focus (test/measurements/combobox.test.ts, "a press in a popup while a text
+// input has the focus").
+function onMousedown(event: MouseEvent) {
+  if (!button.stopWhileDisabled(event)) event.preventDefault();
+}
+
 // Removes the value of the chip, and gives the focus to the input.
 function onClick(event: MouseEvent) {
-  if (context.readonly) return;
+  if (button.stopWhileDisabled(event) || context.readonly) return;
   const details = createComboboxDetails('chip-remove-press', event);
   chip.remove(event, details);
   context.input?.focus();
   if (!details.isPropagationAllowed) event.stopPropagation();
 }
 
-function elementProps() {
-  return button.mergeAttributes(
-    {
-      tabindex: -1,
-      // The input keeps the focus (test/measurements/combobox.test.ts, "a press in a popup while a
-      // text input has the focus").
-      onMousedown: (event: MouseEvent) => event.preventDefault(),
-      onClick,
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return button.mergeAttributes({ tabindex: -1, onMousedown, onClick });
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else
+    :disabled="state.disabled"
+    :type="own('button')"
+    :tabindex="own(-1)"
+    :onClick="onClick"
+    :onMousedown="onMousedown"
+    :onMouseup="button.stopWhileDisabled"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>

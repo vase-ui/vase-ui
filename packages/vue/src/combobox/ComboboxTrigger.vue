@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, onScopeDispose, useAttrs, useId, watch } from 'vue';
+import { computed, inject, onScopeDispose, useAttrs, useId, watch } from 'vue';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import {
@@ -12,7 +12,7 @@ import {
 } from '../field/control';
 import { useTextTypeahead } from '../list/typeahead';
 import { interactionOf } from '../popup/root';
-import { isMouseClick, isVirtualPress, usePopupTrigger } from '../popup/trigger';
+import { isMouseClick, isVirtualPress, usePopupTrigger, withLastMousedown } from '../popup/trigger';
 import { createComboboxDetails, injectComboboxRoot, useTriggerIsControl } from './root';
 import type { ComboboxTriggerProps, ComboboxTriggerState } from './types';
 
@@ -90,8 +90,9 @@ function onPointerdown(event: PointerEvent) {
 }
 
 function onClick(event: MouseEvent) {
+  if (trigger.button.stopWhileDisabled(event)) return;
   if (isControl.value) trigger.onClick(event);
-  else if (!isDisabled.value && !isMouseClick(event)) pressBesideInput(event);
+  else if (!isMouseClick(event)) pressBesideInput(event);
 }
 
 function pressBesideInput(event: MouseEvent) {
@@ -146,32 +147,53 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+function onBlur(event: FocusEvent) {
+  const to = event.relatedTarget as Element | null;
+  if (field && isControl.value && !(to && root.popup?.contains(to))) {
+    field.onLeave(event.currentTarget as Element);
+  }
+}
+
+function controls() {
+  if (!root.open) return undefined;
+  return isControl.value ? root.popup?.id || undefined : context.listId;
+}
+
+// The label of the combobox and the label of the field name the trigger. The labels of the input
+// name the button beside it.
+function labelledBy() {
+  const ids = isControl.value
+    ? [context.labelId, field?.labelledBy]
+    : [field?.labelId, context.labelId];
+  return ids.filter(Boolean).join(' ') || undefined;
+}
+
+/** The attributes that only the trigger that is the control has. */
+const controlOnly = () => ({
+  ...(field && controlAttributes(field)),
+  role: 'combobox',
+  'aria-required': context.required ? 'true' : undefined,
+  'aria-readonly': context.readonly ? 'true' : undefined,
+  'aria-labelledby': labelledBy(),
+});
+
+// The attributes that only some triggers have, and then those of the developer, with the `mousedown`
+// listener of the trigger after theirs. The template does not bind the first ones, because Vue
+// compares each bound attribute at every update.
+const otherAttributes = () => ({
+  ...(isControl.value ? controlOnly() : field && fieldStateAttributes(field.state)),
+  ...withLastMousedown(givenAttributes(attrs, isControl.value ? field : null), onMousedown),
+});
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
-  const open = root.open;
-  const own: Record<string, unknown> = isControl.value
-    ? {
-        // The label of the combobox and the label of the field name the trigger.
-        ...(field && controlAttributes(field)),
-        role: 'combobox',
-        tabindex: 0,
-        'aria-haspopup': 'dialog',
-        'aria-controls': open && root.popup ? root.popup.id || undefined : undefined,
-        'aria-required': context.required ? 'true' : undefined,
-        'aria-readonly': context.readonly ? 'true' : undefined,
-        'aria-labelledby':
-          [context.labelId, field?.labelledBy].filter(Boolean).join(' ') || undefined,
-      }
-    : {
-        tabindex: -1,
-        'aria-haspopup': 'listbox',
-        'aria-controls': open ? context.listId : undefined,
-        // The labels of the input name the button beside it.
-        'aria-labelledby': [field?.labelId, context.labelId].filter(Boolean).join(' ') || undefined,
-        ...(field && fieldStateAttributes(field.state)),
-      };
-  Object.assign(own, {
+  const own = {
+    tabindex: isControl.value ? 0 : -1,
+    'aria-haspopup': isControl.value ? 'dialog' : 'listbox',
+    'aria-controls': controls(),
+    'aria-labelledby': labelledBy(),
     id: elementId.value,
-    'aria-expanded': open ? 'true' : 'false',
+    'aria-expanded': root.open ? 'true' : 'false',
     'data-popup-side': context.popupSide ?? undefined,
     'data-list-empty': context.empty ? '' : undefined,
     'data-readonly': context.readonly ? '' : undefined,
@@ -180,17 +202,9 @@ function elementProps() {
     onPointerdown,
     onClick,
     onKeydown,
-    onBlur: (event: FocusEvent) => {
-      const to = event.relatedTarget as Element | null;
-      if (field && isControl.value && !(to && root.popup?.contains(to))) {
-        field.onLeave(event.currentTarget as Element);
-      }
-    },
-  });
-  return mergeProps(
-    trigger.button.mergeAttributes(own, givenAttributes(attrs, isControl.value ? field : null)),
-    { onMousedown },
-  );
+    onBlur,
+  };
+  return trigger.button.mergeAttributes(own, otherAttributes());
 }
 
 defineExpose({ element });
@@ -207,7 +221,30 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else
+    :disabled="isDisabled"
+    type="button"
+    :tabindex="isControl ? 0 : -1"
+    :aria-haspopup="isControl ? 'dialog' : 'listbox'"
+    :aria-controls="controls()"
+    :aria-labelledby="labelledBy()"
+    :id="elementId"
+    :aria-expanded="state.open ? 'true' : 'false'"
+    :data-popup-side="state.popupSide ?? undefined"
+    :data-list-empty="state.listEmpty ? '' : undefined"
+    :data-readonly="state.readonly ? '' : undefined"
+    :data-required="context.required ? '' : undefined"
+    :data-placeholder="state.placeholder ? '' : undefined"
+    :onMousedown="trigger.button.stopWhileDisabled"
+    :onMouseup="trigger.button.stopWhileDisabled"
+    :onPointerdown="onPointerdown"
+    :onClick="onClick"
+    :onKeydown="onKeydown"
+    :onBlur="onBlur"
+    v-bind="otherAttributes()"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>

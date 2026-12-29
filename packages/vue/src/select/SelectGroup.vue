@@ -19,6 +19,7 @@ const { element, setElement } = useElement<HTMLElement>();
 const state: SelectGroupState = {};
 const labelId = useGroupLabel(selectGroupKey);
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps({ role: 'group', 'aria-labelledby': labelId.value }, withGivenLabels(attrs));
 }
@@ -37,7 +38,13 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="group"
+    :aria-labelledby="labelId"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

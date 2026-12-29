@@ -5,7 +5,7 @@ import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { controlAttributes, fieldStateOf, givenAttributes, useControlId } from '../field/control';
 import { isInPopup } from '../popup/layer';
-import { usePopupTrigger } from '../popup/trigger';
+import { usePopupTrigger, withLastMousedown } from '../popup/trigger';
 import { injectSelectRoot } from './root';
 import type { SelectTriggerProps, SelectTriggerState } from './types';
 
@@ -101,22 +101,34 @@ function onBlur(event: FocusEvent) {
   if (element.value && !trigger.button.disabled.value) field?.onLeave(element.value);
 }
 
+const { button } = trigger;
+const labelledBy = () => field?.labelId ?? context.labelId;
+// The list, else the popup. A popup with a list is no listbox.
+const controls = () => (root.open ? (context.listId.value ?? context.popupId.value) : undefined);
+// Base UI marks the trigger of an open select as pressed, also after a key open.
+const pressed = () => (root.open ? '' : undefined);
+// The attributes that only some triggers have, and then those of the developer, with the `mousedown`
+// listener of the trigger after theirs. The template does not bind the first ones, because Vue
+// compares each bound attribute at every update.
+const otherAttributes = (): Record<string, unknown> => ({
+  ...(field && { ...controlAttributes(field), 'aria-labelledby': labelledBy() }),
+  ...(button.disabled.value && button.focusable() && { 'aria-disabled': 'true' }),
+  ...withLastMousedown(givenAttributes(attrs, field), trigger.onMousedown),
+});
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
-  const open = root.open;
-  const merged = trigger.button.mergeAttributes(
+  const merged = button.mergeAttributes(
     {
-      ...(field && controlAttributes(field)),
       id: triggerId.value,
       role: 'combobox',
       'aria-haspopup': 'listbox',
-      'aria-expanded': open ? 'true' : 'false',
-      // The list, else the popup. A popup with a list is no listbox.
-      'aria-controls': open ? (context.listId.value ?? context.popupId.value) : undefined,
-      'aria-labelledby': field?.labelId ?? context.labelId,
+      'aria-expanded': root.open ? 'true' : 'false',
+      'aria-controls': controls(),
+      'aria-labelledby': labelledBy(),
       'aria-readonly': context.readonly ? 'true' : undefined,
       'aria-required': context.required ? 'true' : undefined,
-      // Base UI marks the trigger of an open select as pressed, also after a key open.
-      'data-pressed': open ? '' : undefined,
+      'data-pressed': pressed(),
       'data-popup-side': state.value.popupSide ?? undefined,
       'data-placeholder': state.value.placeholder ? '' : undefined,
       onClick: trigger.onClick,
@@ -124,10 +136,10 @@ function elementProps() {
       onFocus,
       onBlur,
     },
-    givenAttributes(attrs, field),
+    otherAttributes(),
   );
   // A key listener of the developer that prevents the default stops the keys of the select.
-  return mergeProps(merged, { onMousedown: trigger.onMousedown, onKeydown });
+  return mergeProps(merged, { onKeydown });
 }
 
 defineExpose({ element });
@@ -144,7 +156,31 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else
+    :disabled="state.disabled && !button.focusable()"
+    type="button"
+    :id="triggerId"
+    role="combobox"
+    aria-haspopup="listbox"
+    :aria-expanded="state.open ? 'true' : 'false'"
+    :aria-controls="controls()"
+    :aria-labelledby="labelledBy()"
+    :aria-readonly="state.readonly ? 'true' : undefined"
+    :aria-required="state.required ? 'true' : undefined"
+    :data-pressed="pressed()"
+    :data-popup-side="state.popupSide ?? undefined"
+    :data-placeholder="state.placeholder ? '' : undefined"
+    :onClick="trigger.onClick"
+    :onMousedown="button.stopWhileDisabled"
+    :onMouseup="button.stopWhileDisabled"
+    :onPointerdown="onPointerdown"
+    :onFocus="onFocus"
+    :onBlur="onBlur"
+    v-bind="otherAttributes()"
+    :onKeydown="onKeydown"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>

@@ -238,22 +238,35 @@ function onBlur(event: FocusEvent) {
   }
 }
 
+const nameInForm = () => (context.mode === 'none' && isControl.value ? context.name : undefined);
+const isRequired = () => context.required && isControl.value;
+const ariaRequired = () => (context.mode !== 'none' && isRequired() ? 'true' : undefined);
+const labelledBy = () =>
+  [context.labelId, isControl.value ? field?.labelledBy : undefined].filter(Boolean).join(' ') ||
+  undefined;
+const ariaAutocomplete = () =>
+  context.readonly ? 'none' : context.mode === 'none' ? context.completion : 'list';
+// The attributes of the field, and then those of the developer. The template does not bind the first
+// ones, because only an input in a field has them, and Vue compares each bound attribute at every
+// update.
+const fieldAndGiven = () => ({
+  ...(field && isControl.value && { ...controlAttributes(field), 'aria-labelledby': labelledBy() }),
+  ...givenAttributes(attrs, isControl.value ? field : null),
+});
+
+// The attributes of the template, for the `element` slot. A `<textarea>` in the slot does not get
+// each of them.
 function elementProps() {
-  const highlighted = list.highlighted;
-  const required = context.required && isControl.value;
   const own: Record<string, unknown> = {
     id: elementId.value,
     value: composed.value ?? shown(),
     disabled: isDisabled.value,
     readonly: context.readonly,
     form: context.form,
-    name: context.mode === 'none' && isControl.value ? context.name : undefined,
-    required: context.mode === 'none' && required,
-    'aria-required': context.mode !== 'none' && required ? 'true' : undefined,
-    'aria-labelledby':
-      [context.labelId, isControl.value ? field?.labelledBy : undefined]
-        .filter(Boolean)
-        .join(' ') || undefined,
+    name: nameInForm(),
+    required: context.mode === 'none' && isRequired(),
+    'aria-required': ariaRequired(),
+    'aria-labelledby': labelledBy(),
     'data-popup-side': context.popupSide ?? undefined,
     'data-list-empty': context.empty ? '' : undefined,
     ...listeners,
@@ -268,12 +281,8 @@ function elementProps() {
       'aria-expanded': expanded.value ? 'true' : 'false',
       'aria-haspopup': context.grid ? 'grid' : 'listbox',
       'aria-controls': expanded.value ? context.listId : undefined,
-      'aria-activedescendant': highlighted?.element.id || undefined,
-      'aria-autocomplete': context.readonly
-        ? 'none'
-        : context.mode === 'none'
-          ? context.completion
-          : 'list',
+      'aria-activedescendant': list.highlighted?.element.id || undefined,
+      'aria-autocomplete': ariaAutocomplete(),
     });
   }
   if (isInput.value) {
@@ -284,8 +293,7 @@ function elementProps() {
       spellcheck: 'false',
     });
   }
-  const fieldOwn = isControl.value && field ? controlAttributes(field) : {};
-  return mergeProps(fieldOwn, own, givenAttributes(attrs, isControl.value ? field : null));
+  return mergeProps(own, fieldAndGiven());
 }
 
 defineExpose({ element });
@@ -299,5 +307,37 @@ defineExpose({ element });
     :elementRef="setElement"
     :state="state"
   />
-  <input v-else v-bind="elementProps()" :ref="setElement" />
+  <input
+    v-else
+    :id="elementId"
+    :value="composed ?? shown()"
+    :disabled="isDisabled"
+    :readonly="context.readonly"
+    :form="context.form"
+    :name="nameInForm()"
+    :required="context.mode === 'none' && isRequired()"
+    :aria-required="ariaRequired()"
+    :aria-labelledby="labelledBy()"
+    :data-popup-side="context.popupSide ?? undefined"
+    :data-list-empty="context.empty ? '' : undefined"
+    role="combobox"
+    :aria-expanded="expanded ? 'true' : 'false'"
+    :aria-haspopup="context.grid ? 'grid' : 'listbox'"
+    :aria-controls="expanded ? context.listId : undefined"
+    :aria-activedescendant="list.highlighted?.element.id || undefined"
+    :aria-autocomplete="ariaAutocomplete()"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="none"
+    spellcheck="false"
+    :onInput="listeners.onInput"
+    :onCompositionstart="listeners.onCompositionstart"
+    :onCompositionend="listeners.onCompositionend"
+    :onKeydown="onKeydown"
+    :onMousedown="onMousedown"
+    :onFocus="onFocus"
+    :onBlur="onBlur"
+    v-bind="fieldAndGiven()"
+    :ref="setElement"
+  />
 </template>

@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
-import type { ElementSlotProps } from '../common/element';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useOwnBinding, type ElementSlotProps } from '../common/element';
 import { arrowAttributes, useArrowPart } from '../popup/arrow';
 import { injectSelectPositioner, injectSelectRoot } from './root';
 import type { SelectArrowProps, SelectArrowState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<SelectArrowProps>();
 defineSlots<{
@@ -16,8 +15,8 @@ defineSlots<{
 const { root } = injectSelectRoot('Arrow');
 const placement = injectSelectPositioner('Arrow');
 const aligned = computed(() => placement.side.value === 'none');
-const attrs = useAttrs();
 const { element, setElement } = useArrowPart(placement);
+const own = useOwnBinding();
 
 const state = computed<SelectArrowState>(() => ({
   open: root.open,
@@ -26,8 +25,9 @@ const state = computed<SelectArrowState>(() => ({
   uncentered: placement.arrow.uncentered.value,
 }));
 
-function elementProps() {
-  return mergeProps(arrowAttributes(placement), attrs);
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return arrowAttributes(placement);
 }
 
 defineExpose({ element });
@@ -35,17 +35,21 @@ defineExpose({ element });
 
 <!-- A popup that covers the trigger points to nothing, so it has no arrow. -->
 <template>
-  <slot
-    v-if="!aligned && $slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="!aligned && as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="!aligned && $slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="!aligned && as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else-if="!aligned" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else-if="!aligned"
+    :aria-hidden="own('true')"
+    :style="placement.arrow.style.value"
+    :data-side="placement.side.value"
+    :data-align="placement.align.value"
+    :data-uncentered="placement.arrow.uncentered.value ? '' : undefined"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

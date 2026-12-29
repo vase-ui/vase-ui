@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useId, watch } from 'vue';
+import { computed, mergeProps, useAttrs, useId, watch, type CSSProperties } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { styleDisableScrollbar, useStyleDisableScrollbar } from '../common/styles';
@@ -45,6 +45,26 @@ const hidesScrollbar = computed(
 );
 useStyleDisableScrollbar(() => (hidesScrollbar.value ? element.value : null));
 
+const scrollbarClass = () => (hidesScrollbar.value ? styleDisableScrollbar.className : undefined);
+
+// The list scrolls in a popup that covers the trigger, in the height that the other children of the
+// popup leave.
+const ALIGNED_STYLE: CSSProperties = {
+  position: 'relative',
+  flex: '1',
+  minHeight: '0',
+  maxHeight: '100%',
+  overflowX: 'hidden',
+  overflowY: 'auto',
+};
+const style = () => (positioner.side.value === 'none' ? ALIGNED_STYLE : undefined);
+
+const onScroll = (event: Event) => positioner.onScroll(event.currentTarget as HTMLElement);
+
+// The attributes of the developer, and then the name of the list.
+const givenAndName = () => ({ ...attrs, ...context.listName(attrs) });
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
@@ -53,24 +73,11 @@ function elementProps() {
       tabindex: -1,
       'aria-multiselectable': context.multiple ? 'true' : undefined,
       'aria-readonly': context.readonly ? 'true' : undefined,
-      class: hidesScrollbar.value ? styleDisableScrollbar.className : undefined,
-      // The list scrolls in a popup that covers the trigger, in the height that the other children
-      // of the popup leave.
-      style:
-        positioner.side.value === 'none'
-          ? {
-              position: 'relative',
-              flex: '1',
-              minHeight: '0',
-              maxHeight: '100%',
-              overflowX: 'hidden',
-              overflowY: 'auto',
-            }
-          : undefined,
-      onScroll: (event: Event) => positioner.onScroll(event.currentTarget as HTMLElement),
+      class: scrollbarClass(),
+      style: style(),
+      onScroll,
     },
-    attrs,
-    context.listName(attrs),
+    givenAndName(),
   );
 }
 
@@ -88,7 +95,19 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <PopupContent><slot :state="state" /></PopupContent>
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :id="elementId"
+    role="listbox"
+    tabindex="-1"
+    :aria-multiselectable="context.multiple ? 'true' : undefined"
+    :aria-readonly="context.readonly ? 'true' : undefined"
+    :class="scrollbarClass()"
+    :style="style()"
+    :onScroll="onScroll"
+    v-bind="givenAndName()"
+    :ref="setElement"
+  >
     <PopupContent><slot :state="state" /></PopupContent>
   </div>
 </template>

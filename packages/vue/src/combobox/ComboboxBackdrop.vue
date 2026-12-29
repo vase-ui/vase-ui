@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
-import { backdropAttributes, usePopupPart } from '../popup/portal';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { backdropAttributes, backdropStyle, closedHidden, usePopupPart } from '../popup/portal';
 import { injectComboboxRoot, injectPortal } from './root';
 import type { ComboboxBackdropProps, ComboboxBackdropState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<ComboboxBackdropProps>();
 defineSlots<{
@@ -16,34 +15,43 @@ defineSlots<{
 const context = injectComboboxRoot('Backdrop');
 injectPortal(context, 'Backdrop');
 const { root } = context;
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 
 const { entered, shown } = usePopupPart(root, element);
 const state = computed<ComboboxBackdropState>(() => ({ open: root.open }));
 
-function elementProps() {
-  return mergeProps(backdropAttributes(root), attrs);
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return backdropAttributes(root);
 }
 
 defineExpose({ element });
 </script>
 
-<!-- The `element` slot renders a fragment, which takes no `v-show`. -->
+<!-- A fragment takes no `v-show`, so the `element` slot renders only while the popup is open. -->
 <template>
-  <template v-if="$slots.element">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
     <slot
       v-if="root.open || root.keepMounted"
       name="element"
-      :props="elementProps()"
+      :props="merged"
       :elementRef="setElement"
       :state="state"
     />
-  </template>
-  <component :is="as" v-else-if="as" v-show="shown" v-bind="elementProps()" :ref="setElement">
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-show="shown" v-bind="own(ownProps())" :ref="setElement">
     <slot v-if="entered" :state="state" />
   </component>
-  <div v-else v-show="shown" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    v-show="shown"
+    :role="own('presentation')"
+    :hidden="closedHidden(root)"
+    :inert="root.open ? undefined : true"
+    :style="backdropStyle()"
+    :ref="setElement"
+  >
     <slot v-if="entered" :state="state" />
   </div>
 </template>

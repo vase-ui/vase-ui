@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { mergeProps, onScopeDispose, provide, shallowReactive, useAttrs } from 'vue';
-import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import { onScopeDispose, provide, shallowReactive } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import {
+  byDocumentOrder,
+  useElement,
+  useOwnBinding,
+  type ElementSlotProps,
+} from '../common/element';
 import { ownerWindow } from '../common/owner';
 import { register } from '../common/registry';
 import { chipsKey, injectComboboxRoot, pressAroundInput, type ChipsContext } from './root';
 import type { ComboboxChipsProps, ComboboxChipsState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<ComboboxChipsProps>();
 defineSlots<{
@@ -15,8 +19,8 @@ defineSlots<{
 }>();
 
 const context = injectComboboxRoot('Chips');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 onScopeDispose(context.addInside(() => element.value));
 const chips = shallowReactive<HTMLElement[]>([]);
 const state: ComboboxChipsState = {};
@@ -43,25 +47,27 @@ provide(chipsKey, chipsContext);
 
 const onMousedown = (event: MouseEvent) => pressAroundInput(context, event);
 
-function elementProps() {
-  return mergeProps({ role: context.hasValue ? 'toolbar' : undefined, onMousedown }, attrs);
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return { role: context.hasValue ? 'toolbar' : undefined, onMousedown };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :role="own(context.hasValue ? 'toolbar' : undefined)"
+    :onMousedown="onMousedown"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

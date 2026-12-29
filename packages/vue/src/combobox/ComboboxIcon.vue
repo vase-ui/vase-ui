@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import type { ComboboxIconProps, ComboboxIconState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<ComboboxIconProps>();
 defineSlots<{
@@ -11,29 +9,24 @@ defineSlots<{
   element?(scope: ElementSlotProps<ComboboxIconState>): unknown;
 }>();
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const state: ComboboxIconState = {};
 
-function elementProps() {
-  return mergeProps({ 'aria-hidden': 'true' }, attrs);
-}
+// The attributes of the template, for `as` and the `element` slot.
+const ownProps = () => ({ 'aria-hidden': 'true' });
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state">▼</slot>
   </component>
-  <span v-else v-bind="elementProps()" :ref="setElement">
+  <span v-else :aria-hidden="own('true')" :ref="setElement">
     <slot :state="state">▼</slot>
   </span>
 </template>

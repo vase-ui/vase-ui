@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { injectSelectRoot } from './root';
 import type { SelectIconProps, SelectIconState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<SelectIconProps>();
 defineSlots<{
@@ -14,33 +13,32 @@ defineSlots<{
 }>();
 
 const { root } = injectSelectRoot('Icon');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const state = computed<SelectIconState>(() => ({ open: root.open }));
 
-function elementProps() {
-  return mergeProps(
-    // A `<span>` has no `aria-expanded`, so the attribute gives the open state.
-    { 'aria-hidden': 'true', 'data-popup-open': root.open ? '' : undefined },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  // A `<span>` has no `aria-expanded`, so the attribute gives the open state.
+  return { 'aria-hidden': 'true', 'data-popup-open': root.open ? '' : undefined };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state">▼</slot>
   </component>
-  <span v-else v-bind="elementProps()" :ref="setElement">
+  <span
+    v-else
+    :aria-hidden="own('true')"
+    :data-popup-open="root.open ? '' : undefined"
+    :ref="setElement"
+  >
     <slot :state="state">▼</slot>
   </span>
 </template>

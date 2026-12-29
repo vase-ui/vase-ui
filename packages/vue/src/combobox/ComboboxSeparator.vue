@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import type { ComboboxSeparatorProps, ComboboxSeparatorState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ComboboxSeparatorProps>(), { orientation: 'horizontal' });
 defineSlots<{
@@ -11,30 +10,27 @@ defineSlots<{
   element?(scope: ElementSlotProps<ComboboxSeparatorState>): unknown;
 }>();
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const state = computed<ComboboxSeparatorState>(() => ({ orientation: props.orientation }));
 
+// The attributes of the template, for `as` and the `element` slot.
 // The role `presentation` takes no `aria-orientation`, so the attribute says the orientation.
-function elementProps() {
-  return mergeProps({ role: 'presentation', 'data-orientation': props.orientation }, attrs);
+function ownProps() {
+  return { role: 'presentation', 'data-orientation': props.orientation };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div v-else :role="own('presentation')" :data-orientation="orientation" :ref="setElement">
     <slot :state="state" />
   </div>
 </template>
