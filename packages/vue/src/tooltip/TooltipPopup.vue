@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
-import { closedAttributes, usePopupPart } from '../popup/portal';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { closedAttributes, closedHidden, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge } from '../popup/viewport';
 import { injectPositioner, injectTooltipRoot } from './root';
 import type { TooltipPopupProps, TooltipPopupState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<TooltipPopupProps>();
 defineSlots<{
@@ -18,8 +17,8 @@ defineSlots<{
 const context = injectTooltipRoot('Popup');
 const placement = injectPositioner('Popup');
 const { root } = context;
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 
 const { entered, shown } = usePopupPart(root, element);
 const state = computed<TooltipPopupState>(() => ({
@@ -37,20 +36,21 @@ usePopupEdge(
   () => context.viewport.value?.positioner,
 );
 
-function elementProps() {
-  return mergeProps(
-    {
-      // A press on the text of the popup keeps the focus in the tooltip
-      // (test/measurements/tooltip.test.ts).
-      tabindex: -1,
-      'data-side': state.value.side,
-      'data-align': state.value.align,
-      'data-instant': context.instant,
-      ...closedAttributes(root),
-      style: sizeVariables('popup', context.viewport.value?.popup),
-    },
-    attrs,
-  );
+// A press on the text of the popup keeps the focus in the tooltip
+// (test/measurements/tooltip.test.ts).
+const tabindex = -1;
+const style = () => sizeVariables('popup', context.viewport.value?.popup);
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    tabindex,
+    'data-side': placement.side.value,
+    'data-align': placement.align.value,
+    'data-instant': context.instant,
+    ...closedAttributes(root),
+    style: style(),
+  };
 }
 
 defineExpose({ element });
@@ -58,19 +58,30 @@ defineExpose({ element });
 
 <!-- A fragment takes no `v-show`, so the `element` slot renders only while the popup is open. -->
 <template>
-  <template v-if="$slots.element">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
     <slot
       v-if="root.open || root.keepMounted"
       name="element"
-      :props="elementProps()"
+      :props="merged"
       :elementRef="setElement"
       :state="state"
     />
-  </template>
-  <component :is="as" v-else-if="as" v-show="shown" v-bind="elementProps()" :ref="setElement">
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-show="shown" v-bind="own(ownProps())" :ref="setElement">
     <slot v-if="entered" :state="state" />
   </component>
-  <div v-else v-show="shown" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    v-show="shown"
+    :tabindex="own(tabindex)"
+    :data-side="placement.side.value"
+    :data-align="placement.align.value"
+    :data-instant="context.instant"
+    :hidden="closedHidden(root)"
+    :inert="root.open ? undefined : true"
+    :style="style()"
+    :ref="setElement"
+  >
     <slot v-if="entered" :state="state" />
   </div>
 </template>

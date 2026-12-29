@@ -168,6 +168,7 @@ export function usePopupTrigger(
   }
 
   function onClick(event: MouseEvent) {
+    if (button.stopWhileDisabled(event)) return;
     const wasPressed = pressed;
     const wasKeyed = keyed;
     pressed = false;
@@ -227,5 +228,20 @@ export function usePopupTrigger(
     keyed = event.key === 'Enter' || event.key === ' ';
   }
 
-  return { button, active, open, onClick, onPointerdown, onMousedown, onKeydown };
+  return {
+    button,
+    /**
+     * The `type` of a `<button>`, for its template. Vapor writes a literal in a template only once,
+     * so a literal does not come back when the developer removes their `type`.
+     */
+    type: 'button' as const,
+    active,
+    open,
+    /** The `id` of the open popup of this trigger, for `aria-controls`. */
+    popupId: () => (open.value ? root()?.popup?.id : undefined),
+    onClick,
+    onPointerdown,
+    onMousedown,
+    onKeydown,
+  };
 }

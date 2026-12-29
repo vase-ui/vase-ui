@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mergeProps, onScopeDispose, useAttrs } from 'vue';
+import { onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { injectDialog } from './root';
@@ -21,10 +21,6 @@ const state: DialogTitleState = {};
 
 onScopeDispose(root.addLabel('title', title));
 
-function elementProps() {
-  return mergeProps({ id: title.ownId }, attrs);
-}
-
 defineExpose({ element });
 </script>
 
@@ -32,14 +28,14 @@ defineExpose({ element });
   <slot
     v-if="$slots.element"
     name="element"
-    :props="elementProps()"
+    :props="{ id: title.ownId, ...attrs }"
     :elementRef="setElement"
     :state="state"
   />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <component :is="as" v-else-if="as" :id="title.ownId" v-bind="attrs" :ref="setElement">
     <slot :state="state" />
   </component>
-  <h2 v-else v-bind="elementProps()" :ref="setElement">
+  <h2 v-else :id="title.ownId" v-bind="attrs" :ref="setElement">
     <slot :state="state" />
   </h2>
 </template>
