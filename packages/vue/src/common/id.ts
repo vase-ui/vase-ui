@@ -20,6 +20,9 @@ export function firstId(labels: readonly Named[]) {
  * the one that the element has. The `element` slot or a component in `as` can give the element
  * another `id`, or none. With no element, `id` is `ownId`, so a hydration starts from the ids of
  * the server HTML.
+ *
+ * The part reads the `id` of its element after each update of its own. An update of the `element`
+ * slot in `MergedProps` is none, so the part gives `read` to `@vue:updated` of `MergedProps`.
  */
 export function useElementId(
   element: Readonly<Ref<Element | null>>,
@@ -34,6 +37,7 @@ export function useElementId(
   watch(element, read, { flush: 'post' });
   onUpdated(read);
   return {
+    read,
     get ownId() {
       return ownId.value;
     },
