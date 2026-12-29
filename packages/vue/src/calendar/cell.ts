@@ -90,6 +90,8 @@ export function useCell(
           'aria-selected': state.value.selected ? 'true' : 'false',
           'aria-current': state.value.current ? 'date' : undefined,
           tabindex: tabindex(),
+          // A server and a browser can write a month and a year in other ways.
+          'data-allow-mismatch': 'text',
           onClick,
         },
         withGivenLabels(attrs),

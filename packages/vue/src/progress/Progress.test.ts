@@ -126,12 +126,17 @@ describe('the status', () => {
     const { root, label, value, track, indicator } = await mountParts({ root: attrs });
     const statuses = () => [root, label, value, track, indicator].map(dataAttributes);
     const expectStatus = (name: string) =>
-      expect(statuses()).toEqual(Array.from({ length: 5 }, () => [`data-${name}`]));
+      expect(statuses()).toEqual(
+        [root, label, value, track, indicator].map((part) =>
+          part === value ? ['data-allow-mismatch', `data-${name}`] : [`data-${name}`],
+        ),
+      );
 
     expectStatus('indeterminate');
     expect(root).not.toHaveAttribute('aria-valuenow');
     expect(root).not.toHaveAttribute('aria-valuetext');
-    expect(value).toBeEmptyDOMElement();
+    // Vapor keeps an empty text node in the element.
+    expect(value.textContent).toBe('');
     expect(indicator).not.toHaveAttribute('style');
 
     attrs.value = 50;
@@ -155,7 +160,7 @@ describe('the status', () => {
     expectStatus('indeterminate');
     expect(root).not.toHaveAttribute('aria-valuenow');
     expect(root).not.toHaveAttribute('aria-valuetext');
-    expect(value).toBeEmptyDOMElement();
+    expect(value.textContent).toBe('');
     expect(indicator).not.toHaveAttribute('style');
   });
 
@@ -166,7 +171,7 @@ describe('the status', () => {
       expect(root).toHaveAttribute('data-indeterminate');
       expect(root).not.toHaveAttribute('aria-valuenow');
       expect(root).not.toHaveAttribute('aria-valuetext');
-      expect(value).toBeEmptyDOMElement();
+      expect(value.textContent).toBe('');
       expect(indicator).not.toHaveAttribute('style');
     },
   );

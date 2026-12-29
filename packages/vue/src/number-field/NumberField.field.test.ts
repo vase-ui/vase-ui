@@ -364,7 +364,12 @@ describe('Field and Form', () => {
       'data-invalid',
       'data-touched',
     ]);
-    expect(dataAttributes(input)).toEqual(['data-dirty', 'data-filled', 'data-touched']);
+    expect(dataAttributes(input)).toEqual([
+      'data-allow-mismatch',
+      'data-dirty',
+      'data-filled',
+      'data-touched',
+    ]);
   });
 
   test('the text input has data-filled while the field has a number', async () => {

@@ -67,6 +67,16 @@ describe('server render and hydration', () => {
     expect(input.value).toBe('1,235');
   });
 
+  test('a server with other Intl data than the browser gives another value, and the hydration writes the value of the browser with no message', async () => {
+    const props = { root: { defaultValue: 1234.5 } };
+    const root = await renderOnServer('NumberFields', props);
+    const input = root.querySelector<HTMLInputElement>('#amount')!;
+    input.setAttribute('value', 'server value');
+    hydrate(NumberFields, props, root);
+    await nextTick();
+    expect(input.value).toBe('1,234.5');
+  });
+
   test('the server HTML of a disabled, read-only and required field has the native attributes and the data attributes', async () => {
     const props = { root: { disabled: true, readonly: true, required: true } };
     const root = await renderOnServer('NumberFields', props);

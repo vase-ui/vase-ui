@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import ProgressParts from '../../test/fixtures/ProgressParts.vue';
-import { hydrate, renderOnServer, settle } from '../../test/render';
+import { hydrate, renderOnServer, settle, writeServerText } from '../../test/render';
 
 /** Renders the parts on the server, then hydrates them, and gives the server HTML of the root. */
 async function renderAndHydrate(props: Record<string, unknown>) {
@@ -77,5 +77,15 @@ describe('server render and hydration', () => {
       expect(element.querySelector('.value')!.textContent).toBe(text);
       expect(element.querySelector<HTMLElement>('.indicator')!.style.width).toBe('25%');
     }
+  });
+
+  test('a server with other Intl data than the browser gives another text, and the hydration writes the text of the browser with no message', async () => {
+    const props = { root: { value: 30 } };
+    const root = await renderOnServer('ProgressParts', props);
+    const value = root.querySelector('.value')!;
+    writeServerText(value, 'server value');
+    hydrate(ProgressParts, props, root);
+    await settle();
+    expect(value.textContent).toBe('30%');
   });
 });

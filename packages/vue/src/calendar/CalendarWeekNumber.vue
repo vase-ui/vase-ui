@@ -32,11 +32,15 @@ function ownProps() {
   return {
     scope: 'row',
     'data-week-number': String(state.value.weekNumber),
+    // A server and a browser can write a number in other ways.
+    'data-allow-mismatch': 'text',
     ...stateAttributes(state.value),
   };
 }
 </script>
 
+<!-- Vue allows a text mismatch only for an element whose one child is the text, so the text has a
+branch with no slot. -->
 <template>
   <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
     <slot name="element" :props="merged" :elementRef="setElement" :state="state" :text="text" />
@@ -44,16 +48,20 @@ function ownProps() {
   <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" :text="text">{{ text }}</slot>
   </component>
+  <th v-else-if="$slots.default" v-bind="own(ownProps())" :ref="setElement">
+    <slot :state="state" :text="text">{{ text }}</slot>
+  </th>
   <th
     v-else
     :scope="own('row')"
     :data-week-number="state.weekNumber"
+    :data-allow-mismatch="own('text')"
     :data-disabled="state.disabled ? '' : undefined"
     :data-readonly="state.readonly ? '' : undefined"
     :data-invalid="state.invalid ? '' : undefined"
     :data-empty="state.empty ? '' : undefined"
     :ref="setElement"
   >
-    <slot :state="state" :text="text">{{ text }}</slot>
+    {{ text }}
   </th>
 </template>

@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { Calendar } from '../../src/calendar';
+import { Meter } from '../../src/meter';
+import { Progress } from '../../src/progress';
+import { Slider } from '../../src/slider';
 import { TimeClock } from '../../src/time-clock';
 import { TimePicker } from '../../src/time-picker';
 
-// Each part that writes a text of its own, with that text or with a default slot. The disabled and
-// read-only roots give each part its state.
+// Each part that writes a text of its own, with that text or with a default slot. The state props of
+// the roots give the parts state attributes.
 defineProps<{ slotted: boolean }>();
 const month = Temporal.PlainYearMonth.from('2027-03');
 const time = Temporal.PlainTime.from('09:30');
@@ -29,11 +32,74 @@ const time = Temporal.PlainTime.from('09:30');
                 </Calendar.Weekday>
               </Calendar.GridHeaderRow>
             </Calendar.GridHeader>
+            <Calendar.GridBody>
+              <template #week="{ week }">
+                <Calendar.Week :week="week">
+                  <Calendar.WeekNumber :week="week" data-testid="Calendar.WeekNumber">
+                    <template v-if="slotted" #default>Text</template>
+                  </Calendar.WeekNumber>
+                  <template #day="{ day }">
+                    <Calendar.Day :day="day">
+                      <Calendar.DayButton data-testid="Calendar.DayButton">
+                        <template v-if="slotted" #default>Text</template>
+                      </Calendar.DayButton>
+                    </Calendar.Day>
+                  </template>
+                </Calendar.Week>
+              </template>
+            </Calendar.GridBody>
           </Calendar.Grid>
         </Calendar.Month>
       </template>
     </Calendar.Months>
   </Calendar.Root>
+  <Calendar.Root :default-month="month" default-view="month" disabled readonly invalid>
+    <Calendar.MonthGrid>
+      <template #row="{ months }">
+        <Calendar.MonthGridRow>
+          <Calendar.MonthCell
+            v-for="cell in months"
+            :key="cell.month"
+            :month="cell"
+            data-testid="Calendar.MonthCell"
+          >
+            <template v-if="slotted" #default>Text</template>
+          </Calendar.MonthCell>
+        </Calendar.MonthGridRow>
+      </template>
+    </Calendar.MonthGrid>
+  </Calendar.Root>
+  <Calendar.Root :default-month="month" default-view="year" disabled readonly invalid>
+    <Calendar.YearGrid>
+      <template #row="{ years }">
+        <Calendar.YearGridRow>
+          <Calendar.YearCell
+            v-for="year in years"
+            :key="year.year"
+            :year="year"
+            data-testid="Calendar.YearCell"
+          >
+            <template v-if="slotted" #default>Text</template>
+          </Calendar.YearCell>
+        </Calendar.YearGridRow>
+      </template>
+    </Calendar.YearGrid>
+  </Calendar.Root>
+  <Meter.Root :value="30">
+    <Meter.Value data-testid="Meter.Value">
+      <template v-if="slotted" #default>Text</template>
+    </Meter.Value>
+  </Meter.Root>
+  <Progress.Root :value="30">
+    <Progress.Value data-testid="Progress.Value">
+      <template v-if="slotted" #default>Text</template>
+    </Progress.Value>
+  </Progress.Root>
+  <Slider.Root :default-value="30" disabled>
+    <Slider.Value data-testid="Slider.Value">
+      <template v-if="slotted" #default>Text</template>
+    </Slider.Value>
+  </Slider.Root>
   <TimeClock.Root :default-value="time" :hour-cycle="12" disabled readonly>
     <TimeClock.ViewTrigger view="hour" aria-label="Hour" data-testid="TimeClock.ViewTrigger">
       <template v-if="slotted" #default>Text</template>

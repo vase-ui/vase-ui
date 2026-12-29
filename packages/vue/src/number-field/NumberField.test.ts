@@ -167,7 +167,7 @@ describe('the parts', () => {
     for (const part of [field, group, area, increment]) {
       expect(dataAttributes(part)).toEqual(readonlyRequired);
     }
-    expect(dataAttributes(input)).toEqual([]);
+    expect(dataAttributes(input)).toEqual(['data-allow-mismatch']);
     expect(input.readOnly && input.required && hidden.readOnly && hidden.required).toBe(true);
     expect(increment.disabled).toBe(true);
     Object.assign(root, { required: false, readonly: false, disabled: true });
@@ -175,7 +175,7 @@ describe('the parts', () => {
     for (const part of [field, group, area]) {
       expect(dataAttributes(part)).toEqual(['data-disabled']);
     }
-    expect(dataAttributes(input)).toEqual([]);
+    expect(dataAttributes(input)).toEqual(['data-allow-mismatch']);
     expect(dataAttributes(increment)).toEqual([]);
     expect(input.disabled && hidden.disabled && increment.disabled).toBe(true);
   });

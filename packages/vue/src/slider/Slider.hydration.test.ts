@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
 import SliderParts from '../../test/fixtures/SliderParts.vue';
-import { hydrate, renderOnServer } from '../../test/render';
+import { hydrate, renderOnServer, writeServerText } from '../../test/render';
 
 describe('server render and hydration', () => {
   test('VUE-29: the server HTML has each thumb of a range with no index at its value, the inputs, the text and the label; the root and an input before the label get their name at the mount', async () => {
@@ -104,5 +104,15 @@ describe('server render and hydration', () => {
     hydrate(SliderParts, props, root);
     await nextTick();
     expect([...root.querySelectorAll('input[type=range]')]).toEqual(inputs);
+  });
+
+  test('a server with other Intl data than the browser gives another text, and the hydration writes the text of the browser with no message', async () => {
+    const props = { root: { defaultValue: 30 }, value: 'after' };
+    const root = await renderOnServer('SliderParts', props);
+    const output = root.querySelector('output')!;
+    writeServerText(output, 'server value');
+    hydrate(SliderParts, props, root);
+    await nextTick();
+    expect(output.textContent).toBe('30');
   });
 });

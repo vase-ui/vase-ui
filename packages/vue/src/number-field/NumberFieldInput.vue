@@ -84,6 +84,8 @@ function elementProps() {
       inputmode: inputmode(),
       autocomplete: 'off',
       spellcheck: 'false',
+      // A server and a browser can write a number in other ways.
+      'data-allow-mismatch': 'attribute',
       required: state.required,
       readonly: state.readonly,
       disabled: state.disabled,
@@ -228,6 +230,7 @@ function onWheel(event: WheelEvent) {
     :inputmode="inputmode()"
     autocomplete="off"
     spellcheck="false"
+    data-allow-mismatch="attribute"
     :required="root.state.required"
     :readonly="root.state.readonly"
     :disabled="root.state.disabled"
