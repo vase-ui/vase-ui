@@ -78,7 +78,7 @@ export function isVirtualPress(event: PointerEvent) {
 export function withLastMousedown(
   given: Record<string, unknown>,
   listener: (event: MouseEvent) => void,
-) {
+): Record<string, unknown> {
   return { ...given, onMousedown: [given.onMousedown ?? [], listener].flat() };
 }
 

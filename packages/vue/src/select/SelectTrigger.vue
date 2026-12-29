@@ -110,7 +110,7 @@ const pressed = () => (root.open ? '' : undefined);
 // The attributes that only some triggers have, and then those of the developer, with the `mousedown`
 // listener of the trigger after theirs. The template does not bind the first ones, because Vue
 // compares each bound attribute at every update.
-const otherAttributes = () => ({
+const otherAttributes = (): Record<string, unknown> => ({
   ...(field && { ...controlAttributes(field), 'aria-labelledby': labelledBy() }),
   ...(button.disabled.value && button.focusable() && { 'aria-disabled': 'true' }),
   ...withLastMousedown(givenAttributes(attrs, field), trigger.onMousedown),
