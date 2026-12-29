@@ -42,17 +42,6 @@ const state = computed<InputState>(() => ({
   ...fieldStateOf(field),
 }));
 
-const ownProps = computed(() => ({
-  id: elementId.value,
-  name: field?.name ?? props.name,
-  disabled: isDisabled.value,
-  readonly: props.readonly,
-  value: value.value,
-  ...(field && controlAttributes(field)),
-  onInput,
-  onBlur,
-}));
-
 field?.watchValue(() => [value.value, value.value !== '']);
 
 useFormReset(element, () => {
@@ -65,8 +54,27 @@ useFormReset(element, () => {
 
 defineExpose({ element });
 
+const nameInForm = () => field?.name ?? props.name;
+
+// The attributes of the field and then those of the developer, after those of the template.
+function fieldAndGiven() {
+  return { ...(field && controlAttributes(field)), ...givenAttributes(attrs, field) };
+}
+
+// The attributes of the template, for the `element` slot.
 function elementProps() {
-  return mergeProps(ownProps.value, givenAttributes(attrs, field));
+  return mergeProps(
+    {
+      id: elementId.value,
+      name: nameInForm(),
+      disabled: isDisabled.value,
+      readonly: props.readonly,
+      value: value.value,
+      onInput,
+      onBlur,
+    },
+    fieldAndGiven(),
+  );
 }
 
 // The binding of `value` writes only a value that changed. When the parent refuses a value, or a
@@ -110,5 +118,16 @@ function onBlur(event: FocusEvent) {
     :elementRef="setElement"
     :state="state"
   />
-  <input v-else v-bind="elementProps()" :ref="setElement" />
+  <input
+    v-else
+    :id="elementId"
+    :name="nameInForm()"
+    :disabled="isDisabled"
+    :readonly="readonly"
+    :value="value"
+    :onInput="onInput"
+    :onBlur="onBlur"
+    v-bind="fieldAndGiven()"
+    :ref="setElement"
+  />
 </template>

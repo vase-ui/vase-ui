@@ -222,6 +222,7 @@ defineExpose({
   inputElement,
 });
 
+// The attributes of the template, for `as`.
 function elementProps() {
   return mergeProps(
     {
@@ -245,7 +246,23 @@ function elementProps() {
     </template>
     <input v-bind="inputProps()" :ref="setInput" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-view="state.view"
+    :data-disabled="state.disabled ? '' : undefined"
+    :data-readonly="state.readonly ? '' : undefined"
+    :data-dragging="state.dragging ? '' : undefined"
+    :data-empty="state.empty ? '' : undefined"
+    :style="{ touchAction: 'none' }"
+    :onKeydown="onKeydown"
+    :onPointerdown="pointer.listeners.onPointerdown"
+    :onPointermove="pointer.listeners.onPointermove"
+    :onPointerup="pointer.listeners.onPointerup"
+    :onPointercancel="pointer.listeners.onPointercancel"
+    :onLostpointercapture="pointer.listeners.onLostpointercapture"
+    v-bind="faceAttrs"
+    :ref="setElement"
+  >
     <slot :state="state" />
     <template v-if="$slots.number">
       <template v-for="(number, index) in clock.numbers" :key="number.value">

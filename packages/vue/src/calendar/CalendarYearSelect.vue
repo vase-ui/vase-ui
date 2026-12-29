@@ -27,37 +27,38 @@ defineSlots<{
 }>();
 
 const calendar = injectCalendar();
-const { element, setElement, state, options, value, elementProps } = useCalendarSelect({
-  field: 'year',
-  options({ yearMonth }) {
-    const { min, max } = calendar.monthLimits;
-    // While the root does not know today, the years count from the year of the page.
-    const center = calendar.today
-      ? calendar.today.withCalendar(yearMonth.calendarId).year
-      : yearMonth.year;
-    // The year of the page is always an option, also out of the limits.
-    const first = Math.min(min?.year ?? center - YEARS_AROUND_TODAY, yearMonth.year);
-    const last = Math.max(max?.year ?? center + YEARS_AROUND_TODAY, yearMonth.year);
-    const years = Array.from({ length: last - first + 1 }, (_, index) => first + index);
-    if (props.order === 'desc') years.reverse();
-    return years.map((year) => ({
-      value: String(year),
-      text: formatText(
-        Temporal.PlainYearMonth.from({ year, month: 1, calendar: yearMonth.calendarId }),
-        { year: props.format },
-        calendar.locale,
-      ),
-      disabled: (!!min && year < min.year) || (!!max && year > max.year),
-    }));
-  },
-  value: ({ yearMonth }) => String(yearMonth.year),
-  month: ({ yearMonth }, year) =>
-    Temporal.PlainYearMonth.from({
-      year: Number(year),
-      monthCode: yearMonth.monthCode,
-      calendar: yearMonth.calendarId,
-    }),
-});
+const { element, setElement, state, options, value, label, onChange, given, elementProps } =
+  useCalendarSelect({
+    field: 'year',
+    options({ yearMonth }) {
+      const { min, max } = calendar.monthLimits;
+      // While the root does not know today, the years count from the year of the page.
+      const center = calendar.today
+        ? calendar.today.withCalendar(yearMonth.calendarId).year
+        : yearMonth.year;
+      // The year of the page is always an option, also out of the limits.
+      const first = Math.min(min?.year ?? center - YEARS_AROUND_TODAY, yearMonth.year);
+      const last = Math.max(max?.year ?? center + YEARS_AROUND_TODAY, yearMonth.year);
+      const years = Array.from({ length: last - first + 1 }, (_, index) => first + index);
+      if (props.order === 'desc') years.reverse();
+      return years.map((year) => ({
+        value: String(year),
+        text: formatText(
+          Temporal.PlainYearMonth.from({ year, month: 1, calendar: yearMonth.calendarId }),
+          { year: props.format },
+          calendar.locale,
+        ),
+        disabled: (!!min && year < min.year) || (!!max && year > max.year),
+      }));
+    },
+    value: ({ yearMonth }) => String(yearMonth.year),
+    month: ({ yearMonth }, year) =>
+      Temporal.PlainYearMonth.from({
+        year: Number(year),
+        monthCode: yearMonth.monthCode,
+        calendar: yearMonth.calendarId,
+      }),
+  });
 
 defineExpose({ element });
 </script>
@@ -72,7 +73,17 @@ defineExpose({ element });
     :options="options"
     :value="value"
   />
-  <select v-else v-bind="elementProps()" :ref="setElement">
+  <select
+    v-else
+    :aria-label="label"
+    :disabled="state.disabled"
+    :onChange="onChange"
+    :data-readonly="state.readonly ? '' : undefined"
+    :data-invalid="state.invalid ? '' : undefined"
+    :data-empty="state.empty ? '' : undefined"
+    v-bind="given()"
+    :ref="setElement"
+  >
     <option
       v-for="option in options"
       :key="option.value"

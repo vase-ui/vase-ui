@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { injectDateTimeField, stateAttributes } from '../common/date-time-field/field';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import DateFieldLiteral from './DateFieldLiteral.vue';
 import DateFieldSegment from './DateFieldSegment.vue';
 import type { DateFieldInputProps, DateFieldInputSegment, DateFieldInputState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<DateFieldInputProps>();
 defineSlots<{
@@ -22,23 +21,21 @@ defineSlots<{
   ): unknown;
 }>();
 
-const attrs = useAttrs();
 const field = injectDateTimeField();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const state = computed<DateFieldInputState>(() => field.state);
 
 defineExpose({ element });
 
-function elementProps() {
-  return mergeProps(
-    {
-      ...stateAttributes(field.state),
-      // A server with other `Intl` data has other segments and literals.
-      'data-allow-mismatch': 'children',
-      onMousedown,
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    ...stateAttributes(field.state),
+    // A server with other `Intl` data has other segments and literals.
+    'data-allow-mismatch': 'children',
+    onMousedown,
+  };
 }
 
 // A press outside a segment gives the focus to the first empty segment.
@@ -50,15 +47,16 @@ function onMousedown(event: MouseEvent) {
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-    :segments="field.segments"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot
+      name="element"
+      :props="merged"
+      :elementRef="setElement"
+      :state="state"
+      :segments="field.segments"
+    />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <template v-for="(segment, index) in field.segments" :key="index">
       <slot name="segment" :segment="segment" :index="index">
         <DateFieldSegment v-if="segment.editable" :segment="segment" />
@@ -66,7 +64,22 @@ function onMousedown(event: MouseEvent) {
       </slot>
     </template>
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-allow-mismatch="own('children')"
+    :data-disabled="field.state.disabled ? '' : undefined"
+    :data-valid="field.state.valid === true ? '' : undefined"
+    :data-invalid="field.state.valid === false ? '' : undefined"
+    :data-touched="field.state.touched ? '' : undefined"
+    :data-dirty="field.state.dirty ? '' : undefined"
+    :data-filled="field.state.filled ? '' : undefined"
+    :data-empty="field.state.empty ? '' : undefined"
+    :data-complete="field.state.complete ? '' : undefined"
+    :data-readonly="field.state.readonly ? '' : undefined"
+    :data-required="field.state.required ? '' : undefined"
+    :onMousedown="onMousedown"
+    :ref="setElement"
+  >
     <template v-for="(segment, index) in field.segments" :key="index">
       <slot name="segment" :segment="segment" :index="index">
         <DateFieldSegment v-if="segment.editable" :segment="segment" />

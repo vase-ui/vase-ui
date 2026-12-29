@@ -1,15 +1,18 @@
 import { inject, type InjectionKey } from 'vue';
 import { createError } from '../common/createError';
-import type { OTPFieldRootState } from './types';
+import { fieldStateAttributes } from '../field/control';
+import type { OTPFieldRootProps, OTPFieldRootState } from './types';
 
 /** What `OTPField.Root` gives to its slots. The properties are reactive. */
 export interface OTPFieldForInput {
   /** The characters of the code. Slot n shows character n. */
   readonly characters: readonly string[];
   readonly state: OTPFieldRootState;
+  /** The data attributes of `state`. */
+  readonly attributes: ReturnType<typeof stateAttributes>;
   /** The `id` of the first slot. */
   readonly id: string;
-  readonly inputmode: string | undefined;
+  readonly inputmode: OTPFieldRootProps['inputmode'];
   readonly autocomplete: string;
   readonly form: string | undefined;
   readonly maxlength: number;
@@ -41,6 +44,17 @@ export interface OTPFieldForInput {
 export const otpFieldKey: InjectionKey<OTPFieldForInput> = Symbol(
   process.env.NODE_ENV !== 'production' ? 'otp field' : undefined,
 );
+
+/** The data attributes of the state, with an empty value for each one that is on. */
+export function stateAttributes(state: OTPFieldRootState) {
+  const on = (value: boolean) => (value ? '' : undefined);
+  return {
+    ...fieldStateAttributes(state, state.disabled),
+    'data-readonly': on(state.readonly),
+    'data-required': on(state.required),
+    'data-complete': on(state.complete),
+  };
+}
 
 export function injectOTPFieldRoot() {
   const root = inject(otpFieldKey, null);

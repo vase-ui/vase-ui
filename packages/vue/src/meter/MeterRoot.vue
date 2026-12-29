@@ -59,6 +59,13 @@ provide(meterKey, {
 
 defineExpose({ element });
 
+function valueText() {
+  return props.getAriaValueText
+    ? props.getAriaValueText(formattedValue.value, props.value)
+    : formattedValue.value;
+}
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
@@ -66,9 +73,7 @@ function elementProps() {
       'aria-valuemin': props.min,
       'aria-valuemax': props.max,
       'aria-valuenow': heldValue.value,
-      'aria-valuetext': props.getAriaValueText
-        ? props.getAriaValueText(formattedValue.value, props.value)
-        : formattedValue.value,
+      'aria-valuetext': valueText(),
       'aria-labelledby': labelledBy(),
     },
     withGivenLabels(attrs),
@@ -84,7 +89,17 @@ https://github.com/mui/base-ui/issues/4184 -->
     <slot />
     <span role="presentation" :style="visuallyHidden">x</span>
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="meter"
+    :aria-valuemin="min"
+    :aria-valuemax="max"
+    :aria-valuenow="heldValue"
+    :aria-valuetext="valueText()"
+    :aria-labelledby="labelledBy()"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot />
     <span role="presentation" :style="visuallyHidden">x</span>
   </div>

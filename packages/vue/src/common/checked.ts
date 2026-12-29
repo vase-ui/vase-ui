@@ -1,5 +1,5 @@
 import { computed, nextTick, type Ref } from 'vue';
-import { controlAttributes, type FieldForControl } from '../field/control';
+import { controlAttributes, givenAttributes, type FieldForControl } from '../field/control';
 import { createChangeEventDetails, type ChangeEventDetails } from './changeEventDetails';
 import { useFormListener, useFormReset } from './formEvents';
 import { useModel } from './model';
@@ -130,23 +130,20 @@ export function useChecked(options: {
     });
   }
 
-  /** The attributes of the element that come from the state. */
-  const attributes = computed(() => ({
-    checked: checked.value,
-    // HTML gives a checkbox no read-only state, so a required read-only checkbox would block its
-    // form.
-    required: options.required() && !options.readonly(),
-    // HTML gives a checkbox no `readonly` attribute. CSS matches `[aria-readonly="true"]`.
-    'aria-readonly': options.readonly() ? 'true' : undefined,
-    ...(field && {
-      ...controlAttributes(field),
-      // `:checked` matches a filled checkbox.
-      'data-filled': undefined,
-    }),
-    onClick,
-    onChange,
-    onBlur: (event: FocusEvent) => field?.onLeave(event.currentTarget as Element),
-  }));
+  // HTML gives a checkbox no read-only state, so a required read-only checkbox would block its form.
+  const required = () => options.required() && !options.readonly();
+  // HTML gives a checkbox no `readonly` attribute. CSS matches `[aria-readonly="true"]`.
+  const ariaReadonly = () => (options.readonly() ? 'true' : undefined);
+  const onBlur = (event: FocusEvent) => field?.onLeave(event.currentTarget as Element);
 
-  return { checked, attributes };
+  /** The attributes of the field and then those of the developer, after those of the part. */
+  function fieldAndGiven(attrs: Record<string, unknown>) {
+    return {
+      // `:checked` matches a filled checkbox.
+      ...(field && { ...controlAttributes(field), 'data-filled': undefined }),
+      ...givenAttributes(attrs, field),
+    };
+  }
+
+  return { checked, required, ariaReadonly, onClick, onChange, onBlur, fieldAndGiven };
 }

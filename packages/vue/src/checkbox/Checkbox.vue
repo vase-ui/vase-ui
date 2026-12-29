@@ -3,7 +3,7 @@ import { computed, inject, mergeProps, useAttrs, watch } from 'vue';
 import { checkboxGroupKey } from '../checkbox-group/checkbox';
 import { useChecked, type CheckedOwner } from '../common/checked';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { fieldStateOf, givenAttributes, useNativeControl } from '../field/control';
+import { fieldStateOf, useNativeControl } from '../field/control';
 import type { CheckboxEmits, CheckboxProps, CheckboxState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -56,7 +56,15 @@ const owner = computed<CheckedOwner | undefined>(() => {
 const isIndeterminate = computed(
   () => props.indeterminate || (isParent.value && !!group?.parent.indeterminate),
 );
-const { checked, attributes } = useChecked({
+const {
+  checked,
+  required: isRequired,
+  ariaReadonly,
+  onClick,
+  onChange,
+  onBlur,
+  fieldAndGiven,
+} = useChecked({
   model: () => props.modelValue,
   defaultChecked: () => props.defaultChecked,
   readonly: () => props.readonly,
@@ -83,21 +91,6 @@ const state = computed<CheckboxState>(() => ({
   ...fieldStateOf(field),
 }));
 
-const ownProps = computed(() => ({
-  type: 'checkbox',
-  id: elementId.value,
-  // A form gets no entry from the parent checkbox.
-  name: isParent.value ? undefined : (field?.name ?? props.name),
-  value: props.value,
-  disabled: isDisabled.value,
-  'aria-controls': isParent.value ? group?.parent.controls : undefined,
-  // `indeterminate` is a DOM property with no attribute, so the server HTML has no
-  // `:indeterminate`.
-  '.indeterminate': isIndeterminate.value,
-  'data-indeterminate': isIndeterminate.value ? '' : undefined,
-  ...attributes.value,
-}));
-
 watch(
   [element, inGroup, () => (isParent.value ? undefined : props.value)],
   ([el, belongs, value], _, onCleanup) => {
@@ -120,8 +113,37 @@ watch(
 
 defineExpose({ element });
 
+// A form gets no entry from the parent checkbox.
+const nameInForm = () => (isParent.value ? undefined : (field?.name ?? props.name));
+const controls = () => (isParent.value ? group?.parent.controls : undefined);
+const dataIndeterminate = () => (isIndeterminate.value ? '' : undefined);
+
+// After the attributes of the template. `indeterminate` is a DOM property with no attribute. A key
+// with a dot writes no attribute on a server.
+function lastProps() {
+  return { '.indeterminate': isIndeterminate.value, ...fieldAndGiven(attrs) };
+}
+
+// The attributes of the template, for the `element` slot.
 function elementProps() {
-  return mergeProps(ownProps.value, givenAttributes(attrs, field));
+  return mergeProps(
+    {
+      type: 'checkbox',
+      id: elementId.value,
+      name: nameInForm(),
+      value: props.value,
+      disabled: isDisabled.value,
+      'aria-controls': controls(),
+      'data-indeterminate': dataIndeterminate(),
+      checked: checked.value,
+      required: isRequired(),
+      'aria-readonly': ariaReadonly(),
+      onClick,
+      onChange,
+      onBlur,
+    },
+    lastProps(),
+  );
 }
 </script>
 
@@ -133,5 +155,22 @@ function elementProps() {
     :elementRef="setElement"
     :state="state"
   />
-  <input v-else v-bind="elementProps()" :ref="setElement" />
+  <input
+    v-else
+    type="checkbox"
+    :id="elementId"
+    :name="nameInForm()"
+    :value="props.value"
+    :disabled="isDisabled"
+    :aria-controls="controls()"
+    :data-indeterminate="dataIndeterminate()"
+    :checked="checked"
+    :required="isRequired()"
+    :aria-readonly="ariaReadonly()"
+    :onClick="onClick"
+    :onChange="onChange"
+    :onBlur="onBlur"
+    v-bind="lastProps()"
+    :ref="setElement"
+  />
 </template>

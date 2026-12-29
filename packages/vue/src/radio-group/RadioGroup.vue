@@ -71,7 +71,11 @@ const tabStop = computed(() => {
   const inTurn = first ? [first, ...enabled] : enabled;
   return firstShown(inTurn, (radio) => radio.element, element.value);
 });
-const { field, labelledBy, onFocusout } = useFieldGroup({
+const {
+  field,
+  labelledBy,
+  onFocusout: leaveField,
+} = useFieldGroup({
   element,
   disabled: () => isDisabled.value,
   ownDisabled: () => props.disabled || inDisabledFieldset.value,
@@ -144,26 +148,45 @@ provide(radioGroupKey, {
 
 defineExpose({ element });
 
+// WAI-ARIA gives these states to a radio group, and CSS matches them.
+const on = (value: boolean) => (value ? 'true' : undefined);
+// A radio with `required` makes its group required.
+const isRequired = () => props.required || radios.some((radio) => radio.required);
+
+// The attributes of the state and then those of the developer, after those of the template.
+function stateAndGiven() {
+  return {
+    ...fieldStateAttributes(state.value),
+    'data-invalid': undefined,
+    ...givenAttributes(attrs, field),
+  };
+}
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
-  const on = (value: boolean) => (value ? 'true' : undefined);
   return mergeProps(
     {
       role: 'radiogroup',
       'aria-labelledby': labelledBy(),
-      // WAI-ARIA gives these states to a radio group, and CSS matches them.
       'aria-disabled': on(isDisabled.value),
       'aria-readonly': on(props.readonly),
-      // A radio with `required` makes its group required.
-      'aria-required': on(props.required || radios.some((radio) => radio.required)),
+      'aria-required': on(isRequired()),
       'aria-invalid': on(state.value.valid === false),
-      ...fieldStateAttributes(state.value),
-      'data-invalid': undefined,
       onKeydown,
-      onFocusin: (event: FocusEvent) => (focused.value = event.target),
-      onFocusout: [() => (focused.value = null), onFocusout],
+      onFocusin,
+      onFocusout,
     },
-    givenAttributes(attrs, field),
+    stateAndGiven(),
   );
+}
+
+function onFocusin(event: FocusEvent) {
+  focused.value = event.target;
+}
+
+function onFocusout(event: FocusEvent) {
+  focused.value = null;
+  leaveField(event);
 }
 
 function onClick(event: MouseEvent, readonly: boolean) {
@@ -236,7 +259,20 @@ function onKeydown(event: KeyboardEvent) {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="radiogroup"
+    :aria-labelledby="labelledBy()"
+    :aria-disabled="on(isDisabled)"
+    :aria-readonly="on(readonly)"
+    :aria-required="on(isRequired())"
+    :aria-invalid="on(state.valid === false)"
+    :onKeydown="onKeydown"
+    :onFocusin="onFocusin"
+    :onFocusout="onFocusout"
+    v-bind="stateAndGiven()"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

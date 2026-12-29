@@ -93,6 +93,7 @@ const state = computed<TimePickerColumnState>(() => ({
   readonly: picker.readonly,
 }));
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
@@ -109,7 +110,8 @@ function elementProps() {
   );
 }
 
-// Vue keeps the attribute of the server while it hydrates, so the column writes its name again.
+// While Vue hydrates, a tag of `as` and the element of the `element` slot keep the attribute of the
+// server, so the column writes its name again.
 onMounted(() => {
   const name = elementProps()['aria-label'];
   if (typeof name === 'string') element.value?.setAttribute('aria-label', name);
@@ -134,7 +136,18 @@ defineExpose({ element });
         <TimePickerColumnItem v-else :value="value" />
       </template>
     </component>
-    <div v-else v-bind="elementProps()" :ref="setElement">
+    <div
+      v-else
+      role="listbox"
+      :aria-label="label"
+      :aria-disabled="state.disabled ? 'true' : undefined"
+      :aria-readonly="state.readonly ? 'true' : undefined"
+      data-allow-mismatch="attribute"
+      :onKeydown="listbox.onKeydown"
+      :onFocusin="listbox.onFocusin"
+      v-bind="withGivenLabels(attrs)"
+      :ref="setElement"
+    >
       <template v-for="(value, index) in values" :key="value">
         <slot v-if="$slots.item" name="item" :value="value" :index="index" />
         <TimePickerColumnItem v-else :value="value" />

@@ -185,9 +185,14 @@ onMounted(() => {
   if (element.value) readDirection(element.value);
 });
 
+const attributes = computed(() => stateAttributes(state.value));
+
 provide(sliderKey, {
   get state() {
     return state.value;
+  },
+  get attributes() {
+    return attributes.value;
   },
   get thumbs() {
     return thumbs.value;
@@ -275,12 +280,13 @@ provide(sliderKey, {
 
 defineExpose({ element });
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
       role: 'group',
       'aria-labelledby': labelId.value,
-      ...stateAttributes(state.value),
+      ...attributes.value,
     },
     givenAttributes(attrs, null),
   );
@@ -345,7 +351,20 @@ function showValues() {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="group"
+    :aria-labelledby="labelId"
+    :data-orientation="attributes['data-orientation']"
+    :data-disabled="attributes['data-disabled']"
+    :data-valid="attributes['data-valid']"
+    :data-invalid="attributes['data-invalid']"
+    :data-touched="attributes['data-touched']"
+    :data-dirty="attributes['data-dirty']"
+    :data-dragging="attributes['data-dragging']"
+    v-bind="givenAttributes(attrs, null)"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

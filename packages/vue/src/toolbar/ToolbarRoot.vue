@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
+import { computed, provide, shallowReactive, shallowRef } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import {
   byDocumentOrder,
   firstShown,
   isRtl,
   useElement,
+  useOwnBinding,
   type ElementSlotProps,
 } from '../common/element';
 import { focusFirst, keyTargets } from '../common/keys';
@@ -12,8 +14,6 @@ import { ownerWindow } from '../common/owner';
 import { register } from '../common/registry';
 import { toolbarKey, type ToolbarItem } from './item';
 import type { ToolbarRootProps, ToolbarRootState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ToolbarRootProps>(), {
   orientation: 'horizontal',
@@ -25,8 +25,8 @@ defineSlots<{
   element?(scope: ElementSlotProps<ToolbarRootState>): unknown;
 }>();
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const items = shallowReactive<ToolbarItem[]>([]);
 const focused = shallowRef<HTMLElement>();
 const state = computed<ToolbarRootState>(() => ({
@@ -55,24 +55,24 @@ provide(toolbarKey, {
   addItem: (item) => register(items, item),
 });
 
-defineExpose({ element });
+const dataDisabled = () => (props.disabled ? '' : undefined);
 
-function elementProps() {
-  return mergeProps(
-    {
-      role: 'toolbar',
-      'aria-orientation': props.orientation,
-      'data-disabled': props.disabled ? '' : undefined,
-      onFocusin,
-      onKeydownCapture,
-      onKeyupCapture: stopAtDisabledItem,
-      onClickCapture: stopAtDisabledItem,
-      onMousedownCapture: stopAtDisabledItem,
-      onPointerdownCapture: stopAtDisabledItem,
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    role: 'toolbar',
+    'aria-orientation': props.orientation,
+    'data-disabled': dataDisabled(),
+    onFocusin,
+    onKeydownCapture,
+    onKeyupCapture: stopAtDisabledItem,
+    onClickCapture: stopAtDisabledItem,
+    onMousedownCapture: stopAtDisabledItem,
+    onPointerdownCapture: stopAtDisabledItem,
+  };
 }
+
+defineExpose({ element });
 
 // A part in the `element` slot of a toolbar part and a toggle of a group can give one element two
 // registrations.
@@ -176,17 +176,25 @@ function keepsKey(target: HTMLElement, key: string) {
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :role="own('toolbar')"
+    :aria-orientation="orientation"
+    :data-disabled="dataDisabled()"
+    :onFocusin="onFocusin"
+    :onKeydownCapture="onKeydownCapture"
+    :onKeyupCapture="stopAtDisabledItem"
+    :onClickCapture="stopAtDisabledItem"
+    :onMousedownCapture="stopAtDisabledItem"
+    :onPointerdownCapture="stopAtDisabledItem"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

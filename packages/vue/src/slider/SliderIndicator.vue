@@ -1,19 +1,10 @@
 <script setup lang="ts">
-import {
-  computed,
-  mergeProps,
-  onMounted,
-  shallowRef,
-  useAttrs,
-  watch,
-  type CSSProperties,
-} from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
-import { injectSlider, stateAttributes } from './root';
+import { computed, onMounted, shallowRef, watch, type CSSProperties } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { injectSlider } from './root';
 import type { SliderIndicatorProps, SliderIndicatorState } from './types';
 import { percent } from './values';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<SliderIndicatorProps>();
 
@@ -23,8 +14,8 @@ defineSlots<{
 }>();
 
 const slider = injectSlider('Indicator');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLDivElement>();
+const own = useOwnBinding();
 // For `edge`, the size on the axis of the first and of the last thumb, after the mount.
 const thumbSizes = shallowRef<[first: number, last: number]>();
 
@@ -71,25 +62,33 @@ const style = computed<CSSProperties>(() => {
     : { position: 'relative', height: 'inherit', insetInlineStart: start, width: length };
 });
 
-defineExpose({ element });
-
-function elementProps() {
-  return mergeProps({ ...stateAttributes(slider.state), style: style.value }, attrs);
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return { ...slider.attributes, style: style.value };
 }
+
+defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="slider.state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="slider.state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="slider.state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-orientation="own(slider.attributes['data-orientation'])"
+    :data-disabled="slider.attributes['data-disabled']"
+    :data-valid="slider.attributes['data-valid']"
+    :data-invalid="slider.attributes['data-invalid']"
+    :data-touched="slider.attributes['data-touched']"
+    :data-dirty="slider.attributes['data-dirty']"
+    :data-dragging="slider.attributes['data-dragging']"
+    :style="style"
+    :ref="setElement"
+  >
     <slot :state="slider.state" />
   </div>
 </template>

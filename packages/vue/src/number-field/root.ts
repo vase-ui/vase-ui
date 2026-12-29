@@ -17,6 +17,11 @@ export interface StepKeys {
 /** What `NumberField.Root` gives to its parts. The properties are reactive. */
 export interface NumberFieldContext {
   readonly state: NumberFieldRootState;
+  /**
+   * The data attributes of `state`, for the element of each part. A part omits each state that a
+   * CSS or an ARIA selector of its element gives.
+   */
+  readonly attributes: ReturnType<typeof stateAttributes>;
   readonly text: NumberText;
   readonly field: FieldForControl | null;
   readonly min: number | undefined;
@@ -72,20 +77,19 @@ export function injectNumberFieldRoot(part: string) {
   return root;
 }
 
-type StateAttribute = 'disabled' | 'readonly' | 'required' | 'invalid';
+/** The style of an element whose press selects no text. */
+export const noSelectStyle = { userSelect: 'none', '-webkit-user-select': 'none' } as const;
 
 /**
  * The data attributes of the state on the element of a part, with an empty value for each one
- * that is on. A part omits each state that a CSS or an ARIA selector of its element gives.
+ * that is on.
  */
-export function stateAttributes(state: NumberFieldRootState, omit: StateAttribute[] = []) {
-  const on = (key: StateAttribute, value: boolean) =>
-    value && !omit.includes(key) ? '' : undefined;
+export function stateAttributes(state: NumberFieldRootState) {
+  const on = (value: boolean) => (value ? '' : undefined);
   return {
-    ...fieldStateAttributes(state, on('disabled', state.disabled) === ''),
-    'data-invalid': on('invalid', state.valid === false),
-    'data-readonly': on('readonly', state.readonly),
-    'data-required': on('required', state.required),
-    'data-scrubbing': state.scrubbing ? '' : undefined,
+    ...fieldStateAttributes(state, state.disabled),
+    'data-readonly': on(state.readonly),
+    'data-required': on(state.required),
+    'data-scrubbing': on(state.scrubbing),
   };
 }

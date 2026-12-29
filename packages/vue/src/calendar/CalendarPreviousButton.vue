@@ -11,7 +11,8 @@ defineSlots<{
   element?(scope: ElementSlotProps<CalendarPreviousButtonState>): unknown;
 }>();
 
-const { element, setElement, state, elementProps } = useNavigationButton(props, -1);
+const { element, setElement, state, button, label, hold, onClick, given, elementProps } =
+  useNavigationButton(props, -1);
 
 defineExpose({ element });
 </script>
@@ -27,7 +28,24 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else
+    type="button"
+    :aria-label="label"
+    :disabled="state.disabled && !button.focusable()"
+    :aria-disabled="state.disabled && button.focusable() ? 'true' : undefined"
+    :data-readonly="state.readonly ? '' : undefined"
+    :data-invalid="state.invalid ? '' : undefined"
+    :data-empty="state.empty ? '' : undefined"
+    :onPointerdown="hold.onPointerdown"
+    :onPointerleave="hold.onPointerleave"
+    :onPointerenter="hold.onPointerenter"
+    :onClick="onClick"
+    :onMousedown="button.stopWhileDisabled"
+    :onMouseup="button.stopWhileDisabled"
+    v-bind="given()"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>

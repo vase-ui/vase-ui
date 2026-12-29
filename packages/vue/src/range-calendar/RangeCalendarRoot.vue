@@ -40,6 +40,9 @@ const {
   calendar: forParts,
   rootState,
   focus,
+  label,
+  onFocusin,
+  onKeydown: onCalendarKeydown,
   rootProps,
   dayAt,
 } = useCalendar(props, {
@@ -66,13 +69,18 @@ defineExpose({
 
 // The root handles Escape for each element in it, such as a navigation button.
 function onKeydown(event: KeyboardEvent) {
+  onCalendarKeydown(event);
   if (event.key === 'Escape') range.cancel(event);
 }
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
-    rootProps(),
-    { 'data-selecting': state.value.selecting ? '' : undefined, onKeydown },
+    {
+      ...rootProps(),
+      'data-selecting': state.value.selecting ? '' : undefined,
+      onKeydown,
+    },
     withGivenLabels(attrs),
   );
 }
@@ -89,7 +97,22 @@ function elementProps() {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="group"
+    :aria-label="label || undefined"
+    :data-disabled="state.disabled ? '' : undefined"
+    :data-readonly="state.readonly ? '' : undefined"
+    :data-invalid="state.invalid ? '' : undefined"
+    :data-empty="state.empty ? '' : undefined"
+    :data-view="state.view"
+    :data-navigation-direction="state.navigationDirection"
+    :data-selecting="state.selecting ? '' : undefined"
+    :onFocusin="onFocusin"
+    :onKeydown="onKeydown"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

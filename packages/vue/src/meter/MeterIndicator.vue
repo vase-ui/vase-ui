@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs } from 'vue';
-import { useElement } from '../common/element';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding } from '../common/element';
 import { injectMeterRoot } from './root';
 import type { MeterIndicatorProps } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<MeterIndicatorProps>();
 defineSlots<{
@@ -16,25 +15,30 @@ defineSlots<{
 }>();
 
 const meter = injectMeterRoot('Indicator');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLDivElement>();
+const own = useOwnBinding();
+const style = computed(() => ({
+  insetInlineStart: 0,
+  height: 'inherit',
+  width: `${meter.percent}%`,
+}));
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return { style: style.value };
+}
 
 defineExpose({ element });
-
-function elementProps() {
-  return mergeProps(
-    { style: { insetInlineStart: 0, height: 'inherit', width: `${meter.percent}%` } },
-    attrs,
-  );
-}
 </script>
 
 <template>
-  <slot v-if="$slots.element" name="element" :props="elementProps()" :elementRef="setElement" />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div v-else :style="style" :ref="setElement">
     <slot />
   </div>
 </template>
