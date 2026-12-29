@@ -53,8 +53,8 @@ function ownProps() {
   </component>
   <button
     v-else
-    :type="own('button')"
     :disabled="state.disabled"
+    :type="own('button')"
     :data-valid="field.state.valid === true ? '' : undefined"
     :data-invalid="field.state.valid === false ? '' : undefined"
     :data-touched="field.state.touched ? '' : undefined"

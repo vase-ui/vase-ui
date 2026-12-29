@@ -48,6 +48,8 @@ function ownProps(): Record<string, unknown> {
 }
 </script>
 
+<!-- Vue allows a text mismatch only for an element whose one child is the text, so the text has a
+branch with no slot. -->
 <template>
   <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
     <slot
@@ -64,7 +66,6 @@ function ownProps(): Record<string, unknown> {
   <div v-else-if="$slots.default" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="calendar.state" :text="text" />
   </div>
-  <!-- Vue allows a text mismatch only in an element whose one child is a text. -->
   <div
     v-else
     :id="elementId"

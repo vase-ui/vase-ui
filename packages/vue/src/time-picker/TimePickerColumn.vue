@@ -110,7 +110,8 @@ function elementProps() {
   );
 }
 
-// Vue keeps the attribute of the server while it hydrates, so the column writes its name again.
+// While Vue hydrates, a tag of `as` and the element of the `element` slot keep the attribute of the
+// server, so the column writes its name again.
 onMounted(() => {
   const name = elementProps()['aria-label'];
   if (typeof name === 'string') element.value?.setAttribute('aria-label', name);

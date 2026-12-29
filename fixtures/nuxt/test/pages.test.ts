@@ -840,7 +840,7 @@ function dateLayoutText() {
 // Node has `Intl` data for `is-IS`, and Chromium has none and uses `en-US`. The server HTML thus
 // has a clock of 24 hours and Icelandic names. The hydrated page has a clock of 12 hours and
 // English names. The grid of the calendar has the same days in the two. Vue writes the text of the
-// browser in a part that allows a text mismatch, and keeps the attributes of the server.
+// browser in a part that allows a text mismatch, and each attribute that a template binds by its name.
 async function expectDateLayoutPage(page: Page, { hydrated }: { hydrated: boolean }) {
   const text = hydrated ? await page.evaluate(dateLayoutText) : dateLayoutText();
   // With the same hour cycle in Node and in Chromium, the page tests nothing.
@@ -866,11 +866,10 @@ async function expectDateLayoutPage(page: Page, { hydrated }: { hydrated: boolea
   );
   expect(await page.getByTestId('time-value').textContent()).toBe('13:45:00');
 
-  const serverText = dateLayoutText();
   const calendar = page.getByTestId('calendar');
   const captionId = await page.getByTestId('caption').getAttribute('id');
   expect(captionId).toBeTruthy();
-  expect(await calendar.getAttribute('aria-label')).toBe(serverText.monthName);
+  expect(await calendar.getAttribute('aria-label')).toBe(text.monthName);
   expect(await page.getByTestId('caption').textContent()).toBe(text.monthName);
   expect(await calendar.getByRole('grid').getAttribute('aria-labelledby')).toBe(captionId);
   expect(
@@ -879,9 +878,7 @@ async function expectDateLayoutPage(page: Page, { hydrated }: { hydrated: boolea
       .evaluateAll((headers) =>
         headers.map((header) => ({ text: header.textContent, abbr: header.getAttribute('abbr') })),
       ),
-  ).toEqual(
-    text.weekdays.map((weekday, index) => ({ ...weekday, abbr: serverText.weekdays[index]!.abbr })),
-  );
+  ).toEqual(text.weekdays);
   const dates = Array.from({ length: 35 }, (_, index) =>
     Temporal.PlainDate.from('2026-11-01').add({ days: index }).toString(),
   );
@@ -896,7 +893,7 @@ async function expectDateLayoutPage(page: Page, { hydrated }: { hydrated: boolea
       .evaluateAll((cells) => cells.map((cell) => cell.getAttribute('data-date'))),
   ).toEqual(dates.filter((date) => Temporal.PlainDate.from(date).dayOfWeek >= 6));
   expect(await calendar.locator('[data-date="2026-11-10"] button').getAttribute('aria-label')).toBe(
-    serverText.dayName,
+    text.dayName,
   );
   expect(await calendar.locator('button[tabindex="0"]').evaluateAll(readDates)).toEqual([
     '2026-11-10',
