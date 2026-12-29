@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { mergeProps, onScopeDispose, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { onScopeDispose } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { injectProgressRoot } from './root';
 import type { ProgressLabelProps, ProgressLabelState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<ProgressLabelProps>();
 defineSlots<{
@@ -14,37 +13,37 @@ defineSlots<{
 }>();
 
 const root = injectProgressRoot('Label');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLSpanElement>();
+const own = useOwnBinding();
 const label = useElementId(element, () => props.id, root.labelId);
 onScopeDispose(root.addLabel(label));
 
 // The attributes of the template, for `as` and the `element` slot.
-function elementProps() {
-  return mergeProps({ id: label.ownId, ...root.attributes }, attrs);
+function ownProps() {
+  return { id: label.ownId, ...root.attributes };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
+  <MergedProps
     v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="root.state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+    v-slot="{ props: merged }"
+    :ownProps="ownProps"
+    @vue:updated="label.read"
+  >
+    <slot name="element" :props="merged" :elementRef="setElement" :state="root.state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="root.state" />
   </component>
   <span
     v-else
     :id="label.ownId"
-    :data-indeterminate="root.attributes['data-indeterminate']"
+    :data-indeterminate="own(root.attributes['data-indeterminate'])"
     :data-progressing="root.attributes['data-progressing']"
     :data-complete="root.attributes['data-complete']"
-    v-bind="attrs"
     :ref="setElement"
   >
     <slot :state="root.state" />

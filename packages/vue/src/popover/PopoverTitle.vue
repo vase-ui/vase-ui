@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { onScopeDispose, useAttrs } from 'vue';
+import { onScopeDispose } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { injectPopoverRoot } from './root';
 import type { PopoverTitleProps, PopoverTitleState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<PopoverTitleProps>();
 defineSlots<{
@@ -14,28 +13,31 @@ defineSlots<{
 }>();
 
 const { root } = injectPopoverRoot('Title');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const title = useElementId(element, () => props.id);
 const state: PopoverTitleState = {};
 
 onScopeDispose(root.addLabel('title', title));
 
+// The attributes of the template, for the `element` slot.
+const ownProps = () => ({ id: title.ownId });
+
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
+  <MergedProps
     v-if="$slots.element"
-    name="element"
-    :props="{ id: title.ownId, ...attrs }"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" :id="title.ownId" v-bind="attrs" :ref="setElement">
+    v-slot="{ props: merged }"
+    :ownProps="ownProps"
+    @vue:updated="title.read"
+  >
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" :id="title.ownId" :ref="setElement">
     <slot :state="state" />
   </component>
-  <h2 v-else :id="title.ownId" v-bind="attrs" :ref="setElement">
+  <h2 v-else :id="title.ownId" :ref="setElement">
     <slot :state="state" />
   </h2>
 </template>

@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, onScopeDispose } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { injectFieldRoot } from './root';
 import type { FieldLabelProps, FieldLabelState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<FieldLabelProps>();
 defineSlots<{
@@ -14,8 +13,8 @@ defineSlots<{
 }>();
 
 const field = injectFieldRoot('Label');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLLabelElement>();
+const own = useOwnBinding();
 
 const ids = useElementId(element, () => props.id);
 // The element of the `element` slot is known after the mount. A `<label for>` names the control
@@ -40,25 +39,26 @@ function onClick(event: MouseEvent) {
 }
 
 // The attributes of the template, for the `element` slot.
-function elementProps() {
-  return mergeProps({ id: ids.ownId, for: controlId.value, ...field.attributes, onClick }, attrs);
+function ownProps() {
+  return { id: ids.ownId, for: controlId.value, ...field.attributes, onClick };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
+  <MergedProps
     v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="field.state"
-  />
+    v-slot="{ props: merged }"
+    :ownProps="ownProps"
+    @vue:updated="ids.read"
+  >
+    <slot name="element" :props="merged" :elementRef="setElement" :state="field.state" />
+  </MergedProps>
   <label
     v-else
     :id="ids.ownId"
-    :for="controlId"
+    :for="own(controlId)"
     :data-disabled="field.attributes['data-disabled']"
     :data-valid="field.attributes['data-valid']"
     :data-invalid="field.attributes['data-invalid']"
@@ -66,7 +66,6 @@ defineExpose({ element });
     :data-dirty="field.attributes['data-dirty']"
     :data-filled="field.attributes['data-filled']"
     :onClick="onClick"
-    v-bind="attrs"
     :ref="setElement"
   >
     <slot :state="field.state" />
