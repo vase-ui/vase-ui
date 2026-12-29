@@ -3,7 +3,7 @@ import { computed, mergeProps, toRaw, useAttrs } from 'vue';
 import { useButton } from '../common/button';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import { isRichLabel } from '../common/label';
-import { hasContent, useHasSlot, useToastControl } from './label';
+import { hasContent, useGivenSlot, useToastControl } from './label';
 import { injectToastRoot } from './root';
 import type { ToastActionProps, ToastActionState } from './types';
 
@@ -29,11 +29,11 @@ const {
   type: 'button',
   tag: useAsTag(() => props.as, 'button'),
 });
-const hasSlot = useHasSlot();
+const givenSlot = useGivenSlot();
 // The content of the toast wins over the slot.
 const content = computed(() => root.toast.actionProps?.children);
 const shown = computed(() =>
-  content.value === undefined ? hasSlot.value : hasContent(content.value),
+  content.value === undefined ? !!givenSlot.value : hasContent(content.value),
 );
 
 const state = computed<ToastActionState>(() => ({ type: root.toast.type }));

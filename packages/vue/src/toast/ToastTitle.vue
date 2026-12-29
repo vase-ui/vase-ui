@@ -3,14 +3,14 @@ import { computed, onScopeDispose, toRaw, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { isRichLabel } from '../common/label';
-import { hasContent, useLabelContent, useHasSlot } from './label';
+import { hasContent, useGivenSlot, useLabelContent } from './label';
 import { injectToastRoot } from './root';
 import type { ToastTitleProps, ToastTitleState } from './types';
 
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<ToastTitleProps>();
-const slots = defineSlots<{
+defineSlots<{
   default?(scope: { state: ToastTitleState }): unknown;
   element?(scope: ElementSlotProps<ToastTitleState>): unknown;
 }>();
@@ -19,9 +19,9 @@ const root = injectToastRoot('Title');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const ids = useElementId(element, () => props.id, root.labelId('title'));
-const hasSlot = useHasSlot();
+const givenSlot = useGivenSlot();
 const label = computed(() => root.toast.title);
-const shown = computed(() => hasSlot.value || hasContent(label.value));
+const shown = computed(() => !!givenSlot.value || hasContent(label.value));
 const { filled, refresh, text } = useLabelContent(element);
 
 const unregister = root.addLabel('title', {
@@ -31,7 +31,7 @@ const unregister = root.addLabel('title', {
     return ids.id;
   },
   get shown() {
-    return shown.value && (!slots.element || filled.value);
+    return shown.value && (givenSlot.value !== 'element' || filled.value);
   },
 });
 onScopeDispose(unregister);
