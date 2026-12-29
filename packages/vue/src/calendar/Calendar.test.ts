@@ -95,7 +95,7 @@ describe('the elements', () => {
     expect(dataAttributes(grid)).toEqual(['data-empty', 'data-invalid']);
     expect(dataAttributes(previous())).toEqual(['data-empty', 'data-invalid', 'data-readonly']);
     expect(dataAttributes(cell('2026-11-18'))).toEqual(['data-date', 'data-today']);
-    expect(dataAttributes(button('2026-11-18')!)).toEqual([]);
+    expect(dataAttributes(button('2026-11-18')!)).toEqual(['data-allow-mismatch']);
   });
 
   test('render the tag of `as`', async () => {

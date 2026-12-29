@@ -341,7 +341,7 @@ The date and time families call `Temporal` and `Intl` directly, with the shared 
 - The server HTML and the first client render are the same. A value that a server cannot know, such as a measure or today, gets one fixed default on both sides. The part reads the browser value after the mount.
 - Read `localStorage` only after the mount. Node.js prints a warning at the first read of `localStorage` in a process with no `--localstorage-file`.
 - With Vue 3.6, a server stops the effect scope of each component after the render, so a callback of `onScopeDispose` runs on a server. It does not touch `window` or `document`.
-- Give `data-allow-mismatch` only for an expected difference, with its category. The `Intl` data of a server and a browser can differ, so a part that writes a date or a time as text allows a mismatch of that text.
+- Give `data-allow-mismatch` only for an expected difference, with its category. The `Intl` data of a server and a browser can differ, so a part that writes a date, a time or a number as text allows a mismatch of that text.
 - Vue allows a text mismatch only for an element whose only child is a text. The category `text` on that element, or on an element around it, allows the mismatch. An element whose child elements can differ, such as `DateField.Input`, binds `children`.
 - A part that binds the id of a part that can render after it calls `useDeferredServerRender()` of `src/common/deferredServerRender.ts` in `setup`. Its JSDoc gives the reason.
 - A root whose label renders after its attributes assumes a label until the mount, as `Progress.Root` and `Fieldset.Root` do. The server HTML then names the label.

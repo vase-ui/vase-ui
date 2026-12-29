@@ -64,7 +64,7 @@ describe('the parts', () => {
         'role',
       ],
       ['span', 'class', 'id'],
-      ['span', 'aria-hidden', 'class'],
+      ['span', 'aria-hidden', 'class', 'data-allow-mismatch'],
       ['div', 'class'],
       ['div', 'class', 'style'],
     ]);

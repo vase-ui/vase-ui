@@ -29,6 +29,9 @@ const { element, setElement, state, text, label, tabindex, onClick, button, give
 defineExpose({ element });
 </script>
 
+<!-- Vue allows a text mismatch only for an element whose one child is the text, so the text has a
+branch with no slot. Both branches bind by name. With one object in `v-bind`, the hydration keeps the
+server's `aria-label`, and the mount and the update are slower. -->
 <template>
   <slot
     v-if="$slots.element"
@@ -42,13 +45,14 @@ defineExpose({ element });
     <slot :state="state" :text="text">{{ text }}</slot>
   </component>
   <button
-    v-else
+    v-else-if="$slots.default"
     type="button"
     role="gridcell"
     :aria-label="label()"
     :aria-selected="state.selected ? 'true' : 'false'"
     :aria-current="state.current ? 'date' : undefined"
     :tabindex="tabindex()"
+    data-allow-mismatch="text"
     :disabled="button.disabled.value"
     :onClick="onClick"
     :onMousedown="button.stopWhileDisabled"
@@ -57,5 +61,23 @@ defineExpose({ element });
     :ref="setElement"
   >
     <slot :state="state" :text="text">{{ text }}</slot>
+  </button>
+  <button
+    v-else
+    type="button"
+    role="gridcell"
+    :aria-label="label()"
+    :aria-selected="state.selected ? 'true' : 'false'"
+    :aria-current="state.current ? 'date' : undefined"
+    :tabindex="tabindex()"
+    data-allow-mismatch="text"
+    :disabled="button.disabled.value"
+    :onClick="onClick"
+    :onMousedown="button.stopWhileDisabled"
+    :onMouseup="button.stopWhileDisabled"
+    v-bind="given()"
+    :ref="setElement"
+  >
+    {{ text }}
   </button>
 </template>

@@ -84,7 +84,12 @@ describe('the parts', () => {
     const parts = group.querySelectorAll('[data-orientation]');
     expect(parts).toHaveLength(6);
     for (const part of [group, ...parts]) {
-      expect(dataAttributes(part)).toEqual(['data-orientation']);
+      // The output writes the values as text.
+      expect(dataAttributes(part)).toEqual(
+        part.localName === 'output'
+          ? ['data-allow-mismatch', 'data-orientation']
+          : ['data-orientation'],
+      );
     }
     expect(input().type).toBe('range');
     // The input has the place and the size of the thumb.

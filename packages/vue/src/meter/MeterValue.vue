@@ -21,13 +21,16 @@ const own = useOwnBinding();
 
 // The attributes of the template, for `as` and the `element` slot.
 function ownProps() {
-  // `aria-valuetext` of the root has the same text.
-  return { 'aria-hidden': 'true' };
+  // `aria-valuetext` of the root has the same text. A server and a browser can write a number in
+  // other ways.
+  return { 'aria-hidden': 'true' as const, 'data-allow-mismatch': 'text' };
 }
 
 defineExpose({ element });
 </script>
 
+<!-- Vue allows a text mismatch only for an element whose one child is the text, so the text has a
+branch with no slot. -->
 <template>
   <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
     <slot
@@ -43,9 +46,12 @@ defineExpose({ element });
       meter.formattedValue
     }}</slot>
   </component>
-  <span v-else :aria-hidden="own('true')" :ref="setElement">
+  <span v-else-if="$slots.default" v-bind="own(ownProps())" :ref="setElement">
     <slot :formattedValue="meter.formattedValue" :value="meter.value">{{
       meter.formattedValue
     }}</slot>
+  </span>
+  <span v-else :aria-hidden="own('true')" :data-allow-mismatch="own('text')" :ref="setElement">
+    {{ meter.formattedValue }}
   </span>
 </template>

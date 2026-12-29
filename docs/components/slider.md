@@ -254,6 +254,8 @@ Set `orientation="vertical"` on `Slider.Root` to make a vertical slider.
 
 The slider reads the text direction of its element. On a right-to-left page that renders on a server, give `Slider.Root` the attribute `dir="rtl"`, so that the server HTML has each thumb at its place.
 
+A server and a browser can write a number in other ways. `Slider.Value` has `data-allow-mismatch="text"`, so the hydration writes the text of the browser with no message.
+
 ## API reference
 
 <ApiReference />

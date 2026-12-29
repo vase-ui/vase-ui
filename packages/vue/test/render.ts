@@ -112,6 +112,15 @@ export async function renderOnServer(fixture: string, props: Record<string, unkn
   return root;
 }
 
+/**
+ * Changes the first text of `element` in the server HTML to `text`, as a server with other `Intl`
+ * data writes it. The comments around the text stay.
+ */
+export function writeServerText(element: Element, text: string) {
+  const node = [...element.childNodes].find((child) => child.nodeType === Node.TEXT_NODE)!;
+  node.textContent = text;
+}
+
 export function hydrate(component: vue.Component, props: Record<string, unknown>, root: Element) {
   const app = createAppOf(component, props, true);
   const exposed = app.mount(root) as Exposed;

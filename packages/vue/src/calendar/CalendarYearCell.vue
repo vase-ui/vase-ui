@@ -25,6 +25,8 @@ const { element, setElement, state, text, tabindex, onClick, button, given, elem
 defineExpose({ element });
 </script>
 
+<!-- Vue allows a text mismatch only for an element whose one child is the text, so the text has a
+branch with no slot. Both branches bind by name, which is faster than one object in `v-bind`. -->
 <template>
   <slot
     v-if="$slots.element"
@@ -38,12 +40,13 @@ defineExpose({ element });
     <slot :state="state" :text="text">{{ text }}</slot>
   </component>
   <button
-    v-else
+    v-else-if="$slots.default"
     type="button"
     role="gridcell"
     :aria-selected="state.selected ? 'true' : 'false'"
     :aria-current="state.current ? 'date' : undefined"
     :tabindex="tabindex()"
+    data-allow-mismatch="text"
     :disabled="button.disabled.value"
     :onClick="onClick"
     :onMousedown="button.stopWhileDisabled"
@@ -52,5 +55,22 @@ defineExpose({ element });
     :ref="setElement"
   >
     <slot :state="state" :text="text">{{ text }}</slot>
+  </button>
+  <button
+    v-else
+    type="button"
+    role="gridcell"
+    :aria-selected="state.selected ? 'true' : 'false'"
+    :aria-current="state.current ? 'date' : undefined"
+    :tabindex="tabindex()"
+    data-allow-mismatch="text"
+    :disabled="button.disabled.value"
+    :onClick="onClick"
+    :onMousedown="button.stopWhileDisabled"
+    :onMouseup="button.stopWhileDisabled"
+    v-bind="given()"
+    :ref="setElement"
+  >
+    {{ text }}
   </button>
 </template>

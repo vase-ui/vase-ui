@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
 import CalendarOnServer from '../../test/fixtures/CalendarOnServer.vue';
-import { hydrate, renderOnServer } from '../../test/render';
+import { hydrate, renderOnServer, writeServerText } from '../../test/render';
 import { waitFor } from '../../test/waitFor';
 
 const clockToday = () => Temporal.Now.plainDateISO();
@@ -103,13 +103,17 @@ describe('server render and hydration', () => {
   });
 
   test('a server with other Intl data than the browser gives other texts, and the hydration writes the texts of the browser with no message', async () => {
-    const props = { today: '2026-11-18', selects: true, views: true };
+    const props = { today: '2026-11-18', selects: true, views: true, weekNumbers: true };
     const root = await renderOnServer('CalendarOnServer', props);
     const caption = root.querySelector('[role=group] div[aria-live=polite]')!;
     const trigger = root.querySelector('[role=group] button[aria-live=polite]')!;
     const weekday = root.querySelector('th[abbr]')!;
     const monthOption = root.querySelector('option[value=M11]')!;
     const yearOption = root.querySelector('option[value="2026"]')!;
+    const day = root.querySelector('[data-date="2026-11-10"] button')!;
+    const weekNumber = root.querySelector('tbody th')!;
+    writeServerText(day, 'server day number');
+    writeServerText(weekNumber, 'server week');
     caption.textContent = 'server month';
     trigger.textContent = 'server range';
     weekday.textContent = 'server day';
@@ -122,5 +126,23 @@ describe('server render and hydration', () => {
     expect(weekday).toHaveTextContent('Sun');
     expect(monthOption).toHaveTextContent('November');
     expect(yearOption).toHaveTextContent('2026');
+    expect(day.textContent).toBe('10');
+    expect(weekNumber.textContent).toBe('45');
   });
+
+  test.each([
+    { cell: 'a month cell', view: 'month', selector: '[data-month="2026-11"]', text: 'November' },
+    { cell: 'a year cell', view: 'year', selector: '[data-year="2026"]', text: '2026' },
+  ])(
+    'the hydration writes the text of the browser in $cell with no message',
+    async ({ view, selector, text }) => {
+      const props = { today: '2026-11-18', views: true, root: { defaultView: view } };
+      const root = await renderOnServer('CalendarOnServer', props);
+      const cell = root.querySelector(selector)!;
+      writeServerText(cell, 'server cell');
+      hydrate(CalendarOnServer, props, root);
+      await nextTick();
+      expect(cell.textContent).toBe(text);
+    },
+  );
 });

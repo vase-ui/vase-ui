@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
 import MeterParts from '../../test/fixtures/MeterParts.vue';
-import { hydrate, renderOnServer } from '../../test/render';
+import { hydrate, renderOnServer, writeServerText } from '../../test/render';
 
 /** The attributes that the root writes, and the text and the width that the parts show. */
 function readMeter(root: Element) {
@@ -92,5 +92,15 @@ describe('server render and hydration', () => {
     hydrate(MeterParts, { parts }, root);
     await nextTick();
     expect(meter.getAttribute('aria-labelledby')).toBe(after);
+  });
+
+  test('a server with other Intl data than the browser gives another text, and the hydration writes the text of the browser with no message', async () => {
+    const props = { parts: { root: { value: 30 } } };
+    const root = await renderOnServer('MeterParts', props);
+    const value = root.querySelector('[role=meter] > span[aria-hidden]')!;
+    writeServerText(value, 'server value');
+    hydrate(MeterParts, props, root);
+    await nextTick();
+    expect(value.textContent).toBe('30%');
   });
 });

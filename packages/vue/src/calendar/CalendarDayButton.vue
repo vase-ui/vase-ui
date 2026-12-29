@@ -76,6 +76,8 @@ function elementProps() {
       tabindex: tabindex(),
       'data-selected': state.selected ? '' : undefined,
       ...dayAttributes(state),
+      // A server and a browser can write a number in other ways.
+      'data-allow-mismatch': 'text',
       onClick,
     },
     given(),
@@ -83,6 +85,9 @@ function elementProps() {
 }
 </script>
 
+<!-- Vue allows a text mismatch only for an element whose one child is the text, so the text has a
+branch with no slot. Both branches bind by name. With one object in `v-bind`, the hydration keeps the
+server's `aria-label`, and the mount and the update are slower. -->
 <template>
   <template v-if="!day.state.hidden">
     <slot
@@ -97,6 +102,29 @@ function elementProps() {
       <slot :state="day.state" :text="text">{{ text }}</slot>
     </component>
     <button
+      v-else-if="$slots.default"
+      type="button"
+      :aria-label="label()"
+      :aria-current="day.state.today ? 'date' : undefined"
+      :tabindex="tabindex()"
+      :disabled="button.disabled.value && !button.focusable()"
+      :aria-disabled="button.disabled.value && button.focusable() ? 'true' : undefined"
+      :data-selected="day.state.selected ? '' : undefined"
+      :data-unavailable="day.state.unavailable ? '' : undefined"
+      :data-outside-month="day.state.outsideMonth ? '' : undefined"
+      :data-range-start="day.state.rangeStart ? '' : undefined"
+      :data-range-end="day.state.rangeEnd ? '' : undefined"
+      :data-range-middle="day.state.rangeMiddle ? '' : undefined"
+      data-allow-mismatch="text"
+      :onClick="onClick"
+      :onMousedown="button.stopWhileDisabled"
+      :onMouseup="button.stopWhileDisabled"
+      v-bind="given()"
+      :ref="setElement"
+    >
+      <slot :state="day.state" :text="text">{{ text }}</slot>
+    </button>
+    <button
       v-else
       type="button"
       :aria-label="label()"
@@ -110,13 +138,14 @@ function elementProps() {
       :data-range-start="day.state.rangeStart ? '' : undefined"
       :data-range-end="day.state.rangeEnd ? '' : undefined"
       :data-range-middle="day.state.rangeMiddle ? '' : undefined"
+      data-allow-mismatch="text"
       :onClick="onClick"
       :onMousedown="button.stopWhileDisabled"
       :onMouseup="button.stopWhileDisabled"
       v-bind="given()"
       :ref="setElement"
     >
-      <slot :state="day.state" :text="text">{{ text }}</slot>
+      {{ text }}
     </button>
   </template>
 </template>
