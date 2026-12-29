@@ -49,7 +49,7 @@ A component that toggles between related panels on the same page.
 
 ## Usage guidelines
 
-- **Give each tab a string or a number as its value**: `===` compares the values, so a tab whose value is an object loses its panel when you make that object again.
+- **Give each tab a string or a number as its value**: the tabs compare values by identity, so a tab whose value is an object loses its panel when you make that object again.
 
 ## Anatomy
 

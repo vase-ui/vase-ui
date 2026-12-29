@@ -5,6 +5,7 @@ import { createChangeEventDetails } from '../common/changeEventDetails';
 import MergedProps from '../common/MergedProps.vue';
 import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { register } from '../common/registry';
+import { sameIdentity } from '../common/values';
 import { injectAccordionRoot } from './item';
 import { accordionItemKey, type AccordionTriggerEntry } from './part';
 import type { AccordionItemEmits, AccordionItemProps, AccordionItemState } from './types';
@@ -26,7 +27,7 @@ const own = useOwnBinding();
 const itemValue = computed(() => props.value ?? generatedValue);
 const state = computed<AccordionItemState>(() => ({
   value: root.value,
-  open: root.value.includes(itemValue.value),
+  open: root.value.some((entry) => sameIdentity(entry, itemValue.value)),
   disabled: props.disabled || root.disabled,
 }));
 const panels = shallowReactive<CollapsiblePanelEntry[]>([]);

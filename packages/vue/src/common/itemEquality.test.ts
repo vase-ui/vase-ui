@@ -1,17 +1,13 @@
 import { expect, describe, it, vi } from 'vitest';
-import {
-  compareItemEquality,
-  defaultItemEquality,
-  findItemIndex,
-  selectedValueIncludes,
-} from './itemEquality';
+import { compareItemEquality, findItemIndex, selectedValueIncludes } from './itemEquality';
+import { sameIdentity } from './values';
 
 describe('itemEquality', () => {
   it('never matches an `undefined` item or an `undefined` selected value', () => {
-    expect(findItemIndex([undefined, 'b'], undefined, defaultItemEquality)).toBe(-1);
-    expect(findItemIndex([undefined, 'b'], 'b', defaultItemEquality)).toBe(1);
-    expect(selectedValueIncludes([undefined, 'b'], undefined, defaultItemEquality)).toBe(false);
-    expect(selectedValueIncludes([undefined, 'b'], 'b', defaultItemEquality)).toBe(true);
+    expect(findItemIndex([undefined, 'b'], undefined, sameIdentity)).toBe(-1);
+    expect(findItemIndex([undefined, 'b'], 'b', sameIdentity)).toBe(1);
+    expect(selectedValueIncludes([undefined, 'b'], undefined, sameIdentity)).toBe(false);
+    expect(selectedValueIncludes([undefined, 'b'], 'b', sameIdentity)).toBe(true);
   });
 
   it('compares `null` and `undefined` by identity and does not call the comparer for them', () => {

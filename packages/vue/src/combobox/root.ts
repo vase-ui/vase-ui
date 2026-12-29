@@ -23,13 +23,13 @@ import { useInDisabledFieldset } from '../fieldset/part';
 import { getFilter } from '../common/filter';
 import {
   compareItemEquality,
-  defaultItemEquality,
   findItemIndex,
   isSelectedValueDirty,
   removeItem,
   selectedValueIncludes,
 } from '../common/itemEquality';
 import { flattenLeafItems, stringifyAsLabel, type Group } from '../common/resolveValueLabel';
+import { sameIdentity } from '../common/values';
 import { useList, type List, type ListItem } from '../list/list';
 import { useOpenEdge } from '../list/openEdge';
 import { listNameFromControl } from '../list/name';
@@ -294,7 +294,7 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     () =>
       (collection.value ? collection.value.data : props.items) as readonly unknown[] | undefined,
   );
-  const isEqual = computed(() => source.isItemEqualToValue ?? defaultItemEquality);
+  const isEqual = computed(() => source.isItemEqualToValue ?? sameIdentity);
   const toValue = (item: unknown) => (collection.value ? collection.value.value(item) : item);
 
   function labelOf(value: unknown): string {
@@ -544,7 +544,7 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     reason: ComboboxRootHighlightEventDetails['reason'],
     event: Event | undefined,
   ) {
-    if (Object.is(item, lastHighlight.value) && index === lastHighlight.index) return;
+    if (sameIdentity(item, lastHighlight.value) && index === lastHighlight.index) return;
     lastHighlight = { value: item, index };
     emit.highlight(item, { reason, event, index });
   }

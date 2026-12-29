@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import MergedProps from '../common/MergedProps.vue';
 import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { sameIdentity } from '../common/values';
 import { injectItem, injectNavigationMenuRoot } from './root';
 import type { NavigationMenuIconProps, NavigationMenuIconState } from './types';
 
@@ -17,7 +18,7 @@ const { element, setElement } = useElement<HTMLElement>();
 const own = useOwnBinding();
 
 const state = computed<NavigationMenuIconState>(() => ({
-  open: root.value != null && root.value === item.value,
+  open: root.value != null && sameIdentity(root.value, item.value),
 }));
 
 // The attributes of the template, for `as` and the `element` slot.

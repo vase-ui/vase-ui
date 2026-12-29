@@ -5,10 +5,6 @@ export type ItemEqualityComparer<Item = any, Value = Item> = (
   selectedValue: Value,
 ) => boolean;
 
-// A caller compares a comparer with this function by identity, so do not wrap it.
-export const defaultItemEquality: ItemEqualityComparer = (itemValue, selectedValue) =>
-  Object.is(itemValue, selectedValue);
-
 export function compareItemEquality<Item, Value>(
   itemValue: Item,
   selectedValue: Value,

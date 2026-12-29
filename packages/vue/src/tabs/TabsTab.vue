@@ -5,6 +5,7 @@ import { useButton } from '../common/button';
 import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { useElementId } from '../common/id';
+import { sameIdentity } from '../common/values';
 import { injectTabsList } from './list';
 import { injectTabsRoot, rootStateAttributes, type RootTab } from './root';
 import type { TabsTabProps, TabsTabState } from './types';
@@ -22,7 +23,7 @@ const { element, setElement } = useElement<HTMLElement>();
 const own = useOwnBinding();
 
 const ids = useElementId(element, () => props.id);
-const active = computed(() => root.value === props.value);
+const active = computed(() => sameIdentity(root.value, props.value));
 const state = computed<TabsTabState>(() => ({
   ...root.state,
   active: active.value,

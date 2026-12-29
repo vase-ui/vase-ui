@@ -3,6 +3,7 @@ import { computed, provide } from 'vue';
 import MergedProps from '../common/MergedProps.vue';
 import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useModel } from '../common/model';
+import { sameIdentity } from '../common/values';
 import { accordionRootKey } from './item';
 import type {
   AccordionRootEmits,
@@ -53,7 +54,7 @@ provide(accordionRootKey, {
     if (!props.multiple) next = open ? [itemValue as Value] : [];
     // Not `concat`, which flattens a value that is an array.
     else if (open) next = [...list, itemValue as Value];
-    else next = list.filter((entry) => entry !== itemValue);
+    else next = list.filter((entry) => !sameIdentity(entry, itemValue));
     emit('valueChange', next, details);
     if (details.isCanceled) return;
     setOwn(next);

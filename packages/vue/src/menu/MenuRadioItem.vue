@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import MergedProps from '../common/MergedProps.vue';
 import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { sameIdentity } from '../common/values';
 import { ariaSelected, menuItemAttributes, useMenuItem } from './item';
 import { injectRadioGroup } from './radio';
 import type { MenuRadioItemProps, MenuRadioItemState } from './types';
@@ -27,7 +28,7 @@ const item = useMenuItem({
   tag: useAsTag(() => props.as, 'div'),
   role: 'menuitemradio',
 });
-const checked = computed(() => Object.is(group.value, props.value));
+const checked = computed(() => sameIdentity(group.value, props.value));
 const { menu, listItem, id: itemId, highlighted, shown, disabled: isDisabled } = item;
 const state = computed<MenuRadioItemState>(() => ({
   checked: checked.value,

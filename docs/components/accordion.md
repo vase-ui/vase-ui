@@ -51,7 +51,7 @@ A set of collapsible panels with headings.
 
 ## Usage guidelines
 
-- **Give each item a string or a number as its value**: `===` compares the values, so an item whose value is an object loses its open state when you make that object again.
+- **Give each item a string or a number as its value**: the accordion compares values by identity, so an item whose value is an object loses its open state when you make that object again.
 
 ## Anatomy
 

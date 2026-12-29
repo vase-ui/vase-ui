@@ -2,6 +2,7 @@
 import { computed, inject, mergeProps, useAttrs, watch } from 'vue';
 import { createError } from '../common/createError';
 import { useElement, type ElementSlotProps } from '../common/element';
+import { sameIdentity } from '../common/values';
 import {
   fieldStateAttributes,
   fieldStateOf,
@@ -28,7 +29,7 @@ const { field, elementId, isDisabled } = useNativeControl(element, {
   disabled: () => group.disabled || props.disabled,
   readOnly: () => isReadonly.value,
 });
-const checked = computed(() => group.value === props.value);
+const checked = computed(() => sameIdentity(group.value, props.value));
 const isReadonly = computed(() => group.readonly || props.readonly);
 const state = computed<RadioState>(() => ({
   checked: checked.value,

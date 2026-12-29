@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onScopeDispose, useAttrs, useId, watch } from 'vue';
+import { computed, inject, onScopeDispose, toRaw, useAttrs, useId, watch } from 'vue';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
 import {
@@ -120,8 +120,10 @@ const typeahead = useTextTypeahead<unknown>({
     const mounted = context.lastItems();
     const values = context.data ? context.dataValues : mounted.map((item) => item.value);
     // A mounted item that is disabled gives no match.
-    const disabled = new Set(mounted.filter((item) => item.disabled).map((item) => item.value));
-    return values.map((value) => [value, disabled.has(value) ? '' : context.labelOf(value)]);
+    const disabled = new Set(
+      mounted.filter((item) => item.disabled).map((item) => toRaw(item.value)),
+    );
+    return values.map((value) => [value, disabled.has(toRaw(value)) ? '' : context.labelOf(value)]);
   },
   current: (values) => values.find((value) => context.isSelected(value)),
   onMatch(value, event) {

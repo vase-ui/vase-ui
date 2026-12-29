@@ -1,5 +1,6 @@
 import { isRichLabel, type RichLabel } from './label';
 import { serializeValue } from './serializeValue';
+import { sameIdentity } from './values';
 
 export type ItemLabel = string | number | null | undefined | RichLabel;
 
@@ -38,7 +39,7 @@ export function flattenLeafItems<Item>(
 function findItem(items: readonly LabeledItem[] | readonly Group<LabeledItem>[], value: unknown) {
   const groups = isGroupedItems(items) ? items : [{ items }];
   for (const group of groups) {
-    const match = group.items.find((item) => item && item.value === value);
+    const match = group.items.find((item) => item && sameIdentity(item.value, value));
     if (match) return match;
   }
   return undefined;

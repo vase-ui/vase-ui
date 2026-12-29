@@ -2,6 +2,7 @@ import { nextTick, type Ref } from 'vue';
 import { useValueInputs } from '../common/valueInputs';
 import { isSelectedValueDirty } from '../common/itemEquality';
 import { stringifyAsLabel, stringifyAsValue } from '../common/resolveValueLabel';
+import { sameIdentity } from '../common/values';
 import type { SelectContext } from './root';
 
 /** The form inputs of a select (`useValueInputs`): the trigger is the control. */
@@ -73,7 +74,7 @@ export function useSelectForm(
         return props.ownDisabled;
       },
       formValue,
-      sameValue: (a, b) => !isSelectedValueDirty(a, b, props.isItemEqualToValue ?? Object.is),
+      sameValue: (a, b) => !isSelectedValueDirty(a, b, props.isItemEqualToValue ?? sameIdentity),
       // The user picks the value, so a select with no value is never dirty (BUG-1425).
       countsMissingAtLeave: true,
     },

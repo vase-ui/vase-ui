@@ -131,6 +131,32 @@ describe('a virtualized list', () => {
   });
 });
 
+describe('a virtualized list of reactive items', () => {
+  test.each([false, true])(
+    'a key highlights the item whose value is the plain object, with one event (index given: %s)',
+    async (indexed) => {
+      const highlights: number[] = [];
+      mount(ComboboxVirtualized, {
+        indexed,
+        plain: true,
+        root: {
+          items: reactive([{ label: 'one' }, { label: 'two' }]),
+          onItemHighlighted: (_: unknown, details: ComboboxRootHighlightEventDetails) =>
+            highlights.push(details.index),
+        },
+      });
+      await nextTick();
+      await userEvent.click(input());
+      await opened(popup);
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+      const second = () => popup()!.querySelectorAll('[role="option"]')[1];
+      await waitFor(() => expect(second()).toHaveAttribute('data-highlighted'));
+      await settle();
+      expect(highlights).toEqual([0, 1]);
+    },
+  );
+});
+
 describe('`autoHighlight` in a virtualized list', () => {
   const highlighted = () => document.querySelector('[data-highlighted]')?.textContent?.trim();
 
