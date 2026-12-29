@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, shallowReactive, useAttrs, useId } from 'vue';
+import { computed, provide, shallowReactive, useId } from 'vue';
 import type { CollapsiblePanelEntry } from '../collapsible/part';
 import { createChangeEventDetails } from '../common/changeEventDetails';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { register } from '../common/registry';
 import { injectAccordionRoot } from './item';
 import { accordionItemKey, type AccordionTriggerEntry } from './part';
 import type { AccordionItemEmits, AccordionItemProps, AccordionItemState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<AccordionItemProps>(), {
   value: undefined,
@@ -21,9 +20,9 @@ defineSlots<{
 }>();
 
 const root = injectAccordionRoot();
-const attrs = useAttrs();
 const generatedValue = useId();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const itemValue = computed(() => props.value ?? generatedValue);
 const state = computed<AccordionItemState>(() => ({
   value: root.value,
@@ -64,31 +63,28 @@ provide(accordionItemKey, {
   addTrigger: (trigger) => register(triggers, trigger),
 });
 
-defineExpose({ element });
+// The attributes of the template, for `as` and the `element` slot.
+const ownProps = () => ({
+  'data-open': state.value.open ? '' : undefined,
+  'data-disabled': state.value.disabled ? '' : undefined,
+});
 
-function elementProps() {
-  return mergeProps(
-    {
-      'data-open': state.value.open ? '' : undefined,
-      'data-disabled': state.value.disabled ? '' : undefined,
-    },
-    attrs,
-  );
-}
+defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-open="own(state.open ? '' : undefined)"
+    :data-disabled="state.disabled ? '' : undefined"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

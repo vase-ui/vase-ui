@@ -4,7 +4,7 @@ import { isElement, useElement, type ElementSlotProps } from '../common/element'
 import { getAnimations } from '../common/getAnimations';
 import { styleDisableScrollbar } from '../common/styles';
 import { hasTabStop } from '../common/tabbable';
-import { useScrollAreaPart, injectScrollArea, stateAttributes, viewportKey } from './root';
+import { useScrollAreaPart, injectScrollArea, viewportKey, stateAttributes } from './root';
 import type { ScrollAreaViewportProps, ScrollAreaViewportState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -220,28 +220,35 @@ onUnmounted(() => {
 
 defineExpose({ element });
 
-function elementProps() {
+const style = { overflow: 'scroll' } as const;
+const tabindex = () => {
   const { hasOverflowX, hasOverflowY } = root.state;
+  return (hasOverflowX || hasOverflowY) && !holdsTabStop.value ? 0 : -1;
+};
+
+// During a press the thumb follows the pointer, so scroll snap is off. Vue writes the style keys in
+// order, so this key comes after a `scroll-snap-type` of the developer.
+const givenProps = () =>
+  root.press ? mergeProps(attrs, { style: { scrollSnapType: 'none !important' } }) : attrs;
+
+// The attributes of the template with those of the developer, for `as` and the `element` slot. A
+// CSS animation or transition in the viewport can change its scroll size with no other event.
+function elementProps() {
   return mergeProps(
     {
-      tabindex: (hasOverflowX || hasOverflowY) && !holdsTabStop.value ? 0 : -1,
+      tabindex: tabindex(),
       class: styleDisableScrollbar.className,
-      style: { overflow: 'scroll' },
+      style,
       ...stateAttributes(root.state),
       onScroll,
       onWheel: markUser,
       onPointerenter: markUser,
       onPointermove: markUser,
       onKeydown: markUser,
-      // A CSS animation or transition in the viewport can change its scroll size with no other
-      // event.
       onAnimationend: root.measure,
       onTransitionend: root.measure,
     },
-    attrs,
-    // During a press the thumb follows the pointer, so scroll snap is off. Vue writes the style
-    // keys in order, so this key comes after a `scroll-snap-type` of the developer.
-    root.press ? { style: { scrollSnapType: 'none !important' } } : {},
+    givenProps(),
   );
 }
 </script>
@@ -257,7 +264,28 @@ function elementProps() {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="root.state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :tabindex="tabindex()"
+    :class="styleDisableScrollbar.className"
+    :style="style"
+    :data-scrolling="root.state.scrolling ? '' : undefined"
+    :data-has-overflow-x="root.state.hasOverflowX ? '' : undefined"
+    :data-has-overflow-y="root.state.hasOverflowY ? '' : undefined"
+    :data-overflow-x-start="root.state.overflowXStart ? '' : undefined"
+    :data-overflow-x-end="root.state.overflowXEnd ? '' : undefined"
+    :data-overflow-y-start="root.state.overflowYStart ? '' : undefined"
+    :data-overflow-y-end="root.state.overflowYEnd ? '' : undefined"
+    :onScroll="onScroll"
+    :onWheel="markUser"
+    :onPointerenter="markUser"
+    :onPointermove="markUser"
+    :onKeydown="markUser"
+    :onAnimationend="root.measure"
+    :onTransitionend="root.measure"
+    v-bind="givenProps()"
+    :ref="setElement"
+  >
     <slot :state="root.state" />
   </div>
 </template>

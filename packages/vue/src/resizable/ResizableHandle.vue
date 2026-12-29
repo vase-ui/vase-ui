@@ -191,28 +191,36 @@ function onDblclick(event: MouseEvent) {
   }
 }
 
+const ariaOrientation = () => (root.orientation === 'horizontal' ? 'vertical' : 'horizontal');
+// The handle is the containing block of its pointer target.
+const style = () =>
+  ({
+    position: 'relative',
+    touchAction: 'none',
+    '--resizable-handle-preview-offset': previewOffset.value,
+  }) as const;
+
+// The hydration writes each attribute that the template names, other than the style, and it writes
+// none of the names in a `v-bind`. The attributes that wait for the mount keep the values of the
+// server HTML there.
+const givenProps = (): Record<string, unknown> => ({ ...layoutAttributes(), ...attrs });
+
+// The attributes of the template with those of the developer, for `as` and the `element` slot.
 function elementProps() {
-  const horizontal = root.orientation === 'horizontal';
   return mergeProps(
     {
       role: 'separator',
-      'aria-orientation': horizontal ? 'vertical' : 'horizontal',
+      'aria-orientation': ariaOrientation(),
       'aria-disabled': isDisabled.value ? 'true' : undefined,
       tabindex: hasTabStop.value ? 0 : undefined,
-      ...layoutAttributes(),
       'data-dragging': dragging.value ? '' : undefined,
       'data-crossing': crossing.value ? '' : undefined,
-      style: {
-        // The handle is the containing block of its pointer target.
-        position: 'relative',
-        touchAction: 'none',
-        '--resizable-handle-preview-offset': previewOffset.value,
-      },
+      style: style(),
       ...listeners,
       onKeydown,
       onDblclick,
     },
-    attrs,
+    givenProps(),
   );
 }
 
@@ -246,7 +254,28 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" /><span :style="targetStyle" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="separator"
+    :aria-orientation="ariaOrientation()"
+    :aria-disabled="isDisabled ? 'true' : undefined"
+    :tabindex="hasTabStop ? 0 : undefined"
+    :data-dragging="dragging ? '' : undefined"
+    :data-crossing="crossing ? '' : undefined"
+    :style="style()"
+    :onPointerdown="listeners.onPointerdown"
+    :onPointermove="listeners.onPointermove"
+    :onPointerup="listeners.onPointerup"
+    :onPointercancel="listeners.onPointercancel"
+    :onLostpointercapture="listeners.onLostpointercapture"
+    :onPointerleave="listeners.onPointerleave"
+    :onMousedown="listeners.onMousedown"
+    :onClickCapture="listeners.onClickCapture"
+    :onKeydown="onKeydown"
+    :onDblclick="onDblclick"
+    v-bind="givenProps()"
+    :ref="setElement"
+  >
     <slot :state="state" /><span :style="targetStyle" />
   </div>
 </template>

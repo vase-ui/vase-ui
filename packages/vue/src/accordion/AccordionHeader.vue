@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { injectAccordionItem } from './part';
 import type { AccordionHeaderProps, AccordionHeaderState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<AccordionHeaderProps>();
 defineSlots<{
@@ -13,34 +11,31 @@ defineSlots<{
 }>();
 
 const item = injectAccordionItem();
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
+
+// The attributes of the template, for `as` and the `element` slot.
+const ownProps = () => ({
+  'data-open': item.open ? '' : undefined,
+  'data-disabled': item.disabled ? '' : undefined,
+});
 
 defineExpose({ element });
-
-function elementProps() {
-  return mergeProps(
-    {
-      'data-open': item.open ? '' : undefined,
-      'data-disabled': item.disabled ? '' : undefined,
-    },
-    attrs,
-  );
-}
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="item.state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="item.state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="item.state" />
   </component>
-  <h3 v-else v-bind="elementProps()" :ref="setElement">
+  <h3
+    v-else
+    :data-open="own(item.open ? '' : undefined)"
+    :data-disabled="item.disabled ? '' : undefined"
+    :ref="setElement"
+  >
     <slot :state="item.state" />
   </h3>
 </template>

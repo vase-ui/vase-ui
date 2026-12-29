@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { nextTick } from 'vue';
+import AccordionParts from '../../test/fixtures/AccordionParts.vue';
 import CollapsibleElements from '../../test/fixtures/CollapsibleElements.vue';
 import CollapsibleParts from '../../test/fixtures/CollapsibleParts.vue';
 import { hydrate, renderOnServer } from '../../test/render';
+import { takeReportedMessages } from '../../test/reportedMessages';
 
 describe('server render and hydration', () => {
   test('VUE-3, VUE-80: the server HTML has an open panel with no variable, and the trigger before it names it after the hydration, with no message', async () => {
@@ -39,6 +41,31 @@ describe('server render and hydration', () => {
       await nextTick();
       expect(root.querySelector('.Panel')).toBe(element);
       if (element) expect(element).toHaveAttribute('hidden', hidden);
+    },
+  );
+
+  test.each([
+    {
+      fixture: 'CollapsibleParts',
+      component: CollapsibleParts,
+      props: { panel: { hiddenUntilFound: true } },
+    },
+    {
+      fixture: 'AccordionParts',
+      component: AccordionParts,
+      props: { root: { hiddenUntilFound: true }, items: [{ key: 'a' }] },
+    },
+  ])(
+    'a panel of $fixture that find-in-page opens before the hydration stays visible',
+    async ({ fixture, component, props }) => {
+      const root = await renderOnServer(fixture, props);
+      const panel = root.querySelector('[hidden=until-found]')!;
+      // The browser removes the attribute when it finds the text.
+      panel.removeAttribute('hidden');
+      hydrate(component, props, root);
+      await nextTick();
+      expect(takeReportedMessages().join()).toContain('Hydration attribute mismatch');
+      expect(panel).not.toHaveAttribute('hidden');
     },
   );
 

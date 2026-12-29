@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   computed,
-  mergeProps,
   onMounted,
   provide,
   reactive,
@@ -12,7 +11,13 @@ import {
   watch,
 } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
-import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import {
+  byDocumentOrder,
+  useElement,
+  useOwnBinding,
+  type ElementSlotProps,
+} from '../common/element';
 import { f6Loops } from '../common/f6';
 import { useModel } from '../common/model';
 import { observeResize } from '../common/observeResize';
@@ -55,8 +60,6 @@ import type {
   ResizableRootState,
 } from './types';
 
-defineOptions({ inheritAttrs: false });
-
 const props = withDefaults(defineProps<ResizableRootProps>(), {
   modelValue: undefined,
   defaultLayout: undefined,
@@ -79,6 +82,7 @@ defineSlots<{
 
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 
 const EMPTY: Sizes = Object.freeze({});
 const { value: given, setOwn } = useModel<Sizes>(
@@ -662,21 +666,20 @@ const state = computed<ResizableRootState>(() => ({
   dragging: dragging.value,
 }));
 
-function elementProps() {
-  return mergeProps(
-    {
-      'data-orientation': props.orientation,
-      'data-disabled': props.disabled ? '' : undefined,
-      'data-dragging': dragging.value ? '' : undefined,
-      style: {
-        display: 'flex',
-        flexDirection: props.orientation === 'horizontal' ? 'row' : 'column',
-      },
-      onKeydown,
-    },
-    attrs,
-  );
-}
+const style = () =>
+  ({
+    display: 'flex',
+    flexDirection: props.orientation === 'horizontal' ? 'row' : 'column',
+  }) as const;
+
+// The attributes of the template, for `as` and the `element` slot.
+const ownProps = () => ({
+  'data-orientation': props.orientation,
+  'data-disabled': props.disabled ? '' : undefined,
+  'data-dragging': dragging.value ? '' : undefined,
+  style: style(),
+  onKeydown,
+});
 
 onMounted(() => {
   findParts();
@@ -817,17 +820,21 @@ defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :element-ref="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :element-ref="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" :sizes="shownSizes" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-orientation="own(orientation)"
+    :data-disabled="disabled ? '' : undefined"
+    :data-dragging="dragging ? '' : undefined"
+    :style="style()"
+    :onKeydown="onKeydown"
+    :ref="setElement"
+  >
     <slot :state="state" :sizes="shownSizes" />
   </div>
 </template>
