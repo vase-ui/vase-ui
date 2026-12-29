@@ -5,7 +5,8 @@ import PartInShape from './PartInShape.vue';
 import { shapeOf, type GivenAttributesProps } from './partShape';
 
 // A Combobox with each of its parts, for `testGivenAttributes`. It is open for a part in its portal.
-// A chip needs more than one value, and a row needs a grid.
+// A chip needs more than one value, and a row needs a grid. A label would name the input, and the name
+// has rules of its own.
 const props = defineProps<GivenAttributesProps>();
 const name = props.part.replace('Combobox.', '');
 const inControl = ['Label', 'InputGroup', 'Input', 'Clear', 'Trigger', 'Icon'].includes(name);
@@ -22,7 +23,11 @@ const defaultValue = hasChips ? ['a'] : name === 'Clear' ? 'a' : undefined;
     @value-change="onAct"
     @open-change="name === 'Trigger' && onAct?.()"
   >
-    <PartInShape :is="Combobox.Label" v-bind="shapeOf(props, 'Combobox.Label')" />
+    <PartInShape
+      :is="Combobox.Label"
+      v-if="name === 'Label'"
+      v-bind="shapeOf(props, 'Combobox.Label')"
+    />
     <PartInShape :is="Combobox.InputGroup" v-bind="shapeOf(props, 'Combobox.InputGroup')">
       <PartInShape :is="Combobox.Chips" v-if="hasChips" v-bind="shapeOf(props, 'Combobox.Chips')">
         <PartInShape :is="Combobox.Chip" v-bind="shapeOf(props, 'Combobox.Chip')">
