@@ -11,8 +11,8 @@ import {
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
-import { controlAria, fieldKey, givenAttributes } from '../field/control';
-import { injectSlider, stateAttributes, type SliderThumbEntry } from './root';
+import { fieldKey, givenAttributes } from '../field/control';
+import { injectSlider, type SliderThumbEntry } from './root';
 import type { SliderThumbProps, SliderThumbState } from './types';
 import { percent, snap } from './values';
 
@@ -134,24 +134,28 @@ defineExpose({
   input,
 });
 
-function splitAttrs() {
-  const ofElement: Record<string, unknown> = {};
-  const ofInput: Record<string, unknown> = {};
-  for (const [key, given] of Object.entries(attrs)) {
-    (INPUT_ATTRIBUTE.test(key) ? ofInput : ofElement)[key] = given;
-  }
-  return { ofElement, ofInput };
-}
-
-function elementProps() {
-  return mergeProps(
-    { ...stateAttributes(state.value), style: style.value },
-    splitAttrs().ofElement,
+/** The attributes of the developer for the input, or those for the element. */
+function givenTo(target: 'input' | 'element') {
+  const entries = Object.entries(attrs);
+  return Object.fromEntries(
+    entries.filter(([name]) => INPUT_ATTRIBUTE.test(name) === (target === 'input')),
   );
 }
 
+const givenToInput = () => givenAttributes(givenTo('input'), field);
+const dataDisabled = () => (isDisabled.value ? '' : undefined);
+const ariaInvalid = () => (field?.state.valid === false ? 'true' : undefined);
+
+// The attributes of the template, for `as` and the `element` slot.
+function elementProps() {
+  return mergeProps(
+    { ...slider.attributes, 'data-disabled': dataDisabled(), style: style.value },
+    givenTo('element'),
+  );
+}
+
+// The attributes of the input of the template, for `as` and the `element` slot.
 function inputProps() {
-  const { ofInput } = splitAttrs();
   return mergeProps(
     {
       type: 'range',
@@ -164,7 +168,7 @@ function inputProps() {
       disabled: isDisabled.value,
       'aria-orientation': slider.state.orientation,
       'aria-valuetext': valueText(),
-      ...(field && controlAria(field)),
+      'aria-invalid': ariaInvalid(),
       'aria-labelledby': slider.labelId,
       style: inputStyle.value,
       onFocus,
@@ -172,7 +176,7 @@ function inputProps() {
       onInput,
       value: value.value,
     },
-    givenAttributes(ofInput, field),
+    givenToInput(),
     // After the listeners of the developer, so that `preventDefault()` there keeps the value, as
     // it does on a native range input.
     { onKeydown },
@@ -270,8 +274,41 @@ function stopEvent(event: Event) {
     <slot :state="state" />
     <input v-bind="inputProps()" :ref="setInput" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-orientation="slider.attributes['data-orientation']"
+    :data-disabled="dataDisabled()"
+    :data-valid="slider.attributes['data-valid']"
+    :data-invalid="slider.attributes['data-invalid']"
+    :data-touched="slider.attributes['data-touched']"
+    :data-dirty="slider.attributes['data-dirty']"
+    :data-dragging="slider.attributes['data-dragging']"
+    :style="style"
+    v-bind="givenTo('element')"
+    :ref="setElement"
+  >
     <slot :state="state" />
-    <input v-bind="inputProps()" :ref="setInput" />
+    <input
+      type="range"
+      :id="inputId"
+      :name="slider.name"
+      :form="slider.form"
+      :min="slider.state.min"
+      :max="slider.state.max"
+      :step="slider.state.step"
+      :disabled="isDisabled"
+      :aria-orientation="slider.state.orientation"
+      :aria-valuetext="valueText()"
+      :aria-invalid="ariaInvalid()"
+      :aria-labelledby="slider.labelId"
+      :style="inputStyle"
+      :onFocus="onFocus"
+      :onBlur="onBlur"
+      :onInput="onInput"
+      :value="value"
+      v-bind="givenToInput()"
+      :onKeydown="onKeydown"
+      :ref="setInput"
+    />
   </div>
 </template>

@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
+import { computed } from 'vue';
 import type { OutputHTMLAttributes } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
-import { injectSlider, stateAttributes } from './root';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
+import { injectSlider } from './root';
 import type { SliderValueState } from './types';
 
 // The part takes the attributes of its element.
 interface Attributes extends /* @vue-ignore */ OutputHTMLAttributes {}
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<Attributes>();
 
@@ -27,36 +26,46 @@ defineSlots<{
 }>();
 
 const slider = injectSlider('Value');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLOutputElement>();
+const own = useOwnBinding();
 const formattedValues = computed(() => slider.state.values.map((value) => slider.text(value)));
+const inputIds = computed(
+  () => slider.thumbs.flatMap((thumb) => (thumb ? [thumb.id] : [])).join(' ') || undefined,
+);
+
+// The attributes of the template, for the `element` slot.
+function ownProps() {
+  // A drag changes the value at each move, so the output announces nothing.
+  return { 'aria-live': 'off', for: inputIds.value, ...slider.attributes };
+}
 
 defineExpose({ element });
-
-function elementProps() {
-  return mergeProps(
-    {
-      // A drag changes the value at each move, so the output announces nothing.
-      'aria-live': 'off',
-      for: slider.thumbs.flatMap((thumb) => (thumb ? [thumb.id] : [])).join(' ') || undefined,
-      ...stateAttributes(slider.state),
-    },
-    attrs,
-  );
-}
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="slider.state"
-    :values="slider.state.values"
-    :formattedValues="formattedValues"
-  />
-  <output v-else v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot
+      name="element"
+      :props="merged"
+      :elementRef="setElement"
+      :state="slider.state"
+      :values="slider.state.values"
+      :formattedValues="formattedValues"
+    />
+  </MergedProps>
+  <output
+    v-else
+    :aria-live="own('off')"
+    :for="inputIds"
+    :data-orientation="slider.attributes['data-orientation']"
+    :data-disabled="slider.attributes['data-disabled']"
+    :data-valid="slider.attributes['data-valid']"
+    :data-invalid="slider.attributes['data-invalid']"
+    :data-touched="slider.attributes['data-touched']"
+    :data-dirty="slider.attributes['data-dirty']"
+    :data-dragging="slider.attributes['data-dragging']"
+    :ref="setElement"
+  >
     <slot :state="slider.state" :values="slider.state.values" :formattedValues="formattedValues">{{
       formattedValues.join(' – ')
     }}</slot>

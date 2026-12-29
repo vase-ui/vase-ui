@@ -2,7 +2,7 @@
 import { computed, mergeProps, useAttrs } from 'vue';
 import { useChecked } from '../common/checked';
 import { useElement, type ElementSlotProps } from '../common/element';
-import { fieldStateOf, givenAttributes, useNativeControl } from '../field/control';
+import { fieldStateOf, useNativeControl } from '../field/control';
 import type { SwitchEmits, SwitchProps, SwitchState } from './types';
 
 defineOptions({ inheritAttrs: false });
@@ -31,7 +31,15 @@ const keepsFocus = computed(
   () => isDisabled.value && props.focusableWhenDisabled && !inDisabledFieldset.value,
 );
 
-const { checked, attributes } = useChecked({
+const {
+  checked,
+  required: isRequired,
+  ariaReadonly,
+  onClick: keepClick,
+  onChange,
+  onBlur,
+  fieldAndGiven,
+} = useChecked({
   model: () => props.modelValue,
   defaultChecked: () => props.defaultChecked,
   readonly: () => props.readonly,
@@ -55,9 +63,14 @@ defineExpose({ element });
 // A native disabled switch gets no `mousedown`, `mouseup` or `click`, and no ancestor gets them
 // in the bubble phase (test/measurements/switch.test.ts).
 function stopWhileDisabled(event: Event) {
-  if (!keepsFocus.value) return;
+  if (!keepsFocus.value) return false;
   if (event.type === 'click') event.preventDefault();
   event.stopImmediatePropagation();
+  return true;
+}
+
+function onClick(event: MouseEvent) {
+  if (!stopWhileDisabled(event)) keepClick(event);
 }
 
 // Enter on a native checkbox submits its form (test/measurements/switch.test.ts).
@@ -65,24 +78,30 @@ function onKeydown(event: KeyboardEvent) {
   if (keepsFocus.value && event.key === 'Enter') event.preventDefault();
 }
 
+// An input with no `name` puts no entry in `FormData` (test/measurements/switch.test.ts).
+const nameInForm = () => (keepsFocus.value ? undefined : (field?.name ?? props.name));
+const ariaDisabled = () => (keepsFocus.value ? 'true' : undefined);
+
+// The attributes of the template, for the `element` slot.
 function elementProps() {
   return mergeProps(
-    {
-      onClick: stopWhileDisabled,
-      onMousedown: stopWhileDisabled,
-      onMouseup: stopWhileDisabled,
-    },
     {
       type: 'checkbox',
       role: 'switch',
       id: elementId.value,
-      // An input with no `name` puts no entry in `FormData` (test/measurements/switch.test.ts).
-      name: keepsFocus.value ? undefined : (field?.name ?? props.name),
+      name: nameInForm(),
       disabled: isDisabled.value && !keepsFocus.value,
-      'aria-disabled': keepsFocus.value ? 'true' : undefined,
-      ...attributes.value,
+      'aria-disabled': ariaDisabled(),
+      checked: checked.value,
+      required: isRequired(),
+      'aria-readonly': ariaReadonly(),
+      onClick,
+      onMousedown: stopWhileDisabled,
+      onMouseup: stopWhileDisabled,
+      onChange,
+      onBlur,
     },
-    givenAttributes(attrs, field),
+    fieldAndGiven(attrs),
     // Runs after the key listeners of the developer, so they see `defaultPrevented` as false.
     { onKeydown },
   );
@@ -97,5 +116,24 @@ function elementProps() {
     :elementRef="setElement"
     :state="state"
   />
-  <input v-else v-bind="elementProps()" :ref="setElement" />
+  <input
+    v-else
+    type="checkbox"
+    role="switch"
+    :id="elementId"
+    :name="nameInForm()"
+    :disabled="isDisabled && !keepsFocus"
+    :aria-disabled="ariaDisabled()"
+    :checked="checked"
+    :required="isRequired()"
+    :aria-readonly="ariaReadonly()"
+    :onClick="onClick"
+    :onMousedown="stopWhileDisabled"
+    :onMouseup="stopWhileDisabled"
+    :onChange="onChange"
+    :onBlur="onBlur"
+    v-bind="fieldAndGiven(attrs)"
+    :onKeydown="onKeydown"
+    :ref="setElement"
+  />
 </template>

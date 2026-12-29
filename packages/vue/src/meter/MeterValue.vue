@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs } from 'vue';
-import { useElement } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding } from '../common/element';
 import { injectMeterRoot } from './root';
 import type { MeterValueProps } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<MeterValueProps>();
 defineSlots<{
@@ -18,32 +16,34 @@ defineSlots<{
 }>();
 
 const meter = injectMeterRoot('Value');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLSpanElement>();
+const own = useOwnBinding();
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  // `aria-valuetext` of the root has the same text.
+  return { 'aria-hidden': 'true' };
+}
 
 defineExpose({ element });
-
-function elementProps() {
-  // `aria-valuetext` of the root has the same text.
-  return mergeProps({ 'aria-hidden': 'true' }, attrs);
-}
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :formattedValue="meter.formattedValue"
-    :value="meter.value"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot
+      name="element"
+      :props="merged"
+      :elementRef="setElement"
+      :formattedValue="meter.formattedValue"
+      :value="meter.value"
+    />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :formattedValue="meter.formattedValue" :value="meter.value">{{
       meter.formattedValue
     }}</slot>
   </component>
-  <span v-else v-bind="elementProps()" :ref="setElement">
+  <span v-else :aria-hidden="own('true')" :ref="setElement">
     <slot :formattedValue="meter.formattedValue" :value="meter.value">{{
       meter.formattedValue
     }}</slot>

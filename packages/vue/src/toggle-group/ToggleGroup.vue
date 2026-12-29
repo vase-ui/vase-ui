@@ -1,12 +1,14 @@
 <script setup lang="ts" generic="Value extends string = any">
 // vue-tsc resolves `Value` before it checks a listener of a template. With the default `any`, that
 // check accepts `(value: ('a' | 'b')[]) => void`.
-import { computed, inject, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
+import { computed, inject, provide, shallowReactive, shallowRef } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import {
   byDocumentOrder,
   firstShown,
   isRtl,
   useElement,
+  useOwnBinding,
   type ElementSlotProps,
 } from '../common/element';
 import { focusFirst, keyTargets } from '../common/keys';
@@ -20,8 +22,6 @@ import type {
   ToggleGroupProps,
   ToggleGroupState,
 } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ToggleGroupProps<Value>>(), {
   modelValue: undefined,
@@ -39,8 +39,8 @@ defineSlots<{
 
 // A toolbar holds the tab stop and the keys of the toggles. Each toggle is an item of the toolbar.
 const toolbar = inject(toolbarKey, null);
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const inDisabledFieldset = useInDisabledFieldset(element);
 
 // `null` is an empty value, and the group stays controlled.
@@ -92,19 +92,19 @@ provide(toggleGroupKey, {
   },
 });
 
-defineExpose({ element });
+const dataDisabled = () => (state.value.disabled ? '' : undefined);
 
-function elementProps() {
-  return mergeProps(
-    {
-      role: 'group',
-      'data-orientation': props.orientation,
-      'data-disabled': state.value.disabled ? '' : undefined,
-      ...(!toolbar && { onKeydown, onFocusin }),
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    role: 'group',
+    'data-orientation': props.orientation,
+    'data-disabled': dataDisabled(),
+    ...(!toolbar && { onKeydown, onFocusin }),
+  };
 }
+
+defineExpose({ element });
 
 function press(toggleValue: string, pressed: boolean, details: ToggleGroupChangeEventDetails) {
   const current = value.value as readonly string[];
@@ -147,17 +147,21 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :role="own('group')"
+    :data-orientation="orientation"
+    :data-disabled="dataDisabled()"
+    :onKeydown="toolbar ? undefined : onKeydown"
+    :onFocusin="toolbar ? undefined : onFocusin"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

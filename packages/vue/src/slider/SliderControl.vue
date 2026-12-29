@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { mergeProps, onBeforeUnmount, useAttrs, watch } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { onBeforeUnmount, watch, type CSSProperties } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { usePointerPress } from '../common/pointerPress';
-import { injectSlider, stateAttributes } from './root';
+import { injectSlider } from './root';
 import type { SliderControlProps, SliderControlState } from './types';
 import { largest, nearestThumb, snap } from './values';
 
@@ -21,8 +22,6 @@ interface Press {
   half: number;
 }
 
-defineOptions({ inheritAttrs: false });
-
 defineProps<SliderControlProps>();
 
 defineSlots<{
@@ -31,8 +30,10 @@ defineSlots<{
 }>();
 
 const slider = injectSlider('Control');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
+// The browser does not pan the page at a touch drag, and it ends no press with `pointercancel`.
+const style: CSSProperties = { touchAction: 'none' };
 const pointer = usePointerPress({ start, move, end: (_, event) => slider.endPress(event) });
 
 watch(
@@ -44,20 +45,12 @@ watch(
 watch(element, pointer.cancel);
 onBeforeUnmount(pointer.cancel);
 
-defineExpose({ element });
-
-function elementProps() {
-  return mergeProps(
-    {
-      ...stateAttributes(slider.state),
-      // The browser does not pan the page at a touch drag, and it ends no press with
-      // `pointercancel`.
-      style: { touchAction: 'none' },
-      ...pointer.listeners,
-    },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return { ...slider.attributes, style, ...pointer.listeners };
 }
+
+defineExpose({ element });
 
 /** The value of the grid under the pointer, or `undefined` when the control has no room. */
 function valueAt(event: PointerEvent, control: Element, current: Press) {
@@ -143,17 +136,29 @@ function focus(index: number) {
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="slider.state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="slider.state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="slider.state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-orientation="own(slider.attributes['data-orientation'])"
+    :data-disabled="slider.attributes['data-disabled']"
+    :data-valid="slider.attributes['data-valid']"
+    :data-invalid="slider.attributes['data-invalid']"
+    :data-touched="slider.attributes['data-touched']"
+    :data-dirty="slider.attributes['data-dirty']"
+    :data-dragging="slider.attributes['data-dragging']"
+    :style="style"
+    :onPointerdown="pointer.listeners.onPointerdown"
+    :onPointermove="pointer.listeners.onPointermove"
+    :onPointerup="pointer.listeners.onPointerup"
+    :onPointercancel="pointer.listeners.onPointercancel"
+    :onLostpointercapture="pointer.listeners.onLostpointercapture"
+    :ref="setElement"
+  >
     <slot :state="slider.state" />
   </div>
 </template>

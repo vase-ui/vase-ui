@@ -1,8 +1,8 @@
-import { computed, useAttrs, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useButton } from '../common/button';
-import { useAsTag, useElement } from '../common/element';
+import { useAsTag, useElement, useOwnBinding } from '../common/element';
 import { useHold } from '../common/hold';
-import { injectNumberFieldRoot, stateAttributes, type StepKeys } from './root';
+import { injectNumberFieldRoot, noSelectStyle, type StepKeys } from './root';
 import type { NumberFieldIncrementProps, NumberFieldRootState } from './types';
 
 /** A press of a step button: the value at its start, and its keys. */
@@ -20,8 +20,8 @@ export function useStepButton(
 ) {
   const root = injectNumberFieldRoot(part);
   const reason = direction > 0 ? 'increment-press' : 'decrement-press';
-  const attrs = useAttrs();
   const { element, setElement } = useElement<HTMLElement>();
+  const own = useOwnBinding();
   const button = useButton({
     element,
     disabled: () =>
@@ -29,7 +29,7 @@ export function useStepButton(
     type: 'button',
     tag: useAsTag(() => props.as, 'button'),
   });
-  const { disabled } = button;
+  const { disabled, stopWhileDisabled } = button;
   const state = computed<NumberFieldRootState>(() => ({ ...root.state, disabled: disabled.value }));
   const hold = useHold<StepPress>({
     start(event, mouse) {
@@ -61,26 +61,39 @@ export function useStepButton(
     },
   );
 
-  const ownProps = computed(() => ({
-    // The text input is the one tab stop of the field.
-    tabindex: -1,
-    'aria-controls': root.inputId,
-    style: { userSelect: 'none', '-webkit-user-select': 'none' },
-    ...stateAttributes(state.value, ['disabled']),
-    ...hold.listeners,
-    onClick,
-  }));
+  // The text input is the one tab stop of the field.
+  const tabindex = -1;
 
   function onClick(event: MouseEvent) {
-    if (hold.takeClick()) return;
+    if (stopWhileDisabled(event) || hold.takeClick()) return;
     const next = root.step(direction, event, reason, event);
     if (next !== undefined) root.commit(next, reason, event);
   }
 
+  // The attributes of the template, for `as` and the `element` slot.
+  function ownProps() {
+    return button.mergeAttributes({
+      tabindex,
+      'aria-controls': root.inputId,
+      style: noSelectStyle,
+      ...root.attributes,
+      'data-disabled': undefined,
+      ...hold.listeners,
+      onClick,
+    });
+  }
+
   return {
+    root,
     element,
     setElement,
+    own,
+    ownProps,
     state,
-    elementProps: () => button.mergeAttributes(ownProps.value, attrs),
+    disabled,
+    tabindex,
+    stopWhileDisabled,
+    hold: hold.listeners,
+    onClick,
   };
 }

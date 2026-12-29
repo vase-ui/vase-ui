@@ -2,7 +2,6 @@
 import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
-import { fieldStateAttributes } from './control';
 import { injectFieldRoot } from './root';
 import type { FieldErrorProps, FieldErrorState } from './types';
 
@@ -43,14 +42,12 @@ const unregister = field.addDescriber({
 });
 onScopeDispose(unregister);
 
-defineExpose({ element });
-
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
-  return mergeProps(
-    { id: ids.ownId, ...fieldStateAttributes(field.state, field.state.disabled) },
-    attrs,
-  );
+  return mergeProps({ id: ids.ownId, ...field.attributes }, attrs);
 }
+
+defineExpose({ element });
 </script>
 
 <template>
@@ -70,7 +67,18 @@ function elementProps() {
       </ul>
     </slot>
   </component>
-  <div v-else-if="shown" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else-if="shown"
+    :id="ids.ownId"
+    :data-disabled="field.attributes['data-disabled']"
+    :data-valid="field.attributes['data-valid']"
+    :data-invalid="field.attributes['data-invalid']"
+    :data-touched="field.attributes['data-touched']"
+    :data-dirty="field.attributes['data-dirty']"
+    :data-filled="field.attributes['data-filled']"
+    v-bind="attrs"
+    :ref="setElement"
+  >
     <slot :state="field.state">
       <template v-if="messages.length === 1">{{ messages[0] }}</template>
       <ul v-else-if="messages.length > 1">

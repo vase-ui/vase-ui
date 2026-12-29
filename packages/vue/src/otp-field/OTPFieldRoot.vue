@@ -23,7 +23,6 @@ import { visuallyHiddenInput } from '../common/visuallyHidden';
 import { warn } from '../common/warn';
 import {
   fieldKey,
-  fieldStateAttributes,
   fieldStateOf,
   givenAttributes,
   useControlId,
@@ -31,7 +30,7 @@ import {
 } from '../field/control';
 import { fieldsetKey, useInDisabledFieldset } from '../fieldset/part';
 import { inputmodeOf, patternOf, removeAt, toCode, writeAt } from './code';
-import { otpFieldKey } from './root';
+import { otpFieldKey, stateAttributes } from './root';
 import type {
   OTPFieldRootChangeEventDetails,
   OTPFieldRootCompleteEventDetails,
@@ -207,12 +206,18 @@ if (process.env.NODE_ENV !== 'production') {
   );
 }
 
+const attributes = computed(() => stateAttributes(state.value));
+const labelledBy = () => field?.labelId ?? fieldset?.legendId;
+
 provide(otpFieldKey, {
   get characters() {
     return characters.value;
   },
   get state() {
     return state.value;
+  },
+  get attributes() {
+    return attributes.value;
   },
   get id() {
     return elementId.value;
@@ -230,7 +235,7 @@ provide(otpFieldKey, {
     return maxlength.value;
   },
   get labelledBy() {
-    return field?.labelId ?? fieldset?.legendId;
+    return labelledBy();
   },
   get describedBy() {
     const ids = givenAttributes(attrs, field)['aria-describedby'];
@@ -261,18 +266,10 @@ provide(otpFieldKey, {
 
 defineExpose({ element });
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
-  const on = (value: boolean) => (value ? '' : undefined);
   return mergeProps(
-    {
-      role: 'group',
-      'aria-labelledby': field?.labelId ?? fieldset?.legendId,
-      ...fieldStateAttributes(state.value, isDisabled.value),
-      'data-readonly': on(props.readonly),
-      'data-required': on(props.required),
-      'data-complete': on(state.value.complete),
-      onFocusout,
-    },
+    { role: 'group', 'aria-labelledby': labelledBy(), ...attributes.value, onFocusout },
     givenAttributes(attrs, field),
   );
 }
@@ -436,7 +433,23 @@ function onFocusout(event: FocusEvent) {
     <slot :state="state" />
     <input v-if="validLength" v-bind="formInputProps()" :ref="setFormInput" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="group"
+    :aria-labelledby="labelledBy()"
+    :data-disabled="attributes['data-disabled']"
+    :data-valid="attributes['data-valid']"
+    :data-invalid="attributes['data-invalid']"
+    :data-touched="attributes['data-touched']"
+    :data-dirty="attributes['data-dirty']"
+    :data-filled="attributes['data-filled']"
+    :data-readonly="attributes['data-readonly']"
+    :data-required="attributes['data-required']"
+    :data-complete="attributes['data-complete']"
+    :onFocusout="onFocusout"
+    v-bind="givenAttributes(attrs, field)"
+    :ref="setElement"
+  >
     <slot :state="state" />
     <input v-if="validLength" v-bind="formInputProps()" :ref="setFormInput" />
   </div>

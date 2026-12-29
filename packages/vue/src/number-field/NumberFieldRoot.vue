@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, nextTick, provide, shallowRef, useAttrs, watch } from 'vue';
+import { computed, inject, nextTick, provide, shallowRef, watch } from 'vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
-import { useElement } from '../common/element';
+import { useElement, useOwnBinding } from '../common/element';
 import { useFormReset } from '../common/formEvents';
 import { useModel } from '../common/model';
 import { visuallyHiddenInput } from '../common/visuallyHidden';
@@ -23,8 +23,6 @@ import type {
 
 type Value = number | null;
 
-defineOptions({ inheritAttrs: false });
-
 const props = withDefaults(defineProps<NumberFieldRootProps>(), {
   smallStep: 0.1,
   largeStep: 10,
@@ -38,7 +36,7 @@ const props = withDefaults(defineProps<NumberFieldRootProps>(), {
 const emit = defineEmits<NumberFieldRootEmits>();
 defineSlots<{ default?(scope: { state: NumberFieldRootState }): unknown }>();
 
-const attrs = useAttrs();
+const own = useOwnBinding();
 const field = inject(fieldKey, null);
 const { element, setElement } = useElement<HTMLElement>();
 const { element: hiddenInput, setElement: setHiddenInput } = useElement<HTMLInputElement>();
@@ -133,9 +131,14 @@ useFormReset(hiddenInput, () => {
   field?.onReset();
 });
 
+const attributes = computed(() => stateAttributes(state.value));
+
 provide(numberFieldKey, {
   get state() {
     return state.value;
+  },
+  get attributes() {
+    return attributes.value;
   },
   get text() {
     return numberText.value;
@@ -197,10 +200,6 @@ defineExpose({
   /** The hidden input that gives the number to a form. */
   inputElement: hiddenInput,
 });
-
-function elementProps() {
-  return mergeProps(stateAttributes(state.value), attrs);
-}
 
 function hiddenProps() {
   return {
@@ -357,11 +356,23 @@ function onFill(event: Event) {
 </script>
 
 <template>
-  <component :is="as" v-if="as" v-bind="elementProps()" :ref="setElement">
+  <component :is="as" v-if="as" v-bind="own(attributes)" :ref="setElement">
     <slot :state="state" />
     <input v-bind="hiddenProps()" :ref="setHiddenInput" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-disabled="own(attributes['data-disabled'])"
+    :data-valid="attributes['data-valid']"
+    :data-invalid="attributes['data-invalid']"
+    :data-touched="attributes['data-touched']"
+    :data-dirty="attributes['data-dirty']"
+    :data-filled="attributes['data-filled']"
+    :data-readonly="attributes['data-readonly']"
+    :data-required="attributes['data-required']"
+    :data-scrubbing="attributes['data-scrubbing']"
+    :ref="setElement"
+  >
     <slot :state="state" />
     <input v-bind="hiddenProps()" :ref="setHiddenInput" />
   </div>

@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { useButton } from '../common/button';
-import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { injectToolbar, useToolbarItem } from './item';
 import type { ToolbarButtonProps, ToolbarButtonState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ToolbarButtonProps>(), {
   disabled: false,
@@ -17,9 +16,14 @@ defineSlots<{
 }>();
 
 const toolbar = injectToolbar();
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-const { disabled: isDisabled, mergeAttributes } = useButton({
+const own = useOwnBinding();
+const {
+  disabled: isDisabled,
+  focusable,
+  stopWhileDisabled,
+  mergeAttributes,
+} = useButton({
   element,
   disabled: () => toolbar.disabled || props.disabled,
   focusableWhenDisabled: () => props.focusableWhenDisabled,
@@ -36,27 +40,38 @@ const state = computed<ToolbarButtonState>(() => ({
   orientation: toolbar.orientation,
 }));
 
-defineExpose({ element });
-
-function elementProps() {
-  const own: Record<string, unknown> = { 'data-orientation': toolbar.orientation };
-  if (tabindex.value !== undefined) own.tabindex = tabindex.value;
-  return mergeAttributes(own, attrs);
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  const { orientation } = toolbar;
+  return mergeAttributes(
+    tabindex.value === undefined
+      ? { 'data-orientation': orientation }
+      : { 'data-orientation': orientation, tabindex: tabindex.value },
+  );
 }
+
+defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else
+    :disabled="isDisabled && !focusable()"
+    :aria-disabled="isDisabled && focusable() ? 'true' : undefined"
+    :type="own('button')"
+    :data-orientation="toolbar.orientation"
+    :tabindex="tabindex"
+    :onClick="stopWhileDisabled"
+    :onMousedown="stopWhileDisabled"
+    :onMouseup="stopWhileDisabled"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>
