@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useMenuPositioner } from './positioner';
 import type { MenuPositionerProps, MenuPositionerState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 // A prop with no value takes the default of the place of the menu.
 const props = withDefaults(defineProps<MenuPositionerProps>(), {
@@ -26,29 +24,30 @@ defineSlots<{
   element?(scope: ElementSlotProps<MenuPositionerState>): unknown;
 }>();
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-const { state, attributes } = useMenuPositioner(props, element);
-
-function elementProps() {
-  return mergeProps(attributes(), attrs);
-}
+const own = useOwnBinding();
+const { state, style, ownProps } = useMenuPositioner(props, element);
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :style="style()"
+    :data-side="own(state.side)"
+    :data-align="state.align"
+    :data-anchor-hidden="state.anchorHidden ? '' : undefined"
+    :data-nested="state.nested ? '' : undefined"
+    :data-instant="state.instant"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

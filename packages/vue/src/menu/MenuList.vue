@@ -54,6 +54,7 @@ function onMousedown(event: MouseEvent) {
   }
 }
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
@@ -82,7 +83,17 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :id="elementId"
+    role="menu"
+    tabindex="-1"
+    :aria-labelledby="menu.root.activeTriggerId || undefined"
+    :aria-orientation="menu.orientation === 'horizontal' ? 'horizontal' : undefined"
+    :onMousedown="onMousedown"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

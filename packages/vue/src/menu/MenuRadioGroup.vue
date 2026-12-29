@@ -48,6 +48,7 @@ provide(radioGroupKey, {
   },
 });
 
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
@@ -74,7 +75,15 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    role="group"
+    :aria-labelledby="labelId"
+    :aria-disabled="disabled ? 'true' : undefined"
+    :hidden="shown ? undefined : true"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

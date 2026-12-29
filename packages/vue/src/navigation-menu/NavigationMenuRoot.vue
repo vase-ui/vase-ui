@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="Value = unknown">
-import { computed, useAttrs, watch } from 'vue';
+import { computed, watch } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useNavigationMenuRoot } from './root';
 import type {
@@ -7,8 +8,6 @@ import type {
   NavigationMenuRootProps,
   NavigationMenuRootState,
 } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<NavigationMenuRootProps<Value>>(), {
   modelValue: undefined,
@@ -23,7 +22,6 @@ defineSlots<{
   element?(scope: ElementSlotProps<NavigationMenuRootState>): unknown;
 }>();
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const { root, close } = useNavigationMenuRoot(
   props,
@@ -36,9 +34,8 @@ const state = computed<NavigationMenuRootState>(() => ({
   nested: root.nested,
 }));
 
-function elementProps() {
-  return { ...attrs };
-}
+// The part has no attribute of its own.
+const ownProps = () => ({});
 
 defineExpose({
   element,
@@ -48,20 +45,16 @@ defineExpose({
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else-if="root.nested" v-bind="elementProps()" :ref="setElement">
+  <div v-else-if="root.nested" :ref="setElement">
     <slot :state="state" />
   </div>
-  <nav v-else v-bind="elementProps()" :ref="setElement">
+  <nav v-else :ref="setElement">
     <slot :state="state" />
   </nav>
 </template>
