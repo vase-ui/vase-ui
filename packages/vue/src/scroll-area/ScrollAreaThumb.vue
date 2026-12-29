@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { dragPosition } from './geometry';
 import { useScrollAreaPart, injectScrollArea, injectScrollbar, readRange, readTrack } from './root';
 import type { ScrollAreaThumbProps, ScrollAreaThumbState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<ScrollAreaThumbProps>();
 defineSlots<{
@@ -15,8 +14,8 @@ defineSlots<{
 
 const scrollbar = injectScrollbar();
 const root = injectScrollArea('Thumb');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const vertical = computed(() => scrollbar.orientation === 'vertical');
 
 useScrollAreaPart(() =>
@@ -59,41 +58,45 @@ function onLostPointerCapture(event: PointerEvent) {
   if (event.pointerId === root.press?.pointerId) root.endPress();
 }
 
-defineExpose({ element });
+// The root writes `translate`, so `transform` stays free for the developer.
+const style = () =>
+  ({
+    [vertical.value ? 'height' : 'width']: vertical.value
+      ? 'var(--scroll-area-thumb-height)'
+      : 'var(--scroll-area-thumb-width)',
+    visibility: root.measured ? undefined : 'hidden',
+  }) as const;
 
-function elementProps() {
-  return mergeProps(
-    {
-      'data-orientation': scrollbar.orientation,
-      'data-scrolling': state.value.scrolling ? '' : undefined,
-      style: {
-        // The root writes `translate`, so `transform` stays free for the developer.
-        [vertical.value ? 'height' : 'width']: vertical.value
-          ? 'var(--scroll-area-thumb-height)'
-          : 'var(--scroll-area-thumb-width)',
-        visibility: root.measured ? undefined : 'hidden',
-      },
-      onPointerdown: onPointerDown,
-      onPointermove: onPointerMove,
-      onLostpointercapture: onLostPointerCapture,
-    },
-    attrs,
-  );
-}
+// The attributes of the template, for `as` and the `element` slot.
+const ownProps = () => ({
+  'data-orientation': scrollbar.orientation,
+  'data-scrolling': state.value.scrolling ? '' : undefined,
+  style: style(),
+  onPointerdown: onPointerDown,
+  onPointermove: onPointerMove,
+  onLostpointercapture: onLostPointerCapture,
+});
+
+defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-orientation="own(scrollbar.orientation)"
+    :data-scrolling="state.scrolling ? '' : undefined"
+    :style="style()"
+    :onPointerdown="onPointerDown"
+    :onPointermove="onPointerMove"
+    :onLostpointercapture="onLostPointerCapture"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

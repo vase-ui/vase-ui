@@ -74,31 +74,37 @@ onMounted(() => {
 
 defineExpose({ element });
 
-function elementProps() {
-  const shown = shownMeasure.value;
+function measuredStyle({ position, size }: ActiveTabMeasure) {
+  return {
+    '--active-tab-left': `${position.left}px`,
+    '--active-tab-right': `${position.right}px`,
+    '--active-tab-top': `${position.top}px`,
+    '--active-tab-bottom': `${position.bottom}px`,
+    '--active-tab-width': `${size.width}px`,
+    '--active-tab-height': `${size.height}px`,
+  };
+}
+
+// The attributes that the script of the server HTML changes, then those of the developer. The
+// hydration writes each attribute that the template names, other than the style, and it writes none
+// of the names in a `v-bind`. A `:style` with no value would give `style=""` in the server HTML.
+function givenProps() {
+  const measured = shownMeasure.value;
   return mergeProps(
     {
-      role: 'presentation',
-      // A `style` key with no value gives `style=""` in the server HTML.
-      ...(shown && {
-        style: {
-          '--active-tab-left': `${shown.position.left}px`,
-          '--active-tab-right': `${shown.position.right}px`,
-          '--active-tab-top': `${shown.position.top}px`,
-          '--active-tab-bottom': `${shown.position.bottom}px`,
-          '--active-tab-width': `${shown.size.width}px`,
-          '--active-tab-height': `${shown.size.height}px`,
-        },
-      }),
       // Vue writes `false` as the attribute `hidden="false"` on an element that is not HTML.
-      hidden: shown ? undefined : true,
-      // The script of the server HTML removes `hidden` and writes the style.
+      hidden: measured ? undefined : true,
       'data-allow-mismatch':
         props.renderBeforeHydration && isHydrating.value ? 'style,attribute' : undefined,
-      ...rootStateAttributes(root.state),
+      ...(measured && { style: measuredStyle(measured) }),
     },
     attrs,
   );
+}
+
+// The attributes of the template with those of the developer, for `as` and the `element` slot.
+function elementProps() {
+  return mergeProps({ role: 'presentation', ...rootStateAttributes(root.state) }, givenProps());
 }
 </script>
 
@@ -118,7 +124,14 @@ function elementProps() {
     <slot :state="state" />
     <PrehydrationScript v-if="renderBeforeHydration" :script="prehydrationScript" />
   </component>
-  <span v-else-if="shown" v-bind="elementProps()" :ref="setElement">
+  <span
+    v-else-if="shown"
+    role="presentation"
+    :data-orientation="root.state.orientation"
+    :data-activation-direction="root.state.tabActivationDirection"
+    v-bind="givenProps()"
+    :ref="setElement"
+  >
     <slot :state="state" />
     <PrehydrationScript v-if="renderBeforeHydration" :script="prehydrationScript" />
   </span>

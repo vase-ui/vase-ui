@@ -20,23 +20,26 @@ export function useCollapsibleTrigger(
     type: 'button',
   });
 
+  const expanded = () => (part.open ? 'true' : 'false');
+  const controls = () => (part.open ? part.panelId : undefined);
   function onClick(event: MouseEvent) {
+    if (button.stopWhileDisabled(event)) return;
     part.request(!part.open, 'trigger-press', event);
   }
 
   return {
     /** By the trigger, by its root or item, or by a disabled fieldset around a native button. */
     disabled: button.disabled,
-    elementProps(own: Record<string, unknown>, attrs: Record<string, unknown>) {
-      return button.mergeAttributes(
-        {
-          'aria-expanded': part.open ? 'true' : 'false',
-          'aria-controls': part.open ? part.panelId : undefined,
-          onClick,
-          ...own,
-        },
-        attrs,
-      );
-    },
+    expanded,
+    controls,
+    onClick,
+    stopWhileDisabled: button.stopWhileDisabled,
+    /** The attributes of the `<button>` in the template, for `as` and the `element` slot. */
+    ownProps: () =>
+      button.mergeAttributes({
+        'aria-expanded': expanded(),
+        'aria-controls': controls(),
+        onClick,
+      }),
   };
 }

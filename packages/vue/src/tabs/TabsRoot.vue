@@ -1,16 +1,13 @@
 <script setup lang="ts" generic="Value = any">
-import {
-  computed,
-  mergeProps,
-  onMounted,
-  provide,
-  shallowReactive,
-  shallowRef,
-  useAttrs,
-  watch,
-} from 'vue';
+import { computed, onMounted, provide, shallowReactive, shallowRef, watch } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { createChangeEventDetails } from '../common/changeEventDetails';
-import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/element';
+import {
+  byDocumentOrder,
+  useElement,
+  useOwnBinding,
+  type ElementSlotProps,
+} from '../common/element';
 import { useIsHydrated } from '../common/hydration';
 import { useModel } from '../common/model';
 import { register } from '../common/registry';
@@ -23,8 +20,6 @@ import type {
   TabsTabActivationDirection,
 } from './types';
 
-defineOptions({ inheritAttrs: false });
-
 const props = withDefaults(defineProps<TabsRootProps<Value>>(), {
   modelValue: undefined,
   defaultValue: undefined,
@@ -36,8 +31,8 @@ defineSlots<{
   element?(scope: ElementSlotProps<TabsRootState>): unknown;
 }>();
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLDivElement>();
+const own = useOwnBinding();
 const mounted = useIsHydrated();
 
 const given = props.modelValue === undefined ? props.defaultValue : props.modelValue;
@@ -190,25 +185,25 @@ provide(tabsRootKey, {
   addPanel: (panel) => register(panels, panel),
 });
 
-defineExpose({ element });
+// The attributes of the template, for `as` and the `element` slot.
+const ownProps = () => rootStateAttributes(state.value);
 
-function elementProps() {
-  return mergeProps(rootStateAttributes(state.value), attrs);
-}
+defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-orientation="own(orientation)"
+    :data-activation-direction="direction"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, useAttrs } from 'vue';
+import { computed, mergeProps, onScopeDispose, useAttrs } from 'vue';
 import { useCollapsibleTrigger } from '../collapsible/trigger';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
@@ -18,22 +18,22 @@ const item = injectAccordionItem();
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 const ids = useElementId(element, () => props.id);
-const { disabled: isDisabled, elementProps: triggerProps } = useCollapsibleTrigger(item, {
+const trigger = useCollapsibleTrigger(item, {
   element,
   disabled: () => props.disabled,
   as: () => props.as,
 });
+const { disabled: isDisabled } = trigger;
 const state = computed<AccordionTriggerState>(() => ({
   ...item.state,
   disabled: isDisabled.value,
 }));
 onScopeDispose(item.addTrigger(ids));
 
-defineExpose({ element });
+// The attributes of the template with those of the developer, for `as` and the `element` slot.
+const elementProps = () => mergeProps(trigger.ownProps(), { id: ids.ownId }, attrs);
 
-function elementProps() {
-  return triggerProps({ id: ids.ownId }, attrs);
-}
+defineExpose({ element });
 </script>
 
 <template>
@@ -47,7 +47,19 @@ function elementProps() {
   <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else
+    :disabled="isDisabled"
+    type="button"
+    :aria-expanded="trigger.expanded()"
+    :aria-controls="trigger.controls()"
+    :id="ids.ownId"
+    :onClick="trigger.onClick"
+    :onMousedown="trigger.stopWhileDisabled"
+    :onMouseup="trigger.stopWhileDisabled"
+    v-bind="attrs"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>

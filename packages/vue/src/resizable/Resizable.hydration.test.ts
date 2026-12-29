@@ -209,6 +209,9 @@ describe('the hydration', () => {
     expect(grows(server.container)).toEqual(['0', '55', '45']);
     const spec = reactive(structuredClone({ root: { modelValue: { a: 5, b: 50, c: 45 } }, parts }));
     hydrate(ResizableLayoutFixture, { spec }, server.container);
+    // The first client render keeps the attributes of the server HTML.
+    expect(server.at('a')).toHaveAttribute('data-collapsed');
+    expect(server.at('h1')).toHaveAttribute('data-at-min');
     spec.root.modelValue = { a: 40, b: 30, c: 30 };
     await settle();
     // The first client render gives `null`, so the render after the mount removes each attribute

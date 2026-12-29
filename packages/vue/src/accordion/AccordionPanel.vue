@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAttrs } from 'vue';
+import { mergeProps, useAttrs } from 'vue';
 import { useCollapsiblePanel } from '../collapsible/panel';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { withGivenLabels } from '../common/name';
@@ -21,18 +21,26 @@ defineSlots<{
 const item = injectAccordionItem();
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
-const { shown, elementProps: panelProps } = useCollapsiblePanel(item, {
+const panel = useCollapsiblePanel(item, {
   element,
   id: () => props.id,
   keepMounted: () => props.keepMounted ?? item.keepMounted,
   hiddenUntilFound: () => props.hiddenUntilFound ?? item.hiddenUntilFound,
   variables: ['--accordion-panel-height', '--accordion-panel-width'],
 });
+const { shown } = panel;
 
 defineExpose({ element });
 
+const givenProps = () => panel.givenProps(withGivenLabels(attrs));
+
+// The attributes of the template with those of the developer, for `as` and the `element` slot.
 function elementProps() {
-  return panelProps({ role: 'region', 'aria-labelledby': item.triggerId }, withGivenLabels(attrs));
+  return mergeProps(
+    panel.ownProps(),
+    { role: 'region', 'aria-labelledby': item.triggerId },
+    givenProps(),
+  );
 }
 </script>
 
@@ -47,7 +55,17 @@ function elementProps() {
   <component :is="as" v-else-if="shown && as" v-bind="elementProps()" :ref="setElement">
     <slot :state="item.state" />
   </component>
-  <div v-else-if="shown" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else-if="shown"
+    :id="panel.ids.ownId"
+    :inert="panel.inert()"
+    :data-disabled="item.disabled ? '' : undefined"
+    role="region"
+    :aria-labelledby="item.triggerId"
+    :onBeforematch="panel.onBeforematch"
+    v-bind="givenProps()"
+    :ref="setElement"
+  >
     <slot :state="item.state" />
   </div>
 </template>

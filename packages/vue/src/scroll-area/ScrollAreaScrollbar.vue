@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, nextTick, provide, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed, nextTick, provide } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { trackPressPosition, wheelPosition } from './geometry';
 import {
   useScrollAreaPart,
@@ -12,8 +13,6 @@ import {
 } from './root';
 import type { ScrollAreaScrollbarProps, ScrollAreaScrollbarState } from './types';
 
-defineOptions({ inheritAttrs: false });
-
 const props = withDefaults(defineProps<ScrollAreaScrollbarProps>(), {
   orientation: 'vertical',
   keepMounted: false,
@@ -24,8 +23,8 @@ defineSlots<{
 }>();
 
 const root = injectScrollArea('Scrollbar');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const vertical = computed(() => props.orientation === 'vertical');
 
 useScrollAreaPart(() =>
@@ -91,50 +90,66 @@ function onWheel(event: WheelEvent) {
   root.scrollTo(vertical.value, rtl ? -next : next);
 }
 
-defineExpose({ element });
+// A native scrollbar keeps the focus where it is for each button, and a drag selects no text.
+const onMousedown = (event: MouseEvent) => event.preventDefault();
 
-function elementProps() {
-  const corner = vertical.value
-    ? {
-        top: 0,
-        bottom: 'var(--scroll-area-corner-height)',
-        insetInlineEnd: 0,
-        '--scroll-area-thumb-height': `${root.thumbLengths.y}px`,
-      }
-    : {
-        bottom: 0,
-        insetInlineStart: 0,
-        insetInlineEnd: 'var(--scroll-area-corner-width)',
-        '--scroll-area-thumb-width': `${root.thumbLengths.x}px`,
-      };
-  return mergeProps(
-    {
-      'aria-hidden': 'true',
-      'data-orientation': props.orientation,
-      ...stateAttributes(state.value),
-      style: { position: 'absolute', touchAction: 'none', ...corner },
-      onPointerdown: onPointerDown,
-      // A native scrollbar keeps the focus where it is for each button, and a drag selects no text.
-      onMousedown: (event: MouseEvent) => event.preventDefault(),
-      onWheel,
-    },
-    attrs,
-  );
-}
+const style = () =>
+  ({
+    position: 'absolute',
+    touchAction: 'none',
+    ...(vertical.value
+      ? {
+          top: 0,
+          bottom: 'var(--scroll-area-corner-height)',
+          insetInlineEnd: 0,
+          '--scroll-area-thumb-height': `${root.thumbLengths.y}px`,
+        }
+      : {
+          bottom: 0,
+          insetInlineStart: 0,
+          insetInlineEnd: 'var(--scroll-area-corner-width)',
+          '--scroll-area-thumb-width': `${root.thumbLengths.x}px`,
+        }),
+  }) as const;
+
+// The attributes of the template, for `as` and the `element` slot.
+const ownProps = () => ({
+  'aria-hidden': 'true',
+  'data-orientation': props.orientation,
+  ...stateAttributes(state.value),
+  style: style(),
+  onPointerdown: onPointerDown,
+  onMousedown,
+  onWheel,
+});
+
+defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="rendered && $slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="rendered && as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="rendered && $slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="rendered && as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else-if="rendered" v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else-if="rendered"
+    :aria-hidden="own('true')"
+    :data-orientation="orientation"
+    :data-scrolling="state.scrolling ? '' : undefined"
+    :data-has-overflow-x="state.hasOverflowX ? '' : undefined"
+    :data-has-overflow-y="state.hasOverflowY ? '' : undefined"
+    :data-overflow-x-start="state.overflowXStart ? '' : undefined"
+    :data-overflow-x-end="state.overflowXEnd ? '' : undefined"
+    :data-overflow-y-start="state.overflowYStart ? '' : undefined"
+    :data-overflow-y-end="state.overflowYEnd ? '' : undefined"
+    :style="style()"
+    :onPointerdown="onPointerDown"
+    :onMousedown="onMousedown"
+    :onWheel="onWheel"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>
