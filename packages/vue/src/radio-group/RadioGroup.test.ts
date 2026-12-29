@@ -790,6 +790,29 @@ describe('in a field', () => {
     },
   );
 
+  test('a pick of the object whose reactive proxy is the first value removes `data-dirty`, and a reset then gives no update', async () => {
+    const disks = [{ id: 'ssd' }, { id: 'hdd' }];
+    const updates: unknown[] = [];
+    const { root, radio } = await mountGroup({
+      group: {
+        defaultValue: reactive(disks[0]!),
+        'onUpdate:modelValue': (value: unknown) => updates.push(value),
+      },
+      items: disks.map((value) => ({ key: value.id, value })),
+      field: {},
+    });
+    const field = root.querySelector('form > div')!;
+    radio('hdd').click();
+    await settle();
+    expect(field).toHaveAttribute('data-dirty');
+    radio('ssd').click();
+    await settle();
+    expect(field).not.toHaveAttribute('data-dirty');
+    root.querySelector('form')!.reset();
+    await settle();
+    expect(updates).toEqual([disks[1], disks[0]]);
+  });
+
   test('no value and null are the same for dirty', async () => {
     const group = reactive<Record<string, unknown>>({});
     const { root } = await mountGroup({ group, items: choices('ssd'), field: {} });

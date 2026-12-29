@@ -5,6 +5,7 @@ import MergedProps from '../common/MergedProps.vue';
 import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { ownerWindow } from '../common/owner';
 import { useTimeout } from '../common/useTimeout';
+import { sameIdentity } from '../common/values';
 import { usePlacement, type CollisionAvoidance } from '../popup/placement';
 import { sizeVariables, type usePopupSizes } from '../popup/viewport';
 import { injectNavigationMenuRoot, injectPortal, positionerKey, sizesKey } from './root';
@@ -45,7 +46,7 @@ const placementProps = reactive({
   // While the popup leaves, it stays at the trigger of its content.
   anchor: computed(() =>
     popup.leaving
-      ? popup.triggers.find((trigger) => trigger.payload === root.shown)?.element
+      ? popup.triggers.find((trigger) => sameIdentity(trigger.payload, root.shown))?.element
       : props.anchor,
   ),
 });

@@ -155,6 +155,24 @@ describe('the state of the field', () => {
     expect(byTestId('field')).not.toHaveAttribute('data-dirty');
   });
 
+  test('`data-dirty` goes when a pick gives the object whose reactive proxy is the first value', async () => {
+    const items = [
+      { id: 1, label: 'Apple' },
+      { id: 2, label: 'Banana' },
+    ];
+    await mountField({ items, root: { defaultValue: reactive(items[0]!) } });
+    for (const [name, dirty] of [
+      ['Banana', true],
+      ['Apple', false],
+    ] as const) {
+      await userEvent.click(input());
+      await opened(popup);
+      await userEvent.click(item(name));
+      await closed(popup);
+      expect(byTestId('field')!.hasAttribute('data-dirty')).toBe(dirty);
+    }
+  });
+
   test('`data-filled` shows with a value, from the mount or after a pick', async () => {
     const first = await mountField({ root: { defaultValue: 'Apple' } });
     expect(byTestId('field')).toHaveAttribute('data-filled');

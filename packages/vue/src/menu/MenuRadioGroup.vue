@@ -5,6 +5,7 @@ import { useElement, type ElementSlotProps } from '../common/element';
 import { useModel } from '../common/model';
 import { withGivenLabels } from '../common/name';
 import { useGroupLabel } from '../common/registry';
+import { sameIdentity } from '../common/values';
 import { useGroupItems } from './filter';
 import { groupLabelKey } from './group';
 import { radioGroupKey } from './radio';
@@ -39,7 +40,7 @@ provide(radioGroupKey, {
   },
   select(value, event) {
     // A press of the checked item changes nothing.
-    if (Object.is(value, model.value.value)) return;
+    if (sameIdentity(value, model.value.value)) return;
     const details = createChangeEventDetails('item-press' as const, event);
     emit('valueChange', value as Value, details);
     if (details.isCanceled) return;

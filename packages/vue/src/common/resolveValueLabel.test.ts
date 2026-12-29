@@ -1,4 +1,5 @@
 import { expect, describe, it, vi } from 'vitest';
+import { reactive } from 'vue';
 import {
   hasNullItemLabel,
   isGroupedItems,
@@ -27,6 +28,13 @@ describe('resolveValueLabel', () => {
     const items = [{ value: 'a', label: 'A', items: 'metadata' }];
 
     expect(resolveSelectedLabel('a', items)).toBe('A');
+  });
+
+  it('finds the label of the item whose object the value holds as a reactive proxy', () => {
+    const id = { country: 'NL', code: 1 };
+    const items = [{ value: id, label: 'One' }];
+
+    expect(resolveSelectedLabel(reactive({ value: id }), items)).toBe('One');
   });
 
   it('stops at the first matching item even when its label is null', () => {

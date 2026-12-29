@@ -14,6 +14,7 @@ import { byDocumentOrder, useElement, type ElementSlotProps } from '../common/el
 import { useIsHydrated } from '../common/hydration';
 import { useModel } from '../common/model';
 import { register } from '../common/registry';
+import { sameIdentity } from '../common/values';
 import { rootStateAttributes, tabsRootKey, type RootPanel, type RootTab } from './root';
 import type {
   TabsRootChangeEventReason,
@@ -72,7 +73,7 @@ const state = computed<TabsRootState>(() => ({
 // orientation. It runs before the render, so each part renders the new value with its direction.
 watch([value, () => tabOf(value.value)?.element], () => {
   const next = value.value;
-  if (next === directionFrom) return;
+  if (sameIdentity(next, directionFrom)) return;
   direction.value = directionBetween(directionFrom, next);
   // A new tab that mounts in the same update has no element yet. The direction comes again when it
   // has one.
@@ -129,7 +130,7 @@ function changeItself(next: Value | null, reason: Exclude<TabsRootChangeEventRea
 }
 
 function select(next: Value, event: Event) {
-  if (next === value.value) return;
+  if (sameIdentity(next, value.value)) return;
   const details = Object.assign(
     createChangeEventDetails<TabsRootChangeEventReason>('none', event),
     {
@@ -143,7 +144,7 @@ function select(next: Value, event: Event) {
 }
 
 function tabOf(searched: unknown) {
-  return orderedTabs.value.find((tab) => tab.value === searched);
+  return orderedTabs.value.find((tab) => sameIdentity(tab.value, searched));
 }
 
 function directionBetween(from: unknown, to: unknown): TabsTabActivationDirection {
@@ -184,7 +185,8 @@ provide(tabsRootKey, {
     );
   },
   tabId: (searched) => tabOf(searched)?.id,
-  panelId: (searched) => panels.findLast((panel) => panel.value === searched && panel.shown)?.id,
+  panelId: (searched) =>
+    panels.findLast((panel) => sameIdentity(panel.value, searched) && panel.shown)?.id,
   select: (next, event) => select(next as Value, event),
   addTab: (tab) => register(tabs, tab),
   addPanel: (panel) => register(panels, panel),

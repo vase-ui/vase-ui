@@ -107,7 +107,8 @@ export interface SelectRootProps<Value = any, Multiple extends boolean | undefin
   itemToStringValue?: ((itemValue: Value) => string) | undefined;
   /**
    * An item is selected when this function gives `true` for its value and the value of the root.
-   * The default is `Object.is`.
+   * By default, an item is selected when the two are the same primitive or the same object. An
+   * object and its reactive proxy are the same.
    */
   isItemEqualToValue?: ((itemValue: Value, value: Value) => boolean) | undefined;
   /** The `id` of the trigger, when the trigger has no `id`. */

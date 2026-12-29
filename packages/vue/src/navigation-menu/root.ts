@@ -13,6 +13,7 @@ import type { EmitOf } from '../common/emit';
 import { useModel } from '../common/model';
 import { ownerDocument } from '../common/owner';
 import { tabbables } from '../common/tabbable';
+import { sameIdentity } from '../common/values';
 import { nextTabStop, usePopupFocus } from '../popup/focus';
 import { useLayer, type Layer } from '../popup/layer';
 import type { PortalTarget } from '../popup/portal';
@@ -109,7 +110,9 @@ export function useNavigationMenuRoot(
   const value = model.value;
   const self = shallowRef<PopupRoot | null>(null);
   const triggerOf = (item: unknown) =>
-    item == null ? undefined : self.value?.triggers.find((trigger) => trigger.payload === item);
+    item == null
+      ? undefined
+      : self.value?.triggers.find((trigger) => sameIdentity(trigger.payload, item));
   const valueOf = (open: boolean, trigger: PopupTrigger | null | undefined) =>
     open ? (trigger ? trigger.payload : value.value) : null;
 

@@ -1,10 +1,7 @@
 import { error } from '../common/error';
-import {
-  compareItemEquality,
-  defaultItemEquality,
-  type ItemEqualityComparer,
-} from '../common/itemEquality';
+import { compareItemEquality, type ItemEqualityComparer } from '../common/itemEquality';
 import { flattenLeafItems, stringifyAsLabel, type Group } from '../common/resolveValueLabel';
+import { sameIdentity } from '../common/values';
 
 export type ComboboxPrimitiveValue = string | number | bigint | boolean;
 
@@ -98,7 +95,7 @@ function findItem<Item, Value>(
   isEqual: ItemEqualityComparer<Value>,
 ): Item | undefined {
   const exact = valueToItem.get(value);
-  if (exact !== undefined || isEqual === defaultItemEquality) return exact;
+  if (exact !== undefined || isEqual === sameIdentity) return exact;
   for (const [derived, item] of valueToItem) {
     if (compareItemEquality(derived, value, isEqual)) return item;
   }

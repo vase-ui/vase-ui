@@ -526,6 +526,23 @@ describe('the typeahead of a closed trigger', () => {
     await waitFor(() => expect(trigger()).toHaveTextContent('apricot'));
   });
 
+  test('skips a disabled item whose value is the reactive proxy of the object in `items`', async () => {
+    const items = [{ label: 'Banana' }, { label: 'Blueberry' }];
+    await mountParts({
+      inputInPopup: true,
+      labels: true,
+      items,
+      root: { filteredItems: reactive(items) },
+      itemProps: { Banana: { disabled: true } },
+    });
+    await userEvent.click(trigger());
+    await opened();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(document.activeElement).toBe(trigger()));
+    await userEvent.keyboard('b');
+    await waitFor(() => expect(trigger()).toHaveTextContent('Blueberry'));
+  });
+
   test('matches only the labels of the mounted items', async () => {
     const items = reactive(['Apple', 'Banana', 'Blueberry']);
     await mountStatic({ inputInPopup: true, indexes: true, items });

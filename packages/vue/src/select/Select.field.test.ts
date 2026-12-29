@@ -618,6 +618,28 @@ describe('dirty and filled', () => {
     await waitFor(() => expect(field).not.toHaveAttribute('data-dirty'));
   });
 
+  test('`data-dirty` goes when a pick gives the object whose reactive proxy is the first value, and a reset then gives no update', async () => {
+    const items = [
+      { value: { id: 1 }, text: 'One' },
+      { value: { id: 2 }, text: 'Two' },
+    ];
+    const updates: unknown[] = [];
+    const { field, form } = await mountField({
+      items,
+      root: {
+        defaultValue: reactive(items[0]!.value),
+        'onUpdate:modelValue': (value: unknown) => updates.push(value),
+      },
+    });
+    await pick('1');
+    await waitFor(() => expect(field).toHaveAttribute('data-dirty'));
+    await pick('0');
+    await waitFor(() => expect(field).not.toHaveAttribute('data-dirty'));
+    form.reset();
+    await settle();
+    expect(updates).toEqual([items[1]!.value, items[0]!.value]);
+  });
+
   test('a default value is filled; a value whose form text is empty is not filled', async () => {
     const root = reactive<Attrs>({ defaultValue: 'a' });
     const first = await mountField({ root });

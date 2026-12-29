@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { nextTick, reactive } from 'vue';
+import { nextTick, reactive, shallowReactive } from 'vue';
 import type {
   ComboboxRootChangeEventDetails,
   ComboboxRootHighlightEventDetails,
@@ -94,6 +94,19 @@ describe('`filter` and `filteredItems`', () => {
     await opened(popup);
     await waitFor(() => expect(highlighted()).toBe('Apple'));
     expect(log.at(-1)).toBe('Apple 1');
+  });
+
+  test('the items keep their elements when `filteredItems` changes to the reactive proxies of its objects', async () => {
+    const items = [{ label: 'Apple' }, { label: 'Banana' }];
+    const root = shallowReactive<Props>({ filteredItems: items });
+    mount(ComboboxParts, { labels: true, root });
+    await nextTick();
+    await userEvent.click(input());
+    await opened(popup);
+    const banana = item('Banana');
+    root.filteredItems = reactive(items);
+    await settle();
+    expect(item('Banana')).toBe(banana);
   });
 
   test('an empty `filteredItems` of the parent is the list until the parent changes it', async () => {

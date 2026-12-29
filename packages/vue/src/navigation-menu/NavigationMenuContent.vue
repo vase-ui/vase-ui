@@ -7,6 +7,7 @@ import { useIsHydrated } from '../common/hydration';
 import { givenId } from '../common/id';
 import { ownerDocument } from '../common/owner';
 import { activeElement, contains } from '../common/shadowDom';
+import { sameIdentity } from '../common/values';
 import { providePortalTarget } from '../popup/portal';
 import { useKeyGroup } from './keys';
 import { injectItem, injectNavigationMenuRoot } from './root';
@@ -50,11 +51,11 @@ const hydrated = useIsHydrated();
 const teleports = computed(() => clientOnly || hydrated.value);
 const contentId = computed(() => givenId(props.id) ?? generatedId);
 const shown = computed(
-  () => root.shown != null && root.shown === item.value && root.target !== null,
+  () => root.shown != null && sameIdentity(root.shown, item.value) && root.target !== null,
 );
 const rendered = computed(() => props.keepMounted || shown.value);
 const state = computed<NavigationMenuContentState>(() => {
-  const open = root.value != null && root.value === item.value;
+  const open = root.value != null && sameIdentity(root.value, item.value);
   return { open, activationDirection: open ? root.direction : null };
 });
 

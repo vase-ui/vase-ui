@@ -103,7 +103,10 @@ export interface ComboboxRootProps<
    * @default false
    */
   multiple?: (Multiple & boolean) | undefined;
-  /** Compares the value of an item with a selected value. The default is `Object.is`. */
+  /**
+   * Compares the value of an item with a selected value. By default, an item is selected when the
+   * two are the same primitive or the same object. An object and its reactive proxy are the same.
+   */
   isItemEqualToValue?: ((itemValue: Value, value: Value) => boolean) | undefined;
   /** The text of a value. This text also replaces the label in `Combobox.Value`. */
   itemToStringLabel?: ((itemValue: Value) => string) | undefined;

@@ -5,6 +5,7 @@ import {
   provide,
   shallowReactive,
   shallowRef,
+  toRaw,
   watch,
   type InjectionKey,
   type Ref,
@@ -16,11 +17,12 @@ import type { EmitOf } from '../common/emit';
 import { firstId } from '../common/id';
 import { useModel } from '../common/model';
 import type { FieldForControl } from '../field/control';
-import { compareItemEquality, defaultItemEquality, removeItem } from '../common/itemEquality';
+import { compareItemEquality, removeItem } from '../common/itemEquality';
 import { ownerDocument } from '../common/owner';
 import { register, type LabelledGroup, type Named } from '../common/registry';
 import { stringifyAsValue } from '../common/resolveValueLabel';
 import { activeElement } from '../common/shadowDom';
+import { sameIdentity } from '../common/values';
 import { useList, type HighlightReason, type List, type ListItem } from '../list/list';
 import { listNameFromControl } from '../list/name';
 import { useOpenEdge } from '../list/openEdge';
@@ -137,7 +139,7 @@ export function useSelectRoot(
   const comparer = (itemValue: unknown, current: unknown) =>
     props.isItemEqualToValue
       ? props.isItemEqualToValue(itemValue, current)
-      : defaultItemEquality(itemValue, current);
+      : sameIdentity(itemValue, current);
   const equal = (a: unknown, b: unknown) => compareItemEquality(a, b, comparer);
   const values = computed(() => (Array.isArray(value.value) ? value.value : NO_VALUES));
   const hasValue = computed(() =>
@@ -338,14 +340,16 @@ export function useSelectRoot(
       const hasItem = (items: Map<Element, unknown>, each: unknown) =>
         [...items.values()].some((itemValue) => equal(itemValue, each));
       for (const [element, itemValue] of present) {
-        if (isObject(itemValue)) elementsOfObjects.set(itemValue, element);
+        if (isObject(itemValue)) elementsOfObjects.set(toRaw(itemValue), element);
       }
       const left = (each: unknown) => {
         if (hasItem(present, each)) return false;
         // A refetch gives an item a new object. With no `isItemEqualToValue`, only the element tells
         // that it is the same item.
         const element =
-          isObject(each) && !props.isItemEqualToValue ? elementsOfObjects.get(each) : undefined;
+          isObject(each) && !props.isItemEqualToValue
+            ? elementsOfObjects.get(toRaw(each))
+            : undefined;
         return element ? previous.has(element) && !present.has(element) : hasItem(previous, each);
       };
       const event = new Event('vase-ui');

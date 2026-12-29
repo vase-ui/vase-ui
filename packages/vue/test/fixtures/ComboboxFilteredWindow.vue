@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, toRaw } from 'vue';
 import { Combobox } from '../../src/combobox';
 
 // The items of the filtered items from `from` to `to`, with their place in `index` when `indexed`.
-const props = defineProps<{ from: number; to: number; indexed: boolean }>();
+// With `plain`, the value of an item is the plain object of its reactive proxy.
+const props = defineProps<{ from: number; to: number; indexed: boolean; plain: boolean }>();
 const filtered = Combobox.useFilteredItems<string>();
 const shown = computed(() =>
   filtered.value
@@ -16,7 +17,7 @@ const shown = computed(() =>
   <Combobox.Item
     v-for="{ item, index } in shown"
     :key="item"
-    :value="item"
+    :value="plain ? toRaw(item) : item"
     :index="indexed ? index : undefined"
     :data-testid="`item-${item}`"
   >

@@ -3,6 +3,7 @@ import { computed, mergeProps, onScopeDispose, useAttrs, watch } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { withGivenLabels } from '../common/name';
+import { sameIdentity } from '../common/values';
 import { injectTabsRoot, rootStateAttributes } from './root';
 import type { TabsPanelProps, TabsPanelState } from './types';
 
@@ -19,7 +20,7 @@ const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 
 const ids = useElementId(element, () => props.id);
-const open = computed(() => root.value === props.value);
+const open = computed(() => sameIdentity(root.value, props.value));
 const shown = computed(() => open.value || props.keepMounted);
 const state = computed<TabsPanelState>(() => ({ ...root.state, hidden: !open.value }));
 

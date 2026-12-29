@@ -1526,6 +1526,25 @@ describe('items that leave', () => {
       expect(valueText()).toBe('');
     });
 
+    test('a value that is the reactive proxy of its item stays, and goes when the item leaves later', async () => {
+      const log: string[] = [];
+      const items = shallowReactive(fetchPeople(['Alice', 'Bob', 'Carol']));
+      const root = rootEvents(log, {
+        defaultValue: reactive(items[1]!.value),
+        itemToStringLabel: (person: Person) => person.name,
+      });
+      await mountSelect({ root, items });
+      trigger().focus();
+      await waitFor(() => expect(option('Bob')).not.toBe(null));
+      items.splice(0, 3, ...fetchPeople(['Alice', 'Bob', 'Carol']));
+      await wait(10);
+      expect(log).toEqual([]);
+      expect(valueText()).toBe('Bob');
+      items.splice(0, 3, ...fetchPeople(['Alice', 'Carol']));
+      await wait(10);
+      expect(log).toEqual(['valueChange null none', 'update null']);
+    });
+
     test('a parent that keeps a value whose item left gets one change', async () => {
       const { log, refetch } = await mountPeople({ multiple: false, controlled: true });
       await refetch('Alice', 'Carol');

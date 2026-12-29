@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, useAttrs, useId } from 'vue';
+import { computed, mergeProps, onScopeDispose, toRaw, useAttrs, useId } from 'vue';
 import { useDeferredServerRender } from '../common/deferredServerRender';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
@@ -45,10 +45,11 @@ const isObject = (value: unknown): value is object =>
   (typeof value === 'object' && value !== null) || typeof value === 'function';
 function keyOf(identity: unknown) {
   if (!isObject(identity)) return `${typeof identity} ${String(identity)}`;
-  let key = objectKeys.get(identity);
+  const object = toRaw(identity);
+  let key = objectKeys.get(object);
   if (key === undefined) {
     key = `object ${String(objectCount++)}`;
-    objectKeys.set(identity, key);
+    objectKeys.set(object, key);
   }
   return key;
 }

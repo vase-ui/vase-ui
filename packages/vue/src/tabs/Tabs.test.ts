@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { markRaw, nextTick, reactive } from 'vue';
+import { nextTick, reactive, shallowReactive } from 'vue';
 import type { TabsRootChangeEventDetails } from '@vase-ui/vue/tabs';
 import { dataAttributes } from '../../test/field';
 import TabsElements from '../../test/fixtures/TabsElements.vue';
@@ -184,10 +184,9 @@ describe('the parts', () => {
 describe('the value', () => {
   test('a tab is active when its value is strictly the value of the root; values can have each type', async () => {
     const value = () => 'a function';
-    // A reactive prop would give a proxy of the object, which is not strictly the object.
-    const object = markRaw({});
+    const object = {};
     const symbol = Symbol('4');
-    const pattern = markRaw(/5/);
+    const pattern = /5/;
     const root = reactive<Record<string, unknown>>({ modelValue: 1 });
     const { tab, panel, selected, openPanels } = await mountTabs({
       root,
@@ -219,6 +218,40 @@ describe('the value', () => {
     await nextTick();
     expect(selected()).toEqual([]);
     expect(openPanels()).toEqual([]);
+  });
+
+  test('a default value that is the reactive proxy of the value of a tab keeps that tab active, with the tab stop and the panel', async () => {
+    const log: string[] = [];
+    const [first, second] = [{}, {}];
+    const { tab, panel, selected, tabStops } = await mountTabs({
+      root: { ...rootEvents(log), defaultValue: reactive(second) },
+      tabs: [
+        { key: 'a', value: first },
+        { key: 'b', value: second },
+      ],
+      panels: [{ key: 'b', value: reactive(second) }],
+    });
+    expect(selected()).toEqual(['b']);
+    expect(tabStops()).toEqual(['b']);
+    expect(tab('b')).toHaveAttribute('aria-controls', panel('b')!.id);
+    expect(log).toEqual([]);
+  });
+
+  test('the activation direction stays when the parent gives the reactive proxy of the same value', async () => {
+    const [first, second] = [{}, {}];
+    const root = shallowReactive<Record<string, unknown>>({ modelValue: first });
+    const { exposed } = await mountTabs({
+      root,
+      tabs: [
+        { key: 'a', value: first },
+        { key: 'b', value: second },
+      ],
+    });
+    for (const value of [second, reactive(second)]) {
+      root.modelValue = value;
+      await nextTick();
+      expect(exposed.root.element).toHaveAttribute('data-activation-direction', 'right');
+    }
   });
 
   test('a click emits one valueChange and one update:modelValue; a click on the active tab emits nothing', async () => {

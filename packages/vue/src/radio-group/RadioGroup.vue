@@ -22,6 +22,7 @@ import { useFormReset } from '../common/formEvents';
 import { focusFirst, keyTargets } from '../common/keys';
 import { useModel } from '../common/model';
 import { register } from '../common/registry';
+import { sameIdentity } from '../common/values';
 import { fieldStateAttributes, fieldStateOf, givenAttributes } from '../field/control';
 import { useFieldGroup } from '../field/group';
 import { useInDisabledFieldset } from '../fieldset/part';
@@ -52,6 +53,7 @@ const { value, setOwn, resetValue } = useModel<Value | undefined>(
 );
 const radios = shallowReactive<GroupRadio[]>([]);
 const elements = () => radios.map((radio) => radio.element);
+const isChecked = (radio: GroupRadio) => sameIdentity(radio.value, value.value);
 const clicks = keepClickForChange();
 // The radio that had the focus at a key press of an arrow with Ctrl, Alt or Meta, until the next
 // task.
@@ -65,9 +67,7 @@ const focused = shallowRef<EventTarget | null>(null);
 const tabStop = computed(() => {
   const enabled = radios.filter((radio) => !radio.disabled);
   enabled.sort((a, b) => byDocumentOrder(a.element, b.element));
-  const first =
-    enabled.find((radio) => radio.element === focused.value) ??
-    enabled.find((radio) => radio.value === value.value);
+  const first = enabled.find((radio) => radio.element === focused.value) ?? enabled.find(isChecked);
   const inTurn = first ? [first, ...enabled] : enabled;
   return firstShown(inTurn, (radio) => radio.element, element.value);
 });
@@ -87,9 +87,7 @@ const {
   // A form gets the value of the checked radio that is mounted, enabled and in that form, as the
   // form data has it.
   formValue: (form) =>
-    radios.some(
-      (radio) => radio.value === value.value && !radio.disabled && radio.element.form === form,
-    )
+    radios.some((radio) => isChecked(radio) && !radio.disabled && radio.element.form === form)
       ? value.value
       : null,
   // The user picks a radio, so a group with no value is never dirty (BUG-1425).
@@ -109,7 +107,7 @@ field?.watchValue(() => [value.value, value.value != null]);
 
 useFormReset(elements, () => {
   const reset = resetValue(props.defaultValue);
-  if (value.value !== reset) {
+  if (!sameIdentity(value.value, reset)) {
     setOwn(reset);
     emit('update:modelValue', reset);
   }
@@ -139,7 +137,7 @@ provide(radioGroupKey, {
     return tabStop.value;
   },
   get checkedRadioDisabled() {
-    return radios.some((radio) => radio.disabled && radio.value === value.value);
+    return radios.some((radio) => radio.disabled && isChecked(radio));
   },
   select: (next, event) => select(next as Value, event),
   onClick,
@@ -221,7 +219,7 @@ function select(next: Value, event: Event) {
 // Vue writes `checked` only when it changes. After a refused or cancelled change, each radio must
 // show the value again.
 function showValue() {
-  for (const radio of radios) radio.element.checked = radio.value === value.value;
+  for (const radio of radios) radio.element.checked = isChecked(radio);
 }
 
 // Browsers move the focus between native radios by their own rules: WebKit does not loop and

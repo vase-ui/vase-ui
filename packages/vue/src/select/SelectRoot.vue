@@ -3,6 +3,7 @@
 // that check accepts a typed parameter and keeps `null` in the type.
 import { computed, inject, useAttrs, useId } from 'vue';
 import { useElement } from '../common/element';
+import { sameIdentity } from '../common/values';
 import { fieldKey, useControlId } from '../field/control';
 import { useInDisabledFieldset } from '../fieldset/part';
 import { isSelectedValueDirty } from '../common/itemEquality';
@@ -76,7 +77,7 @@ const inputs = useSelectForm(
   // A native reset is no change of the user: the value goes back, with `update:modelValue` only.
   () => {
     const reset = resetValue();
-    if (isSelectedValueDirty(value.value, reset, props.isItemEqualToValue ?? Object.is)) {
+    if (isSelectedValueDirty(value.value, reset, props.isItemEqualToValue ?? sameIdentity)) {
       setOwn(reset);
       emit('update:modelValue', reset as SelectOutputValue<Value, Multiple>);
     }
