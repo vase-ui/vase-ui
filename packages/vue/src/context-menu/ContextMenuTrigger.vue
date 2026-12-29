@@ -1,16 +1,15 @@
 <script setup lang="ts">
-import { computed, mergeProps, shallowRef, useAttrs, watch } from 'vue';
+import { computed, shallowRef, watch } from 'vue';
 import { addEventListener } from '../common/addEventListener';
 import { createError } from '../common/createError';
-import { useElement, type ElementSlotProps } from '../common/element';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { mergeCleanups } from '../common/mergeCleanups';
 import { ownerDocument } from '../common/owner';
 import { useTimeout } from '../common/useTimeout';
 import { injectMenuIfAny } from '../menu/root';
 import type { VirtualElement } from '../popup/placement';
 import type { ContextMenuTriggerProps, ContextMenuTriggerState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<ContextMenuTriggerProps>();
 defineSlots<{
@@ -29,8 +28,8 @@ if (!injected || injected.kind !== 'context') {
 }
 const menu = injected;
 const { root } = menu;
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const state = computed<ContextMenuTriggerState>(() => ({ open: root.open }));
 
 function at(x: number, y: number, size: number): VirtualElement {
@@ -158,39 +157,46 @@ watch(
   { immediate: true },
 );
 
-function elementProps() {
-  const open = root.open;
-  return mergeProps(
-    {
-      'data-popup-open': open ? '' : undefined,
-      'data-pressed': open ? '' : undefined,
-      style: { '-webkit-touch-callout': 'none' },
-      onContextmenu,
-      onPointerdown,
-      onPointermove,
-      onPointerup: onPointerEnd,
-      onPointercancel: onPointerEnd,
-      onPointerleave,
-    },
-    attrs,
-  );
+const style = { '-webkit-touch-callout': 'none' } as const;
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return {
+    'data-popup-open': root.open ? '' : undefined,
+    'data-pressed': root.open ? '' : undefined,
+    style,
+    onContextmenu,
+    onPointerdown,
+    onPointermove,
+    onPointerup: onPointerEnd,
+    onPointercancel: onPointerEnd,
+    onPointerleave,
+  };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :data-popup-open="own(root.open ? '' : undefined)"
+    :data-pressed="root.open ? '' : undefined"
+    :style="style"
+    :onContextmenu="onContextmenu"
+    :onPointerdown="onPointerdown"
+    :onPointermove="onPointermove"
+    :onPointerup="onPointerEnd"
+    :onPointercancel="onPointerEnd"
+    :onPointerleave="onPointerleave"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

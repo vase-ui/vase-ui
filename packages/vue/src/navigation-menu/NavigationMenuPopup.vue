@@ -12,7 +12,7 @@ import {
 } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { withGivenLabels } from '../common/name';
-import { closedAttributes, usePopupPart } from '../popup/portal';
+import { closedAttributes, closedHidden, usePopupPart } from '../popup/portal';
 import { usePopupElement } from '../popup/root';
 import { sizeVariables, usePopupEdge, usePopupSizes } from '../popup/viewport';
 import { injectNavigationMenuRoot, injectPositioner, sizesKey } from './root';
@@ -89,6 +89,9 @@ usePopupEdge(
   () => (root.target ? sizes.positioner.value : undefined),
 );
 
+const style = () => sizeVariables('popup', sizes.popup.value);
+
+// The attributes of the template, for `as` and the `element` slot.
 function elementProps() {
   return mergeProps(
     {
@@ -98,7 +101,7 @@ function elementProps() {
       'data-align': state.value.align,
       'data-anchor-hidden': state.value.anchorHidden ? '' : undefined,
       ...closedAttributes(popup),
-      style: sizeVariables('popup', sizes.popup.value),
+      style: style(),
     },
     withGivenLabels(attrs),
   );
@@ -121,7 +124,20 @@ defineExpose({ element });
   <component :is="as" v-else-if="as" v-show="shown" v-bind="elementProps()" :ref="setElement">
     <slot v-if="entered" :state="state" />
   </component>
-  <nav v-else v-show="shown" v-bind="elementProps()" :ref="setElement">
+  <nav
+    v-else
+    v-show="shown"
+    tabindex="-1"
+    :aria-labelledby="root.triggerIdOf(root.shown)"
+    :data-side="state.side"
+    :data-align="state.align"
+    :data-anchor-hidden="state.anchorHidden ? '' : undefined"
+    :hidden="closedHidden(popup)"
+    :inert="popup.open ? undefined : true"
+    :style="style()"
+    v-bind="withGivenLabels(attrs)"
+    :ref="setElement"
+  >
     <slot v-if="entered" :state="state" />
   </nav>
 </template>

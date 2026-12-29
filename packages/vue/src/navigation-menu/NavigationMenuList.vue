@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useKeyGroup } from './keys';
 import { injectNavigationMenuRoot } from './root';
 import type { NavigationMenuListProps, NavigationMenuListState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<NavigationMenuListProps>();
 defineSlots<{
@@ -14,32 +13,25 @@ defineSlots<{
 }>();
 
 const root = injectNavigationMenuRoot('List');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 // The triggers and the links of a nested list are items of the content above it.
 const onKeydown = root.nested ? undefined : useKeyGroup({ orientation: () => root.orientation });
 
 const state = computed<NavigationMenuListState>(() => ({ open: root.popup.open }));
 
-function elementProps() {
-  return mergeProps({ onKeydown }, attrs);
-}
+const ownProps = () => ({ onKeydown });
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" :onKeydown="onKeydown" :ref="setElement">
     <slot :state="state" />
   </component>
-  <ul v-else v-bind="elementProps()" :ref="setElement">
+  <ul v-else :onKeydown="onKeydown" :ref="setElement">
     <slot :state="state" />
   </ul>
 </template>

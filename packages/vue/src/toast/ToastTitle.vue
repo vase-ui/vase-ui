@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onScopeDispose, toRaw, useAttrs } from 'vue';
+import { computed, onScopeDispose, toRaw, useAttrs } from 'vue';
 import { useElement, type ElementSlotProps } from '../common/element';
 import { useElementId } from '../common/id';
 import { isRichLabel } from '../common/label';
@@ -38,10 +38,6 @@ onScopeDispose(unregister);
 
 const state = computed<ToastTitleState>(() => ({ type: root.toast.type }));
 
-function elementProps() {
-  return mergeProps({ id: ids.ownId, 'data-type': state.value.type }, attrs);
-}
-
 defineExpose({ element });
 </script>
 
@@ -49,17 +45,24 @@ defineExpose({ element });
   <slot
     v-if="shown && $slots.element"
     name="element"
-    :props="elementProps()"
+    :props="{ id: ids.ownId, 'data-type': state.type, ...attrs }"
     :elementRef="setElement"
     :state="state"
   />
-  <component :is="as" v-else-if="shown && as" v-bind="elementProps()" :ref="setElement">
+  <component
+    :is="as"
+    v-else-if="shown && as"
+    :id="ids.ownId"
+    :data-type="state.type"
+    v-bind="attrs"
+    :ref="setElement"
+  >
     <slot :state="state">
       <component :is="toRaw(label)" v-if="isRichLabel(label)" />
       <template v-else>{{ label }}</template>
     </slot>
   </component>
-  <h2 v-else-if="shown" v-bind="elementProps()" :ref="setElement">
+  <h2 v-else-if="shown" :id="ids.ownId" :data-type="state.type" v-bind="attrs" :ref="setElement">
     <slot :state="state">
       <component :is="toRaw(label)" v-if="isRichLabel(label)" />
       <template v-else>{{ label }}</template>

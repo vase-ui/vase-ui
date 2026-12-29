@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, shallowReactive, shallowRef, useAttrs } from 'vue';
+import { computed, provide, shallowReactive, shallowRef } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
 import {
   byDocumentOrder,
   firstShown,
   isRtl,
   useElement,
+  useOwnBinding,
   type ElementSlotProps,
 } from '../common/element';
 import { keyTargets } from '../common/keys';
@@ -12,8 +14,6 @@ import { useList } from '../list/list';
 import type { MenuContext } from '../menu/root';
 import { menubarKey, type MenubarForMenu } from './menu';
 import type { MenubarProps, MenubarState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<MenubarProps>(), {
   orientation: 'horizontal',
@@ -26,8 +26,8 @@ defineSlots<{
   element?(scope: ElementSlotProps<MenubarState>): unknown;
 }>();
 
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const triggers = shallowReactive(
   new Map<Element, { menu: () => MenuContext | null; disabled: () => boolean }>(),
 );
@@ -115,28 +115,29 @@ function onKeydown(event: KeyboardEvent) {
   if (triggers.has(event.target as Element)) list.onKeydown(event);
 }
 
-function elementProps() {
-  return mergeProps(
-    { id: props.id, role: 'menubar', 'aria-orientation': props.orientation, onKeydown },
-    attrs,
-  );
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return { id: props.id, role: 'menubar', 'aria-orientation': props.orientation, onKeydown };
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :id="id"
+    :role="own('menubar')"
+    :aria-orientation="orientation"
+    :onKeydown="onKeydown"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </div>
 </template>

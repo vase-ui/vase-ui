@@ -19,7 +19,11 @@ const root = injectToastRoot('Action');
 const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
 useToastControl(element);
-const button = useButton({
+const {
+  disabled: isDisabled,
+  stopWhileDisabled,
+  mergeAttributes,
+} = useButton({
   element,
   disabled: () => props.disabled,
   type: 'button',
@@ -34,13 +38,15 @@ const shown = computed(() =>
 
 const state = computed<ToastActionState>(() => ({ type: root.toast.type }));
 
-function elementProps() {
+/** The attributes of the toast win over those of the developer, because they are of one toast. */
+function givenProps() {
   const { children: _children, ...actionAttrs } = root.toast.actionProps ?? {};
-  // The attributes of the toast win, because they are of one toast.
-  return button.mergeAttributes(
-    { 'data-type': state.value.type },
-    mergeProps(attrs, actionAttrs as Record<string, unknown>),
-  );
+  return mergeProps(attrs, actionAttrs as Record<string, unknown>);
+}
+
+// The attributes of the template, for `as` and the `element` slot.
+function elementProps() {
+  return mergeProps(mergeAttributes({ 'data-type': state.value.type }), givenProps());
 }
 
 defineExpose({ element });
@@ -59,7 +65,17 @@ defineExpose({ element });
     <template v-else-if="content !== undefined">{{ content }}</template>
     <slot v-else :state="state" />
   </component>
-  <button v-else-if="shown" v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else-if="shown"
+    :disabled="isDisabled"
+    type="button"
+    :data-type="state.type"
+    :onClick="stopWhileDisabled"
+    :onMousedown="stopWhileDisabled"
+    :onMouseup="stopWhileDisabled"
+    v-bind="givenProps()"
+    :ref="setElement"
+  >
     <component :is="toRaw(content)" v-if="isRichLabel(content)" />
     <template v-else-if="content !== undefined">{{ content }}</template>
     <slot v-else :state="state" />

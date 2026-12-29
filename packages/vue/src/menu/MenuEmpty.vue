@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from 'vue';
-import { useElement, type ElementSlotProps } from '../common/element';
+import { computed } from 'vue';
+import MergedProps from '../common/MergedProps.vue';
+import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { useLiveRegionReady } from '../common/liveRegion';
 import { injectFilter } from './filter';
 import { injectMenu } from './root';
 import type { MenuEmptyProps, MenuEmptyState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 defineProps<MenuEmptyProps>();
 defineSlots<{
@@ -15,31 +14,36 @@ defineSlots<{
 }>();
 
 const filter = injectFilter(injectMenu('Empty'), 'Empty');
-const attrs = useAttrs();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const state = computed<MenuEmptyState>(() => ({}));
 const ready = useLiveRegionReady();
 const empty = computed(() => ready.value && filter.shown === 0);
 
-function elementProps() {
-  return mergeProps({ role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }, attrs);
-}
+// Vapor writes a literal in a template only once. A value of an object comes back when the developer
+// removes theirs.
+const liveRegion = { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' } as const;
+
+// The attributes of the template, for `as` and the `element` slot.
+const ownProps = () => liveRegion;
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot v-if="empty" :state="state" />
   </component>
-  <div v-else v-bind="elementProps()" :ref="setElement">
+  <div
+    v-else
+    :role="own(liveRegion.role)"
+    :aria-live="liveRegion['aria-live']"
+    :aria-atomic="liveRegion['aria-atomic']"
+    :ref="setElement"
+  >
     <slot v-if="empty" :state="state" />
   </div>
 </template>

@@ -1,6 +1,8 @@
 <script setup lang="ts" generic="Payload = unknown">
-import { computed, inject, mergeProps, useAttrs, useId, watch } from 'vue';
-import { useAsTag, useElement, type ElementSlotProps } from '../common/element';
+import { computed, inject, useId, watch } from 'vue';
+import { runLast } from '../common/button';
+import MergedProps from '../common/MergedProps.vue';
+import { useAsTag, useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { givenId } from '../common/id';
 import { ownerWindow } from '../common/owner';
 import { useListItem } from '../list/list';
@@ -10,8 +12,6 @@ import type { InteractionType } from '../popup/root';
 import { isVirtualPress, usePopupTrigger } from '../popup/trigger';
 import { useTriggerMenu, type MenuContext, type MenuHandle } from './root';
 import type { MenuTriggerProps, MenuTriggerState } from './types';
-
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<MenuTriggerProps<Payload>>(), {
   disabled: false,
@@ -24,9 +24,9 @@ defineSlots<{
   element?(scope: ElementSlotProps<MenuTriggerState>): unknown;
 }>();
 
-const attrs = useAttrs();
 const generatedId = useId();
 const { element, setElement } = useElement<HTMLElement>();
+const own = useOwnBinding();
 const context = useTriggerMenu(() => props.handle as MenuHandle | undefined);
 const root = () => context.value?.root ?? null;
 const elementId = computed(() => givenId(props.id) ?? generatedId);
@@ -48,6 +48,7 @@ const trigger = usePopupTrigger(root, {
   closesAtPress: (event) => !props.openOnHover || hover.closesAtPress(event),
   pressStart: () => true,
 });
+// A pointer does nothing to the list of the bar, so only the focus listener of the item counts.
 const barItem = bar
   ? useListItem(bar.list, element, { label: () => undefined, disabled: isDisabled })
   : null;
@@ -89,6 +90,7 @@ function onPointerdown(event: PointerEvent) {
 }
 
 function onClick(event: MouseEvent) {
+  if (trigger.button.stopWhileDisabled(event)) return;
   pressType = '';
   if (focusOpened && event.detail !== 0) {
     focusOpened = false;
@@ -97,7 +99,7 @@ function onClick(event: MouseEvent) {
   const fromKey = keyClick;
   keyClick = false;
   const menu = context.value;
-  if (fromKey && menu && !trigger.open.value && !trigger.button.disabled.value) {
+  if (fromKey && menu && !trigger.open.value) {
     menu.openWithKey('first', 'trigger-press', event, element.value);
     return;
   }
@@ -161,76 +163,96 @@ function otherMenuOpen() {
   );
 }
 
+const hoverListeners = () => (props.openOnHover ? hover.listeners : undefined);
+
 function onBarPointermove(event: PointerEvent) {
+  hoverListeners()?.onPointermove(event);
   if (event.pointerType === 'touch' || props.openOnHover === false || !otherMenuOpen()) return;
   root()?.request(true, 'trigger-hover', event, element.value);
 }
 
-function onBarFocus(event: FocusEvent) {
-  if (!otherMenuOpen()) return;
-  focusOpened = true;
-  root()?.request(true, 'trigger-focus', event, element.value, pressType || undefined);
-}
-
-// In a menu that is not virtual, the highlight follows the focus, and a trigger has the focus. A
-// closed menu has no highlight.
-function onFocus() {
+function onFocus(event: FocusEvent) {
+  barItem?.onFocus(event);
+  if (otherMenuOpen()) {
+    focusOpened = true;
+    root()?.request(true, 'trigger-focus', event, element.value, pressType || undefined);
+  }
+  // In a menu that is not virtual, the highlight follows the focus, and a trigger has the focus. A
+  // closed menu has no highlight.
   const list = context.value?.list;
   if (list?.highlighted && !list.virtual) list.highlight(null, 'none');
 }
 
-function elementProps() {
+// It runs after the listeners of the developer, which can prevent the default.
+function onMousedownCapture(event: MouseEvent) {
+  runLast(event, trigger.onMousedown);
+}
+
+// A filterable menu opens a dialog, so its trigger controls the popup.
+const haspopup = () => (context.value?.filter ? 'dialog' : 'menu');
+function controls() {
   const menu = context.value;
-  const open = trigger.open.value;
-  // A filterable menu opens a dialog, so its trigger controls the popup.
-  const controlled = open
-    ? menu?.filter
-      ? menu.ids.popup
-      : (menu?.ids.list ?? menu?.ids.popup)
-    : undefined;
-  let own: Record<string, unknown> = {
+  if (!menu || !trigger.open.value) return undefined;
+  return (menu.filter ? menu.ids.popup : (menu.ids.list ?? menu.ids.popup)) || undefined;
+}
+const pressed = () => (trigger.open.value && root()?.reason === 'trigger-press' ? '' : undefined);
+
+// The attributes of the template, for `as` and the `element` slot.
+function ownProps() {
+  return trigger.button.mergeAttributes({
+    ...hoverListeners(),
     id: elementId.value,
-    'aria-haspopup': menu?.filter ? 'dialog' : 'menu',
-    'aria-expanded': open ? 'true' : 'false',
-    'aria-controls': controlled || undefined,
-    'data-pressed': open && menu?.root.reason === 'trigger-press' ? '' : undefined,
-    onPointerdown,
-    onClick,
-    onKeydown,
-  };
-  if (bar && barItem) {
-    const { highlighted: _, ...barListeners } = barItem;
-    own = mergeProps(own, barListeners, {
+    'aria-haspopup': haspopup(),
+    'aria-expanded': trigger.open.value ? 'true' : 'false',
+    'aria-controls': controls(),
+    'data-pressed': pressed(),
+    ...(bar && {
       role: 'menuitem',
       tabindex: bar.tabIndex(element.value),
       onPointermove: onBarPointermove,
-      onFocus: onBarFocus,
-    });
-  }
-  return mergeProps(
-    trigger.button.mergeAttributes(
-      mergeProps(props.openOnHover ? hover.listeners : {}, own, { onFocus }),
-      attrs,
-    ),
-    { onMousedown: trigger.onMousedown },
-  );
+    }),
+    onPointerdown,
+    onClick,
+    onMousedownCapture,
+    onKeydown,
+    onFocus,
+  });
 }
 
 defineExpose({ element });
 </script>
 
 <template>
-  <slot
-    v-if="$slots.element"
-    name="element"
-    :props="elementProps()"
-    :elementRef="setElement"
-    :state="state"
-  />
-  <component :is="as" v-else-if="as" v-bind="elementProps()" :ref="setElement">
+  <MergedProps v-if="$slots.element" v-slot="{ props: merged }" :ownProps="ownProps">
+    <slot name="element" :props="merged" :elementRef="setElement" :state="state" />
+  </MergedProps>
+  <component :is="as" v-else-if="as" v-bind="own(ownProps())" :ref="setElement">
     <slot :state="state" />
   </component>
-  <button v-else v-bind="elementProps()" :ref="setElement">
+  <button
+    v-else
+    :disabled="state.disabled"
+    :type="trigger.type"
+    :id="elementId"
+    :aria-haspopup="own(haspopup())"
+    :aria-expanded="state.open ? 'true' : 'false'"
+    :aria-controls="controls()"
+    :data-pressed="pressed()"
+    :role="bar ? 'menuitem' : undefined"
+    :tabindex="bar?.tabIndex(element)"
+    :onPointerenter="hoverListeners()?.onPointerenter"
+    :onPointermove="bar ? onBarPointermove : hoverListeners()?.onPointermove"
+    :onPointerleave="hoverListeners()?.onPointerleave"
+    :onPointerover="hoverListeners()?.onPointerover"
+    :onPointerdown="onPointerdown"
+    :onClick="onClick"
+    :onMousedown="trigger.button.stopWhileDisabled"
+    :onMousedownCapture="onMousedownCapture"
+    :onMouseup="trigger.button.stopWhileDisabled"
+    :onKeydown="onKeydown"
+    :onFocus="onFocus"
+    :ref="setElement"
+  >
     <slot :state="state" />
   </button>
 </template>
