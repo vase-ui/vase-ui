@@ -47,11 +47,15 @@ Call `cancel()` to stop a change. The part then stays as it is, so you need no s
 
 Call `cancel()` before the listener returns. A call after an `await` has no effect.
 
+A browser does not let a page stop each back gesture of Android. For such a gesture, `event.cancelable` is `false`, and `cancel()` has no effect.
+
 ### Allow the propagation of the DOM event
 
 A popup stops the propagation of the <kbd>Esc</kbd> key that closes it, so that a popup below it stays open. Call `allowPropagation()` to let the key event propagate:
 
 <<< ../examples/customization/AllowPropagation.vue{5-7}
+
+At a back gesture of Android, `allowPropagation()` also closes the popup below.
 
 ## Stop a native event before a part gets it
 

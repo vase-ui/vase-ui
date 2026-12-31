@@ -16,7 +16,13 @@ export type {
 } from '../popup/placement';
 
 export type PreviewCardRootChangeEventReason =
-  'trigger-hover' | 'trigger-focus' | 'outside-press' | 'escape-key' | 'imperative-action' | 'none';
+  | 'trigger-hover'
+  | 'trigger-focus'
+  | 'outside-press'
+  | 'escape-key'
+  | 'close-watcher'
+  | 'imperative-action'
+  | 'none';
 
 export type PreviewCardRootChangeEventDetails =
   PopupChangeEventDetails<PreviewCardRootChangeEventReason>;
@@ -41,7 +47,10 @@ export interface PreviewCardRootProps<Payload = unknown> {
 }
 
 export interface PreviewCardRootEmits {
-  /** The preview card opens or closes. `details.cancel()` keeps it as it was. */
+  /**
+   * The preview card opens or closes. `details.cancel()` keeps it as it was. Above an open drawer,
+   * the back gesture of Android closes it with the reason `'close-watcher'`.
+   */
   openChange: [open: boolean, details: PreviewCardRootChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */
   'update:open': [open: boolean];
@@ -111,7 +120,10 @@ export interface PreviewCardPopupState {
   open: boolean;
   side: Side;
   align: Align;
-  /** Why a style should skip its animation: `'focus'` (the focus opened it), `'dismiss'` (Escape). */
+  /**
+   * Why a style should skip its animation: `'focus'` (the focus opened it), `'dismiss'` (Escape or a
+   * back gesture closed it).
+   */
   instant: 'focus' | 'dismiss' | undefined;
 }
 

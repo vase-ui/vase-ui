@@ -476,10 +476,9 @@ export function useComboboxRoot(props: RootProps, source: RootSource, emit: Root
     defaultTriggerId: null,
     handle: () => undefined,
     emitChange(open, details) {
-      // With no `Empty`, a style hides the empty popup, and the Escape goes on to a popup around.
-      if (!open && details.reason === 'escape-key' && empty.value && empties.value === 0) {
-        details.allowPropagation();
-      }
+      // With no `Empty`, a style hides the empty popup, and an Escape or a back gesture goes on to a
+      // popup around.
+      if (!open && empty.value && empties.value === 0) details.allowPropagation();
       emit.open(open, details as ComboboxRootOpenChangeEventDetails);
     },
     emitOpen: emit.updateOpen,

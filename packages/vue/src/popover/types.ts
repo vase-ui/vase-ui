@@ -23,6 +23,7 @@ export type PopoverRootChangeEventReason =
   | 'trigger-press'
   | 'outside-press'
   | 'escape-key'
+  | 'close-watcher'
   | 'close-press'
   | 'focus-out'
   | 'imperative-action'
@@ -64,7 +65,10 @@ export interface PopoverRootProps<Payload = unknown> {
 }
 
 export interface PopoverRootEmits {
-  /** The popover opens or closes. `details.cancel()` keeps it as it was. */
+  /**
+   * The popover opens or closes. `details.cancel()` keeps it as it was. Above an open drawer, the
+   * back gesture of Android closes it with the reason `'close-watcher'`.
+   */
   openChange: [open: boolean, details: PopoverRootChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */
   'update:open': [open: boolean];
@@ -166,8 +170,8 @@ export interface PopoverPopupState {
   side: Side;
   align: Align;
   /**
-   * Why a style should skip its animation: `'click'` (a key on the trigger), `'dismiss'` (Escape),
-   * `'focus'` (the focus left), `'trigger-change'` (a move to another trigger).
+   * Why a style should skip its animation: `'click'` (a key on the trigger), `'dismiss'` (Escape or a
+   * back gesture), `'focus'` (the focus left), `'trigger-change'` (a move to another trigger).
    */
   instant: string | undefined;
 }

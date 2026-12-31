@@ -88,7 +88,7 @@ export namespace Positioner {
  * Renders a `<div>` element.
  * @selector `[data-side]` The side of the anchor that the popup is on, as on the positioner.
  * @selector `[data-align]` The alignment of the popup on its side, as on the positioner.
- * @selector `[data-instant]` An animation must not run. The value says why: `delay` (the tooltip opened while another tooltip of its group was open or in the `timeout` after its close, or it closed because another tooltip of the group opened or its active trigger left the DOM), `focus` (the focus opened it) or `dismiss` (Escape or a press on the trigger closed it).
+ * @selector `[data-instant]` An animation must not run. The value says why: `delay` (the tooltip opened while another tooltip of its group was open or in the `timeout` after its close, or it closed because another tooltip of the group opened or its active trigger left the DOM), `focus` (the focus opened it) or `dismiss` (Escape, a back gesture or a press on the trigger closed it).
  * @selector `[hidden]` The tooltip is closed, and `keepMounted` keeps the popup in the DOM.
  * @cssVariable `--popup-width` The width of the popup, in pixels, during a move to another trigger with a `Tooltip.Viewport`: first the old width, then the new width.
  * @cssVariable `--popup-height` The height of the popup, in pixels, during a move to another trigger with a `Tooltip.Viewport`: first the old height, then the new height.

@@ -39,6 +39,7 @@ export type SelectRootOpenChangeEventReason =
   | 'trigger-press'
   | 'outside-press'
   | 'escape-key'
+  | 'close-watcher'
   | 'window-resize'
   | 'item-press'
   | 'focus-out'
@@ -151,7 +152,10 @@ export interface SelectRootEmits<Value = any, Multiple extends boolean | undefin
   valueChange: [value: SelectOutputValue<Value, Multiple>, details: SelectRootChangeEventDetails];
   /** Comes after `valueChange`, unless a listener cancels the change. `v-model` uses it. */
   'update:modelValue': [value: SelectOutputValue<Value, Multiple>];
-  /** The popup opens or closes. `details.cancel()` keeps it as it was. */
+  /**
+   * The popup opens or closes. `details.cancel()` keeps it as it was. Above an open drawer, the
+   * back gesture of Android closes it with the reason `'close-watcher'`.
+   */
   openChange: [open: boolean, details: SelectRootOpenChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */
   'update:open': [open: boolean];
@@ -279,7 +283,8 @@ export interface SelectPopupState {
   align: Align;
   /**
    * Why a style should skip its animation: `'click'` (a key on the trigger or an arrow key opened
-   * the popup, or a key picked the item that closed it) or `'dismiss'` (Escape closed it).
+   * the popup, or a key picked the item that closed it) or `'dismiss'` (Escape or a back gesture
+   * closed it).
    */
   instant: 'click' | 'dismiss' | undefined;
 }

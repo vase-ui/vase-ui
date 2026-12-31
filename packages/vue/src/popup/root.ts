@@ -241,7 +241,8 @@ export function createPopupChangeEventDetails<Reason extends string>(
     event,
     trigger,
     cancel() {
-      isCanceled = true;
+      // The browser does not let a page cancel each back gesture.
+      isCanceled = reason !== 'close-watcher' || event.cancelable;
     },
     get isCanceled() {
       return isCanceled;
@@ -298,25 +299,25 @@ export function interactionOf(event: Event): InteractionType {
 
 /**
  * The `instant` state of a change of a popup that a press opens: `'click'` after a key press on the
- * trigger or on an item, or after an arrow key opened the popup, and `'dismiss'` after Escape, an
- * arrow key or a change with no reason closed it.
+ * trigger or on an item, or after an arrow key opened the popup, and `'dismiss'` after Escape, a back
+ * gesture, an arrow key or a change with no reason closed it.
  */
 export function pressPopupInstant(open: boolean, reason: string, interaction: InteractionType) {
   if (reason === 'trigger-press' || reason === 'item-press') {
     return interaction === 'keyboard' ? 'click' : undefined;
   }
   if (reason === 'list-navigation') return open ? 'click' : 'dismiss';
-  return !open && (reason === 'escape-key' || reason === 'none') ? 'dismiss' : undefined;
+  return !open && ['escape-key', 'close-watcher', 'none'].includes(reason) ? 'dismiss' : undefined;
 }
 
 /**
  * The `instant` state of a change of a popup that opens on hover: `'focus'` after an open by the
- * focus, `'dismiss'` after a close by Escape or by a press on the trigger. A change by the hover or
- * by code removes the value, and each other change keeps it.
+ * focus, `'dismiss'` after a close by Escape, by a back gesture or by a press on the trigger. A
+ * change by the hover or by code removes the value, and each other change keeps it.
  */
 export function hoverPopupInstant(open: boolean, reason: string, previous: string | undefined) {
   if (open && reason === 'trigger-focus') return 'focus';
-  if (!open && (reason === 'trigger-press' || reason === 'escape-key')) return 'dismiss';
+  if (!open && ['trigger-press', 'escape-key', 'close-watcher'].includes(reason)) return 'dismiss';
   if (reason === 'trigger-hover' || reason === 'imperative-action') return undefined;
   return previous;
 }

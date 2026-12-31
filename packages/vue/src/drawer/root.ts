@@ -17,6 +17,8 @@ import { ownerWindow } from '../common/owner';
 import { platform } from '../common/platform';
 import { register } from '../common/registry';
 import { DialogHandle, useDialogRoot, type DialogForParts } from '../dialog/root';
+import { layersAbove, requestTopClose } from '../popup/layer';
+import type { PopupRoot } from '../popup/root';
 import {
   findSnapPoint,
   resolveSnapPoints,
@@ -132,6 +134,7 @@ export interface DrawerProvider {
   write(progress: number, height: number): void;
 }
 
+const drawerRoots = new WeakSet<PopupRoot>();
 const drawerKey: InjectionKey<DrawerRoot> = Symbol(
   process.env.NODE_ENV !== 'production' ? 'drawer' : undefined,
 );
@@ -185,10 +188,6 @@ export function useDrawerRoot<Payload>(props: RootProps<Payload>, emit: EmitOf<D
     details?: DrawerRootChangeEventDetails,
   ) => {
     if (event === 'openChange' && details) {
-      // A back gesture that the browser does not let a page cancel closes the drawer.
-      if (details.reason === 'close-watcher' && !details.event.cancelable) {
-        details.cancel = () => {};
-      }
       if (!value) lastClose = details;
       emit('openChange', value, details);
       return;
@@ -437,19 +436,32 @@ export function useDrawerRoot<Payload>(props: RootProps<Payload>, emit: EmitOf<D
     if (provider) onScopeDispose(provider.add(() => root.open));
   });
 
-  // The back gesture of Android closes the top open drawer.
+  // The back gesture of Android closes the popup that Escape closes first. The top open drawer holds
+  // the watcher for the popups above it, because one gesture can close two watchers
+  // (test/measurements/drawer.test.ts, "two watchers with no action of the user between them").
+  drawerRoots.add(root);
   onMounted(() => {
+    // A watcher that the browser closed gets no other gesture, so an open drawer makes a new one.
+    const closed = shallowRef(0);
     watch(
-      () => root.open && dialog.dialogsAbove === 0 && platform.os.android,
-      (top, _, onCleanup) => {
+      [
+        () =>
+          root.open &&
+          platform.os.android &&
+          !layersAbove(dialog.layer).some((above) => drawerRoots.has(above.root)),
+        () => closed.value,
+      ],
+      ([top], _, onCleanup) => {
         const Watcher = (ownerWindow(root.popup) as { CloseWatcher?: new () => CloseWatcherLike })
           .CloseWatcher;
         if (!top || !Watcher) return;
         const watcher = new Watcher();
         watcher.addEventListener('cancel', (event) => {
-          const details = root.request(false, 'close-watcher', event);
-          if (details.isCanceled) event.preventDefault();
+          let details = requestTopClose('close-watcher', event);
+          while (details?.isPropagationAllowed) details = requestTopClose('close-watcher', event);
+          if (details?.isCanceled) event.preventDefault();
         });
+        watcher.addEventListener('close', () => (closed.value += 1));
         onCleanup(() => watcher.destroy());
       },
       { immediate: true },

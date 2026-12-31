@@ -279,6 +279,16 @@
       "entry": "Portal",
       "prop": "defer",
       "reason": "The portal is a `<Teleport>`, and it takes the props of `<Teleport>`: `defer` waits for the other content of the same update."
+    },
+    {
+      "entry": "Root",
+      "changeEventReason": "close-watcher",
+      "reason": "The back gesture of Android closes the menu above an open drawer, and then the drawer, as Escape does."
+    },
+    {
+      "entry": "SubmenuRoot",
+      "changeEventReason": "close-watcher",
+      "reason": "The back gesture of Android closes the submenu above an open drawer, and then the drawer, as Escape does."
     }
   ],
   "returnTypeDifferences": [],

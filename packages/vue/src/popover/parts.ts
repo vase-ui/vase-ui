@@ -88,7 +88,7 @@ export namespace Positioner {
  * Renders a `<div>` element.
  * @selector `[data-side]` The side of the anchor that the popup is on, as on the positioner.
  * @selector `[data-align]` The alignment of the popup on its side, as on the positioner.
- * @selector `[data-instant]` An animation must not run. The value says why: `click` (a key on the trigger opened or closed the popover), `dismiss` (Escape closed it), `focus` (the focus left it) or `trigger-change` (a move to another trigger ended).
+ * @selector `[data-instant]` An animation must not run. The value says why: `click` (a key on the trigger opened or closed the popover), `dismiss` (Escape or a back gesture closed it), `focus` (the focus left it) or `trigger-change` (a move to another trigger ended).
  * @selector `[hidden]` The popover is closed, and `keepMounted` keeps the popup in the DOM.
  * @cssVariable `--popup-width` The width of the popup, in pixels, during a move to another trigger with a `Popover.Viewport`: first the old width, then the new width.
  * @cssVariable `--popup-height` The height of the popup, in pixels, during a move to another trigger with a `Popover.Viewport`: first the old height, then the new height.

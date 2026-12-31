@@ -256,7 +256,7 @@ export namespace Positioner {
  * @selector `[data-align]` The alignment of the popup on its side: `start`, `center` or `end`.
  * @selector `[data-anchor-hidden]` The anchor is out of view.
  * @selector `[data-empty]` The list has no item to show.
- * @selector `[data-instant]` An animation must not run. The value says why: `click` (a key on the trigger or an arrow key opened the popup, or a key picked the item that closed it) or `dismiss` (Escape closed it).
+ * @selector `[data-instant]` An animation must not run. The value says why: `click` (a key on the trigger or an arrow key opened the popup, or a key picked the item that closed it) or `dismiss` (Escape or a back gesture closed it).
  * @selector `[hidden]` The combobox is closed, and `keepMounted` of the portal or a fill of the browser keeps the popup in the DOM.
  */
 export const Popup: typeof ComboboxPopup = ComboboxPopup;

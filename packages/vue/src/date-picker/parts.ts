@@ -80,7 +80,7 @@ export namespace Positioner {
  * Renders a `<div>` element.
  * @selector `[data-side]` The side of the anchor that the popup is on: `top`, `bottom`, `left`, `right`, `inline-start` or `inline-end`.
  * @selector `[data-align]` The alignment of the popup on that side: `start`, `center` or `end`.
- * @selector `[data-instant]` The popup changes with no animation: `click` after a key opened it, `dismiss` after Escape closed it, or `focus` after the focus left it.
+ * @selector `[data-instant]` The popup changes with no animation: `click` after a key opened it, `dismiss` after Escape or a back gesture closed it, or `focus` after the focus left it.
  * @selector `[hidden]` The popup is closed, and `keepMounted` of `Popover.Portal` keeps it in the DOM.
  */
 export const Popup: typeof PickerPopup = PickerPopup;

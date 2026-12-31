@@ -1,7 +1,7 @@
 // Measurements for Drawer, with native elements and plain Vue, and no code of the library. Each one
 // states what the browser or Vue does, so that the drawer has code only where they do not do it.
 // Where the browsers differ, the measurement states each one. A real touch runs only in Chromium.
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import MeasureScroller from '../fixtures/MeasureScroller.vue';
@@ -468,5 +468,63 @@ describe('a variable that a script writes with the value that it has', () => {
     style.setProperty('--y', '0px');
     expect(observer.takeRecords()).toHaveLength(1);
     observer.disconnect();
+  });
+});
+
+// Escape is the close request of a desktop, as the back gesture is the one of Android
+// (https://html.spec.whatwg.org/multipage/interaction.html#close-requests-and-close-watchers).
+describe.runIf('CloseWatcher' in window)('a `CloseWatcher` at a close request of the user', () => {
+  type Native = EventTarget & { destroy(): void };
+  const Watcher = (window as unknown as { CloseWatcher: new () => Native }).CloseWatcher;
+  let log: string[];
+  let watchers: Native[];
+  beforeEach(() => {
+    log = [];
+    watchers = [];
+  });
+  afterEach(() => {
+    for (const watcher of watchers) watcher.destroy();
+  });
+
+  function watch(name: string, onCancel?: (event: Event) => void, onClose?: () => void) {
+    const watcher = new Watcher();
+    watchers.push(watcher);
+    watcher.addEventListener('cancel', (event) => {
+      log.push(`${name} cancel`);
+      onCancel?.(event);
+    });
+    watcher.addEventListener('close', () => {
+      log.push(`${name} close`);
+      onClose?.();
+    });
+  }
+
+  test('stays after a `cancel` event that a listener prevents, and gets no request after one that no listener prevents', async () => {
+    let prevents = true;
+    watch('a', (event) => {
+      if (prevents) event.preventDefault();
+    });
+    await userEvent.click(document.body);
+    await userEvent.keyboard('{Escape}');
+    prevents = false;
+    await userEvent.keyboard('{Escape}');
+    await userEvent.keyboard('{Escape}');
+    expect(log).toEqual(['a cancel', 'a cancel', 'a close']);
+  });
+
+  test('gets the next request when it comes in the place of one that closed', async () => {
+    watch('a', undefined, () => watch('b', undefined, () => watch('c')));
+    await userEvent.keyboard('{Escape}');
+    expect(log).toEqual(['a cancel', 'a close']);
+    await userEvent.keyboard('{Escape}');
+    await userEvent.keyboard('{Escape}');
+    expect(log.slice(2)).toEqual(['b cancel', 'b close', 'c cancel', 'c close']);
+  });
+
+  test('two watchers with no action of the user between them close at one request', async () => {
+    watch('a');
+    watch('b');
+    await userEvent.keyboard('{Escape}');
+    expect(log).toEqual(['b cancel', 'b close', 'a cancel', 'a close']);
   });
 });

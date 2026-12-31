@@ -321,6 +321,11 @@
       "entry": "Content",
       "prop": "transition",
       "reason": "The part renders its element in a `<Transition>` of its own, with these props and its own hooks: at a change of the item, the old content leaves out of the flow with `data-activation-direction`, and at a close the content stays in the popup and leaves with it."
+    },
+    {
+      "entry": "Root",
+      "changeEventReason": "close-watcher",
+      "reason": "The back gesture of Android closes the menu above an open drawer, and then the drawer, as Escape does."
     }
   ],
   "returnTypeDifferences": [],
