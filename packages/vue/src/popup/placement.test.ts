@@ -191,6 +191,21 @@ describe('the first place of an open', () => {
     });
   });
 
+  it('ends the transition that `--available-height` starts in `max-height` before the first frame of an open', async () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    onTestFinished(() => style.remove());
+    style.textContent =
+      '.first-place-popup { max-height: var(--available-height); transition: all 100s }';
+    const handle = Popover.createHandle();
+    mount(PopupFirstPlace, { family: 'Popover', handle });
+    await nextTick();
+    handle.open('trigger');
+    const firstFrame = await new Promise((resolve) =>
+      requestAnimationFrame(() => resolve(getComputedStyle(byTestId('popup')).maxHeight)),
+    );
+    expect(firstFrame).toBe(byTestId('positioner').style.getPropertyValue('--available-height'));
+  });
+
   const centerX = (element: Element) => {
     const rect = element.getBoundingClientRect();
     return rect.left + rect.width / 2;
@@ -238,6 +253,25 @@ describe('the first place of an open', () => {
       }),
     );
     expect(firstFrame).toEqual({ transitions: ['left'], atTrigger: false });
+  });
+
+  it('after a second open at the same place, moves the popup with the transition of its place when its trigger resizes', async () => {
+    const handle = Popover.createHandle();
+    mount(PopupFirstPlace, { family: 'Popover', handle, keepMounted: true });
+    await nextTick();
+    handle.open('trigger');
+    await waitSingleFrame();
+    handle.close();
+    await waitSingleFrame();
+    handle.open('trigger');
+    // The size reports of the open include the positioner. A later report has only the trigger, and
+    // its place then changes `left` before the size variables.
+    await frames(3);
+    const positioner = byTestId('positioner');
+    await nextEvent(positioner, 'transitionrun', {
+      action: () => (document.getElementById('trigger')!.style.width = '300px'),
+    });
+    expect(placeTransitions(positioner)).toEqual(['left']);
   });
 
   it.each([

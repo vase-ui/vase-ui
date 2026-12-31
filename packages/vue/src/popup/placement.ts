@@ -462,6 +462,11 @@ export function usePlacement(
             available: { width: `${availableWidth}px`, height: `${availableHeight}px` },
             anchor: { width: `${snap(x, width)}px`, height: `${snap(y, height)}px` },
           };
+          if (nextPlaceIsFirst.value && !animationsBeforePlace.value) {
+            animationsBeforePlace.value = new Set(
+              getAnimations(elements.floating, { subtree: true }),
+            );
+          }
           if (sizesFrame) {
             sizesInFrame = sizes;
             return;
@@ -515,7 +520,7 @@ export function usePlacement(
       // leaves in the update of the open gives the first place.
       const givesPlace = () =>
         anchor === root.removedTrigger
-          ? nextPlaceIsFirst
+          ? nextPlaceIsFirst.value
           : !('isConnected' in anchor) || anchor.isConnected;
       const place = () => {
         if (givesPlace()) update();
@@ -656,17 +661,21 @@ export function usePlacement(
   // browser has a style of the positioner at `0 0` or at its place of the last open, and of the
   // popup on the first side. The place then starts CSS transitions from these styles, such as of
   // `left`, `opacity` and an `enter-from` class of the side (test/measurements/popup.test.ts, "the
-  // first place of an open"). An open shows the popup at its place, so the positioner ends the
-  // transitions that start from this place to the update that shows the popup. A place that the
-  // caller gives can show the popup some updates later, as the item alignment of Select does. A
+  // first place of an open"). The size variables of the place render before its end, and they start
+  // transitions too, such as of `max-height: var(--available-height)`. An open shows the popup at
+  // its place, so each update from these variables to the one that shows the popup ends the
+  // transitions that started since. The place and its caller then read final sizes. A place that
+  // the caller gives can show the popup some updates later, as the item alignment of Select does. A
   // transition that started before the first place continues, such as the enter of a popup that
   // loses `hidden`. A later place of the open, such as at another trigger, keeps its transitions.
-  let nextPlaceIsFirst = true;
-  const firstPlaceAnimations = shallowRef<Set<Animation> | null>(null);
+  const nextPlaceIsFirst = shallowRef(true);
+  const animationsBeforePlace = shallowRef<Set<Animation> | null>(null);
   watch(
     () => root.open,
     (open) => {
-      if (open) nextPlaceIsFirst = true;
+      if (!open) return;
+      nextPlaceIsFirst.value = true;
+      animationsBeforePlace.value = null;
     },
     { flush: 'sync' },
   );
@@ -674,11 +683,7 @@ export function usePlacement(
   watch(
     floating.middlewareData,
     () => {
-      const element = options.positioner.value;
-      if (!nextPlaceIsFirst || !element) return;
-      nextPlaceIsFirst = false;
-      // Vue renders the place after this watcher.
-      firstPlaceAnimations.value = new Set(getAnimations(element, { subtree: true }));
+      if (options.positioner.value) nextPlaceIsFirst.value = false;
     },
     { flush: 'sync' },
   );
@@ -730,17 +735,15 @@ export function usePlacement(
     };
   });
   // The style reads the `place` of Select, which Select sets up after this call. So the source
-  // reads the style only after a first place.
+  // reads the style only after a first place starts.
   watch(
-    () => {
-      const animations = firstPlaceAnimations.value;
-      return animations && style.value.opacity !== 0 ? animations : null;
-    },
-    (animations) => {
+    () => animationsBeforePlace.value && style.value,
+    (current) => {
       const element = options.positioner.value;
-      if (!animations || !element) return;
-      firstPlaceAnimations.value = null;
-      endTransitions(element, animations);
+      const kept = animationsBeforePlace.value;
+      if (!current || !kept || !element) return;
+      endTransitions(element, kept);
+      if (!nextPlaceIsFirst.value && current.opacity !== 0) animationsBeforePlace.value = null;
     },
     { flush: 'post' },
   );
@@ -767,10 +770,11 @@ export function usePlacement(
     anchorHidden,
     placed,
     /**
-     * Floating UI gave a place, with its variables. A positioner that stays mounted after a close
-     * keeps them until its next place.
+     * Floating UI gave the first place of the last open, with its variables. A positioner that
+     * stays mounted after a close keeps the variables of that open until the first place of the
+     * next one.
      */
-    anchored: floating.isPositioned,
+    anchored: computed(() => !nextPlaceIsFirst.value),
     arrow: {
       style: arrowStyle,
       uncentered: arrowUncentered,
