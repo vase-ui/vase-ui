@@ -410,13 +410,21 @@ describe('a trigger that leaves the DOM in the update of the open', () => {
     { popup: 'a menu', props: { family: 'Menu' } },
     { popup: 'a select over its trigger', props: { family: 'Select' } },
     {
+      popup: 'a select with no room to cover its trigger',
+      props: { family: 'Select' },
+      style: '.leaving-trigger { top: 10px !important }',
+    },
+    {
       popup: 'a select beside its trigger',
       props: { family: 'Select', positioner: { alignItemWithTrigger: false } },
     },
     { popup: 'a combobox with its input in the popup', props: { family: 'Combobox' } },
   ])(
     'after a mouse press, $popup opens at the place of the trigger and takes the focus',
-    async ({ props }) => {
+    async ({ props, style = '' }) => {
+      const sheet = document.head.appendChild(document.createElement('style'));
+      onTestFinished(() => sheet.remove());
+      sheet.textContent = style;
       const places: unknown[] = [];
       for (const leaves of [false, true]) {
         const { unmount } = mount(PopupTriggerLeaves, { ...props, leaves });
@@ -1079,6 +1087,40 @@ describe('the offset parent of an open popup', () => {
     await frames(3);
     expect(getComputedStyle(parent).paddingBottom).toBe('10px');
     expect(errors).toEqual([]);
+  });
+});
+
+describe('a change of `disableAnchorTracking` in an open', () => {
+  async function openAtAnchor(disableAnchorTracking: boolean) {
+    const anchor = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => anchor.remove());
+    anchor.style.cssText = 'position: fixed; left: 50px; top: 100px; width: 60px; height: 20px';
+    const positioner = reactive<PlacementProps>({ anchor, disableAnchorTracking });
+    mount(PopoverParts, { root: { defaultOpen: true }, positioner });
+    await waitFor(() => expect(byTestId('positioner')?.style.opacity).toBe(''));
+    await frames(3);
+    const top = () => byTestId('popup').getBoundingClientRect().top;
+    expect(top()).toBe(120);
+    return { anchor, positioner, top };
+  }
+
+  it('to `false`, the popup goes to its anchor and then follows it', async () => {
+    const { anchor, positioner, top } = await openAtAnchor(true);
+    anchor.style.top = '140px';
+    await frames(3);
+    expect(top()).toBe(120);
+    positioner.disableAnchorTracking = false;
+    await waitFor(() => expect(top()).toBe(160));
+    anchor.style.top = '180px';
+    await waitFor(() => expect(top()).toBe(200));
+  });
+
+  it('to `true`, the popup stays at its place, also when its anchor moves in the same task', async () => {
+    const { anchor, positioner, top } = await openAtAnchor(false);
+    positioner.disableAnchorTracking = true;
+    anchor.style.top = '140px';
+    await frames(5);
+    expect(top()).toBe(120);
   });
 });
 
