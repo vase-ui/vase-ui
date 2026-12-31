@@ -39,7 +39,7 @@
       "upstream": "packages/react/src/drawer/root/DrawerRoot.test.tsx",
       "kind": "replaced",
       "test": "packages/vue/src/drawer/Drawer.test.ts",
-      "reason": "`Drawer.test.ts` tests the root: the dialog behavior, the handle, the snap point events and the order of the events at a close, the back gesture of Android, and a drawer that counts as a dialog for a dialog. `Drawer.swipe.test.ts` tests the swipe with its threshold and its speed, the snap points of a swipe, a cancelled close and a parent that keeps the drawer open. A snap point change comes after `update:open` at a close. The store and the effect order of React have no counterpart. `Drawer.swipe.test.ts` also tests a flick with still samples at its end for `snapToSequentialPoints`, and a cancelled close that keeps the snap point."
+      "reason": "`Drawer.test.ts` tests the root: the dialog behavior, the handle, the snap point events and the order of the events at a close, and a drawer that counts as a dialog for a dialog. `Drawer.android.test.ts` tests the back gesture of Android, also with popups above the drawer (`VUE-262`). `Drawer.swipe.test.ts` tests the swipe with its threshold and its speed, the snap points of a swipe, a cancelled close and a parent that keeps the drawer open. A snap point change comes after `update:open` at a close. The store and the effect order of React have no counterpart. `Drawer.swipe.test.ts` also tests a flick with still samples at its end for `snapToSequentialPoints`, and a cancelled close that keeps the snap point."
     },
     {
       "upstream": "packages/react/src/drawer/root/DrawerSnapPoints.test.tsx",

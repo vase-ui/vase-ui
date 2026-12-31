@@ -88,8 +88,9 @@ export interface DrawerRootProps<Payload = unknown> extends Omit<
 export interface DrawerRootEmits {
   /**
    * The drawer opens or closes. `details.cancel()` keeps it as it was. On Android, in a browser with
-   * `CloseWatcher`, the back gesture closes the top open drawer with the reason `'close-watcher'`.
-   * Then `cancel()` keeps the drawer open only when the browser lets the page cancel the gesture.
+   * `CloseWatcher`, the back gesture closes the popups above the top open drawer and then the drawer,
+   * one at a time as Escape does, with the reason `'close-watcher'`. Then `cancel()` keeps a popup
+   * open only when the browser lets the page cancel the gesture.
    */
   openChange: [open: boolean, details: DrawerRootChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */

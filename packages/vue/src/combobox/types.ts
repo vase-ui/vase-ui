@@ -34,6 +34,7 @@ export type ComboboxRootChangeEventReason =
   | 'outside-press'
   | 'item-press'
   | 'escape-key'
+  | 'close-watcher'
   | 'list-navigation'
   | 'focus-out'
   | 'input-change'
@@ -152,7 +153,10 @@ export interface ComboboxRootEmits<Value, Multiple extends boolean | undefined =
   inputValueChange: [text: string, details: ComboboxRootChangeEventDetails];
   /** Comes after `inputValueChange`, unless a listener cancels it. `v-model:input-value` uses it. */
   'update:inputValue': [text: string];
-  /** The popup opens or closes. `details.cancel()` keeps it as it was. */
+  /**
+   * The popup opens or closes. `details.cancel()` keeps it as it was. Above an open drawer, the
+   * back gesture of Android closes it with the reason `'close-watcher'`.
+   */
   openChange: [open: boolean, details: ComboboxRootOpenChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */
   'update:open': [open: boolean];
@@ -322,7 +326,8 @@ export interface ComboboxPositionerState {
   empty: boolean;
   /**
    * Why a style should skip its animation: `'click'` (a key on the trigger or an arrow key opened
-   * the popup, or a key picked the item that closed it) or `'dismiss'` (Escape closed it).
+   * the popup, or a key picked the item that closed it) or `'dismiss'` (Escape or a back gesture
+   * closed it).
    */
   instant: 'click' | 'dismiss' | undefined;
 }

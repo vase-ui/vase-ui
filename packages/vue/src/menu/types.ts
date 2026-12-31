@@ -35,6 +35,7 @@ export type MenuRootChangeEventReason =
   | 'focus-out'
   | 'list-navigation'
   | 'escape-key'
+  | 'close-watcher'
   | 'item-press'
   | 'close-press'
   | 'sibling-open'
@@ -104,14 +105,17 @@ export interface MenuRootProps<Payload = unknown> extends MenuRootCommonProps {
    */
   modal?: boolean | undefined;
   /**
-   * Escape in a submenu also closes its parent menu.
+   * Escape in a submenu also closes its parent menu, and so does a back gesture.
    * @default false
    */
   closeParentOnEsc?: boolean | undefined;
 }
 
 export interface MenuRootEmits {
-  /** The menu opens or closes. `details.cancel()` keeps it as it was. */
+  /**
+   * The menu opens or closes. `details.cancel()` keeps it as it was. Above an open drawer, the back
+   * gesture of Android closes it with the reason `'close-watcher'`.
+   */
   openChange: [open: boolean, details: MenuRootChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */
   'update:open': [open: boolean];
@@ -125,14 +129,17 @@ export interface MenuRootState {}
 
 export interface MenuSubmenuRootProps extends MenuRootCommonProps {
   /**
-   * Escape in the submenu also closes its parent menu.
+   * Escape in the submenu also closes its parent menu, and so does a back gesture.
    * @default false
    */
   closeParentOnEsc?: boolean | undefined;
 }
 
 export interface MenuSubmenuRootEmits {
-  /** The submenu opens or closes. `details.cancel()` keeps it as it was. */
+  /**
+   * The submenu opens or closes. `details.cancel()` keeps it as it was. Above an open drawer, the
+   * back gesture of Android closes it with the reason `'close-watcher'`.
+   */
   openChange: [open: boolean, details: MenuRootChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */
   'update:open': [open: boolean];
@@ -233,8 +240,8 @@ export interface MenuPopupState {
   nested: boolean;
   /**
    * Why a style should skip its animation: `'click'` (a key opened the menu or pressed an item),
-   * `'dismiss'` (Escape, or an arrow key that closed the submenu), `'group'` (a move between the
-   * menus of a menubar), `'trigger-change'` (a move to another trigger).
+   * `'dismiss'` (Escape, a back gesture, or an arrow key that closed the submenu), `'group'` (a move
+   * between the menus of a menubar), `'trigger-change'` (a move to another trigger).
    */
   instant: string | undefined;
 }

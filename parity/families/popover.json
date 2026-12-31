@@ -302,6 +302,11 @@
       "entry": "Close",
       "stateField": "disabled",
       "reason": "The state of the button says that it is disabled, by its prop or by a disabled fieldset, as the state of `Button` does."
+    },
+    {
+      "entry": "Root",
+      "changeEventReason": "close-watcher",
+      "reason": "The back gesture of Android closes the popover above an open drawer, and then the drawer, as Escape does."
     }
   ],
   "returnTypeDifferences": [

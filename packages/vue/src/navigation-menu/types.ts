@@ -29,6 +29,7 @@ export type NavigationMenuRootChangeEventReason =
   | 'list-navigation'
   | 'focus-out'
   | 'escape-key'
+  | 'close-watcher'
   | 'link-press'
   | 'imperative-action'
   | 'none';
@@ -68,7 +69,10 @@ export interface NavigationMenuRootProps<Value = NavigationMenuRootValue>
 }
 
 export interface NavigationMenuRootEmits<Value = NavigationMenuRootValue> {
-  /** The open item changes. `details.cancel()` keeps the menu as it was. */
+  /**
+   * The open item changes. `details.cancel()` keeps the menu as it was. Above an open drawer, the
+   * back gesture of Android closes the menu with the reason `'close-watcher'`.
+   */
   valueChange: [value: Value | null, details: NavigationMenuRootChangeEventDetails];
   /** Comes after `valueChange`, unless a listener cancels the change. `v-model` uses it. */
   'update:modelValue': [value: Value | null];

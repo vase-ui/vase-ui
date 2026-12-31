@@ -1,0 +1,22 @@
+{
+  "id": "VUE-262",
+  "evidence": [
+    "https://base-ui.com/react/components/drawer",
+    "https://github.com/mui/base-ui/blob/37df60d928737a60a7068da7adf8e7513147ee25/packages/react/src/drawer/root/DrawerRoot.test.tsx#L1757-L1934",
+    "https://html.spec.whatwg.org/multipage/interaction.html#close-requests-and-close-watchers"
+  ],
+  "behavior": "Above an open drawer, the back gesture of Android closes the popup that Escape closes first, one at a time, and then the drawer. So a gesture on an alert dialog that a drawer opened closes the alert dialog, and the page and the drawer stay. The reason of the change is `close-watcher` for each popup. Base UI documents this reason only for Drawer.",
+  "dueWith": "packages/react/src/drawer/root/DrawerRoot.tsx",
+  "families": [
+    "alert-dialog",
+    "combobox",
+    "context-menu",
+    "dialog",
+    "menu",
+    "navigation-menu",
+    "popover",
+    "preview-card",
+    "select",
+    "tooltip"
+  ]
+}

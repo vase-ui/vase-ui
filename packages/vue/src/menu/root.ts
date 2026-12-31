@@ -199,9 +199,7 @@ export function useMenuRoot<Payload>(
     handle: () => props.handle,
     emitChange(open, details) {
       const event = details.event;
-      if (!open && details.reason === 'escape-key' && props.closeParentOnEsc && parent) {
-        details.allowPropagation();
-      }
+      if (!open && props.closeParentOnEsc && parent) details.allowPropagation();
       emit('openChange', open, details);
       if (details.isCanceled) return;
       openEdge.drop();

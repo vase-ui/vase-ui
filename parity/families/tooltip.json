@@ -216,6 +216,11 @@
       "entry": "Root",
       "emit": "update:triggerId",
       "reason": "`v-model:trigger-id` binds the active trigger: Vue binds a second state of a component with a named `v-model`."
+    },
+    {
+      "entry": "Root",
+      "changeEventReason": "close-watcher",
+      "reason": "The back gesture of Android closes the tooltip above an open drawer, and then the drawer, as Escape does."
     }
   ],
   "returnTypeDifferences": [

@@ -246,6 +246,11 @@
       "prop": "id",
       "nativeAttribute": true,
       "reason": "The part reads `id` for `aria-controls` of the trigger, or a generated id when `id` is absent, so it is a declared prop."
+    },
+    {
+      "entry": "Root",
+      "changeEventReason": "close-watcher",
+      "reason": "The back gesture of Android closes the dialog above an open drawer, and then the drawer, as Escape does."
     }
   ],
   "returnTypeDifferences": [

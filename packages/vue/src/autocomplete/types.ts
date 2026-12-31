@@ -119,7 +119,10 @@ export interface AutocompleteRootEmits<Item = unknown> {
   valueChange: [value: string, details: AutocompleteRootChangeEventDetails];
   /** Comes after `valueChange`, unless a listener cancels the change. `v-model` uses it. */
   'update:modelValue': [value: string];
-  /** The popup opens or closes. `details.cancel()` keeps it as it was. */
+  /**
+   * The popup opens or closes. `details.cancel()` keeps it as it was. Above an open drawer, the
+   * back gesture of Android closes it with the reason `'close-watcher'`.
+   */
   openChange: [open: boolean, details: AutocompleteRootOpenChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */
   'update:open': [open: boolean];

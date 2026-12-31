@@ -18,24 +18,6 @@ import { takeReportedMessages } from '../../test/reportedMessages';
 import { waitFor } from '../../test/waitFor';
 import { byTestId, existingByTestId as get, byId } from '../../test/page';
 
-const platform = vi.hoisted(() => ({ android: false }));
-
-vi.mock('../common/platform', async () => {
-  const actual = await vi.importActual<typeof import('../common/platform')>('../common/platform');
-  return {
-    ...actual,
-    platform: {
-      ...actual.platform,
-      os: {
-        ...actual.platform.os,
-        get android() {
-          return platform.android;
-        },
-      },
-    },
-  };
-});
-
 type Props = Record<string, unknown>;
 
 /** Props of a root that write each event in `log`. */
@@ -435,83 +417,6 @@ describe('Drawer', () => {
       await waitFor(() =>
         expect(viewport.style.getPropertyValue('--drawer-keyboard-inset')).toBe(''),
       );
-    });
-  });
-
-  describe('back gesture', () => {
-    class TestCloseWatcher extends EventTarget {
-      static watchers: TestCloseWatcher[] = [];
-      destroyed = false;
-      constructor() {
-        super();
-        TestCloseWatcher.watchers.push(this);
-      }
-      destroy() {
-        this.destroyed = true;
-      }
-      /** Sends the `cancel` event of a back gesture, and tells if a listener prevented it. */
-      back(cancelable = true) {
-        return !this.dispatchEvent(new Event('cancel', { cancelable }));
-      }
-    }
-
-    function androidWithWatcher() {
-      platform.android = true;
-      TestCloseWatcher.watchers = [];
-      vi.stubGlobal('CloseWatcher', TestCloseWatcher);
-      onTestFinished(() => {
-        platform.android = false;
-        vi.unstubAllGlobals();
-      });
-      const active = () => TestCloseWatcher.watchers.filter((watcher) => !watcher.destroyed);
-      return { active };
-    }
-
-    test('closes the top drawer on Android with the reason `close-watcher`', async () => {
-      const { active } = androidWithWatcher();
-      const log: string[] = [];
-      await mountDrawer({
-        root: rootEvents(log, { defaultOpen: true }),
-        nested: { root: { defaultOpen: true } },
-      });
-      await opened('nested-');
-      await waitFor(() => expect(active()).toHaveLength(1));
-      expect(active()[0]!.back()).toBe(false);
-      await closed('nested-');
-      expect(byTestId('popup')).not.toBe(null);
-      await waitFor(() => expect(active()).toHaveLength(1));
-      active()[0]!.back();
-      await closed();
-      expect(log).toEqual(['openChange false close-watcher', 'update:open false']);
-    });
-
-    test('keeps a drawer open for a cancelled request, unless the browser does not let a page cancel', async () => {
-      const { active } = androidWithWatcher();
-      await mountDrawer({
-        root: {
-          defaultOpen: true,
-          onOpenChange: (_: boolean, details: { cancel(): void }) => details.cancel(),
-        },
-      });
-      await opened();
-      await waitFor(() => expect(active()).toHaveLength(1));
-      expect(active()[0]!.back()).toBe(true);
-      await nextTick();
-      expect(byTestId('popup')).not.toBe(null);
-      active()[0]!.back(false);
-      await closed();
-    });
-
-    test('holds no watcher on another system', async () => {
-      vi.stubGlobal('CloseWatcher', TestCloseWatcher);
-      onTestFinished(() => {
-        vi.unstubAllGlobals();
-      });
-      TestCloseWatcher.watchers = [];
-      await mountDrawer({ root: { defaultOpen: true } });
-      await opened();
-      await nextTick();
-      expect(TestCloseWatcher.watchers).toEqual([]);
     });
   });
 

@@ -43,7 +43,10 @@ export interface AlertDialogRootProps<Payload = unknown> extends Omit<
 }
 
 export interface AlertDialogRootEmits {
-  /** The alert dialog opens or closes. `details.cancel()` keeps it as it was. */
+  /**
+   * The alert dialog opens or closes. `details.cancel()` keeps it as it was. Above an open drawer,
+   * the back gesture of Android closes it with the reason `'close-watcher'`.
+   */
   openChange: [open: boolean, details: AlertDialogRootChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */
   'update:open': [open: boolean];

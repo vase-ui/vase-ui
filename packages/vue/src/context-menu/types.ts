@@ -53,7 +53,10 @@ export interface ContextMenuRootProps extends Omit<
 > {}
 
 export interface ContextMenuRootEmits {
-  /** The menu opens or closes. `details.cancel()` keeps it as it was. */
+  /**
+   * The menu opens or closes. `details.cancel()` keeps it as it was. Above an open drawer, the back
+   * gesture of Android closes it with the reason `'close-watcher'`.
+   */
   openChange: [open: boolean, details: ContextMenuRootChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */
   'update:open': [open: boolean];

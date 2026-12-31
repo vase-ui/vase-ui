@@ -11,6 +11,7 @@ export type DialogRootChangeEventReason =
   | 'trigger-press'
   | 'outside-press'
   | 'escape-key'
+  | 'close-watcher'
   | 'close-press'
   | 'focus-out'
   | 'imperative-action'
@@ -58,7 +59,10 @@ export interface DialogRootProps<Payload = unknown> {
 }
 
 export interface DialogRootEmits {
-  /** The dialog opens or closes. `details.cancel()` keeps it as it was. */
+  /**
+   * The dialog opens or closes. `details.cancel()` keeps it as it was. Above an open drawer, the
+   * back gesture of Android closes it with the reason `'close-watcher'`.
+   */
   openChange: [open: boolean, details: DialogRootChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */
   'update:open': [open: boolean];

@@ -10,7 +10,7 @@ import type { PopupRoot } from './root';
 
 /** What an open root asks of the stack. */
 export interface LayerRules {
-  /** Escape closes the popup. */
+  /** Escape closes the popup, and so does the back gesture of Android above an open drawer. */
   readonly escape: boolean;
   /**
    * With `'except-live'`, a press on a live region, an alert or a toast viewport leaves the popup open.
@@ -598,7 +598,7 @@ function onFocusout(event: FocusEvent) {
 }
 
 const handledFocusouts = new WeakSet<Event>();
-const escapesOfLayers = new WeakMap<Event, Set<Entry>>();
+const askedLayers = new WeakMap<Event, Set<Entry>>();
 
 // WebKit sends `compositionend` before the `keydown` of the Escape that ends a composition
 // (https://bugs.webkit.org/show_bug.cgi?id=165004).
@@ -615,6 +615,19 @@ export function isComposing(event: KeyboardEvent) {
 }
 
 /**
+ * Asks the top layer that Escape closes to close, for an Escape or a back gesture. The next call for
+ * the same event asks the next layer below. With no such layer, it returns nothing.
+ */
+export function requestTopClose(reason: 'escape-key' | 'close-watcher', event: Event) {
+  const asked = askedLayers.get(event) ?? new Set<Entry>();
+  askedLayers.set(event, asked);
+  const entry = fromTop().find((each) => each.layer.rules.escape && !asked.has(each));
+  if (!entry) return undefined;
+  asked.add(entry);
+  return entry.layer.root.request(false, reason, event);
+}
+
+/**
  * The Escape listener of the stack. A part binds it on an element that has the focus outside the
  * popup, so that a handled Escape does not reach the ancestors of that element. A layer gets each
  * key press one time. With no `allowPropagation()`, the layer stops the event, so one `cancel()`
@@ -622,13 +635,8 @@ export function isComposing(event: KeyboardEvent) {
  */
 export function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event)) return;
-  const handled = escapesOfLayers.get(event) ?? new Set<Entry>();
-  escapesOfLayers.set(event, handled);
-  const entry = fromTop().find((each) => each.layer.rules.escape && !handled.has(each));
-  if (!entry) return;
-  handled.add(entry);
-  const details = entry.layer.root.request(false, 'escape-key', event);
-  if (details.isPropagationAllowed) return;
+  const details = requestTopClose('escape-key', event);
+  if (!details || details.isPropagationAllowed) return;
   event.stopPropagation();
   if (!details.isCanceled) event.preventDefault();
 }

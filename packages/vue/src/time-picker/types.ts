@@ -159,7 +159,10 @@ export interface TimePickerRootEmits<Value extends TimePickerRootValue = Tempora
    * with a value that is not the last committed one, and not while a part of the segments is empty.
    */
   valueCommitted: [value: Value | null, details: TimePickerRootCommitEventDetails];
-  /** The popup opens or closes. `details.cancel()` keeps it as it was. */
+  /**
+   * The popup opens or closes. `details.cancel()` keeps it as it was. Above an open drawer, the
+   * back gesture of Android closes it with the reason `'close-watcher'`.
+   */
   openChange: [open: boolean, details: TimePickerRootOpenChangeEventDetails];
   /** Comes after `openChange`, unless a listener cancels the change. `v-model:open` uses it. */
   'update:open': [open: boolean];
