@@ -255,6 +255,25 @@ describe('the first place of an open', () => {
     expect(firstFrame).toEqual({ transitions: ['left'], atTrigger: false });
   });
 
+  it('after a second open at the same place, moves the popup with the transition of its place when its trigger resizes', async () => {
+    const handle = Popover.createHandle();
+    mount(PopupFirstPlace, { family: 'Popover', handle, keepMounted: true });
+    await nextTick();
+    handle.open('trigger');
+    await waitSingleFrame();
+    handle.close();
+    await waitSingleFrame();
+    handle.open('trigger');
+    // The size reports of the open include the positioner. A later report has only the trigger, and
+    // its place then changes `left` before the size variables.
+    await frames(3);
+    const positioner = byTestId('positioner');
+    await nextEvent(positioner, 'transitionrun', {
+      action: () => (document.getElementById('trigger')!.style.width = '300px'),
+    });
+    expect(placeTransitions(positioner)).toEqual(['left']);
+  });
+
   it.each([
     {
       family: 'Select, aligned with its trigger',
