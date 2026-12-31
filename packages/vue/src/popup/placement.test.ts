@@ -191,6 +191,21 @@ describe('the first place of an open', () => {
     });
   });
 
+  it('ends the transition that `--available-height` starts in `max-height` before the first frame of an open', async () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    onTestFinished(() => style.remove());
+    style.textContent =
+      '.first-place-popup { max-height: var(--available-height); transition: all 100s }';
+    const handle = Popover.createHandle();
+    mount(PopupFirstPlace, { family: 'Popover', handle });
+    await nextTick();
+    handle.open('trigger');
+    const firstFrame = await new Promise((resolve) =>
+      requestAnimationFrame(() => resolve(getComputedStyle(byTestId('popup')).maxHeight)),
+    );
+    expect(firstFrame).toBe(byTestId('positioner').style.getPropertyValue('--available-height'));
+  });
+
   const centerX = (element: Element) => {
     const rect = element.getBoundingClientRect();
     return rect.left + rect.width / 2;

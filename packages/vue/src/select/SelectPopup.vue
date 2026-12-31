@@ -123,7 +123,7 @@ function style(hidden = false): CSSProperties | undefined {
     flex: '1',
     minHeight: '0',
     ...(ownsList.value
-      ? { position: 'relative', maxHeight: '100%', overflowX: 'hidden', overflowY: 'auto' }
+      ? { position: 'relative', overflowX: 'hidden', overflowY: 'auto' }
       : !hidden && { display: 'flex', flexDirection: 'column' }),
   };
 }

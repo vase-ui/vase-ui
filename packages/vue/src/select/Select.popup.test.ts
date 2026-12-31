@@ -466,6 +466,93 @@ describe('the place of the popup', () => {
     );
   });
 
+  /** The place of the popup and the scroll of its list. */
+  function placeOf(scroller: HTMLElement) {
+    const { top, height } = popup().getBoundingClientRect();
+    return { top, height, scrollTop: scroller.scrollTop };
+  }
+
+  test('a transition of each property does not change the place of an aligned popup with a `max-height` of `--available-height`', async () => {
+    const places = [];
+    for (const transition of ['none', 'all 100s']) {
+      const { unmount } = await mountSelect({
+        ...aligned,
+        list: {},
+        items: many(40),
+        root: { defaultValue: 'i20' },
+        trigger: { style: 'position: fixed; top: 45vh; left: 20px' },
+        popup: { style: `max-height: var(--available-height); transition: ${transition}` },
+      });
+      await userEvent.click(trigger());
+      await opened();
+      expect(positioner()).toHaveAttribute('data-side', 'none');
+      places.push(placeOf(byTestId('list')));
+      unmount();
+    }
+    expect(places[1]).toEqual(places[0]);
+  });
+
+  test('an aligned popup with a transition of each property does not grow past a `max-height` of `--available-height`', async () => {
+    await mountSelect({
+      ...aligned,
+      list: {},
+      items: many(80),
+      trigger: { style: 'position: fixed; top: 250px; left: 20px' },
+      popup: { style: 'max-height: var(--available-height); transition: all 100s' },
+    });
+    await userEvent.click(trigger());
+    await opened();
+    expect(positioner()).toHaveAttribute('data-side', 'none');
+    const before = placeOf(byTestId('list'));
+    byTestId('list').scrollTop = 6;
+    await wait(50);
+    expect(placeOf(byTestId('list'))).toEqual({ ...before, scrollTop: 6 });
+  });
+
+  test('after its trigger moved, an aligned popup that opens again does not grow past the `--available-height` of that open', async () => {
+    const place = reactive({ style: 'position: fixed; top: 250px; left: 20px' });
+    await mountSelect({
+      ...aligned,
+      list: {},
+      items: many(80),
+      trigger: place,
+      popup: { style: 'max-height: var(--available-height)' },
+    });
+    await userEvent.click(trigger());
+    await opened();
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    place.style = 'position: fixed; top: 350px; left: 20px';
+    await nextTick();
+    await userEvent.click(trigger());
+    await opened();
+    expect(positioner()).toHaveAttribute('data-side', 'none');
+    const before = placeOf(byTestId('list'));
+    byTestId('list').scrollTop = 6;
+    await wait(50);
+    expect(placeOf(byTestId('list'))).toEqual({ ...before, scrollTop: 6 });
+  });
+
+  test('with no Select.List, a `max-height` of a class limits an aligned popup', async () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    onTestFinished(() => style.remove());
+    style.textContent = '.select-limited { max-height: 200px }';
+    await mountSelect({
+      ...aligned,
+      items: many(80),
+      trigger: { style: 'position: fixed; top: 250px; left: 20px' },
+      popup: { class: 'select-limited' },
+    });
+    await userEvent.click(trigger());
+    await opened();
+    expect(positioner()).toHaveAttribute('data-side', 'none');
+    const before = placeOf(popup());
+    expect(before.height).toBe(200);
+    popup().scrollTop = 6;
+    await wait(50);
+    expect(placeOf(popup())).toEqual({ ...before, scrollTop: 6 });
+  });
+
   test('a pinch zoom places the popup at the side of the trigger in WebKit only', async () => {
     const view = window.visualViewport!;
     Object.defineProperty(view, 'scale', { value: 1.5, configurable: true });
