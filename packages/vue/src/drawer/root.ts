@@ -457,9 +457,7 @@ export function useDrawerRoot<Payload>(props: RootProps<Payload>, emit: EmitOf<D
         if (!top || !Watcher) return;
         const watcher = new Watcher();
         watcher.addEventListener('cancel', (event) => {
-          let details = requestTopClose('close-watcher', event);
-          while (details?.isPropagationAllowed) details = requestTopClose('close-watcher', event);
-          if (details?.isCanceled) event.preventDefault();
+          if (requestTopClose('close-watcher', event, true)?.isCanceled) event.preventDefault();
         });
         watcher.addEventListener('close', () => (closed.value += 1));
         onCleanup(() => watcher.destroy());

@@ -2,30 +2,47 @@
 import { computed, type PropType } from 'vue';
 import { AlertDialog } from '../../src/alert-dialog';
 import { Combobox } from '../../src/combobox';
+import { ContextMenu } from '../../src/context-menu';
 import { Dialog } from '../../src/dialog';
 import { Drawer } from '../../src/drawer';
 import { Menu } from '../../src/menu';
+import { Menubar } from '../../src/menubar';
 import { Popover } from '../../src/popover';
 import { Select } from '../../src/select';
 import { Tooltip } from '../../src/tooltip';
 
 type Props = Record<string, unknown>;
 type Family =
-  'drawer' | 'dialog' | 'alert-dialog' | 'popover' | 'tooltip' | 'menu' | 'select' | 'combobox';
+  | 'drawer'
+  | 'dialog'
+  | 'alert-dialog'
+  | 'popover'
+  | 'tooltip'
+  | 'menu'
+  | 'context-menu'
+  | 'menubar'
+  | 'select'
+  | 'combobox';
 
 // Each level is a popup in the popup of the level before it. Level `n` has the trigger `trigger-n`
-// and the popup `popup-n`. A `menu` in a `menu` is a submenu. The trigger of a combobox is its
-// input, and its popup has no `Empty`. The popup of a tooltip, a select and a combobox holds no
-// other level.
+// and the popup `popup-n`. A `menubar` is a menu in a menubar. A `menu` in a menu is a submenu. The
+// trigger of a combobox is its input, and its popup has no `Empty`. The popup of a tooltip, a select
+// and a combobox holds no other level.
 const props = defineProps({
   levels: {
     type: Array as PropType<{ family: Family; root: Props; portal?: Props }[]>,
     required: true,
   },
   index: { type: Number, default: 0 },
+  /** The menubar of the level is around it. */
+  bar: Boolean,
 });
 const level = computed(() => props.levels[props.index]!);
-const inMenu = computed(() => props.levels[props.index - 1]?.family === 'menu');
+const inMenu = computed(() => /menu/.test(props.levels[props.index - 1]?.family ?? ''));
+const menu = computed(() => {
+  if (inMenu.value) return { ...Menu, Root: Menu.SubmenuRoot, Trigger: Menu.SubmenuTrigger };
+  return level.value.family === 'context-menu' ? ContextMenu : Menu;
+});
 const dialogs = { drawer: Drawer, dialog: Dialog, 'alert-dialog': AlertDialog };
 const dialog = computed(() => dialogs[level.value.family as keyof typeof dialogs]);
 const placed = { popover: Popover, tooltip: Tooltip };
@@ -56,21 +73,18 @@ const POPUP_STYLE = 'position: fixed; left: 100px; top: 100px; width: 300px; hei
       </component>
     </component>
   </component>
-  <component
-    :is="inMenu ? Menu.SubmenuRoot : Menu.Root"
-    v-else-if="level.family === 'menu'"
-    v-bind="level.root"
-  >
-    <component :is="inMenu ? Menu.SubmenuTrigger : Menu.Trigger" :data-testid="`trigger-${index}`">
-      Open {{ index }}
-    </component>
+  <Menubar v-else-if="level.family === 'menubar' && !bar">
+    <PopupLevels :levels="levels" :index="index" bar />
+  </Menubar>
+  <component :is="menu.Root" v-else-if="/menu/.test(level.family)" v-bind="level.root">
+    <component :is="menu.Trigger" :data-testid="`trigger-${index}`">Open {{ index }}</component>
     <Menu.Portal v-bind="level.portal">
-      <Menu.Positioner>
+      <component :is="menu.Positioner">
         <Menu.Popup :data-testid="`popup-${index}`">
           <Menu.Item>Item {{ index }}</Menu.Item>
           <PopupLevels v-if="levels[index + 1]" :levels="levels" :index="index + 1" />
         </Menu.Popup>
-      </Menu.Positioner>
+      </component>
     </Menu.Portal>
   </component>
   <Select.Root v-else-if="level.family === 'select'" v-bind="level.root">
