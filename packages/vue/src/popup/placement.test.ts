@@ -18,6 +18,7 @@ import PopoverParts from '../../test/fixtures/PopoverParts.vue';
 import PopoverPlaceWithFocus from '../../test/fixtures/PopoverPlaceWithFocus.vue';
 import PopoverViewportParts from '../../test/fixtures/PopoverViewportParts.vue';
 import PopupFirstPlace from '../../test/fixtures/PopupFirstPlace.vue';
+import PopupMovingText from '../../test/fixtures/PopupMovingText.vue';
 import PopupTriggerLeaves from '../../test/fixtures/PopupTriggerLeaves.vue';
 import PreviewCardLinks from '../../test/fixtures/PreviewCardLinks.vue';
 import type { PopupContentReading } from '../../test/fixtures/popupContent';
@@ -206,12 +207,83 @@ describe('the first place of an open', () => {
     expect(firstFrame).toBe(byTestId('positioner').style.getPropertyValue('--available-height'));
   });
 
+  const placeTransitions = (element: Element) =>
+    element.getAnimations().map((animation) => (animation as CSSTransition).transitionProperty);
+  /** The text goes from 0 to -300 px in 100 s. */
+  const readText = (text: Element) => ({
+    transitions: placeTransitions(text),
+    isNearStart: new DOMMatrix(getComputedStyle(text).transform).e > -60,
+  });
+  const movingText = { transitions: ['transform'], isNearStart: true };
+
+  it.each(
+    [
+      { family: 'Autocomplete', keys: ['fi', '{Backspace}'] },
+      { family: 'Combobox', keys: ['{ArrowDown}', '{ArrowDown}'] },
+    ].flatMap((open) => [false, true].map((keepMounted) => ({ ...open, keepMounted }))),
+  )(
+    '$family with `keepMounted: $keepMounted`: at each open, the text of the highlighted item moves to an end that follows the width of the popup',
+    async ({ family, keys, keepMounted }) => {
+      mount(PopupMovingText, { family, keepMounted });
+      await nextTick();
+      const control = byTestId('control');
+      const texts = [];
+      for (const key of keys) {
+        control.focus();
+        await userEvent.keyboard(key);
+        await waitFor(() => {
+          expect(byTestId('positioner').style.opacity).toBe('');
+          expect(document.querySelector('[data-highlighted]')).not.toBeNull();
+        });
+        await waitSingleFrame();
+        texts.push(readText(document.querySelector('[data-highlighted] .moving-text')!));
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(control).toHaveAttribute('aria-expanded', 'false'));
+      }
+      expect(texts).toEqual([movingText, movingText]);
+    },
+  );
+
+  const readFirstFrame = () => {
+    byTestId('control').click();
+    return new Promise((resolve) =>
+      requestAnimationFrame(() => {
+        const limited = byTestId('limited');
+        resolve({
+          text: readText(document.querySelector('.moving-text')!),
+          limited: {
+            transitions: placeTransitions(limited),
+            maxHeight: getComputedStyle(limited).maxHeight,
+          },
+        });
+      }),
+    );
+  };
+
+  it('keeps a transition that the content starts in the update of the place, and ends the one that `--available-height` starts', async () => {
+    mount(PopupMovingText, { family: 'Popover' });
+    await nextTick();
+    const firstFrame = await readFirstFrame();
+    const maxHeight = byTestId('positioner').style.getPropertyValue('--available-height');
+    expect(firstFrame).toEqual({ text: movingText, limited: { transitions: [], maxHeight } });
+  });
+
+  it('keeps an `--available-height` of the developer, and starts no transition from it in the content', async () => {
+    mount(PopupMovingText, {
+      family: 'Popover',
+      positioner: { style: '--available-height: 50px' },
+    });
+    await nextTick();
+    expect(await readFirstFrame()).toEqual({
+      text: movingText,
+      limited: { transitions: [], maxHeight: '50px' },
+    });
+  });
+
   const centerX = (element: Element) => {
     const rect = element.getBoundingClientRect();
     return rect.left + rect.width / 2;
   };
-  const placeTransitions = (element: Element) =>
-    element.getAnimations().map((animation) => (animation as CSSTransition).transitionProperty);
 
   it('shows a kept popup at its trigger in the first frame of an open after a close at another trigger', async () => {
     const handle = Popover.createHandle();

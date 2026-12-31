@@ -469,11 +469,7 @@ export function usePlacement(
             available: { width: `${availableWidth}px`, height: `${availableHeight}px` },
             anchor: { width: `${snap(x, width)}px`, height: `${snap(y, height)}px` },
           };
-          if (nextPlaceIsFirst.value && !animationsBeforePlace.value) {
-            animationsBeforePlace.value = new Set(
-              getAnimations(elements.floating, { subtree: true }),
-            );
-          }
+          if (nextPlaceIsFirst.value) isPlacing = true;
           if (sizesFrame) {
             sizesInFrame = sizes;
             return;
@@ -703,22 +699,20 @@ export function usePlacement(
   // Floating UI reads the layout before it gives a place. So at the first place of an open, the
   // browser has a style of the positioner at `0 0` or at its place of the last open, and of the
   // popup on the first side. The place then starts CSS transitions from these styles, such as of
-  // `left`, `opacity` and an `enter-from` class of the side (test/measurements/popup.test.ts, "the
-  // first place of an open"). The size variables of the place render before its end, and they start
-  // transitions too, such as of `max-height: var(--available-height)`. An open shows the popup at
-  // its place, so each update from these variables to the one that shows the popup ends the
-  // transitions that started since. The place and its caller then read final sizes. A place that
-  // the caller gives can show the popup some updates later, as the item alignment of Select does. A
-  // transition that started before the first place continues, such as the enter of a popup that
-  // loses `hidden`. A later place of the open, such as at another trigger, keeps its transitions.
+  // `left`, `opacity`, a `max-height` of `--available-height` and an `enter-from` class of the side
+  // (test/measurements/popup.test.ts, "the first place of an open"). An open shows the popup at its
+  // place, and a read of its size gives the final size. So these transitions end at each update
+  // from the size variables of the first place to the one that shows the popup. A place that the
+  // caller gives can show the popup some updates later, as the item alignment of Select does. A
+  // later place of the open, such as at another trigger, keeps its transitions.
   const nextPlaceIsFirst = shallowRef(true);
-  const animationsBeforePlace = shallowRef<Set<Animation> | null>(null);
+  let isPlacing = false;
   watch(
     () => root.open,
     (open) => {
       if (!open) return;
       nextPlaceIsFirst.value = true;
-      animationsBeforePlace.value = null;
+      isPlacing = false;
     },
     { flush: 'sync' },
   );
@@ -777,16 +771,43 @@ export function usePlacement(
       ...given,
     };
   });
-  // The style reads the `place` of Select, which Select sets up after this call. So the source
-  // reads the style only after a first place starts.
+  // Select sets up the `place` that the style reads after this call. The positioner has an element
+  // only after `setup`, so this reads the style only then.
+  const elementStyle = () => options.positioner.value && style.value;
+  let ongoing = new Set<Animation>();
+  const isInContent = (animation: Animation) => {
+    const target = targetOf(animation);
+    return (
+      target !== options.positioner.value &&
+      target !== root.popup &&
+      !arrowElement.value?.contains(target)
+    );
+  };
+  // The content can start a transition for a reason of its own, such as in the item that a key
+  // highlights, also in the update that renders the style. So the element gets the style before that
+  // update, and what starts then comes from the style. A transition that runs before the write goes
+  // on, such as the enter of a popup that loses `hidden`. Where its end uses the size of the popup,
+  // the write replaces it: the new one goes on in the content, but not in the popup, whose size
+  // Floating UI and Select read.
+  watch(elementStyle, (current, last) => {
+    const element = options.positioner.value;
+    if (!isPlacing || !element || !current || !last) return;
+    const running = getAnimations(element, { subtree: true });
+    writeStyle(element, current, last);
+    const goesOn = (animation: Animation) =>
+      isInContent(animation) && running.some((before) => isSameTransition(before, animation));
+    ongoing = new Set([...running, ...getAnimations(element, { subtree: true }).filter(goesOn)]);
+    endTransitions(element, ongoing);
+  });
+  // The update renders the side of the popup and of the arrow.
   watch(
-    () => animationsBeforePlace.value && style.value,
+    elementStyle,
     (current) => {
       const element = options.positioner.value;
-      const kept = animationsBeforePlace.value;
-      if (!current || !kept || !element) return;
-      endTransitions(element, kept);
-      if (!nextPlaceIsFirst.value && current.opacity !== 0) animationsBeforePlace.value = null;
+      if (!isPlacing || !element || !current) return;
+      const inContent = getAnimations(element, { subtree: true }).filter(isInContent);
+      endTransitions(element, new Set([...ongoing, ...inContent]));
+      if (!nextPlaceIsFirst.value && current.opacity !== 0) isPlacing = false;
     },
     { flush: 'post' },
   );
@@ -847,6 +868,23 @@ function endTransitions(element: Element, kept: Set<Animation>) {
     );
     if (started.length === 0) return;
     for (const animation of started) animation.cancel();
+  }
+}
+
+const targetOf = (animation: Animation) => (animation.effect as KeyframeEffect).target;
+
+const isSameTransition = (a: Animation, b: Animation) =>
+  targetOf(a) === targetOf(b) &&
+  (a as CSSTransition).transitionProperty === (b as CSSTransition).transitionProperty;
+
+/** Writes a style of the positioner over the last one, except a variable that the developer sets. */
+function writeStyle(element: HTMLElement, style: CSSProperties, last: CSSProperties) {
+  for (const name of Object.keys({ ...last, ...style }) as 'left'[]) {
+    const value = String(style[name] ?? '');
+    if (!name.startsWith('--')) element.style[name] = value;
+    else if (element.style.getPropertyValue(name) === (last[name] ?? '')) {
+      element.style.setProperty(name, value);
+    }
   }
 }
 
