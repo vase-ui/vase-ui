@@ -1,5 +1,55 @@
 # Changelog
 
+## 2026.12.13
+
+Matches Base UI 1.10.0 (commit `37df60d9`), as 2026.12.12 does.
+
+### Changed
+
+Read these first. Each one can need a change in your app or in its tests.
+
+- **New reason `'close-watcher'`**: on Android, the back gesture now closes a popup above an open drawer, and the change has this `reason`. It is new for `openChange` of `AlertDialog`, `Autocomplete`, `Combobox`, `ContextMenu`, `DatePicker`, `DateRangePicker`, `Dialog`, `Menu`, `Popover`, `PreviewCard`, `Select`, `TimePicker` and `Tooltip`, and for `valueChange` of `NavigationMenu`. `Drawer` already had it. Add it to a type that lists all reasons and to a `switch` over them. A browser does not let a page stop each back gesture. When `event.cancelable` of the details is `false`, `cancel()` does not keep the popup open. ([#1080](https://github.com/vase-ui/vase-ui/pull/1080))
+- **`cancel()` in a submenu with `closeParentOnEsc`**: at Escape, the submenu now stays open with its parent menus. In 2026.12.12, the parent menu closed, and the submenu closed with it. ([#1081](https://github.com/vase-ui/vase-ui/pull/1081))
+- **`allowPropagation()` in more than one popup**: one Escape now goes on to each next popup below, until a popup does not allow the propagation. In 2026.12.12, it most often stopped at the second popup, and at the first one when the focus was outside the popups. To keep a popup open, do not call `allowPropagation()` in the popup above it. ([#1081](https://github.com/vase-ui/vase-ui/pull/1081))
+- **`max-height` of `Select.Popup`**: with no `Select.List`, the popup had an inline `max-height: 100%`. It has none now, so a `max-height` in a class of the popup has an effect. Remove one that you do not want. ([#1078](https://github.com/vase-ui/vase-ui/pull/1078))
+
+### Fixed
+
+**Select**
+
+- A popup that covers its trigger stays inside its `max-height` when the user scrolls the list. In 2026.12.12, it could grow past `max-height: var(--available-height)`. This occurred with a transition of all properties, and at an open after the trigger moved. ([#1078](https://github.com/vase-ui/vase-ui/pull/1078))
+- Near the upper or the lower edge of the window, the popup has no room to cover its trigger. It now opens beside the trigger and inside the window, also at the first open and with a transition. It then follows the trigger, unless you set `disableAnchorTracking`. In 2026.12.12, the first open could put a long list above the window, and the popup did not follow the trigger. ([#1079](https://github.com/vase-ui/vase-ui/pull/1079))
+
+**Each popup with a positioner**
+
+- A popup with `max-height: var(--available-height)` and a transition of all properties opens at its final height. In 2026.12.12, this transition ran at the open. ([#1078](https://github.com/vase-ui/vase-ui/pull/1078))
+- A change of `disableAnchorTracking` has an effect while the popup is open. With `false`, the popup goes to its anchor and follows it. With `true`, it stays at its place. ([#1079](https://github.com/vase-ui/vase-ui/pull/1079))
+
+**Drawer on Android**
+
+No test of these repairs ran on an Android device. The tests use a mock of `CloseWatcher` and the `CloseWatcher` of a desktop browser.
+
+- The back gesture closes the popup that Escape closes first, one at a time, and then the drawer. In 2026.12.12, the gesture left the page when a dialog was above the drawer. With another popup above, such as a select or a menu, it closed the drawer. ([#1080](https://github.com/vase-ui/vase-ui/pull/1080))
+- A drawer that stays open after a back gesture, because your app holds `open`, also gets the next gesture. In 2026.12.12, that gesture left the page. ([#1080](https://github.com/vase-ui/vase-ui/pull/1080))
+
+**Menu, ContextMenu and Menubar**
+
+- With `closeParentOnEsc` on each submenu, one Escape closes all the menus. In 2026.12.12, it most often closed two levels, and one level when the focus was outside the popups. ([#1081](https://github.com/vase-ui/vase-ui/pull/1081))
+- When your app holds `open` of a submenu with `closeParentOnEsc`, one Escape gives one `openChange`. In 2026.12.12, it gave more than one. ([#1081](https://github.com/vase-ui/vase-ui/pull/1081))
+
+### Size
+
+The first two rows give the package size. The unpacked package includes the Vapor sources. The last three rows sum the default public entries, each built with Vue as an external module. These sums exclude the Vapor build. One bundler built both columns.
+
+| Measure                  | 2026.12.12 (B) | 2026.12.13 (B) |
+| ------------------------ | -------------: | -------------: |
+| Packed                   |      1,052,190 |      1,054,964 |
+| Unpacked                 |      4,972,037 |      4,982,469 |
+| Vapor sources (unpacked) |      2,430,348 |      2,436,350 |
+| Raw                      |      2,580,586 |      2,587,543 |
+| gzip                     |        845,425 |        848,123 |
+| Brotli                   |        734,444 |        736,800 |
+
 ## 2026.12.12
 
 Matches Base UI 1.10.0 (commit `37df60d9`), as 2026.12.11 does.

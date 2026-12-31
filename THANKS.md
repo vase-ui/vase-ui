@@ -4,11 +4,11 @@
 
 Vase UI is a port, so the people on this page did the hard part before we started. They spent years on focus management, screen readers and browser bugs. We carried their work across, and we thank each of them.
 
-Each list is GitHub's contributor list of the project, read on `2026-12-29` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
+Each list is GitHub's contributor list of the project, read on `2026-12-31` (UTC). A list starts with the person who has the most commits. People with the same number of commits are in the sequence of their account names. A list does not have automation. GitHub links the commits of some people to no account. A list shows each of these people by the name in their commits, with no link. The sequence uses that name for a person who has no account name. A list does not have such a name when the page cannot show it as plain text.
 
 ## Base UI
 
-The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `9c45c505968664ea670574dace01c7d2dde6b6ee`. Vase UI is a port of Base UI.
+The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `569e6730926723969c102063642e7c0aae68f7a2`. Vase UI is a port of Base UI.
 
 - [atomiks](https://github.com/atomiks)
 - [Michał Dudak](https://github.com/michaldudak)
@@ -60,6 +60,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `9c4
 - [Hakimuddin](https://github.com/onehanddev)
 - [povilass](https://github.com/povilass)
 - [albertdugba](https://github.com/albertdugba)
+- [Muhammad Ayaz](https://github.com/AyazAI)
 - [yossarian](https://github.com/captain-yossarian)
 - [Andrew Cherniavskii](https://github.com/cherniavskii)
 - [Christopher Pruijsen](https://github.com/cpruijsen)
@@ -69,6 +70,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `9c4
 - [Minh Nguyen](https://github.com/NMinhNguyen)
 - [Oliver Beattie](https://github.com/obeattie)
 - [Alexandru Ţurcanu](https://github.com/pondorasti)
+- [sama Pyb](https://github.com/Pybsama)
 - [Anton Kharkhonov](https://github.com/akharkhonov)
 - [Ali Assar](https://github.com/aliassar)
 - [Andy Hook](https://github.com/andy-hook)
@@ -102,6 +104,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `9c4
 - [yugo innami](https://github.com/nami8824)
 - [Sean Campbell](https://github.com/natac13)
 - [Nicolas Ot](https://github.com/nicolas-ot)
+- [Alex Castillo González](https://github.com/pcbeingused33)
 - [Pascal Corpet](https://github.com/pcorpet)
 - [Praveenkumar Kalidass](https://github.com/praveenkumar-kalidass)
 - [Rita](https://github.com/rita-codes)
@@ -136,6 +139,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `9c4
 - [Alex Barkin](https://github.com/alexbarkin)
 - [Alex Du](https://github.com/alexypdu)
 - [Amal Mathew](https://github.com/amal-qb)
+- [Amon](https://github.com/Amon2707)
 - [Anton Frolovsky](https://github.com/antonfrolovsky)
 - [young](https://github.com/ANUGLYPLUGIN)
 - [XIN](https://github.com/anxndsgn)
@@ -167,7 +171,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `9c4
 - David Alberto Serrano Garcia
 - [David Cnoops](https://github.com/DavidCnoops)
 - [DV](https://github.com/deemveem)
-- [Jeon Suyeol](https://github.com/devxoul)
+- [Neo Jeon](https://github.com/devxoul)
 - [Divyam Madhok](https://github.com/divyammadhok)
 - [Dominic Garms](https://github.com/dohomi)
 - [Florian Dreier](https://github.com/DreierF)
@@ -236,6 +240,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `9c4
 - [Kyrre Gjerstad](https://github.com/kyrregjerstad)
 - [SONGLIN LIU](https://github.com/l1219377438-sys)
 - LaneRamp
+- [Lenin Mookiah](https://github.com/leninworld)
 - [Leonidas](https://github.com/leonidaz)
 - [Liang Chun](https://github.com/liangchunn)
 - [Jonah](https://github.com/Lioness100)
@@ -292,7 +297,6 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `9c4
 - [Profesor08](https://github.com/Profesor08)
 - [Carlos Marques](https://github.com/Psycarlo)
 - [Eugene](https://github.com/pushys)
-- [sama Pyb](https://github.com/Pybsama)
 - [Quentin Dreyer](https://github.com/qkdreyer)
 - [Alex Batalov](https://github.com/radist2s)
 - [RaghavenderSingh](https://github.com/RaghavenderSingh)
@@ -379,7 +383,7 @@ The contributors of [mui/base-ui](https://github.com/mui/base-ui) at commit `9c4
 
 ## Floating UI
 
-The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/floating-ui) at commit `267c995f139f2beabf9d38a2e3c5fa2f02ddaddd`. Base UI ported its popup modules from Floating UI.
+The contributors of [floating-ui/floating-ui](https://github.com/floating-ui/floating-ui) at commit `c29be70c675ed4f3ebed85c60499bee3c9a28bd5`. Base UI ported its popup modules from Floating UI.
 
 - [atomiks](https://github.com/atomiks)
 - [Federico Zivolo](https://github.com/FezVrasta)
