@@ -51,11 +51,11 @@ A browser does not let a page stop each back gesture of Android. For such a gest
 
 ### Allow the propagation of the DOM event
 
-A popup stops the propagation of the <kbd>Esc</kbd> key that closes it, so that a popup below it stays open. Call `allowPropagation()` to let the key event propagate:
+A popup stops the propagation of the <kbd>Esc</kbd> key that closes it, so that a popup below it stays open. Call `allowPropagation()` to let the key event propagate. The key then closes the popup below too:
 
 <<< ../examples/customization/AllowPropagation.vue{5-7}
 
-At a back gesture of Android, `allowPropagation()` also closes the popup below.
+A back gesture of Android above an open drawer does the same.
 
 ## Stop a native event before a part gets it
 

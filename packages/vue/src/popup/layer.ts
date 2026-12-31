@@ -598,7 +598,7 @@ function onFocusout(event: FocusEvent) {
 }
 
 const handledFocusouts = new WeakSet<Event>();
-const askedLayers = new WeakMap<Event, Set<Entry>>();
+const askedEvents = new WeakSet<Event>();
 
 // WebKit sends `compositionend` before the `keydown` of the Escape that ends a composition
 // (https://bugs.webkit.org/show_bug.cgi?id=165004).
@@ -615,16 +615,20 @@ export function isComposing(event: KeyboardEvent) {
 }
 
 /**
- * Asks the top layer that Escape closes to close, for an Escape or a back gesture. The next call for
- * the same event asks the next layer below. With no such layer, it returns nothing.
+ * Asks the top layer that Escape closes to close, for an Escape or a back gesture, and then each
+ * next layer below while the asked one allows the propagation. It returns the details of the layer
+ * that keeps the event, and nothing when no layer keeps it. The next call for the same event asks no
+ * layer.
  */
 export function requestTopClose(reason: 'escape-key' | 'close-watcher', event: Event) {
-  const asked = askedLayers.get(event) ?? new Set<Entry>();
-  askedLayers.set(event, asked);
-  const entry = fromTop().find((each) => each.layer.rules.escape && !asked.has(each));
-  if (!entry) return undefined;
-  asked.add(entry);
-  return entry.layer.root.request(false, reason, event);
+  if (askedEvents.has(event)) return undefined;
+  askedEvents.add(event);
+  for (const { layer } of fromTop()) {
+    if (!layer.rules.escape) continue;
+    const details = layer.root.request(false, reason, event);
+    if (!details.isPropagationAllowed) return details;
+  }
+  return undefined;
 }
 
 /**
@@ -636,7 +640,7 @@ export function requestTopClose(reason: 'escape-key' | 'close-watcher', event: E
 export function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event)) return;
   const details = requestTopClose('escape-key', event);
-  if (!details || details.isPropagationAllowed) return;
+  if (!details) return;
   event.stopPropagation();
   if (!details.isCanceled) event.preventDefault();
 }

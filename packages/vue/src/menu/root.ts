@@ -57,6 +57,8 @@ export interface MenuContext<Payload = unknown> {
   readonly hoverOpen: boolean;
   /** The open submenu. */
   readonly openChild: MenuContext | null;
+  /** The event of the last close that the menu accepted. The page that holds `open` can apply it later. */
+  readonly closeEvent: Event | undefined;
   /**
    * The last submenu leaves in its `<Transition>`. The popup stays until it is gone, because Vue
    * removes the popup of a submenu with no leave when the popup around it leaves.
@@ -191,6 +193,7 @@ export function useMenuRoot<Payload>(
   let replacesSibling = false;
   // The event of the last accepted open, for the close of the menu that it replaces.
   let openEvent: Event | undefined;
+  let closeEvent: Event | undefined;
   const root = usePopupRoot<Payload>({
     open: () => props.open,
     defaultOpen: props.defaultOpen,
@@ -199,15 +202,18 @@ export function useMenuRoot<Payload>(
     handle: () => props.handle,
     emitChange(open, details) {
       const event = details.event;
-      if (!open && props.closeParentOnEsc && parent) details.allowPropagation();
       emit('openChange', open, details);
       if (details.isCanceled) return;
+      closeEvent = open ? undefined : event;
+      if (!open && props.closeParentOnEsc && parent) details.allowPropagation();
       openEdge.drop();
       const trigger = open ? (details.trigger ?? null) : root.activeTrigger;
       changeBar = place === 'root' ? (injectedBar ?? menubarOfTrigger(trigger) ?? null) : null;
       if (!open) {
-        // A menu closes its submenu first, so that the focus goes back from the inside out.
-        openChild.value?.root.request(false, details.reason, event);
+        // A menu closes its submenu first, so that the focus goes back from the inside out. An Escape
+        // asks the submenu before its parent.
+        const child = openChild.value;
+        if (child?.closeEvent !== event) child?.root.request(false, details.reason, event);
         return;
       }
       const sibling = parent ? parent.openChild : (changeBar?.openMenu ?? null);
@@ -377,6 +383,8 @@ export function useMenuRoot<Payload>(
   }
 
   function followOpen(open: boolean) {
+    const ownCloseEvent = closeEvent;
+    closeEvent = undefined;
     if (open) {
       // A parent and a menubar have one open menu, also after an open by the `open` prop.
       const sibling = parent ? parent.openChild : (menubar.value?.openMenu ?? null);
@@ -389,7 +397,10 @@ export function useMenuRoot<Payload>(
       typeahead.reset();
       if (list.highlighted) list.highlight(null, 'none');
       // A parent that closes with no event of the user closes its submenu.
-      openChild.value?.root.request(false, 'sibling-open', new Event('vase-ui'));
+      const child = openChild.value;
+      if (!ownCloseEvent || child?.closeEvent !== ownCloseEvent) {
+        child?.root.request(false, 'sibling-open', new Event('vase-ui'));
+      }
     }
     if (parent) {
       if (open) parent.setOpenChild(context);
@@ -521,6 +532,9 @@ export function useMenuRoot<Payload>(
     },
     get openChild() {
       return openChild.value;
+    },
+    get closeEvent() {
+      return closeEvent;
     },
     get childLeaving() {
       const child = lastChild.value?.root;
