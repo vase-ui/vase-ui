@@ -78,13 +78,23 @@ async function openMenus(first: number, last: number) {
   }
 }
 
-/** The Escape presses that a listener of the page gets, with their `defaultPrevented`. */
-function escapesOfPage() {
-  const escapes: boolean[] = [];
-  const listener = (event: KeyboardEvent) => escapes.push(event.defaultPrevented);
-  window.addEventListener('keydown', listener);
-  onTestFinished(() => window.removeEventListener('keydown', listener));
+/** Names each target whose listener gets an Escape, one time for each press. */
+function escapesOf(targets: Record<string, EventTarget>) {
+  const escapes: string[] = [];
+  for (const [name, target] of Object.entries(targets)) {
+    const listener = () => escapes.push(name);
+    target.addEventListener('keydown', listener);
+    onTestFinished(() => target.removeEventListener('keydown', listener));
+  }
   return escapes;
+}
+
+/** An element of the page for a portal. */
+function addHost() {
+  const host = document.createElement('div');
+  document.body.append(host);
+  onTestFinished(() => host.remove());
+  return host;
 }
 
 describe('a menu with submenus', () => {
@@ -200,8 +210,66 @@ describe('a menu with submenus', () => {
 });
 
 describe('Escape with `allowPropagation()`', () => {
-  test('closes each popover down to the one that does not allow it, and the page does not get the key', async () => {
-    const escapes = escapesOfPage();
+  // The example of the handbook.
+  const allowEscape = (_: boolean, details: Details) => {
+    if (details.reason === 'escape-key') details.allowPropagation();
+  };
+
+  test.each([
+    { family: 'popover', focus: 'popup-1' },
+    { family: 'tooltip', focus: 'trigger-1' },
+  ])(
+    'closes a $family and the dialog below, and the elements around and the document get the key',
+    async ({ family, focus }) => {
+      const host = addHost();
+      const escapes = escapesOf({ host, document });
+      const portal = { to: host };
+      const { log } = await mountLevels(
+        { family: 'dialog', portal },
+        { family, portal, onChange: allowEscape },
+      );
+      get(focus).focus();
+      log.length = 0;
+      await userEvent.keyboard('{Escape}');
+      expect(await openAfterUpdates(2)).toEqual([]);
+      expect(log).toEqual(['1 false escape-key', '0 false escape-key']);
+      expect(escapes).toEqual(['host', 'document']);
+    },
+  );
+
+  test('keeps the key from the elements around a popup that does not allow it', async () => {
+    const host = addHost();
+    const escapes = escapesOf({ host, document });
+    await mountLevels(
+      { family: 'popover', portal: { to: host } },
+      { family: 'popover', portal: { disabled: true }, onChange: allow },
+    );
+    get('popup-1').focus();
+    await userEvent.keyboard('{Escape}');
+    expect(await openAfterUpdates(2)).toEqual([]);
+    expect(escapes).toEqual([]);
+  });
+
+  test('closes the popover below one that the page closes at the key press', async () => {
+    const { log, roots } = await mountLevels(
+      { family: 'popover' },
+      { family: 'popover', held: true },
+      {
+        family: 'popover',
+        onChange(_, details) {
+          details.allowPropagation();
+          roots[1]!.open = false;
+        },
+      },
+    );
+    get('popup-2').focus();
+    await userEvent.keyboard('{Escape}');
+    expect(await openAfterUpdates(3)).toEqual([]);
+    expect(log).toEqual(['2 false escape-key', '0 false escape-key']);
+  });
+
+  test('closes each popover down to the one that does not allow it, and the window does not get the key', async () => {
+    const escapes = escapesOf({ window });
     await mountLevels(
       { family: 'popover' },
       { family: 'popover' },
@@ -214,14 +282,14 @@ describe('Escape with `allowPropagation()`', () => {
     expect(escapes).toEqual([]);
   });
 
-  test('gives one change to each popover, and the page gets the key when each one allows it', async () => {
-    const escapes = escapesOfPage();
+  test('gives one change to each popover, and the window gets the key when each one allows it', async () => {
+    const escapes = escapesOf({ window });
     const kept = { family: 'popover', root: { open: true }, onChange: allow };
     const { log } = await mountLevels(kept, kept, kept);
     get('popup-2').focus();
     await userEvent.keyboard('{Escape}');
     expect(log).toEqual(['2 false escape-key', '1 false escape-key', '0 false escape-key']);
-    expect(escapes).toEqual([false]);
+    expect(escapes).toEqual(['window']);
   });
 
   test('keeps a popover that opens during the key press', async () => {

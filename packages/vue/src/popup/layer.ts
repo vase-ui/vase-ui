@@ -598,7 +598,7 @@ function onFocusout(event: FocusEvent) {
 }
 
 const handledFocusouts = new WeakSet<Event>();
-const askedEvents = new WeakSet<Event>();
+const layersToAsk = new WeakMap<Event, Set<Entry>>();
 
 // WebKit sends `compositionend` before the `keydown` of the Escape that ends a composition
 // (https://bugs.webkit.org/show_bug.cgi?id=165004).
@@ -615,32 +615,40 @@ export function isComposing(event: KeyboardEvent) {
 }
 
 /**
- * Asks the top layer that Escape closes to close, for an Escape or a back gesture, and then each
- * next layer below while the asked one allows the propagation. It returns the details of the layer
- * that keeps the event, and nothing when no layer keeps it. The next call for the same event asks no
- * layer.
+ * Asks the top layer that Escape closes to close, for an Escape or a back gesture. The next call for
+ * the same event asks the next layer below. The last listener that gets the event sets `isLast`: its
+ * call goes on to the next layer below while the asked one allows the propagation. No call asks a
+ * layer that opened after the first one. With no layer to ask, it returns nothing.
  */
-export function requestTopClose(reason: 'escape-key' | 'close-watcher', event: Event) {
-  if (askedEvents.has(event)) return undefined;
-  askedEvents.add(event);
-  for (const { layer } of fromTop()) {
-    if (!layer.rules.escape) continue;
-    const details = layer.root.request(false, reason, event);
-    if (!details.isPropagationAllowed) return details;
-  }
-  return undefined;
+export function requestTopClose(
+  reason: 'escape-key' | 'close-watcher',
+  event: Event,
+  isLast: boolean,
+) {
+  const left = layersToAsk.get(event) ?? new Set(stack);
+  layersToAsk.set(event, left);
+  let details: ReturnType<PopupRoot['request']>;
+  do {
+    const entry = fromTop().find((each) => each.layer.rules.escape && left.has(each));
+    if (!entry) return undefined;
+    left.delete(entry);
+    details = entry.layer.root.request(false, reason, event);
+  } while (isLast && details.isPropagationAllowed);
+  return details;
 }
 
 /**
  * The Escape listener of the stack. A part binds it on an element that has the focus outside the
  * popup, so that a handled Escape does not reach the ancestors of that element. A layer gets each
  * key press one time. With no `allowPropagation()`, the layer stops the event, so one `cancel()`
- * gives one change event for one key press.
+ * gives one change event for one key press. With it, the elements around and the document get the
+ * event, and the listener of the document asks the layers that are left.
  */
 export function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event)) return;
-  const details = requestTopClose('escape-key', event);
-  if (!details) return;
+  const isLast = (event.currentTarget as Node).nodeType === Node.DOCUMENT_NODE;
+  const details = requestTopClose('escape-key', event, isLast);
+  if (!details || details.isPropagationAllowed) return;
   event.stopPropagation();
   if (!details.isCanceled) event.preventDefault();
 }
