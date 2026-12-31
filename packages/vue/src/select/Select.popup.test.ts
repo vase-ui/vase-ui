@@ -1,4 +1,4 @@
-import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { nextTick, reactive } from 'vue';
 import type { SelectRootOpenChangeEventDetails } from '@vase-ui/vue/select';
@@ -9,7 +9,7 @@ import SelectRenders from '../../test/fixtures/SelectRenders.vue';
 import { isScrollLocked } from '../../test/fixtures/scrollDocument';
 import { touchDrag } from '../../test/pointer';
 import { mount } from '../../test/render';
-import { wait } from '../../test/wait';
+import { readWhen, wait } from '../../test/wait';
 import { waitFor } from '../../test/waitFor';
 import { scrollEdges } from './alignment';
 import { existingByTestId as byTestId, centerOf } from '../../test/page';
@@ -551,6 +551,92 @@ describe('the place of the popup', () => {
     popup().scrollTop = 6;
     await wait(50);
     expect(placeOf(popup())).toEqual({ ...before, scrollTop: 6 });
+  });
+
+  describe('with no room to cover its trigger', () => {
+    beforeEach(() => {
+      const style = document.head.appendChild(document.createElement('style'));
+      style.textContent = `
+        .select-popup { min-width: var(--anchor-width) }
+        .select-popup[data-side='none'] { min-width: calc(var(--anchor-width) + 28px) }
+        .select-list { max-height: var(--available-height); overflow-y: auto }`;
+      return () => style.remove();
+    });
+
+    const mountAt = (place: string, setup: Props = {}, transition = 'none') =>
+      mountSelect({
+        items: many(80),
+        trigger: { style: `position: fixed; ${place}; left: 100px; width: 200px; height: 24px` },
+        positioner: { style: `transition: ${transition}`, ...setup },
+        popup: { class: 'select-popup', style: `transition: ${transition}` },
+        list: { class: 'select-list' },
+      });
+
+    /** Opens the popup, and gives its place in the update that shows it. */
+    async function placeAtOpen() {
+      const place = readWhen(
+        () => popup()?.checkVisibility({ opacityProperty: true }),
+        () => {
+          const { side } = positioner().dataset;
+          const anchor = trigger().getBoundingClientRect();
+          const box = popup().getBoundingClientRect();
+          const gap = side === 'top' ? anchor.top - box.bottom : box.top - anchor.bottom;
+          return {
+            side,
+            isBesideTrigger: Math.abs(gap) < 1 && Math.abs(box.left - anchor.left) < 1,
+            isInView: box.top >= 0 && box.bottom <= innerHeight,
+          };
+        },
+      );
+      await userEvent.click(trigger());
+      return place;
+    }
+
+    test.each([
+      { edge: 'lower', at: 'bottom: 10px', side: 'top' },
+      { edge: 'upper', at: 'top: 10px', side: 'bottom' },
+    ])(
+      'near the $edge edge of the view, each open shows the popup beside its trigger',
+      async ({ at, side }) => {
+        const place = { side, isBesideTrigger: true, isInView: true };
+        await mountAt(at);
+        expect(await placeAtOpen()).toEqual(place);
+        await userEvent.keyboard('{Escape}');
+        await closed();
+        expect(await placeAtOpen()).toEqual(place);
+      },
+    );
+
+    test('a transition of each property does not move the popup to its trigger', async () => {
+      await mountAt('bottom: 10px', {}, 'all 100s');
+      expect(await placeAtOpen()).toEqual({ side: 'top', isBesideTrigger: true, isInView: true });
+      expect(positioner().getAnimations({ subtree: true })).toEqual([]);
+    });
+
+    test('with `disableAnchorTracking`, the first open shows the popup beside its trigger', async () => {
+      await mountAt('bottom: 10px', { disableAnchorTracking: true });
+      expect(await placeAtOpen()).toEqual({ side: 'top', isBesideTrigger: true, isInView: true });
+    });
+
+    test('the popup follows its trigger at a scroll of the page', async () => {
+      const page = document.body.appendChild(document.createElement('div'));
+      page.style.height = '3000px';
+      onTestFinished(() => {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        page.remove();
+      });
+      await mountSelect({
+        root: { modal: false },
+        positioner: { positionMethod: 'fixed' },
+        trigger: { style: `position: absolute; top: ${innerHeight - 34}px; height: 24px` },
+      });
+      await userEvent.click(trigger());
+      await opened();
+      expect(positioner()).toHaveAttribute('data-side', 'top');
+      const { bottom } = popup().getBoundingClientRect();
+      window.scrollTo({ top: 40, behavior: 'instant' });
+      await waitFor(() => expect(popup().getBoundingClientRect().bottom).toBe(bottom - 40));
+    });
   });
 
   test('a pinch zoom places the popup at the side of the trigger in WebKit only', async () => {

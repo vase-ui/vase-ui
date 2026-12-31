@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, reactive, toRefs } from 'vue';
+import { computed, provide } from 'vue';
 import MergedProps from '../common/MergedProps.vue';
 import { useElement, useOwnBinding, type ElementSlotProps } from '../common/element';
 import { usePositioner, usePlacement } from '../popup/placement';
@@ -32,15 +32,11 @@ injectPortal('Positioner');
 const { root } = context;
 const { element, setElement } = useElement<HTMLElement>();
 const own = useOwnBinding();
-const placement = usePlacement(
-  root,
-  // The popup that covers the trigger stays at its place.
-  reactive({
-    ...toRefs(props),
-    disableAnchorTracking: computed(() => props.disableAnchorTracking || alignment.aligned.value),
-  }),
-  { positioner: element, insets: () => false, place: () => alignment.place.value },
-);
+const placement = usePlacement(root, props, {
+  positioner: element,
+  insets: () => false,
+  place: () => alignment.place.value,
+});
 const alignment = useItemAlignment(context, {
   enabled: () => props.alignItemWithTrigger,
   popupShown: () => context.popupShown.value,

@@ -218,7 +218,7 @@ export function usePositioner<PopupSide extends string>(
 /**
  * Places the positioner at its anchor with Floating UI: the side, the alignment, the collision,
  * the available size, the arrow and the transform origin. It follows the anchor while the popup
- * is open.
+ * is open, except with `disableAnchorTracking` and while the caller gives the place.
  */
 export function usePlacement(
   /**
@@ -254,7 +254,8 @@ export function usePlacement(
     shiftAcross?: () => boolean;
     /**
      * A place that the caller gives in the place of Floating UI, which then gives only the
-     * variables. `null`: the caller has no place yet, and the positioner stays hidden.
+     * variables. `null`: the caller has no place yet, and the positioner stays hidden. When the
+     * caller gives its place back, the positioner stays hidden until the next place of Floating UI.
      */
     place?: () => CSSProperties | null | undefined;
   },
@@ -424,7 +425,13 @@ export function usePlacement(
         fn: ({ middlewareData, rects }) =>
           middlewareData.placeNumber
             ? {}
-            : { data: { value: (started += 1), reference: rects.reference } },
+            : {
+                data: {
+                  value: (started += 1),
+                  reference: rects.reference,
+                  isPlacedByCaller: isPlacedByCaller(),
+                },
+              },
       },
       ...(options.inline ? [options.inline] : []),
       offset((state) => {
@@ -509,109 +516,141 @@ export function usePlacement(
     ];
   });
 
+  const isPlacedByCaller = () => options.place?.() !== undefined;
   const positioner = shallowRef<HTMLElement | null>(null);
+  /** Places the popup now and at each resize of the window. With `tracks`, it follows the anchor. */
+  const follow = (
+    anchor: Element | VirtualElement,
+    element: HTMLElement,
+    update: () => void,
+    tracks: boolean,
+  ) => {
+    // The popup stays at its place while its anchor is out of the document: after the trigger
+    // left the DOM, and before an app in a detached element joins the document. A trigger that
+    // leaves in the update of the open gives each place until the popup shows.
+    const givesPlace = () =>
+      anchor === root.removedTrigger
+        ? nextPlaceIsFirst.value || !placed.value
+        : !('isConnected' in anchor) || anchor.isConnected;
+    const place = () => {
+      if (givesPlace()) update();
+    };
+    const stopMoves = autoUpdate(anchor, element, place, {
+      ancestorScroll: tracks,
+      elementResize: false,
+      layoutShift: tracks,
+    });
+    // jsdom has no `ResizeObserver`.
+    if (!tracks || typeof ResizeObserver === 'undefined') return stopMoves;
+    // A notice places the popup only when a rectangle that a place reads changed. The notice of
+    // the open comes in the frame after it, with the rectangles of the first place. A lock of the
+    // page after the first place can make `<body>` the containing block of the positioner, and
+    // the rectangle of the anchor in it then changes.
+    // A place can resize the positioner, and its offset parent through a scrollbar. Such a resize
+    // in the delivery of a notice is a resize loop error. So the place of a notice stops the
+    // observation of both until the next frame, as `autoUpdate` does for a notice of the anchor
+    // (test/measurements/popup.test.ts, "a ResizeObserver callback that changes the size of its
+    // target"). A place in the next frame shows a popup on the top side over its trigger for one
+    // frame when its content grows (placement.test.ts, "stays at its distance from the trigger").
+    let observeFrame = 0;
+    let offsetParent: Element | Window | undefined;
+    let observed: Element[] = [element];
+    // The new observation gives a notice, also with no resize (test/measurements/popup.test.ts,
+    // "an element that a ResizeObserver observes again").
+    const observeInNextFrame = () => {
+      cancelAnimationFrame(observeFrame);
+      observeFrame = requestAnimationFrame(() => {
+        for (const target of observed) {
+          resizeObserver.unobserve(target);
+          resizeObserver.observe(target);
+        }
+      });
+    };
+    // The place counts from the offset parent. A move of that parent, or a new offset parent, can
+    // move the positioner in the window with no resize. The notice in the next frame then checks
+    // the rectangles, after the places that a scroll and a move of the anchor give. The window
+    // does not move, so a positioner that stays in it needs no check.
+    const onPositionerMove = () => {
+      const parent = platform.getOffsetParent(element);
+      if (parent !== offsetParent || parent !== ownerWindow(element)) observeInNextFrame();
+    };
+    let stopPositionerMoves = () => {};
+    let isStopped = false;
+    const placeIfChanged = async () => {
+      if (!givesPlace()) return;
+      const parent = await platform.getOffsetParent(element);
+      const rects = await platform.getElementRects({
+        reference: anchor,
+        floating: element,
+        strategy: props.positionMethod,
+      });
+      // A virtual anchor can close the popup when it gives its rectangle.
+      if (isStopped) return;
+      const isChanged = rectsKey(rects) !== placedRects;
+      if (!isChanged && parent === offsetParent) return;
+      for (const target of observed) resizeObserver.unobserve(target);
+      offsetParent = parent;
+      observed = 'nodeType' in parent ? [element, parent] : [element];
+      observeInNextFrame();
+      stopPositionerMoves();
+      stopPositionerMoves = autoUpdate(element, null, onPositionerMove, {
+        ancestorScroll: false,
+        ancestorResize: false,
+        elementResize: false,
+      });
+      if (isChanged) place();
+    };
+    // In one frame, the browser delivers the notices in steps. After a step, it delivers only the
+    // notices of elements deeper than the shallowest element of that step. It logs a loop error
+    // for the others. A notice with no entry of the positioner or of its offset parent holds only
+    // the anchor, which can be deeper than the content of the popup. The size variables of a
+    // place can resize an element of that content that another observer watches. So until the
+    // next frame, a place keeps its size variables, and that frame writes them
+    // (test/measurements/popup.test.ts, "a ResizeObserver callback that resizes an element that
+    // another observer watches"). The position stays in the frame of the notice.
+    const resizeObserver = new ResizeObserver((entries) => {
+      if (!entries.some(({ target }) => target.contains(element))) writeSizesInNextFrame();
+      void placeIfChanged();
+    });
+    const anchorElement = 'nodeType' in anchor ? anchor : anchor.contextElement;
+    if (anchorElement) resizeObserver.observe(anchorElement);
+    resizeObserver.observe(element);
+    return mergeCleanups(stopMoves, () => {
+      isStopped = true;
+      stopPositionerMoves();
+      cancelAnimationFrame(observeFrame);
+      resizeObserver.disconnect();
+    });
+  };
+
   const floating = useFloating(reference, positioner, {
     placement,
     strategy: () => props.positionMethod,
     middleware,
     whileElementsMounted: (anchor, element, update) => {
-      // The popup stays at its place while its anchor is out of the document: after the trigger
-      // left the DOM, and before an app in a detached element joins the document. A trigger that
-      // leaves in the update of the open gives the first place.
-      const givesPlace = () =>
-        anchor === root.removedTrigger
-          ? nextPlaceIsFirst.value
-          : !('isConnected' in anchor) || anchor.isConnected;
-      const place = () => {
-        if (givesPlace()) update();
-      };
-      const tracks = !props.disableAnchorTracking;
-      const stopMoves = autoUpdate(anchor, element, place, {
-        ancestorScroll: tracks,
-        elementResize: false,
-        layoutShift: tracks,
-      });
-      // jsdom has no `ResizeObserver`.
-      if (!tracks || typeof ResizeObserver === 'undefined') return stopMoves;
-      // A notice places the popup only when a rectangle that a place reads changed. The notice of
-      // the open comes in the frame after it, with the rectangles of the first place. A lock of the
-      // page after the first place can make `<body>` the containing block of the positioner, and
-      // the rectangle of the anchor in it then changes.
-      // A place can resize the positioner, and its offset parent through a scrollbar. Such a resize
-      // in the delivery of a notice is a resize loop error. So the place of a notice stops the
-      // observation of both until the next frame, as `autoUpdate` does for a notice of the anchor
-      // (test/measurements/popup.test.ts, "a ResizeObserver callback that changes the size of its
-      // target"). A place in the next frame shows a popup on the top side over its trigger for one
-      // frame when its content grows (placement.test.ts, "stays at its distance from the trigger").
-      let observeFrame = 0;
-      let offsetParent: Element | Window | undefined;
-      let observed: Element[] = [element];
-      // The new observation gives a notice, also with no resize (test/measurements/popup.test.ts,
-      // "an element that a ResizeObserver observes again").
-      const observeInNextFrame = () => {
-        cancelAnimationFrame(observeFrame);
-        observeFrame = requestAnimationFrame(() => {
-          for (const target of observed) {
-            resizeObserver.unobserve(target);
-            resizeObserver.observe(target);
-          }
-        });
-      };
-      // The place counts from the offset parent. A move of that parent, or a new offset parent, can
-      // move the positioner in the window with no resize. The notice in the next frame then checks
-      // the rectangles, after the places that a scroll and a move of the anchor give. The window
-      // does not move, so a positioner that stays in it needs no check.
-      const onPositionerMove = () => {
-        const parent = platform.getOffsetParent(element);
-        if (parent !== offsetParent || parent !== ownerWindow(element)) observeInNextFrame();
-      };
-      let stopPositionerMoves = () => {};
-      let isStopped = false;
-      const placeIfChanged = async () => {
-        if (!givesPlace()) return;
-        const parent = await platform.getOffsetParent(element);
-        const rects = await platform.getElementRects({
-          reference: anchor,
-          floating: element,
-          strategy: props.positionMethod,
-        });
-        // A virtual anchor can close the popup when it gives its rectangle.
-        if (isStopped) return;
-        const isChanged = rectsKey(rects) !== placedRects;
-        if (!isChanged && parent === offsetParent) return;
-        for (const target of observed) resizeObserver.unobserve(target);
-        offsetParent = parent;
-        observed = 'nodeType' in parent ? [element, parent] : [element];
-        observeInNextFrame();
-        stopPositionerMoves();
-        stopPositionerMoves = autoUpdate(element, null, onPositionerMove, {
-          ancestorScroll: false,
-          ancestorResize: false,
-          elementResize: false,
-        });
-        if (isChanged) place();
-      };
-      // In one frame, the browser delivers the notices in steps. After a step, it delivers only the
-      // notices of elements deeper than the shallowest element of that step. It logs a loop error
-      // for the others. A notice with no entry of the positioner or of its offset parent holds only
-      // the anchor, which can be deeper than the content of the popup. The size variables of a
-      // place can resize an element of that content that another observer watches. So until the
-      // next frame, a place keeps its size variables, and that frame writes them
-      // (test/measurements/popup.test.ts, "a ResizeObserver callback that resizes an element that
-      // another observer watches"). The position stays in the frame of the notice.
-      const resizeObserver = new ResizeObserver((entries) => {
-        if (!entries.some(({ target }) => target.contains(element))) writeSizesInNextFrame();
-        void placeIfChanged();
-      });
-      const anchorElement = 'nodeType' in anchor ? anchor : anchor.contextElement;
-      if (anchorElement) resizeObserver.observe(anchorElement);
-      resizeObserver.observe(element);
-      return mergeCleanups(stopMoves, () => {
-        isStopped = true;
-        stopPositionerMoves();
-        cancelAnimationFrame(observeFrame);
-        resizeObserver.disconnect();
-      });
+      let isStop = false;
+      // `follow` places the popup when it starts. After the caller gives its place back, the popup
+      // can have another size, because its styles can follow `data-side`. So the place comes after
+      // the update of the DOM.
+      return watch(
+        [isPlacedByCaller, () => !isPlacedByCaller() && !props.disableAnchorTracking],
+        ([isGiven, tracks], [wasGiven], onCleanup) => {
+          // A popup that stops to follow its anchor stays at its place.
+          isStop = isGiven === wasGiven && !tracks;
+          onCleanup(
+            follow(
+              anchor,
+              element,
+              () => {
+                if (!isStop) update();
+              },
+              tracks,
+            ),
+          );
+          isStop = false;
+        },
+        { immediate: true, flush: 'post' },
+      );
     },
   });
 
@@ -628,7 +667,11 @@ export function usePlacement(
   // so only the first placement hides the popup: the server HTML and the first render have no place.
   const placed = computed(() => {
     const given = options.place?.();
-    return given === undefined ? floating.isPositioned.value : given !== null;
+    if (given !== undefined) return given !== null;
+    // A place that started while the caller gave its own has the size of the popup at that place.
+    return (
+      floating.isPositioned.value && !floating.middlewareData.value.placeNumber?.isPlacedByCaller
+    );
   });
   // Before the first place, the positioner stays at `position: fixed; left: 0; top: 0` with
   // `opacity: 0` and `pointer-events: none`, so a `focus()` at the mount of the content lands and
