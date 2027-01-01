@@ -492,6 +492,31 @@ describe('the place of the popup', () => {
     expect(places[1]).toEqual(places[0]);
   });
 
+  test('an enter from a `max-height` of 0 does not change the place of an aligned popup with a `max-height` of `--available-height`', async () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    onTestFinished(() => style.remove());
+    style.textContent = `
+      .select-enter { max-height: var(--available-height) }
+      @starting-style { .select-enter { max-height: 0 } }`;
+    const places = [];
+    for (const transition of ['none', 'all 100s']) {
+      const { unmount } = await mountSelect({
+        ...aligned,
+        list: {},
+        items: many(40),
+        root: { defaultValue: 'i20' },
+        trigger: { style: 'position: fixed; top: 45vh; left: 20px' },
+        popup: { class: 'select-enter', style: `transition: ${transition}` },
+      });
+      await userEvent.click(trigger());
+      await opened();
+      expect(positioner()).toHaveAttribute('data-side', 'none');
+      places.push(placeOf(byTestId('list')));
+      unmount();
+    }
+    expect(places[1]).toEqual(places[0]);
+  });
+
   test('an aligned popup with a transition of each property does not grow past a `max-height` of `--available-height`', async () => {
     await mountSelect({
       ...aligned,
