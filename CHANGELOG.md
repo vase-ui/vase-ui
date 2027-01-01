@@ -1,5 +1,36 @@
 # Changelog
 
+## 2027.1.0
+
+Matches Base UI 1.10.0 (commit `37df60d9`), as 2026.12.13 does.
+
+### Changed
+
+Each one can need a change in your CSS.
+
+- **List that enters from `@starting-style { max-height: 0 }`**: a list inside the popup, with `max-height: var(--available-height)` and a transition, now runs this transition at an open. The popup can then open on a side that has too little room, as in 2026.12.12, because the list has no height when the side is chosen. Write the `max-height`, the transition and the `@starting-style` on the popup, not on the list. ([#1083](https://github.com/vase-ui/vase-ui/pull/1083))
+- **Content with a style for the side of the popup**: with a style such as `[data-side=top]` and a transition, the content now moves to this style when an open puts the popup on its other side. In 2026.12.13, it had this style at once. To have no movement, remove the transition from the content. ([#1083](https://github.com/vase-ui/vase-ui/pull/1083))
+
+### Fixed
+
+An open keeps the transitions that the content of a popup starts for its own reasons. In 2026.12.13, it ended some of them. ([#1083](https://github.com/vase-ui/vase-ui/pull/1083))
+
+- `Combobox` and `Autocomplete`: a text of the highlighted item can move to an end that follows the width of the popup, such as with `100cqi`. It now moves there when a key opens the popup. In 2026.12.13, it stood at its end at once.
+- The other popups, such as `Popover`: a transition that the content starts in the same update as the place of the popup now runs.
+
+### Size
+
+The first two rows give the package size. The unpacked package includes the Vapor sources. The last three rows sum the default public entries, each built with Vue as an external module. These sums exclude the Vapor build. One bundler built both columns.
+
+| Measure                  | 2026.12.13 (B) | 2027.1.0 (B) |
+| ------------------------ | -------------: | -----------: |
+| Packed                   |      1,054,954 |    1,055,906 |
+| Unpacked                 |      4,982,469 |    4,985,610 |
+| Vapor sources (unpacked) |      2,436,350 |    2,438,184 |
+| Raw                      |      2,587,543 |    2,595,828 |
+| gzip                     |        848,123 |      851,049 |
+| Brotli                   |        736,800 |      739,584 |
+
 ## 2026.12.13
 
 Matches Base UI 1.10.0 (commit `37df60d9`), as 2026.12.12 does.
